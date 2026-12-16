@@ -1,0 +1,159 @@
+<script setup lang="ts">
+import { Button } from '@shapeon/vue/button'
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogRoot,
+  DialogTitle,
+  DialogTrigger,
+  useDialog,
+} from '@shapeon/vue/dialog'
+import { Field } from '@shapeon/vue/field'
+import { Input } from '@shapeon/vue/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectItemIndicator,
+  SelectLabel,
+  SelectRoot,
+  SelectTrigger,
+} from '@shapeon/vue/select'
+import { ref } from 'vue'
+import { cities, langs, years } from '../data'
+
+const clicks = ref(0)
+const loading = ref(false)
+
+const email = ref('')
+const error = ref('')
+const sent = ref('')
+function submit(event: Event) {
+  error.value = email.value.includes('@') ? '' : 'Enter a valid email'
+  sent.value = JSON.stringify(
+    Object.fromEntries(new FormData(event.currentTarget as HTMLFormElement)),
+  )
+}
+
+const city = ref<number | null>()
+const region = ref('')
+
+const open = ref(false)
+const hook = useDialog()
+
+const shown = ref(false)
+</script>
+
+<template>
+  <main>
+    <h1>Vue</h1>
+
+    <section aria-label="Button">
+      <h2>Button</h2>
+      <div class="row">
+        <Button @click="clicks++">Count</Button>
+        <Button :loading="loading" @click="clicks++">Save</Button>
+        <Button @click="loading = !loading">Toggle loading</Button>
+        <Button disabled @click="clicks++">Disabled</Button>
+        <Button as="a" href="#link" @click="clicks++">Link</Button>
+        <Button as="a" href="#off" disabled @click="clicks++">Disabled link</Button>
+      </div>
+      <output data-testid="clicks">{{ clicks }}</output>
+    </section>
+
+    <section aria-label="Form">
+      <h2>Form</h2>
+      <form @submit.prevent="submit">
+        <Field label="Email" description="We never share it." :error="error">
+          <Input v-model="email" name="email" />
+        </Field>
+        <Field label="City" description="Where you live.">
+          <Select :items="cities" name="city" placeholder="Choose" :default-value="2" />
+        </Field>
+        <Field label="Language" required>
+          <Select :items="langs" name="lang" placeholder="Choose" />
+        </Field>
+        <div class="row">
+          <Button type="submit">Send</Button>
+          <Button type="reset">Reset</Button>
+        </div>
+      </form>
+      <output data-testid="sent">{{ sent }}</output>
+    </section>
+
+    <section aria-label="Select">
+      <h2>Select</h2>
+      <div class="row">
+        <Select
+          v-model="city"
+          label="Controlled city"
+          placeholder="Choose"
+          :items="cities"
+          @update:model-value="(_, { item }) => (region = item?.region ?? '')"
+        >
+          <template #item="{ item }">{{ item.label }}, {{ item.region }}</template>
+        </Select>
+        <Button @click="city = undefined">Clear city</Button>
+        <SelectRoot :items="years" :default-value="2000" placement="top-start">
+          <SelectLabel>Year</SelectLabel>
+          <SelectTrigger />
+          <SelectContent>
+            <SelectItem v-for="item in years" :key="item.value" :item="item">
+              {{ item.label }}<SelectItemIndicator :item="item"> ✓</SelectItemIndicator>
+            </SelectItem>
+          </SelectContent>
+        </SelectRoot>
+        <Select label="Read only" :items="langs" default-value="uz" readonly />
+        <Select label="Disabled select" :items="langs" default-value="uz" disabled />
+      </div>
+      <output data-testid="city">{{ JSON.stringify({ city: city ?? null, region }) }}</output>
+    </section>
+
+    <section aria-label="Dialog">
+      <h2>Dialog</h2>
+      <div class="row">
+        <Dialog trigger="Simple" title="Simple dialog" description="One element.">
+          <Field label="Name"><Input name="name" /></Field>
+          <Select label="Dialog city" :items="cities" placeholder="Choose" />
+          <DialogClose>Done</DialogClose>
+        </Dialog>
+        <DialogRoot role="alertdialog">
+          <DialogTrigger :as="Button">Delete</DialogTrigger>
+          <DialogBackdrop />
+          <DialogContent>
+            <DialogTitle>Delete the file?</DialogTitle>
+            <DialogDescription>This cannot be undone.</DialogDescription>
+            <div class="row">
+              <DialogClose :as="Button">Cancel</DialogClose>
+              <DialogClose :as="Button" @click.prevent>Stay</DialogClose>
+            </div>
+          </DialogContent>
+        </DialogRoot>
+        <Button @click="open = true">Controlled</Button>
+        <Dialog v-model:open="open" title="Controlled dialog">
+          <Button @click="open = false">Close from code</Button>
+        </Dialog>
+        <button type="button" v-bind="hook.getTriggerProps()">Hook dialog</button>
+        <div v-if="hook.open" v-bind="hook.getPositionerProps()">
+          <div v-bind="hook.getContentProps()">
+            <h2 v-bind="hook.getTitleProps()">Made by hand</h2>
+            <button type="button" v-bind="hook.getCloseProps()">Close</button>
+          </div>
+        </div>
+      </div>
+      <output data-testid="open">{{ open }}</output>
+    </section>
+
+    <section aria-label="Lifecycle">
+      <Button @click="shown = !shown">Mount</Button>
+      <div v-if="shown" data-testid="mounted">
+        <Field label="Temporary"><Input /></Field>
+        <Select label="Temporary select" :items="cities" :default-value="1" default-open />
+        <Dialog trigger="Temporary dialog" title="Temporary" />
+      </div>
+    </section>
+  </main>
+</template>

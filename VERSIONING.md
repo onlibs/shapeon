@@ -1,0 +1,81 @@
+# Shapeon: versiyalash qoidalari
+
+Holat: qoralama, 2026-12-16. Asos: [semver](https://semver.org) va React, Vue, MUI, Base UI qoidalari.
+
+**Qisqasi:** 1.0 gacha API'ni bemalol o'zgartiramiz va sinaymiz. 1.0 dan keyin ishlab turgan kod keyingi
+major versiyagacha buzilmaydi.
+
+## Raqamlar nimani bildiradi
+
+| O'zgarish | 1.0 gacha | 1.0 dan keyin |
+|---|---|---|
+| Xato tuzatildi | `0.2.3` → `0.2.4` | `1.2.3` → `1.2.4` |
+| Yangi imkoniyat qo'shildi | `0.2.3` → `0.2.4` yoki `0.3.0` | `1.2.3` → `1.3.0` |
+| Eski kod buziladi | `0.2.3` → `0.3.0` | `1.2.3` → `2.0.0` |
+
+`npm install` yozadigan `^0.2.3` hech qachon `0.3.0`ni olmaydi, `^1.2.3` esa `2.0.0`ni. Shuning uchun
+yangilanish foydalanuvchi kodini kutilmaganda buzmaydi.
+
+Hamma `@shapeon/*` paketi doim bitta versiyada chiqadi.
+
+## 1.0 gacha
+
+- API istalgan minor versiyada o'zgarishi mumkin. Changelog eski va yangi kodni yonma-yon ko'rsatadi.
+- Patch versiya 0.x da ham hech narsani buzmaydi.
+- **Changesets'da `major` tanlanmaydi:** u 0.x dan birdan `1.0.0`ga sakratadi. Buzuvchi o'zgarish `minor` bo'ladi.
+
+## 1.0 qachon chiqadi
+
+Hammasi bajarilganda, sanaga qarab emas:
+
+- [ ] 0.1, 0.2, 0.3 komponentlari va tayyor kit bitgan.
+- [ ] Kamida ikkita haqiqiy ilova (bittasi React, bittasi Vue) uni kundalik ishda ishlatgan.
+- [ ] Oxirgi ikki minor versiyada API buzilmagan.
+- [ ] Ommaviy API bir boshdan ko'rib chiqilgan: nomlar, standart qiymatlar, ortiqcha eksportlar.
+- [ ] Klaviatura, axe, SSR, xotira va hajm testlari toza. VoiceOver va NVDA qo'lda tekshirilgan.
+- [ ] Docs va 0.x dan o'tish qo'llanmasi tayyor.
+
+Undan oldin `1.0.0-rc.0`, `rc.1`… npm'ning `rc` tegi bilan chiqadi, oddiy `npm install` ularni olmaydi.
+rc davrida faqat xato tuzatiladi. Oxirgi rc haqiqiy ilovalarda kamida ikki hafta muammosiz ishlasa, 1.0 bo'ladi.
+
+## 1.0 dan keyin nima o'zgarmaydi
+
+- Kirish nuqtalari (`@shapeon/react/select`), komponent, prop, hodisa va slot nomlari, TypeScript tiplari.
+- Standart qiymatlar, masalan `modal` yoki `placement`.
+- Stil uchun nomlar: `data-shapeon` qiymatlari, hujjatdagi holat atributlari (`data-state`, `data-invalid`…) va
+  `--shapeon-*` o'zgaruvchilari.
+- Klaviatura va fokus xatti-harakati.
+- Formaga nima va qaysi ko'rinishda yuborilishi.
+- React, Vue va brauzerlarning eng past versiyasi. Uni ko'tarish ham buzuvchi o'zgarish.
+
+Minor versiya faqat qo'shadi: yangi ixtiyoriy prop, yangi komponent, yangi atribut.
+
+## Nima kafolatga kirmaydi
+
+- `@shapeon/core`. U faqat adapterlar uchun, ilova to'g'ridan-to'g'ri ishlatmaydi.
+- Zag'ning `data-scope`, `data-part` atributlari va yaratiladigan `id`lar.
+- `data-shapeon`i yo'q ichki elementlar.
+- `@experimental` deb belgilangan narsalar. Ular minor versiyada o'zgarishi mumkin, changelog aytadi.
+- Xato tuzatish. Xatti-harakat hujjatga mos bo'lmasa, patch uni to'g'rilaydi. Accessibility tuzatishlari ham shunday.
+- Konsol xabarlarining matni.
+
+## API'ni olib tashlash tartibi
+
+1. Minor versiyada eskisi `@deprecated` bo'ladi, o'rniga nima ishlatish yoziladi.
+2. Dasturchi rejimida konsolda bir marta ogohlantiradi. Eski kod ishlashda davom etadi.
+3. Keyingi major'da olib tashlanadi, undan oldin emas.
+
+Major versiya yiliga ko'pi bilan bir marta chiqadi va o'tish qo'llanmasi bilan keladi. Oldingi major yana 6 oy
+xavfsizlik va jiddiy xato tuzatishlarini oladi.
+
+## Buni nima ushlab turadi
+
+| Himoya | Nimani tutadi |
+|---|---|
+| `api/*.d.ts` hisoboti (`pnpm api`) | Ommaviy API'dagi har o'zgarish diff'da ko'rinadi, yangilanmagan bo'lsa `pnpm check` o'tmaydi |
+| React va Vue DOM'ini solishtirish testi | Ikki framework bir-biridan uzoqlashishi |
+| Bitta Playwright to'plami | Klaviatura, fokus va forma o'zgarishi |
+| React 18 testlari | Eng past versiya jimgina buzilishi |
+| Aniq qotirilgan Zag versiyasi | Zag yangilanishi tekshiruvsiz foydalanuvchiga yetishi |
+
+Hozir hamma paket `0.0.0` va `private`: tasodifan ham npm'ga chiqib ketmaydi.

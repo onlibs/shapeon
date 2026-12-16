@@ -1,0 +1,33 @@
+<script setup lang="ts">
+import { Button } from '@shapeon/vue/button'
+import { Dialog, DialogClose } from '@shapeon/vue/dialog'
+import { Field } from '@shapeon/vue/field'
+import { Input } from '@shapeon/vue/input'
+import { SelectContent, SelectLabel, SelectRoot, SelectTrigger } from '@shapeon/vue/select'
+
+useHead({ title: 'Shapeon with Nuxt', htmlAttrs: { lang: 'en' } })
+
+const cities = [
+  { value: 1, label: 'Toshkent' },
+  { value: 2, label: 'Samarqand' },
+]
+</script>
+
+<template>
+  <main>
+    <h1>Nuxt</h1>
+    <Field label="Email" description="We never share it." error="Enter a valid email">
+      <Input name="email" />
+    </Field>
+    <SelectRoot :items="cities" :default-value="2" name="city">
+      <SelectLabel>City</SelectLabel>
+      <SelectTrigger />
+      <SelectContent />
+    </SelectRoot>
+    <Dialog trigger="Open" title="Server title" description="From the server.">
+      <DialogClose>Close</DialogClose>
+    </Dialog>
+    <Dialog default-open :modal="false" title="Open at first" />
+    <Button loading>Saving</Button>
+  </main>
+</template>

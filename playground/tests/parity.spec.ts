@@ -1,0 +1,72 @@
+import type { Page } from '@playwright/test'
+import { expect, test } from './fixtures'
+
+/** The DOM of the page without what may differ: ids, the order of attributes, positions. */
+const snapshot = (page: Page) =>
+  page.evaluate(() => {
+    const ids: string[] = []
+    for (const el of document.querySelectorAll('body [id]')) ids.push(el.id)
+    const clean = (value: string) =>
+      value
+        .split(' ')
+        .map((word) => (ids.includes(word) ? `#${ids.indexOf(word)}` : word))
+        // The id of a popup that is not on the page now.
+        .map((word) => word.replace(/^(select|dialog):(:\w+:|[^:]+)/, '$1'))
+        // The id itself, as each framework makes it.
+        .map((word) => (/^(_r_\w+_|:r\w+:|v-\d+)$/.test(word) ? 'id' : word))
+        .join(' ')
+    const lines: string[] = []
+    const walk = (node: Node, depth: number) => {
+      if (node instanceof Text) {
+        const text = node.data.trim()
+        if (text) lines.push(`${'  '.repeat(depth)}${text}`)
+      }
+      if (!(node instanceof Element) || node instanceof HTMLScriptElement) return
+      const attrs = [...node.attributes]
+        // `selected`: Vue moves it with the choice, React leaves it. The form tests cover resets.
+        .filter(({ name }) => !['style', 'data-v-app', 'id', 'selected'].includes(name))
+        .map(({ name, value }) => `${name}="${clean(value)}"`)
+        .sort()
+      lines.push(`${'  '.repeat(depth)}<${[node.localName, ...attrs].join(' ')}>`)
+      for (const child of node.childNodes) walk(child, depth + 1)
+    }
+    const heading = document.querySelector('h1')
+    if (heading) heading.textContent = ''
+    walk(document.body, 0)
+    return lines.join('\n')
+  })
+
+const states: Record<string, (page: Page) => Promise<void>> = {
+  'at first': async () => {},
+  'list open': async (page) => {
+    await page.getByRole('combobox', { name: 'Controlled city' }).click()
+    await expect(page.getByRole('option', { name: 'Nukus' })).toBeInViewport()
+  },
+  'item chosen': async (page) => {
+    await page.getByRole('combobox', { name: 'Controlled city' }).click()
+    await page.getByRole('option', { name: 'Nukus' }).click()
+    await expect(page.getByRole('listbox')).toHaveCount(0)
+  },
+  'dialog open': async (page) => {
+    await page.getByRole('button', { name: 'Delete' }).click()
+    await expect(page.getByRole('alertdialog').getByText('Cancel')).toBeFocused()
+  },
+  'invalid form': async (page) => {
+    const form = page.getByRole('region', { name: 'Form' })
+    await form.getByRole('combobox', { name: 'Language' }).click()
+    await page.getByRole('option', { name: 'English' }).click()
+    await form.getByRole('button', { name: 'Send' }).click()
+    await expect(page.getByText('Enter a valid email')).toBeVisible()
+  },
+}
+
+for (const [name, act] of Object.entries(states)) {
+  test(`React and Vue make the same DOM: ${name}`, async ({ page, baseURL }, { project }) => {
+    test.skip(project.name !== 'react-chromium', 'Compares both frameworks in one run.')
+    await act(page)
+    const react = await snapshot(page)
+    await page.goto((baseURL ?? '').replace('react.html', 'vue.html'))
+    await act(page)
+    expect(await snapshot(page)).toBe(react)
+  })
+}

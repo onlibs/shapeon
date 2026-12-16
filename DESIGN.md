@@ -1,0 +1,167 @@
+# Shapeon: dizayn hujjati
+
+Holat: qoralama, 2026-12-16. Prototip yozildi (4 komponent, React va Vue), 0.1 boshlanmagan.
+
+**Shapeon** har qanday frameworkda ishlaydigan UI kutubxona. Komponentlar stilsiz keladi, ko'rinishni
+tayyor kit yoki dasturchining o'z CSS'i beradi. Writeon bilan bitta oila, lekin alohida repo va versiya.
+
+## 1. Qarorlar
+
+| Qaror | Holat |
+|---|---|
+| Nom: Shapeon | Qabul qilindi |
+| Xatti-harakat (fokus, klaviatura, ARIA) Zag.js'dan olinadi | Qabul qilindi |
+| Boshlanishiga React va Vue | Qabul qilindi |
+| Keyingi framework qo'shish yadroni o'zgartirmasligi kerak | Qabul qilindi |
+| Kutubxona hech bir kompaniya yoki loyihaga bog'lanmaydi | Qabul qilindi |
+| Avval hamma stilsiz komponentlar tugaydi, tayyor kit undan keyin alohida muhokama qilinadi | Qabul qilindi |
+| Ungacha sinov stillari faqat lokal playground'da turadi, npm'ga chiqmaydi | Qabul qilindi |
+| Faqat ko'rinishdan iborat komponentlar (Card, Tag, Skeleton, EmptyState) kit bosqichida | Qabul qilindi |
+| 1.0 gacha API o'zgarishi mumkin, keyin faqat major'da: [VERSIONING.md](VERSIONING.md) | Qabul qilindi |
+| Quyidagi hamma narsa | Taklif, prototipda sinalgan joylari 10-bo'limda |
+
+## 2. Maqsad va chegara
+
+**Maqsad:** oddiy ish bitta qatorda, murakkab ish ham mumkin, keraksiz kod ilovaga tushmaydi.
+
+**Kirmaydi:** grafik, matn muharriri (Writeon bor), xarita, karusel, ikonka to'plami, forma validatsiyasi.
+
+## 3. Paketlar
+
+| Paket | Ichida nima |
+|---|---|
+| `@shapeon/core` | Zag ustidagi umumiy qatlam, qism nomlari, uz/ru/en matnlar. Frameworkni bilmaydi |
+| `@shapeon/react` | React 18+ komponentlari va hook'lari |
+| `@shapeon/vue` | Vue 3.5+ komponentlari va composable'lari (3.5: SSR'da barqaror `useId`) |
+| `@shapeon/mcp` | AI agentlar uchun MCP server |
+| `@shapeon/kit` (keyin) | Chiroyli tayyor ko'rinish. Stilsiz qism tugagach boshlanadi |
+| `playground/` (npm'ga chiqmaydi) | React va Vue'da sinov sahifalari va vaqtinchalik stillar |
+
+Kompaniya yoki loyihaning o'z kit'i alohida repo'da, shu paketlar ustiga quriladi.
+
+- Har komponent alohida kirish nuqtasi: `@shapeon/react/select`. Ishlatilmagani bundle'ga tushmaydi.
+- Zag versiyalari aniq qotiriladi va birga yangilanadi. Aralash versiyada 5 ta komponent 51 KB o'rniga 80 KB chiqdi.
+
+## 4. API qoidalari
+
+Uch daraja, bitta komponent:
+
+```tsx
+// 1. Oddiy
+<Select label="Shahar" items={cities} value={city} onValueChange={setCity} />
+
+// 2. Qismlar: tartib va markup sizniki
+<SelectRoot items={cities} value={city} onValueChange={setCity}>
+  <SelectLabel>Shahar</SelectLabel>
+  <SelectTrigger />
+  <SelectContent>
+    {cities.map((c) => <SelectItem key={c.value} item={c}>{c.label}</SelectItem>)}
+  </SelectContent>
+</SelectRoot>
+
+// 3. To'liq nazorat
+const select = useSelect({ items: cities })
+```
+
+```vue
+<Select label="Shahar" :items="cities" v-model="city" />
+```
+
+1. Nomlar hamma joyda bir xil: `value` / `defaultValue` / `onValueChange`, `open` / `defaultOpen` / `onOpenChange`. Vue'da `v-model` va `v-model:open`.
+2. Callback'ning birinchi argumenti qiymatning o'zi, qo'shimcha ma'lumot ikkinchisida.
+3. Holatlar: `disabled`, `readOnly`, `required`, `invalid`, `loading`.
+4. Forma elementlari `name` oladi va oddiy `<form>` bilan yuboriladi. vee-validate va react-hook-form alohida adaptersiz ishlaydi.
+5. Zag'ning tipi, nomi va hodisasi tashqariga chiqmaydi. Dvigatel almashsa, foydalanuvchi kodi o'zgarmaydi.
+6. Xatolar `[shapeon]` bilan boshlanadi va qanday tuzatishni aytadi.
+7. Qismlar alohida nom bilan eksport qilinadi (`SelectRoot`, `Select.Root` emas): server komponentda nuqtali nom ishlamaydi. Ikkala frameworkda nomlar bir xil.
+8. Hamma komponentni Next'ning server komponentidan `'use client'`siz chaqirsa bo'ladi. Faqat funksiya beradigan prop'lar client tomonda qoladi.
+9. Boshqa elementga aylantirish `as` bilan: `<DialogTrigger as={Button}>`, `<Button as={Link} href="/">`.
+10. Foydalanuvchi hodisasi birinchi ishlaydi. Unda `event.preventDefault()` chaqirilsa, komponentning o'z ishi bekor bo'ladi.
+11. `undefined` qiymat boshida "boshqarilmaydi" degani. Qiymat bir marta berilgan bo'lsa, keyingi `undefined` "bo'sh" degani, shuning uchun bo'sh `useState()` va `ref()` bexato ishlaydi.
+12. Vue'da HTML atributlari HTML'dagidek yoziladi: `readonly`, `autocomplete`.
+
+## 5. Stil shartnomasi
+
+```html
+<button data-shapeon="button" data-variant="primary" data-size="md">Saqlash</button>
+<button data-shapeon="select-trigger" data-state="open">Toshkent</button>
+```
+
+- Bitta element ikki qism bo'lishi mumkin (`data-shapeon="button dialog-trigger"`), shuning uchun CSS `[data-shapeon~="button"]` deb yozadi.
+- Ochiladigan ro'yxat o'lchamlari: `--shapeon-anchor-width`, `--shapeon-available-height`.
+- Kit faqat `data-shapeon`, `data-state`, `data-variant`, `data-size`ga bog'lanadi. Zag'ning `data-scope` / `data-part` atributlariga bog'lanmaydi: ilovada Ark UI bo'lsa, kit uni ham bo'yab qo'yardi.
+- Shu tufayli bitta CSS fayl React, Vue va oddiy HTML'da ishlaydi.
+- Hamma qoida `@layer shapeon` va `:where()` ichida, foydalanuvchi CSS'i `!important`siz ustun keladi. Tailwind 4 bilan qatlam tartibi docs'da ko'rsatiladi.
+- Faqat mantiqiy xossalar (`margin-inline`, `inset-inline`): RTL keyin qayta yozishsiz qo'shiladi.
+- `prefers-reduced-motion` va `forced-colors` qo'llanadi.
+
+## 6. Tokenlar (kit bosqichi uchun qoralama)
+
+Stilsiz komponentlarga token kerak emas. Bu ro'yxat kit muhokamasida qayta ko'riladi.
+
+Prefiks `--shapeon-`. Komponent faqat ma'noli nomni ishlatadi, aniq rangni emas.
+
+| Guruh | Nomlar |
+|---|---|
+| Fon | `color-bg`, `color-surface`, `color-muted`, `color-hover`, `color-selected`, `color-overlay` |
+| Matn | `color-fg`, `color-fg-muted`, `color-fg-subtle` |
+| Chiziq va fokus | `color-border`, `color-border-strong`, `color-focus` |
+| Asosiy | `color-accent`, `color-accent-hover`, `color-accent-fg`, `color-accent-soft` |
+| Holat (danger, success, warning, info) | `color-<holat>`, `color-<holat>-fg`, `color-<holat>-soft`, `color-<holat>-border` |
+| Shakl | `radius-sm/md/lg`, `shadow-sm/md/lg` |
+| O'lcham | `control-sm/md/lg`, `space-1…8` |
+| Matn o'lchami | `font`, `text-xs…2xl` |
+
+- Yorug' va to'q rejim bir xil nomlar bilan. Kontrast 4.5:1 dan past bo'lsa, test o'tmaydi.
+- Zichlik `data-density`: `compact` (zich jadval va panellar), `normal` (oddiy sahifalar), `touch` (sensorli ekran).
+- Kit ixtiyoriy ravishda `--writeon-*`ni ham to'ldiradi, muharrir bir xil ko'rinadi.
+
+## 7. Komponentlar navbati
+
+Hammasini birdan yozmaymiz. 0.3 gacha hamma komponent stilsiz, ko'rinishini ishlatuvchi beradi.
+
+| Bosqich | Komponentlar | Nega shu yerda |
+|---|---|---|
+| Prototip | Button, Input (Field bilan), Dialog, Select | Arxitekturani sinash: oddiysi ham, eng murakkabi ham bor |
+| 0.1 Asosiylar | Checkbox, Radio, Switch, Textarea, Tabs, Menu, Tooltip, Toast, Alert, ConfirmDialog, Avatar, Pagination | Deyarli har ilovaga kerak |
+| 0.2 Murakkab kiritish | NumberInput, DatePicker (oraliq bilan), Combobox, MultiSelect, FileUpload, MaskInput (telefon, karta), OTP, Progress, Breadcrumbs | Forma ko'p bo'lgan ilovalar uchun |
+| 0.3 Jadval | DataTable: saralash, tanlash, sahifalash | Eng katta ish. Zag'da yo'q, TanStack Table sinab ko'riladi |
+| Kit | Yuqoridagi komponentlarning tayyor ko'rinishi va faqat ko'rinishdan iborat Card, Tag, Skeleton, EmptyState | Dizayni alohida muhokama qilinadi |
+| 1.0 Ommaga | Yangi komponent yo'q | API qotiriladi, kit, docs 3 tilda va MCP tayyor |
+
+## 8. Sifat to'siqlari (CI)
+
+| Tekshiruv | Shart |
+|---|---|
+| Frameworkdan mustaqillik | `core`da framework importi yo'q. Oddiy JS bilan sinov har safar yuradi |
+| Bir xillik | Bitta Playwright to'plami React 18, React 19 va Vue'da, DOM farqi nol (id va `selected`dan tashqari) |
+| Accessibility | axe, klaviatura ssenariylari, qo'lda VoiceOver va NVDA |
+| Xotira | Ochib-yopish ko'p marta takrorlanadi, qolgan element va listener nol |
+| Hajm | Har komponentga limit, Zag ustiga ko'pi bilan 2 KB |
+| SSR | Next va Nuxt'da hydration ogohlantirishi nol, kontent server HTML'ida |
+| API | Ommaviy API hisoboti, kutilmagan o'zgarish CI'dan o'tmaydi |
+
+Asboblar Writeon'dagidek: pnpm, Biome, tsdown, Vitest, Playwright, Changesets, size-limit, VitePress.
+
+## 9. Docs va AI
+
+- Har komponentga bitta manba: tiplar va qisqa meta fayl. Undan docs jadvali, `llms.txt`, skill va MCP javoblari chiqadi.
+- Har sahifa: jonli misol, React va Vue kodi, qismlar, tokenlar, klaviatura jadvali.
+- MCP: `list_components`, `get_component`, `get_tokens`, `search_docs`. Avval `llms.txt` va skill, keyin MCP.
+
+## 10. Prototip nimani hal qildi
+
+| Savol | Javob |
+|---|---|
+| Bitta yadro ikki frameworkni ko'taradimi | Ha. DOM bir xil, yadro oddiy JS'da ham ishlaydi |
+| `asChild` yoki `render` | Ikkalasi ham emas, `as`: React va Vue'da bir xil yoziladi |
+| 2-daraja nomlari bir xil bo'ladimi | Ha, `SelectRoot`, `SelectTrigger`… |
+| Zag ustiga qancha og'irlik qo'shildi | Dialog 1,3 KB, Select 2,1 KB (brotli) |
+| Next va Nuxt | Gidratatsiya ogohlantirishi yo'q |
+
+**Hali ochiq:**
+
+- Qat'iy CSP'da Zag yozadigan inline stillar sinalmagan.
+- VoiceOver va NVDA bilan qo'lda tekshirilmagan.
+- Minglab elementli ro'yxat (virtual ro'yxat) sinalmagan.
+- 0.1 dan oldin: docs sahifasi formati va `api/` hisobotidan jadval chiqarish.

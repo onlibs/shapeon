@@ -1,0 +1,58 @@
+{
+  "name": "@shapeon/core",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Framework-free core of Shapeon. Internal: use @shapeon/react or @shapeon/vue.",
+  "license": "MIT",
+  "author": "Ma'ruf Sheraliyev (https://github.com/mfs1011)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/onlibs/shapeon.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://shapeon.onlibs.dev",
+  "bugs": {
+    "url": "https://github.com/onlibs/shapeon/issues"
+  },
+  "keywords": [
+    "headless",
+    "ui",
+    "accessibility"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@shapeon/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@zag-js/dialog": "1.49.0",
+    "@zag-js/select": "1.49.0",
+    "@zag-js/types": "1.49.0"
+  },
+  "devDependencies": {
+    "@zag-js/vanilla": "1.49.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true,
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./package.json": "./package.json"
+    }
+  }
+}

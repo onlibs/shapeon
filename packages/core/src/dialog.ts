@@ -1,0 +1,81 @@
+import {
+  connect,
+  type Props as EngineProps,
+  type Machine,
+  machine,
+  type Service,
+} from '@zag-js/dialog'
+import { type Attrs, type Defined, type Normalize, withPart } from './attrs'
+
+export interface DialogOptions {
+  /** Whether the dialog is open. Set it together with the change handler to control it. */
+  open?: boolean | undefined
+  /** Open at first, when `open` is not set. */
+  defaultOpen?: boolean | undefined
+  /**
+   * Blocks the page behind: focus stays inside, the page does not scroll and screen
+   * readers do not leave the dialog. Default true.
+   */
+  modal?: boolean | undefined
+  /** `alertdialog` for a question that must be answered: an outside click does not close it. */
+  role?: 'dialog' | 'alertdialog' | undefined
+  /** Default true. */
+  closeOnEscape?: boolean | undefined
+  /** Close on a click or focus outside. Default true, false for `alertdialog` and non-modal. */
+  closeOnInteractOutside?: boolean | undefined
+  /** The element that gets focus on opening. Default: the first one that can have it. */
+  initialFocus?: (() => HTMLElement | null) | undefined
+  /** The element that gets focus on closing. Default: the one that had it before. */
+  finalFocus?: (() => HTMLElement | null) | undefined
+  dir?: 'ltr' | 'rtl' | undefined
+}
+
+export const dialogMachine: Machine = machine
+
+/** Options for the engine. The names of the engine stay in this file. */
+export function dialogMachineProps(
+  id: string,
+  options: DialogOptions,
+  onOpenChange: (open: boolean) => void,
+): Defined<EngineProps> {
+  const { initialFocus, finalFocus, ...rest } = options
+  return {
+    ...rest,
+    id,
+    initialFocusEl: initialFocus,
+    finalFocusEl: finalFocus,
+    onOpenChange: (details) => onOpenChange(details.open),
+    // The engine takes `undefined` as "not set"; its types do not say so.
+  } as Defined<EngineProps>
+}
+
+export interface DialogApi<Props = Attrs> {
+  open: boolean
+  setOpen(open: boolean): void
+  getTriggerProps(): Props
+  getBackdropProps(): Props
+  getPositionerProps(): Props
+  getContentProps(): Props
+  getTitleProps(): Props
+  getDescriptionProps(): Props
+  getCloseProps(): Props
+}
+
+export function connectDialog<Props = Attrs>(
+  service: Service,
+  normalize: Normalize,
+): DialogApi<Props> {
+  const api = connect(service, normalize)
+  const part = (name: string, attrs: unknown) => withPart(`dialog-${name}`, attrs as Attrs) as Props
+  return {
+    open: api.open,
+    setOpen: api.setOpen,
+    getTriggerProps: () => part('trigger', api.getTriggerProps()),
+    getBackdropProps: () => part('backdrop', api.getBackdropProps()),
+    getPositionerProps: () => part('positioner', api.getPositionerProps()),
+    getContentProps: () => part('content', api.getContentProps()),
+    getTitleProps: () => part('title', api.getTitleProps()),
+    getDescriptionProps: () => part('description', api.getDescriptionProps()),
+    getCloseProps: () => part('close', api.getCloseTriggerProps()),
+  }
+}

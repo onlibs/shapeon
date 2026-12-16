@@ -1,0 +1,66 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test } from './fixtures'
+
+test('axe finds nothing, closed and open', async ({ page, browserName }) => {
+  // Playwright's Firefox crashes on a role query after a scan, on static HTML too.
+  test.skip(browserName === 'firefox', 'The rules do not depend on the browser.')
+  const scan = async () =>
+    // `region`: a popup at the end of <body> is outside of the landmarks by design.
+    (await new AxeBuilder({ page }).disableRules('region').analyze()).violations.map(
+      ({ id, nodes }) => `${id}: ${nodes.map((node) => node.html).join(' | ')}`,
+    )
+  expect(await scan()).toEqual([])
+  await page.getByRole('combobox', { name: 'Controlled city' }).click()
+  await expect(page.getByRole('listbox')).toBeVisible()
+  expect(await scan()).toEqual([])
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Simple' }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.waitForTimeout(250)
+  expect(await scan()).toEqual([])
+})
+
+test('memory does not grow', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Only Chromium counts nodes and listeners.')
+  test.slow()
+  const devtools = await page.context().newCDPSession(page)
+  const count = async () => {
+    let last = Number.POSITIVE_INFINITY
+    // One collection is not enough: repeat until nothing more goes away.
+    for (;;) {
+      await devtools.send('HeapProfiler.collectGarbage')
+      await page.waitForTimeout(200)
+      const { nodes, jsEventListeners } = await devtools.send('Memory.getDOMCounters')
+      if (nodes + jsEventListeners >= last) return { nodes, listeners: jsEventListeners }
+      last = nodes + jsEventListeners
+    }
+  }
+  const round = async (times: number) => {
+    for (let i = 0; i < times; i++) {
+      await page.getByRole('button', { name: 'Simple' }).click()
+      await page.getByRole('button', { name: 'Done' }).click()
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      await page.getByRole('combobox', { name: 'Year' }).click()
+      await expect(page.getByRole('listbox')).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('listbox')).toHaveCount(0)
+      // Removed while its list is open.
+      const mount = page.getByRole('button', { name: 'Mount' })
+      await mount.click()
+      await expect(page.getByRole('listbox')).toBeVisible()
+      await mount.evaluate((el: HTMLElement) => el.click())
+      await expect(page.getByTestId('mounted')).toHaveCount(0)
+      await expect(page.getByRole('listbox')).toHaveCount(0)
+    }
+  }
+  // In development Vue keeps component events for DevTools during the first 3 seconds.
+  await page.waitForTimeout(3500)
+  await round(5)
+  const before = await count()
+  await round(25)
+  const after = await count()
+  console.log(test.info().project.name, before, after)
+  // A leak of one node or listener per round would show as 25.
+  expect(after.nodes - before.nodes).toBeLessThan(25)
+  expect(after.listeners - before.listeners).toBeLessThan(25)
+})

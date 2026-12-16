@@ -1,0 +1,33 @@
+{
+  "name": "playground",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5180",
+    "typecheck": "vue-tsc --noEmit",
+    "e2e": "playwright test --project=react-* --project=vue-* && pnpm e2e:react18",
+    "e2e:react18": "REACT=18 playwright test --project=react-chromium",
+    "e2e:ssr": "playwright test --config playwright.ssr.config.ts"
+  },
+  "dependencies": {
+    "@shapeon/react": "workspace:*",
+    "@shapeon/vue": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "vue": "3.5.46"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.1",
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "@vitejs/plugin-vue": "6.1.1",
+    "typescript": "6.0.3",
+    "vite": "8.4.0",
+    "vue-tsc": "3.3.14",
+    "react-18": "npm:react@18.3.1",
+    "react-dom-18": "npm:react-dom@18.3.1"
+  }
+}

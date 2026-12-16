@@ -1,0 +1,8 @@
+packages:
+  - packages/*
+  - playground
+  - examples/*
+allowBuilds:
+  esbuild: false
+  sharp: false
+  "@parcel/watcher": false

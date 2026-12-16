@@ -1,0 +1,288 @@
+/**
+ * A window over the page: focus stays inside and returns when it closes.
+ *
+ * @packageDocumentation
+ */
+
+import {
+  connectDialog,
+  type DialogApi,
+  type DialogOptions,
+  dialogMachine,
+  dialogMachineProps,
+  missingRoot,
+} from '@shapeon/core'
+import { normalizeProps, useMachine } from '@zag-js/vue'
+import {
+  type ComputedRef,
+  computed,
+  type HTMLAttributes,
+  h,
+  type InjectionKey,
+  inject,
+  type MaybeRefOrGetter,
+  provide,
+  toValue,
+  useId,
+  type VNodeChild,
+} from 'vue'
+import { useControlled } from './internal/controlled'
+import {
+  anyProp,
+  type Constructor,
+  type DefaultSlot,
+  define,
+  optionalBoolean,
+  type PartComponent,
+  type PartProps,
+  renderPart,
+} from './internal/part'
+import { type PortalTarget, renderPortal, useMounted, usePresence } from './internal/popup'
+
+export type { DialogApi, DialogOptions, PortalTarget }
+
+export interface UseDialogOptions extends DialogOptions {
+  onOpenChange?: ((open: boolean) => void) | undefined
+}
+
+/** State and attributes of a dialog, for your own markup. */
+export type UseDialogReturn = ComputedRef<DialogApi<HTMLAttributes>>
+
+/** The dialog without components: bind the attributes to your own elements with `v-bind`. */
+export function useDialog(options: MaybeRefOrGetter<UseDialogOptions> = {}): UseDialogReturn {
+  const id = useId()
+  const open = useControlled(() => toValue(options).open, false)
+  const service = useMachine(
+    dialogMachine,
+    computed(() => {
+      const { onOpenChange: _, ...rest } = toValue(options)
+      return dialogMachineProps(id, { ...rest, open: open.value }, (isOpen) =>
+        toValue(options).onOpenChange?.(isOpen),
+      )
+    }),
+  )
+  return computed(() => connectDialog<HTMLAttributes>(service, normalizeProps))
+}
+
+const dialogKey: InjectionKey<UseDialogReturn> = /* @__PURE__ */ Symbol('shapeon-dialog')
+
+function useDialogContext(part: string): UseDialogReturn {
+  const dialog = inject(dialogKey, null)
+  if (!dialog) throw missingRoot(part, 'DialogRoot')
+  return dialog
+}
+
+/** Attributes without their type: parts only pass them on. */
+const raw = (attrs: HTMLAttributes) => attrs as Record<string, unknown>
+
+const dialogProps = {
+  open: optionalBoolean,
+  defaultOpen: optionalBoolean,
+  modal: optionalBoolean,
+  role: anyProp,
+  closeOnEscape: optionalBoolean,
+  closeOnInteractOutside: optionalBoolean,
+  initialFocus: anyProp,
+  finalFocus: anyProp,
+  dir: anyProp,
+}
+
+export interface DialogRootProps extends DialogOptions {
+  /** For `v-model:open`. */
+  'onUpdate:open'?: ((open: boolean) => void) | undefined
+}
+
+/** Holds the state. Renders no element. */
+export const DialogRoot: Constructor<{ $props: DialogRootProps; $slots: DefaultSlot }> =
+  /* @__PURE__ */ define('DialogRoot', dialogProps, ['update:open'], (props, { slots, emit }) => {
+    const dialog = useDialog(() => {
+      const { as: _, ...options } = props
+      return { ...options, onOpenChange: (open) => emit('update:open', open) }
+    })
+    provide(dialogKey, dialog)
+    return () => slots.default?.()
+  })
+
+/** Defines a part that only needs its attributes from the dialog. */
+function defineDialogPart<T>(
+  name: string,
+  tag: string,
+  getProps: (dialog: DialogApi<HTMLAttributes>) => HTMLAttributes,
+): T {
+  return define<T>(name, {}, [], (props, { attrs, slots }) => {
+    const dialog = useDialogContext(name)
+    return () => renderPart(tag, props.as, attrs, raw(getProps(dialog.value)), slots.default)
+  })
+}
+
+export type DialogTriggerProps = PartProps<'button'>
+
+/** Opens the dialog. `:as="Button"` draws it as your button. */
+export const DialogTrigger: PartComponent<'button'> = /* @__PURE__ */ defineDialogPart(
+  'DialogTrigger',
+  'button',
+  (dialog) => dialog.getTriggerProps(),
+)
+
+export interface DialogBackdropOptions {
+  /** Default true: rendered at the end of `<body>`, above everything. */
+  portal?: PortalTarget | undefined
+}
+
+export type DialogBackdropProps = PartProps<'div', DialogBackdropOptions>
+
+/** The layer between the page and the dialog. */
+export const DialogBackdrop: PartComponent<'div', DialogBackdropOptions> = /* @__PURE__ */ define(
+  'DialogBackdrop',
+  { portal: anyProp },
+  [],
+  (props, { attrs, slots }) => {
+    const dialog = useDialogContext('DialogBackdrop')
+    const presence = usePresence(() => dialog.value.open)
+    const mounted = useMounted()
+    return () =>
+      presence.present.value
+        ? renderPortal(props.portal as PortalTarget | undefined, mounted.value, () =>
+            renderPart(
+              'div',
+              props.as,
+              attrs,
+              { ...raw(dialog.value.getBackdropProps()), hidden: false, ref: presence.setElement },
+              slots.default,
+            ),
+          )
+        : null
+  },
+)
+
+export interface DialogContentOptions extends DialogBackdropOptions {
+  /** Attributes of the element around the window, which places it on the screen. */
+  positionerProps?: HTMLAttributes | undefined
+}
+
+export type DialogContentProps = PartProps<'div', DialogContentOptions>
+
+/** The window. On the page only while the dialog is open. */
+export const DialogContent: PartComponent<'div', DialogContentOptions> = /* @__PURE__ */ define(
+  'DialogContent',
+  { portal: anyProp, positionerProps: anyProp },
+  [],
+  (props, { attrs, slots }) => {
+    const dialog = useDialogContext('DialogContent')
+    const presence = usePresence(() => dialog.value.open)
+    const mounted = useMounted()
+    const content = () =>
+      renderPart(
+        'div',
+        props.as,
+        attrs,
+        { ...raw(dialog.value.getContentProps()), hidden: false, ref: presence.setElement },
+        slots.default,
+      )
+    return () =>
+      presence.present.value
+        ? renderPortal(props.portal as PortalTarget | undefined, mounted.value, () =>
+            renderPart(
+              'div',
+              undefined,
+              raw((props.positionerProps as HTMLAttributes | undefined) ?? {}),
+              raw(dialog.value.getPositionerProps()),
+              content,
+            ),
+          )
+        : null
+  },
+)
+
+export type DialogTitleProps = PartProps<'h2'>
+
+/** The name of the dialog for screen readers. Without it, give `DialogContent` an `aria-label`. */
+export const DialogTitle: PartComponent<'h2'> = /* @__PURE__ */ defineDialogPart(
+  'DialogTitle',
+  'h2',
+  (dialog) => dialog.getTitleProps(),
+)
+
+export type DialogDescriptionProps = PartProps<'p'>
+
+export const DialogDescription: PartComponent<'p'> = /* @__PURE__ */ defineDialogPart(
+  'DialogDescription',
+  'p',
+  (dialog) => dialog.getDescriptionProps(),
+)
+
+export type DialogCloseProps = PartProps<'button'>
+
+/** Closes the dialog. `event.preventDefault()` in its click handler keeps it open. */
+export const DialogClose: PartComponent<'button'> = /* @__PURE__ */ defineDialogPart(
+  'DialogClose',
+  'button',
+  (dialog) => dialog.getCloseProps(),
+)
+
+export interface DialogProps extends DialogRootProps {
+  /** Text of the button that opens the dialog. Leave it out to open with `v-model:open`. */
+  trigger?: string | undefined
+  title?: string | undefined
+  description?: string | undefined
+}
+
+export interface DialogSlots extends DefaultSlot {
+  trigger?: (() => VNodeChild) | undefined
+  title?: (() => VNodeChild) | undefined
+  description?: (() => VNodeChild) | undefined
+}
+
+/**
+ * A whole dialog in one element. Each text can also be a slot.
+ *
+ * @example
+ * ```vue
+ * <Dialog trigger="Delete" title="Delete the file?" description="This cannot be undone.">
+ *   <DialogClose>Cancel</DialogClose>
+ * </Dialog>
+ * ```
+ */
+export const Dialog: Constructor<{ $props: DialogProps; $slots: DialogSlots }> =
+  /* @__PURE__ */ define(
+    'Dialog',
+    { ...dialogProps, trigger: anyProp, title: anyProp, description: anyProp },
+    ['update:open'],
+    (props, { slots, emit }) =>
+      () => {
+        const {
+          as: _,
+          trigger,
+          title,
+          description,
+          ...options
+        } = props as DialogProps & {
+          as?: unknown
+        }
+        const part = (
+          component: PartComponent<'button'> | PartComponent<'h2'> | PartComponent<'p'>,
+          slot: (() => VNodeChild) | undefined,
+          value: string | undefined,
+        ) =>
+          slot || value != null
+            ? h(component as never, null, { default: slot ?? (() => value) })
+            : null
+        return h(
+          DialogRoot,
+          { ...options, 'onUpdate:open': (open: boolean) => emit('update:open', open) },
+          {
+            default: () => [
+              part(DialogTrigger, slots.trigger, trigger),
+              h(DialogBackdrop),
+              h(DialogContent, null, {
+                default: () => [
+                  part(DialogTitle, slots.title, title),
+                  part(DialogDescription, slots.description, description),
+                  slots.default?.(),
+                ],
+              }),
+            ],
+          },
+        )
+      },
+  )
