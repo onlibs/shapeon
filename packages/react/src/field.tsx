@@ -16,6 +16,7 @@ import {
 import { normalizeProps } from '@zag-js/react'
 import { type ReactNode, useContext, useId, useLayoutEffect, useMemo, useState } from 'react'
 import { FieldContext } from './internal/field-context'
+import { isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 
 export type { FieldOptions }
@@ -135,11 +136,11 @@ export const Field: PartComponent<'div', FieldOptions & FieldTexts> = /* @__PURE
         {...rest}
         ref={ref as never}
         invalid={invalid ?? Boolean(error)}
-        known={{ description: description != null, error: true }}
+        known={{ description: isShown(description), error: true }}
       >
-        {label != null && <FieldLabel>{label}</FieldLabel>}
+        {isShown(label) && <FieldLabel>{label}</FieldLabel>}
         {children}
-        {description != null && <FieldDescription>{description}</FieldDescription>}
+        {isShown(description) && <FieldDescription>{description}</FieldDescription>}
         <FieldError>{error}</FieldError>
       </FieldBase>
     )

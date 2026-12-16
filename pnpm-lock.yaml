@@ -258,10 +258,22 @@ importers:
 
   packages/core:
     dependencies:
+      '@zag-js/auto-resize':
+        specifier: 1.49.0
+        version: 1.49.0
+      '@zag-js/checkbox':
+        specifier: 1.49.0
+        version: 1.49.0
       '@zag-js/dialog':
         specifier: 1.49.0
         version: 1.49.0
+      '@zag-js/radio-group':
+        specifier: 1.49.0
+        version: 1.49.0
       '@zag-js/select':
+        specifier: 1.49.0
+        version: 1.49.0
+      '@zag-js/switch':
         specifier: 1.49.0
         version: 1.49.0
       '@zag-js/types':
@@ -2096,6 +2108,12 @@ packages:
   '@zag-js/aria-hidden@1.49.0':
     resolution: {integrity: sha512-9+Zh1va7hR6yNe3ZFoHX5qAJ3vl27ZB4YaOfTQgf2ErIlsICXqjLuN7pZIVIWAXpH8oSfIgdH8VP8xCLpIE0yg==}
 
+  '@zag-js/auto-resize@1.49.0':
+    resolution: {integrity: sha512-CNSftYpfoMw/cnHksLmlQNIp4Pr3xspPjj3yHBpZbVVBa3ghSpDTh0J39UFZjg7T/SJYGnkn4611TmihaTNY2w==}
+
+  '@zag-js/checkbox@1.49.0':
+    resolution: {integrity: sha512-mKCXCrV4MCewM9e3AFrEBrjm8VG1OxFJ2zllDeGd2B0ALh76EUw/IQhlQpNB1j24nZ47e8n6o/Wlv7dW0N2zng==}
+
   '@zag-js/collection@1.49.0':
     resolution: {integrity: sha512-23671xqv2XeU6HXmJMVrF07V2ZPjIi4fMGUSEm8KubNoIT+QJBM4iaoDa9/T85dwaWHlmskDzlGhklIIFsuzxA==}
 
@@ -2123,6 +2141,9 @@ packages:
   '@zag-js/popper@1.49.0':
     resolution: {integrity: sha512-piGo18LImdILc1T0iKbbYj8vOagozjDKWJdknwxcpRHA35VwDRigzq5raasNwSvwDszTHtxx0HGvQSiwkAWVTg==}
 
+  '@zag-js/radio-group@1.49.0':
+    resolution: {integrity: sha512-elyDEHYeWGNvi2HeFYUA833wJ+ERL1UUkL+mRfxozGpn1xSadxH7Ds7la4e68vinxqiYgSWtd004o2/641iATg==}
+
   '@zag-js/react@1.49.0':
     resolution: {integrity: sha512-g/ENdcq9SbllKVKC9Lhy9ILsrZuGP3F1+3xIl/rNY+mgRfYx9GBqTSZdoRbXW6y71+pKxOBGTlWIqU7Pzegy8A==}
     peerDependencies:
@@ -2137,6 +2158,9 @@ packages:
 
   '@zag-js/store@1.49.0':
     resolution: {integrity: sha512-tGMvebdVC/S/xL1dVN30cPYBeeWnlen+WIBc/DhZIOHmhdEUZFLDlhZff/c2CL/9k8BybLcyRtUPSZQSQPZbMA==}
+
+  '@zag-js/switch@1.49.0':
+    resolution: {integrity: sha512-B6IocYNLsDxSsMdrm+hRxwvr0aYgLAxamXFJbVnqnW66gl93ZOKUipKNwsLL6uuD77etpF+R/WcNvF42U/Ev8A==}
 
   '@zag-js/types@1.49.0':
     resolution: {integrity: sha512-u8L8Y71dUbOpWiFJj2nIpt5AQqHERioOSK574nOX35YaLSVMwg77za2DmdNso0CHIAcCq91+4gGLlQRzz9TeLg==}
@@ -6054,6 +6078,19 @@ snapshots:
     dependencies:
       '@zag-js/dom-query': 1.49.0
 
+  '@zag-js/auto-resize@1.49.0':
+    dependencies:
+      '@zag-js/dom-query': 1.49.0
+
+  '@zag-js/checkbox@1.49.0':
+    dependencies:
+      '@zag-js/anatomy': 1.49.0
+      '@zag-js/core': 1.49.0
+      '@zag-js/dom-query': 1.49.0
+      '@zag-js/focus-visible': 1.49.0
+      '@zag-js/types': 1.49.0
+      '@zag-js/utils': 1.49.0
+
   '@zag-js/collection@1.49.0':
     dependencies:
       '@zag-js/utils': 1.49.0
@@ -6104,6 +6141,15 @@ snapshots:
       '@zag-js/dom-query': 1.49.0
       '@zag-js/utils': 1.49.0
 
+  '@zag-js/radio-group@1.49.0':
+    dependencies:
+      '@zag-js/anatomy': 1.49.0
+      '@zag-js/core': 1.49.0
+      '@zag-js/dom-query': 1.49.0
+      '@zag-js/focus-visible': 1.49.0
+      '@zag-js/types': 1.49.0
+      '@zag-js/utils': 1.49.0
+
   '@zag-js/react@1.49.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@zag-js/core': 1.49.0
@@ -6132,6 +6178,15 @@ snapshots:
   '@zag-js/store@1.49.0':
     dependencies:
       proxy-compare: 3.0.1
+
+  '@zag-js/switch@1.49.0':
+    dependencies:
+      '@zag-js/anatomy': 1.49.0
+      '@zag-js/core': 1.49.0
+      '@zag-js/dom-query': 1.49.0
+      '@zag-js/focus-visible': 1.49.0
+      '@zag-js/types': 1.49.0
+      '@zag-js/utils': 1.49.0
 
   '@zag-js/types@1.49.0':
     dependencies:

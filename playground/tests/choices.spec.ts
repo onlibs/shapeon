@@ -1,0 +1,176 @@
+import type { Page } from '@playwright/test'
+import { expect, test } from './fixtures'
+
+const section = (page: Page) => page.getByRole('region', { name: 'Choices' })
+const sent = (page: Page) => page.getByTestId('choices')
+const send = (page: Page) => section(page).getByRole('button', { name: 'Send' }).click()
+
+const first =
+  '[["terms","on"],["news","7"],["locked","on"],["alerts","on"],["plan","2"],["tier","1"],["note","One"]]'
+
+test('the values go with the form, and a reset brings the first ones back', async ({ page }) => {
+  const form = section(page)
+  const terms = form.getByRole('checkbox', { name: 'I agree' })
+  await expect(terms).toHaveAccessibleDescription('Read them first.')
+  // Required and off: the browser blocks the form and shows why.
+  await send(page)
+  await expect(terms).toBeFocused()
+  await expect(sent(page)).toHaveText('')
+  await form.getByText('I agree', { exact: true }).click()
+  await expect(terms).toBeChecked()
+  // A group without a name sends nothing, also when something is chosen.
+  await form.getByText('English', { exact: true }).click()
+  await expect(form.getByRole('radio', { name: 'English' })).toBeChecked()
+  await send(page)
+  await expect(sent(page)).toHaveText(first)
+
+  await form.getByText('News', { exact: true }).click()
+  await form.getByText('Alerts', { exact: true }).click()
+  await form.getByText('Free, $0', { exact: true }).click()
+  await form.getByLabel('Note').fill('Two')
+  await send(page)
+  await expect(sent(page)).toHaveText(
+    '[["terms","on"],["locked","on"],["plan","1"],["tier","1"],["note","Two"]]',
+  )
+
+  await form.getByRole('button', { name: 'Reset' }).click()
+  await expect(terms).not.toBeChecked()
+  await expect(form.getByRole('checkbox', { name: 'News' })).toBeChecked()
+  await expect(form.getByRole('switch', { name: 'Alerts' })).toBeChecked()
+  await expect(form.getByRole('radio', { name: 'English' })).not.toBeChecked()
+  await expect(form.getByRole('radio', { name: 'Team, $20', exact: true })).toBeChecked()
+  // What is drawn follows the native control.
+  await expect(form.locator('[data-shapeon="checkbox-root"]').first()).toHaveAttribute(
+    'data-state',
+    'unchecked',
+  )
+  await form.getByText('I agree', { exact: true }).click()
+  await send(page)
+  await expect(sent(page)).toHaveText(first)
+})
+
+test('works with the keyboard', async ({ page }) => {
+  const form = section(page)
+  const group = form.getByRole('radiogroup', { name: 'Plan' })
+  const radio = (name: string) => group.getByRole('radio', { name, exact: true })
+  await expect(group).toHaveAccessibleDescription('You can change it later.')
+  await radio('Team, $20').focus()
+  // The disabled item is skipped.
+  await page.keyboard.press('ArrowDown')
+  await expect(radio('Big Team, $50')).toBeChecked()
+  await expect(radio('Big Team, $50')).toBeFocused()
+  await expect(page.getByTestId('chosen')).toContainText('"price":50')
+
+  const alerts = form.getByRole('switch', { name: 'Alerts' })
+  await alerts.focus()
+  await page.keyboard.press('Space')
+  await expect(alerts).not.toBeChecked()
+  const control = form.locator('[data-shapeon="switch-control"]').first()
+  await expect(control).toHaveAttribute('data-focus-visible', '')
+  await alerts.blur()
+  // Focus handlers are called for the native input.
+  await expect(page.getByTestId('chosen')).toContainText('"blurs":1')
+})
+
+test('read only controls keep their value, can have focus and are sent', async ({ page }) => {
+  const form = section(page)
+  const locked = form.getByRole('checkbox', { name: 'Locked' })
+  await form.getByText('Locked', { exact: true }).click()
+  await locked.focus()
+  await page.keyboard.press('Space')
+  await expect(locked).toBeChecked()
+  await expect(locked).toHaveAttribute('aria-readonly', 'true')
+
+  const tier = form.getByRole('radiogroup', { name: 'Fixed tier' })
+  const free = tier.getByRole('radio', { name: 'Free' })
+  await expect(tier).toHaveAttribute('aria-readonly', 'true')
+  await tier.getByText('Big Team', { exact: true }).click()
+  await expect(free).toBeChecked()
+  await free.focus()
+  await expect(free).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await page.waitForTimeout(50)
+  await expect(free).toBeChecked()
+  await form.getByText('I agree', { exact: true }).click()
+  await send(page)
+  await expect(sent(page)).toHaveText(first)
+})
+
+test('a click that the app refuses changes nothing', async ({ page }) => {
+  const form = section(page)
+  const refused = form.getByRole('checkbox', { name: 'Refused' })
+  for (const times of [100, 200]) {
+    await form.getByText('Refused').click()
+    await expect(page.getByTestId('chosen')).toContainText(`"blurs":${times}`)
+    await expect(refused).not.toBeChecked()
+  }
+})
+
+test('some, all, none', async ({ page }) => {
+  const form = section(page)
+  const all = form.getByRole('checkbox', { name: 'All tasks' })
+  const mixed = () => all.evaluate((el: HTMLInputElement) => el.indeterminate)
+  await expect.poll(mixed).toBe(true)
+  await form.getByText('Read', { exact: true }).click()
+  await form.getByText('Test', { exact: true }).click()
+  await expect(all).toBeChecked()
+  expect(await mixed()).toBe(false)
+  await form.getByText('Read', { exact: true }).click()
+  await expect.poll(mixed).toBe(true)
+  await all.press('Space')
+  await expect(all).toBeChecked()
+  await expect(form.getByRole('checkbox', { name: 'Read' })).toBeChecked()
+  await all.press('Space')
+  await expect(form.getByRole('checkbox', { name: 'Write' })).not.toBeChecked()
+})
+
+test('a controlled group can be cleared', async ({ page }) => {
+  const form = section(page)
+  const group = form.getByRole('radiogroup', { name: 'Site language' })
+  for (const name of ['English', 'Русский']) {
+    await group.getByText(name).click()
+    await expect(group.getByRole('radio', { name })).toBeChecked()
+    await form.getByRole('button', { name: 'Clear language' }).click()
+    await expect(group.getByRole('radio', { name })).not.toBeChecked()
+    await expect(page.getByTestId('chosen')).toContainText('"lang":null')
+  }
+  // A click on the name of the group goes to its radio, as in a Field.
+  await form.getByText('Site language').click()
+  await expect(group.getByRole('radio').first()).toBeFocused()
+})
+
+test('a disabled fieldset disables everything in it', async ({ page }) => {
+  const form = section(page)
+  await form.getByRole('button', { name: 'Toggle fieldset' }).click()
+  await expect(form.getByRole('checkbox', { name: 'News' })).toBeDisabled()
+  for (const part of ['checkbox-root', 'switch-root', 'radio-group-item'])
+    await expect(form.locator(`[data-shapeon="${part}"]`).first()).toHaveAttribute(
+      'data-disabled',
+      '',
+    )
+  await form.getByText('News', { exact: true }).click({ force: true })
+  await form.getByRole('button', { name: 'Toggle fieldset' }).click()
+  await expect(form.getByRole('checkbox', { name: 'News' })).toBeChecked()
+  await expect(form.locator('[data-shapeon="checkbox-root"]').first()).not.toHaveAttribute(
+    'data-disabled',
+  )
+})
+
+test('a text area grows with its text, up to its max-height', async ({ page }) => {
+  const note = section(page).getByLabel('Note')
+  const height = () => note.evaluate((el) => el.getBoundingClientRect().height)
+  await page.waitForTimeout(100)
+  const start = await height()
+  await note.fill('1\n2\n3\n4')
+  await expect.poll(height).toBeGreaterThan(start + 20)
+  await note.fill(Array.from({ length: 40 }, (_, i) => i).join('\n'))
+  await expect.poll(height).toBe(160)
+  await note.fill('1')
+  await expect.poll(height).toBe(start)
+})
+
+test('works without components', async ({ page }) => {
+  const form = section(page)
+  await form.getByText('By hand: on').click()
+  await expect(form.getByRole('checkbox', { name: 'By hand: off' })).not.toBeChecked()
+})

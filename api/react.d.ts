@@ -11,6 +11,60 @@ interface ButtonOptions {
 
 type ButtonProps = PartProps<"button", ButtonOptions>;
 
+// @shapeon/react/checkbox
+
+const Checkbox: PartComponent<"label", CheckboxSimpleOptions>
+
+interface CheckboxApi<Props = Attrs> {
+    checked: boolean;
+    indeterminate: boolean;
+    setChecked(checked: boolean): void;
+    getRootProps(): Props;
+    getControlProps(): Props;
+    getIndicatorProps(): Props;
+    getLabelProps(): Props;
+    getInputProps(): Props;
+}
+
+const CheckboxControl: PartComponent<"span">
+
+type CheckboxControlProps = PartProps<"span">;
+
+const CheckboxIndicator: PartComponent<"span">
+
+type CheckboxIndicatorProps = PartProps<"span">;
+
+const CheckboxLabel: PartComponent<"span">
+
+type CheckboxLabelProps = PartProps<"span">;
+
+interface CheckboxOptions extends ToggleOptions {
+    indeterminate?: boolean | undefined;
+}
+
+type CheckboxProps = PartProps<"label", CheckboxSimpleOptions>;
+
+const CheckboxRoot: PartComponent<"label", CheckboxRootOptions>
+
+interface CheckboxRootOptions extends UseCheckboxOptions {
+    onFocus?: FocusEventHandler<HTMLInputElement> | undefined;
+    onBlur?: FocusEventHandler<HTMLInputElement> | undefined;
+}
+
+type CheckboxRootProps = PartProps<"label", CheckboxRootOptions>;
+
+interface CheckboxSimpleOptions extends CheckboxRootOptions {
+    indicator?: ReactNode;
+}
+
+function useCheckbox(options?: UseCheckboxOptions): UseCheckboxReturn;
+
+interface UseCheckboxOptions extends CheckboxOptions {
+    onCheckedChange?: ((checked: boolean) => void) | undefined;
+}
+
+type UseCheckboxReturn = CheckboxApi<HTMLAttributes<HTMLElement>>;
+
 // @shapeon/react/dialog
 
 function Dialog({ trigger, title, description, children, ...options }: DialogProps): ReactNode;
@@ -141,13 +195,92 @@ interface InputOptions {
 
 type InputProps = PartProps<"input", InputOptions>;
 
+// @shapeon/react/radio-group
+
+interface ItemData<Value extends ItemValue = ItemValue> {
+    value: Value;
+    label: string;
+    disabled?: boolean | undefined;
+}
+
+type ItemValue = string | number;
+
+function RadioGroup<Item extends ItemData>({ label, renderItem, ...root }: RadioGroupProps<Item>): ReactNode;
+
+interface RadioGroupApi<Item extends ItemData = ItemData, Props = Attrs> {
+    value: Item["value"] | null;
+    item: Item | null;
+    setValue(value: Item["value"] | null): void;
+    focus(): void;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getItemProps(item: Item): Props;
+    getItemControlProps(item: Item): Props;
+    getItemLabelProps(item: Item): Props;
+    getItemInputProps(item: Item): Props;
+}
+
+const RadioGroupItem: PartComponent<"label", RadioGroupItemOptions>
+
+const RadioGroupItemControl: PartComponent<"span">
+
+type RadioGroupItemControlProps = PartProps<"span">;
+
+const RadioGroupItemLabel: PartComponent<"span">
+
+type RadioGroupItemLabelProps = PartProps<"span">;
+
+interface RadioGroupItemOptions {
+    item: ItemData;
+}
+
+type RadioGroupItemProps = PartProps<"label", RadioGroupItemOptions>;
+
+const RadioGroupLabel: PartComponent<"div">
+
+type RadioGroupLabelProps = PartProps<"div">;
+
+interface RadioGroupOptions<Item extends ItemData = ItemData> extends ControlOptions {
+    items: readonly Item[];
+    value?: Item["value"] | null | undefined;
+    defaultValue?: Item["value"] | null | undefined;
+    orientation?: "vertical" | "horizontal" | undefined;
+}
+
+type RadioGroupProps<Item extends ItemData = ItemData> = RadioGroupRootProps<Item> & {
+    label?: ReactNode;
+    renderItem?: ((item: Item) => ReactNode) | undefined;
+};
+
+const RadioGroupRoot: <Item extends ItemData>(props: RadioGroupRootProps<Item>) => ReactNode
+
+type RadioGroupRootProps<Item extends ItemData = ItemData> = UseRadioGroupOptions<Item> & Omit<ComponentPropsWithRef<"div">, keyof UseRadioGroupOptions>;
+
+function useRadioGroup<Item extends ItemData>(options: UseRadioGroupOptions<Item>): UseRadioGroupReturn<Item>;
+
+interface UseRadioGroupOptions<Item extends ItemData = ItemData> extends RadioGroupOptions<Item> {
+    onValueChange?: ((value: Item["value"] | null, details: {
+        item: Item | null;
+    }) => void) | undefined;
+}
+
+type UseRadioGroupReturn<Item extends ItemData = ItemData> = RadioGroupApi<Item, HTMLAttributes<HTMLElement>>;
+
 // @shapeon/react/select
+
+interface ItemData<Value extends ItemValue = ItemValue> {
+    value: Value;
+    label: string;
+    disabled?: boolean | undefined;
+}
+
+type ItemValue = string | number;
 
 type PortalTarget = boolean | HTMLElement | (() => HTMLElement | null);
 
-function Select<Item extends SelectItemData>({ label, placeholder, renderItem, ...root }: SelectProps<Item>): ReactNode;
+function Select<Item extends ItemData>({ label, placeholder, renderItem, ...root }: SelectProps<Item>): ReactNode;
 
-interface SelectApi<Item extends SelectItemData = SelectItemData, Props = Attrs> {
+interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     open: boolean;
     setOpen(open: boolean): void;
     value: Item["value"] | null;
@@ -180,57 +313,43 @@ type SelectContentProps = PartProps<"div", SelectContentOptions>;
 
 const SelectItem: PartComponent<"div", SelectItemOptions>
 
-interface SelectItemData<Value extends SelectItemValue = SelectItemValue> {
-    value: Value;
-    label: string;
-    disabled?: boolean | undefined;
-}
+const SelectItemIndicator: PartComponent<"span">
 
-const SelectItemIndicator: PartComponent<"span", SelectItemOptions>
-
-type SelectItemIndicatorProps = PartProps<"span", SelectItemOptions>;
+type SelectItemIndicatorProps = PartProps<"span">;
 
 interface SelectItemOptions {
-    item: SelectItemData;
+    item: ItemData;
 }
 
 type SelectItemProps = PartProps<"div", SelectItemOptions>;
-
-type SelectItemValue = string | number;
 
 const SelectLabel: PartComponent<"label">
 
 type SelectLabelProps = PartProps<"label">;
 
-interface SelectOptions<Item extends SelectItemData = SelectItemData> {
+interface SelectOptions<Item extends ItemData = ItemData> extends ControlOptions {
     items: readonly Item[];
     value?: Item["value"] | null | undefined;
     defaultValue?: Item["value"] | null | undefined;
     open?: boolean | undefined;
     defaultOpen?: boolean | undefined;
-    disabled?: boolean | undefined;
-    readOnly?: boolean | undefined;
-    required?: boolean | undefined;
-    invalid?: boolean | undefined;
     name?: string | undefined;
-    form?: string | undefined;
     autoComplete?: string | undefined;
     placement?: SelectPlacement | undefined;
     offset?: number | undefined;
-    dir?: "ltr" | "rtl" | undefined;
 }
 
 type SelectPlacement = "top" | "top-start" | "top-end" | "bottom" | "bottom-start" | "bottom-end";
 
-type SelectProps<Item extends SelectItemData = SelectItemData> = SelectRootProps<Item> & {
+type SelectProps<Item extends ItemData = ItemData> = SelectRootProps<Item> & {
     label?: ReactNode;
     placeholder?: ReactNode;
     renderItem?: ((item: Item) => ReactNode) | undefined;
 };
 
-const SelectRoot: <Item extends SelectItemData>(props: SelectRootProps<Item>) => ReactNode
+const SelectRoot: <Item extends ItemData>(props: SelectRootProps<Item>) => ReactNode
 
-type SelectRootProps<Item extends SelectItemData = SelectItemData> = UseSelectOptions<Item> & Omit<ComponentPropsWithRef<"div">, keyof UseSelectOptions>;
+type SelectRootProps<Item extends ItemData = ItemData> = UseSelectOptions<Item> & Omit<ComponentPropsWithRef<"div">, keyof UseSelectOptions>;
 
 const SelectTrigger: PartComponent<"button">
 
@@ -244,13 +363,74 @@ interface SelectValueOptions {
 
 type SelectValueProps = PartProps<"span", SelectValueOptions>;
 
-function useSelect<Item extends SelectItemData>(options: UseSelectOptions<Item>): UseSelectReturn<Item>;
+function useSelect<Item extends ItemData>(options: UseSelectOptions<Item>): UseSelectReturn<Item>;
 
-interface UseSelectOptions<Item extends SelectItemData = SelectItemData> extends SelectOptions<Item> {
+interface UseSelectOptions<Item extends ItemData = ItemData> extends SelectOptions<Item> {
     onValueChange?: ((value: Item["value"] | null, details: {
         item: Item | null;
     }) => void) | undefined;
     onOpenChange?: ((open: boolean) => void) | undefined;
 }
 
-type UseSelectReturn<Item extends SelectItemData = SelectItemData> = SelectApi<Item, HTMLAttributes<HTMLElement>>;
+type UseSelectReturn<Item extends ItemData = ItemData> = SelectApi<Item, HTMLAttributes<HTMLElement>>;
+
+// @shapeon/react/switch
+
+const Switch: PartComponent<"label", SwitchRootOptions>
+
+interface SwitchApi<Props = Attrs> {
+    checked: boolean;
+    setChecked(checked: boolean): void;
+    getRootProps(): Props;
+    getControlProps(): Props;
+    getThumbProps(): Props;
+    getLabelProps(): Props;
+    getInputProps(): Props;
+}
+
+const SwitchControl: PartComponent<"span">
+
+type SwitchControlProps = PartProps<"span">;
+
+const SwitchLabel: PartComponent<"span">
+
+type SwitchLabelProps = PartProps<"span">;
+
+interface SwitchOptions extends ToggleOptions {
+}
+
+type SwitchProps = PartProps<"label", SwitchRootOptions>;
+
+const SwitchRoot: PartComponent<"label", SwitchRootOptions>
+
+interface SwitchRootOptions extends UseSwitchOptions {
+    onFocus?: FocusEventHandler<HTMLInputElement> | undefined;
+    onBlur?: FocusEventHandler<HTMLInputElement> | undefined;
+}
+
+type SwitchRootProps = PartProps<"label", SwitchRootOptions>;
+
+const SwitchThumb: PartComponent<"span">
+
+type SwitchThumbProps = PartProps<"span">;
+
+function useSwitch(options?: UseSwitchOptions): UseSwitchReturn;
+
+interface UseSwitchOptions extends SwitchOptions {
+    onCheckedChange?: ((checked: boolean) => void) | undefined;
+}
+
+type UseSwitchReturn = SwitchApi<HTMLAttributes<HTMLElement>>;
+
+// @shapeon/react/textarea
+
+const Textarea: PartComponent<"textarea", TextareaOptions>
+
+interface TextareaOptions {
+    value?: string | number | null | undefined;
+    defaultValue?: string | number | undefined;
+    onValueChange?: ((value: string, event: ChangeEvent<HTMLTextAreaElement>) => void) | undefined;
+    autoResize?: boolean | undefined;
+}
+
+type TextareaProps = PartProps<"textarea", TextareaOptions>;

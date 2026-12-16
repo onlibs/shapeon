@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { Button } from '@shapeon/vue/button'
+import { Checkbox } from '@shapeon/vue/checkbox'
 import { Dialog, DialogClose } from '@shapeon/vue/dialog'
 import { Field } from '@shapeon/vue/field'
 import { Input } from '@shapeon/vue/input'
+import { RadioGroup } from '@shapeon/vue/radio-group'
 import { SelectContent, SelectLabel, SelectRoot, SelectTrigger } from '@shapeon/vue/select'
+import { Switch } from '@shapeon/vue/switch'
+import { Textarea } from '@shapeon/vue/textarea'
 
 useHead({ title: 'Shapeon with Nuxt', htmlAttrs: { lang: 'en' } })
 
@@ -24,6 +28,10 @@ const cities = [
       <SelectTrigger />
       <SelectContent />
     </SelectRoot>
+    <Checkbox default-checked>I agree</Checkbox>
+    <Switch default-checked>Alerts</Switch>
+    <RadioGroup label="Home" :items="cities" :default-value="1" />
+    <Field label="Note"><Textarea default-value="From the server" auto-resize /></Field>
     <Dialog trigger="Open" title="Server title" description="From the server.">
       <DialogClose>Close</DialogClose>
     </Dialog>

@@ -17,11 +17,55 @@ interface ButtonOptions {
     loading?: boolean | undefined;
 }
 
+interface CheckboxApi<Props = Attrs> {
+    checked: boolean;
+    indeterminate: boolean;
+    setChecked(checked: boolean): void;
+    getRootProps(): Props;
+    getControlProps(): Props;
+    getIndicatorProps(): Props;
+    getLabelProps(): Props;
+    getInputProps(): Props;
+}
+
+const checkboxMachine: Machine
+
+function checkboxMachineProps(id: string, options: CheckboxOptions, onCheckedChange: (checked: boolean) => void, field: FieldControl | undefined): Defined<Props>;
+
+const checkboxOptionKeys: Record<keyof CheckboxOptions, true>
+
+interface CheckboxOptions extends ToggleOptions {
+    indeterminate?: boolean | undefined;
+}
+
+function checkItems(component: string, items: readonly {
+    value: ItemValue;
+}[]): void;
+
+function connectCheckbox<Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined): CheckboxApi<Props>;
+
 function connectDialog<Props = Attrs>(service: Service, normalize: Normalize): DialogApi<Props>;
 
 function connectField(id: string, options: FieldOptions, rendered: Record<FieldPart, boolean>, normalize: Normalize): FieldApi;
 
-function connectSelect<Item extends SelectItemData, Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined): SelectApi<Item, Props>;
+function connectRadioGroup<Item extends ItemData, Props = Attrs>(service: Service, items: readonly Item[], normalize: Normalize, field: FieldControl | undefined): RadioGroupApi<Item, Props>;
+
+function connectSelect<Item extends ItemData, Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined): SelectApi<Item, Props>;
+
+function connectSwitch<Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined): SwitchApi<Props>;
+
+const controlOptionKeys: Record<keyof ControlOptions, true>
+
+interface ControlOptions {
+    id?: string | undefined;
+    disabled?: boolean | undefined;
+    readOnly?: boolean | undefined;
+    required?: boolean | undefined;
+    invalid?: boolean | undefined;
+    name?: string | undefined;
+    form?: string | undefined;
+    dir?: "ltr" | "rtl" | undefined;
+}
 
 type Defined<T> = {
     [Key in keyof T]?: Exclude<T[Key], undefined>;
@@ -86,7 +130,19 @@ interface FieldOptions {
 
 type FieldPart = "description" | "error";
 
-function inputAttrs(own: InputState, field: FieldControl | undefined, normalize: Normalize): Attrs;
+function findItem<Item extends {
+    value: ItemValue;
+}>(items: readonly Item[], key: string | null | undefined): Item | null;
+
+const flag: (on: unknown) => "" | undefined
+
+function growWithText(element: HTMLTextAreaElement | null): (() => void) | undefined;
+
+function idOf(...parts: string[]): string;
+
+function inField<Options extends ControlOptions>(options: Options, field: FieldControl | undefined): Options;
+
+function inputAttrs(part: "input" | "textarea", own: InputState, field: FieldControl | undefined, normalize: Normalize): Attrs;
 
 interface InputState {
     id?: unknown;
@@ -96,7 +152,23 @@ interface InputState {
     describedBy?: unknown;
 }
 
+interface ItemData<Value extends ItemValue = ItemValue> {
+    value: Value;
+    label: string;
+    disabled?: boolean | undefined;
+}
+
+type ItemValue = string | number;
+
 function joinIds(...ids: unknown[]): string | undefined;
+
+function keepOutOfForms(name: string): () => void;
+
+function keepUserName(user: Attrs, own: Attrs): Attrs;
+
+const keyOf: (item: {
+    value: ItemValue;
+}) => string
 
 function missingRoot(part: string, root: string): Error;
 
@@ -104,7 +176,41 @@ type Normalize = NormalizeProps<PropTypes<any>>;
 
 function partName(own: string, other?: unknown): string;
 
-interface SelectApi<Item extends SelectItemData = SelectItemData, Props = Attrs> {
+function partsOf<Props>(component: string, normalize: Normalize): (part: string, attrs: unknown, extra?: Attrs) => Props;
+
+const plain: Normalize
+
+interface RadioGroupApi<Item extends ItemData = ItemData, Props = Attrs> {
+    value: Item["value"] | null;
+    item: Item | null;
+    setValue(value: Item["value"] | null): void;
+    focus(): void;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getItemProps(item: Item): Props;
+    getItemControlProps(item: Item): Props;
+    getItemLabelProps(item: Item): Props;
+    getItemInputProps(item: Item): Props;
+}
+
+const radioGroupMachine: Machine
+
+function radioGroupMachineProps<Item extends ItemData>(id: string, options: RadioGroupOptions<Item>, onValueChange: (value: Item["value"] | null, details: {
+    item: Item | null;
+}) => void, field: FieldControl | undefined): Defined<Props>;
+
+const radioGroupName: (id: string) => string
+
+const radioGroupOptionKeys: Record<keyof RadioGroupOptions, true>
+
+interface RadioGroupOptions<Item extends ItemData = ItemData> extends ControlOptions {
+    items: readonly Item[];
+    value?: Item["value"] | null | undefined;
+    defaultValue?: Item["value"] | null | undefined;
+    orientation?: "vertical" | "horizontal" | undefined;
+}
+
+interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     open: boolean;
     setOpen(open: boolean): void;
     value: Item["value"] | null;
@@ -126,58 +232,66 @@ interface SelectApi<Item extends SelectItemData = SelectItemData, Props = Attrs>
     }[];
 }
 
-function selectCollection(items: readonly SelectItemData[]): SelectCollection;
+function selectCollection(items: readonly ItemData[]): SelectCollection;
 
 type SelectCollection = Props["collection"];
 
-interface SelectHandlers<Item extends SelectItemData = SelectItemData> {
+interface SelectHandlers<Item extends ItemData = ItemData> {
     onValueChange(value: Item["value"] | null, details: {
         item: Item | null;
     }): void;
     onOpenChange(open: boolean): void;
 }
 
-function selectInField<Options extends Pick<SelectOptions, "disabled" | "readOnly" | "required" | "invalid">>(options: Options, field: FieldControl | undefined): Options;
-
-interface SelectItemData<Value extends SelectItemValue = SelectItemValue> {
-    value: Value;
-    label: string;
-    disabled?: boolean | undefined;
-}
-
-type SelectItemValue = string | number;
-
 const selectMachine: Machine
 
-function selectMachineProps<Item extends SelectItemData>(id: string, options: Omit<SelectOptions<Item>, "items">, items: SelectCollection, handlers: SelectHandlers<Item>, field: FieldControl | undefined): Defined<Props>;
+function selectMachineProps<Item extends ItemData>(id: string, options: Omit<SelectOptions<Item>, "items">, items: SelectCollection, handlers: SelectHandlers<Item>, field: FieldControl | undefined): Defined<Props>;
 
 const selectOptionKeys: Record<keyof SelectOptions, true>
 
-interface SelectOptions<Item extends SelectItemData = SelectItemData> {
+interface SelectOptions<Item extends ItemData = ItemData> extends ControlOptions {
     items: readonly Item[];
     value?: Item["value"] | null | undefined;
     defaultValue?: Item["value"] | null | undefined;
     open?: boolean | undefined;
     defaultOpen?: boolean | undefined;
-    disabled?: boolean | undefined;
-    readOnly?: boolean | undefined;
-    required?: boolean | undefined;
-    invalid?: boolean | undefined;
     name?: string | undefined;
-    form?: string | undefined;
     autoComplete?: string | undefined;
     placement?: SelectPlacement | undefined;
     offset?: number | undefined;
-    dir?: "ltr" | "rtl" | undefined;
 }
 
 type SelectPlacement = "top" | "top-start" | "top-end" | "bottom" | "bottom-start" | "bottom-end";
+
+function splitFocusAttrs(attrs: Attrs): [
+    focus: Attrs,
+    rest: Attrs
+];
 
 function splitProps<Options extends object>(props: object, keys: Record<keyof Options, true>): [
     options: Options,
     rest: Attrs
 ];
 
-function warn(message: string): void;
+interface SwitchApi<Props = Attrs> {
+    checked: boolean;
+    setChecked(checked: boolean): void;
+    getRootProps(): Props;
+    getControlProps(): Props;
+    getThumbProps(): Props;
+    getLabelProps(): Props;
+    getInputProps(): Props;
+}
 
-function withPart(name: string, attrs: Attrs, extra?: Attrs): Attrs;
+const switchMachine: Machine
+
+function switchMachineProps(id: string, options: SwitchOptions, onCheckedChange: (checked: boolean) => void, field: FieldControl | undefined): Defined<Props>;
+
+const switchOptionKeys: Record<keyof SwitchOptions, true>
+
+interface SwitchOptions extends ToggleOptions {
+}
+
+const toKey: (value: ItemValue | null | undefined) => string | null | undefined
+
+function warn(message: string): void;

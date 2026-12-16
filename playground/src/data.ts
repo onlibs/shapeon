@@ -24,3 +24,12 @@ export const years: { value: number; label: string }[] = Array.from({ length: 10
   value: 2026 - i,
   label: String(2026 - i),
 }))
+
+export const plans = [
+  { value: 1, label: 'Free', price: 0 },
+  { value: 2, label: 'Team', price: 20 },
+  { value: 3, label: 'Custom plan', price: 99, disabled: true },
+  { value: 4, label: 'Big Team', price: 50 },
+]
+
+export const tasks = ['Read', 'Write', 'Test']

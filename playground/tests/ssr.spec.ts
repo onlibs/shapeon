@@ -3,9 +3,17 @@ import { expect, test } from './fixtures'
 test('the server sends the content', async ({ request, baseURL }) => {
   const html = await (await request.get(baseURL ?? '')).text()
   // The label, the chosen item and the error are there without any script.
-  for (const text of ['Email', 'We never share it.', 'Enter a valid email', 'Samarqand'])
+  for (const text of [
+    'Email',
+    'We never share it.',
+    'Enter a valid email',
+    'Samarqand',
+    'From the server',
+  ])
     expect(html).toContain(text)
   expect(html).toContain('aria-invalid="true"')
+  // The checkbox, the switch and one radio.
+  expect(html.match(/<input[^>]* checked/g)).toHaveLength(3)
   // The input already points at its description and its error.
   const input = html.match(/<input[^>]*name="email"[^>]*>/)?.[0] ?? ''
   const ids = input.match(/aria-describedby="([^"]+)"/)?.[1]?.split(' ') ?? []
@@ -21,6 +29,10 @@ test('hydrates without a mismatch and works', async ({ page }) => {
   await page.getByRole('combobox', { name: 'City' }).click()
   await page.getByRole('option', { name: 'Toshkent' }).click()
   await expect(page.getByRole('combobox', { name: 'City' })).toHaveText('Toshkent')
+  await page.getByText('I agree').click()
+  await expect(page.getByRole('checkbox', { name: 'I agree' })).not.toBeChecked()
+  await page.getByRole('radio', { name: 'Samarqand' }).check({ force: true })
+  await expect(page.getByRole('radio', { name: 'Toshkent' })).not.toBeChecked()
   await page.getByRole('button', { name: 'Open', exact: true }).click()
   await expect(page.getByRole('dialog', { name: 'Server title' })).toBeVisible()
   await page.getByRole('button', { name: 'Close' }).click()

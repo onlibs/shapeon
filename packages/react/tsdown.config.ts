@@ -1,7 +1,7 @@
 import { defineConfig } from 'tsdown'
 
 export default defineConfig({
-  entry: ['src/button.tsx', 'src/dialog.tsx', 'src/field.tsx', 'src/input.tsx', 'src/select.tsx'],
+  entry: ['src/*.tsx', '!src/*.test.tsx'],
   format: 'esm',
   platform: 'neutral',
   target: 'es2019',

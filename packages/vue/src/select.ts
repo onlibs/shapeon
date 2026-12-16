@@ -7,15 +7,16 @@
 import {
   type SelectOptions as CoreSelectOptions,
   connectSelect,
+  type ItemData,
+  type ItemValue,
+  inField,
   missingRoot,
   type SelectApi,
-  type SelectItemData,
-  type SelectItemValue,
   type SelectPlacement,
   selectCollection,
-  selectInField,
   selectMachine,
   selectMachineProps,
+  splitFocusAttrs,
 } from '@shapeon/core'
 import { normalizeProps, useMachine } from '@zag-js/vue'
 import {
@@ -33,6 +34,7 @@ import {
 } from 'vue'
 import { useControlled } from './internal/controlled'
 import { fieldKey } from './internal/field-context'
+import { controlProps, shownSlot } from './internal/input'
 import {
   anyProp,
   type DefaultSlot,
@@ -45,17 +47,16 @@ import {
 } from './internal/part'
 import { type PortalTarget, renderPortal, useMounted, usePresence } from './internal/popup'
 
-export type { PortalTarget, SelectApi, SelectItemData, SelectItemValue, SelectPlacement }
+export type { ItemData, ItemValue, PortalTarget, SelectApi, SelectPlacement }
 
 /** Attributes are spelled the HTML way, as everywhere in Vue. */
-export interface SelectOptions<Item extends SelectItemData = SelectItemData>
+export interface SelectOptions<Item extends ItemData = ItemData>
   extends Omit<CoreSelectOptions<Item>, 'readOnly' | 'autoComplete'> {
   readonly?: boolean | undefined
   autocomplete?: string | undefined
 }
 
-export interface UseSelectOptions<Item extends SelectItemData = SelectItemData>
-  extends SelectOptions<Item> {
+export interface UseSelectOptions<Item extends ItemData = ItemData> extends SelectOptions<Item> {
   /**
    * Called with the new value; `details.item` is the whole item, with your extra fields.
    * Both are `null` when the selection was cleared, for example by a form reset.
@@ -67,12 +68,12 @@ export interface UseSelectOptions<Item extends SelectItemData = SelectItemData>
 }
 
 /** State and attributes of a select, for your own markup. */
-export type UseSelectReturn<Item extends SelectItemData = SelectItemData> = ComputedRef<
+export type UseSelectReturn<Item extends ItemData = ItemData> = ComputedRef<
   SelectApi<Item, HTMLAttributes>
 >
 
 /** The select without components: bind the attributes to your own elements with `v-bind`. */
-export function useSelect<Item extends SelectItemData>(
+export function useSelect<Item extends ItemData>(
   options: MaybeRefOrGetter<UseSelectOptions<Item>>,
 ): UseSelectReturn<Item> {
   const id = useId()
@@ -96,7 +97,7 @@ export function useSelect<Item extends SelectItemData>(
       } = toValue(options)
       return selectMachineProps<Item>(
         id,
-        selectInField(
+        inField(
           {
             ...rest,
             readOnly: readonly,
@@ -120,10 +121,11 @@ export function useSelect<Item extends SelectItemData>(
 
 interface SelectContextValue {
   select: UseSelectReturn
-  items: () => readonly SelectItemData[]
+  items: () => readonly ItemData[]
 }
 
 const selectKey: InjectionKey<SelectContextValue> = /* @__PURE__ */ Symbol('shapeon-select')
+const itemKey: InjectionKey<() => ItemData> = /* @__PURE__ */ Symbol('shapeon-select-item')
 
 function useSelectContext(part: string): SelectContextValue {
   const context = inject(selectKey, null)
@@ -135,27 +137,21 @@ function useSelectContext(part: string): SelectContextValue {
 const raw = (attrs: HTMLAttributes) => attrs as Record<string, unknown>
 
 const rootProps = {
+  ...controlProps,
   items: { type: Array, required: true },
   modelValue: anyProp,
   modelModifiers: anyProp,
   defaultValue: anyProp,
   open: optionalBoolean,
   defaultOpen: optionalBoolean,
-  disabled: optionalBoolean,
-  readonly: optionalBoolean,
-  required: optionalBoolean,
-  invalid: optionalBoolean,
-  name: anyProp,
-  form: anyProp,
   autocomplete: anyProp,
   placement: anyProp,
   offset: anyProp,
-  dir: anyProp,
 }
 
 const rootEmits = ['update:modelValue', 'update:open']
 
-export interface SelectRootOptions<Item extends SelectItemData>
+export interface SelectRootOptions<Item extends ItemData>
   extends Omit<SelectOptions<Item>, 'value'> {
   /** The selected value, for `v-model`. `null` for none. */
   modelValue?: Item['value'] | null | undefined
@@ -167,13 +163,13 @@ export interface SelectRootOptions<Item extends SelectItemData>
   'onUpdate:open'?: ((open: boolean) => void) | undefined
 }
 
-export type SelectRootProps<Item extends SelectItemData = SelectItemData> = PartProps<
+export type SelectRootProps<Item extends ItemData = ItemData> = PartProps<
   'div',
   SelectRootOptions<Item>
 >
 
 /** Holds the state. Renders a `<div>` around the label and the trigger. */
-export const SelectRoot: <Item extends SelectItemData>(
+export const SelectRoot: <Item extends ItemData>(
   props: SelectRootProps<Item>,
 ) => GenericResult<SelectRootProps<Item>, DefaultSlot> = /* @__PURE__ */ define(
   'SelectRoot',
@@ -184,12 +180,12 @@ export const SelectRoot: <Item extends SelectItemData>(
       const { as: _as, modelValue, modelModifiers: _modifiers, ...options } = props
       return {
         ...(options as unknown as SelectOptions),
-        value: modelValue as SelectItemValue | null | undefined,
+        value: modelValue as ItemValue | null | undefined,
         onValueChange: (value, details) => emit('update:modelValue', value, details),
         onOpenChange: (open) => emit('update:open', open),
       }
     })
-    provide(selectKey, { select, items: () => props.items as SelectItemData[] })
+    provide(selectKey, { select, items: () => props.items as ItemData[] })
     return () => {
       // The choice stands on the options: a form reset does not look at the <select> itself.
       const { value: _, ...native } = raw(select.value.getHiddenSelectProps())
@@ -308,7 +304,7 @@ export const SelectContent: PartComponent<'div', SelectContentOptions> = /* @__P
 )
 
 export interface SelectItemOptions {
-  item: SelectItemData
+  item: ItemData
 }
 
 export type SelectItemProps = PartProps<'div', SelectItemOptions>
@@ -320,8 +316,9 @@ export const SelectItem: PartComponent<'div', SelectItemOptions> = /* @__PURE__ 
   [],
   (props, { attrs, slots }) => {
     const { select } = useSelectContext('SelectItem')
+    provide(itemKey, () => props.item as ItemData)
     return () => {
-      const item = props.item as SelectItemData
+      const item = props.item as ItemData
       return renderPart(
         'div',
         props.as,
@@ -333,50 +330,54 @@ export const SelectItem: PartComponent<'div', SelectItemOptions> = /* @__PURE__ 
   },
 )
 
-export type SelectItemIndicatorProps = PartProps<'span', SelectItemOptions>
+export type SelectItemIndicatorProps = PartProps<'span'>
 
 /** A mark inside the selected item. Hidden in the others. */
-export const SelectItemIndicator: PartComponent<'span', SelectItemOptions> = /* @__PURE__ */ define(
+export const SelectItemIndicator: PartComponent<'span'> = /* @__PURE__ */ define(
   'SelectItemIndicator',
-  { item: { type: Object, required: true } },
+  {},
   [],
   (props, { attrs, slots }) => {
     const { select } = useSelectContext('SelectItemIndicator')
+    const item = inject(itemKey, null)
+    if (!item) throw missingRoot('SelectItemIndicator', 'SelectItem')
     return () =>
       renderPart(
         'span',
         props.as,
         attrs,
-        raw(select.value.getItemIndicatorProps(props.item as SelectItemData)),
+        raw(select.value.getItemIndicatorProps(item())),
         slots.default,
       )
   },
 )
 
-export type SelectProps<Item extends SelectItemData = SelectItemData> = PartProps<
+export type SelectProps<Item extends ItemData = ItemData> = PartProps<
   'div',
   SelectRootOptions<Item> & {
     /** Leave it out inside a `Field`, which has its own. */
     label?: string | undefined
     placeholder?: string | undefined
+    autofocus?: boolean | undefined
   }
 >
 
-export interface SelectSlots<Item extends SelectItemData = SelectItemData> {
+export interface SelectSlots<Item extends ItemData = ItemData> {
   label?: (() => VNodeChild) | undefined
   /** Content of an item. Default: its label. */
   item?: ((props: { item: Item }) => VNodeChild) | undefined
 }
 
 /**
- * A whole select in one element.
+ * A whole select in one element. ARIA attributes, `tabindex`, `autofocus`, `@focus` and `@blur`
+ * go to the trigger, the rest to the element around it.
  *
  * @example
  * ```vue
  * <Select v-model="city" label="City" :items="cities" />
  * ```
  */
-export const Select: <Item extends SelectItemData>(
+export const Select: <Item extends ItemData>(
   props: SelectProps<Item>,
 ) => GenericResult<SelectProps<Item>, SelectSlots<Item>> = /* @__PURE__ */ define(
   'Select',
@@ -392,13 +393,14 @@ export const Select: <Item extends SelectItemData>(
       } = props as unknown as SelectProps & {
         modelModifiers?: unknown
       }
-      const labelSlot = slots.label ?? (label == null ? undefined : () => label)
+      const labelSlot = shownSlot(slots.label, label)
       const itemSlot = slots.item
+      const [focus, rest] = splitFocusAttrs(attrs)
       return h(
         SelectRoot as never,
         {
           ...root,
-          ...attrs,
+          ...rest,
           'onUpdate:modelValue': (value: unknown, details: unknown) =>
             emit('update:modelValue', value, details),
           'onUpdate:open': (open: boolean) => emit('update:open', open),
@@ -406,7 +408,7 @@ export const Select: <Item extends SelectItemData>(
         {
           default: () => [
             labelSlot && h(SelectLabel, null, { default: labelSlot }),
-            h(SelectTrigger, null, { default: () => h(SelectValue, { placeholder }) }),
+            h(SelectTrigger, focus, { default: () => h(SelectValue, { placeholder }) }),
             h(
               SelectContent,
               null,

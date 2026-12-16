@@ -5,7 +5,7 @@ import {
   machine,
   type Service,
 } from '@zag-js/dialog'
-import { type Attrs, type Defined, type Normalize, withPart } from './attrs'
+import { type Attrs, type Defined, type Normalize, partsOf, plain } from './attrs'
 
 export interface DialogOptions {
   /** Whether the dialog is open. Set it together with the change handler to control it. */
@@ -65,8 +65,8 @@ export function connectDialog<Props = Attrs>(
   service: Service,
   normalize: Normalize,
 ): DialogApi<Props> {
-  const api = connect(service, normalize)
-  const part = (name: string, attrs: unknown) => withPart(`dialog-${name}`, attrs as Attrs) as Props
+  const api = connect(service, plain)
+  const part = partsOf<Props>('dialog', normalize)
   return {
     open: api.open,
     setOpen: api.setOpen,

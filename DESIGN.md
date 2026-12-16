@@ -1,6 +1,6 @@
 # Shapeon: dizayn hujjati
 
-Holat: qoralama, 2026-12-16. Prototip yozildi (4 komponent, React va Vue), 0.1 boshlanmagan.
+Holat: 2026-12-16. Prototip qabul qilindi, 0.1 yozilmoqda. Forma elementlari tayyor.
 
 **Shapeon** har qanday frameworkda ishlaydigan UI kutubxona. Komponentlar stilsiz keladi, ko'rinishni
 tayyor kit yoki dasturchining o'z CSS'i beradi. Writeon bilan bitta oila, lekin alohida repo va versiya.
@@ -79,6 +79,12 @@ const select = useSelect({ items: cities })
 10. Foydalanuvchi hodisasi birinchi ishlaydi. Unda `event.preventDefault()` chaqirilsa, komponentning o'z ishi bekor bo'ladi.
 11. `undefined` qiymat boshida "boshqarilmaydi" degani. Qiymat bir marta berilgan bo'lsa, keyingi `undefined` "bo'sh" degani, shuning uchun bo'sh `useState()` va `ref()` bexato ishlaydi.
 12. Vue'da HTML atributlari HTML'dagidek yoziladi: `readonly`, `autocomplete`.
+13. Forma elementiga berilgan `aria-*`, `tabIndex`, `autoFocus`, `onFocus` va `onBlur` fokus oladigan elementga boradi, qolgan atributlar (class, style, data-*) tashqi elementga. `id` ham boshqaruv elementiniki: `<label for>` ishlaydi. RadioGroup'da `aria-*` guruhning o'ziga tegishli, `autoFocus` esa tanlangan (bo'lmasa birinchi) variantga fokus beradi.
+14. `checked` doim `true` yoki `false`. "Bir qismi tanlangan" holati alohida `indeterminate`, shuning uchun `onCheckedChange={setChecked}` qo'shimcha tekshiruvsiz yoziladi.
+15. Ro'yxatdan tanlanadigan hamma komponent bir xil `items` oladi (`value`, `label`, `disabled`). Qiymat son bo'lsa, son bo'lib qaytadi.
+16. `name` berilmagan element formaga hech narsa qo'shmaydi.
+17. Ilova o'zgarishni rad etsa (qiymatni o'zgartirmasa), ekrandagi va formadagi holat eski qiymatga qaytadi.
+18. `readOnly` element fokus oladi va forma bilan yuboriladi, `disabled` esa yo'q.
 
 ## 5. Stil shartnomasi
 
@@ -124,7 +130,7 @@ Hammasini birdan yozmaymiz. 0.3 gacha hamma komponent stilsiz, ko'rinishini ishl
 |---|---|---|
 | Prototip | Button, Input (Field bilan), Dialog, Select | Arxitekturani sinash: oddiysi ham, eng murakkabi ham bor |
 | 0.1 Asosiylar | Checkbox, Radio, Switch, Textarea, Tabs, Menu, Tooltip, Toast, Alert, ConfirmDialog, Avatar, Pagination | Deyarli har ilovaga kerak |
-| 0.2 Murakkab kiritish | NumberInput, DatePicker (oraliq bilan), Combobox, MultiSelect, FileUpload, MaskInput (telefon, karta), OTP, Progress, Breadcrumbs | Forma ko'p bo'lgan ilovalar uchun |
+| 0.2 Murakkab kiritish | CheckboxGroup (bitta Field'da bir nechta belgi), NumberInput, DatePicker (oraliq bilan), Combobox, MultiSelect, FileUpload, MaskInput (telefon, karta), OTP, Progress, Breadcrumbs | Forma ko'p bo'lgan ilovalar uchun |
 | 0.3 Jadval | DataTable: saralash, tanlash, sahifalash | Eng katta ish. Zag'da yo'q, TanStack Table sinab ko'riladi |
 | Kit | Yuqoridagi komponentlarning tayyor ko'rinishi va faqat ko'rinishdan iborat Card, Tag, Skeleton, EmptyState | Dizayni alohida muhokama qilinadi |
 | 1.0 Ommaga | Yangi komponent yo'q | API qotiriladi, kit, docs 3 tilda va MCP tayyor |
