@@ -30,6 +30,18 @@ export interface DialogOptions {
   dir?: 'ltr' | 'rtl' | undefined
 }
 
+export const dialogOptionKeys: Record<keyof DialogOptions, true> = {
+  open: true,
+  defaultOpen: true,
+  modal: true,
+  role: true,
+  closeOnEscape: true,
+  closeOnInteractOutside: true,
+  initialFocus: true,
+  finalFocus: true,
+  dir: true,
+}
+
 export const dialogMachine: Machine = machine
 
 /** Options for the engine. The names of the engine stay in this file. */

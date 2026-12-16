@@ -6,10 +6,11 @@ import {
   machine,
   type Service,
 } from '@zag-js/select'
-import { type Attrs, type Defined, joinIds, type Normalize, partsOf, plain } from './attrs'
+import { type Attrs, type Defined, joinIds, keysOf, type Normalize, partsOf, plain } from './attrs'
 import { type ControlOptions, controlOptionKeys, idOf } from './control'
 import type { FieldControl } from './field'
 import { checkItems, type ItemData, type ItemValue, keyOf } from './items'
+import { positionerStyle } from './popup'
 
 /** The popup is placed on this side of the trigger, and flips when there is no room. */
 export type SelectPlacement =
@@ -37,17 +38,18 @@ export interface SelectOptions<Item extends ItemData = ItemData> extends Control
   offset?: number | undefined
 }
 
-export const selectOptionKeys: Record<keyof SelectOptions, true> = {
-  ...controlOptionKeys,
-  items: true,
-  value: true,
-  defaultValue: true,
-  open: true,
-  defaultOpen: true,
-  autoComplete: true,
-  placement: true,
-  offset: true,
-}
+export const selectOptionKeys: Record<keyof SelectOptions, true> =
+  /* @__PURE__ */ keysOf<SelectOptions>(() => ({
+    ...controlOptionKeys,
+    items: true,
+    value: true,
+    defaultValue: true,
+    open: true,
+    defaultOpen: true,
+    autoComplete: true,
+    placement: true,
+    offset: true,
+  }))
 
 /** Told about every change. */
 export interface SelectHandlers<Item extends ItemData = ItemData> {
@@ -185,14 +187,7 @@ export function connectSelect<Item extends ItemData, Props = Attrs>(
     getValueProps: () => part('value', api.getValueTextProps()),
     getPositionerProps: () => {
       const attrs = api.getPositionerProps() as Attrs
-      return part('positioner', attrs, {
-        style: {
-          ...(attrs.style as object),
-          // Public names for what the engine measures, for `min-width` and `max-height`.
-          '--shapeon-anchor-width': 'var(--reference-width)',
-          '--shapeon-available-height': 'var(--available-height)',
-        },
-      })
+      return part('positioner', attrs, positionerStyle(attrs))
     },
     getContentProps: () => part('content', api.getContentProps()),
     getItemProps: (item) => part('item', api.getItemProps({ item })),

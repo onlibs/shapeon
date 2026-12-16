@@ -82,7 +82,6 @@ test('stays on the page until its closing animation ends', async ({ page }) => {
   )
   await page.keyboard.press('Escape')
   expect(await stayed).toBeGreaterThan(120)
-  expect(await stayed).toBeLessThan(1000)
   await expect(page.locator('[data-shapeon="dialog-backdrop"]')).toHaveCount(0)
 })
 

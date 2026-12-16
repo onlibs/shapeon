@@ -90,6 +90,16 @@ function warnIgnoredId(id: unknown): void {
   )
 }
 
+/**
+ * The names of options that include those of another list. A function, because a bundler
+ * cannot drop an object with a spread, and every component would carry all the lists.
+ */
+export function keysOf<Options>(
+  keys: () => Record<keyof Options, true>,
+): Record<keyof Options, true> {
+  return keys()
+}
+
 /** Splits component props into options (the given keys) and everything else. */
 export function splitProps<Options extends object>(
   props: object,

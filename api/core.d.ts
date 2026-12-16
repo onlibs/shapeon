@@ -48,11 +48,15 @@ function connectDialog<Props = Attrs>(service: Service, normalize: Normalize): D
 
 function connectField(id: string, options: FieldOptions, rendered: Record<FieldPart, boolean>, normalize: Normalize): FieldApi;
 
+function connectMenu<Props = Attrs>(service: Service, normalize: Normalize, parent?: Service | undefined): MenuApi<Props>;
+
 function connectRadioGroup<Item extends ItemData, Props = Attrs>(service: Service, items: readonly Item[], normalize: Normalize, field: FieldControl | undefined): RadioGroupApi<Item, Props>;
 
 function connectSelect<Item extends ItemData, Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined): SelectApi<Item, Props>;
 
 function connectSwitch<Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined): SwitchApi<Props>;
+
+function connectTooltip<Props = Attrs>(service: Service, normalize: Normalize): TooltipApi<Props>;
 
 const controlOptionKeys: Record<keyof ControlOptions, true>
 
@@ -86,6 +90,8 @@ interface DialogApi<Props = Attrs> {
 const dialogMachine: Machine
 
 function dialogMachineProps(id: string, options: DialogOptions, onOpenChange: (open: boolean) => void): Defined<Props>;
+
+const dialogOptionKeys: Record<keyof DialogOptions, true>
 
 interface DialogOptions {
     open?: boolean | undefined;
@@ -170,7 +176,57 @@ const keyOf: (item: {
     value: ItemValue;
 }) => string
 
+function keysOf<Options>(keys: () => Record<keyof Options, true>): Record<keyof Options, true>;
+
+interface MenuApi<Props = Attrs> {
+    open: boolean;
+    setOpen(open: boolean): void;
+    getTriggerProps(options?: {
+        disabled?: boolean | undefined;
+    }): Props;
+    getContextTriggerProps(): Props;
+    getPositionerProps(): Props;
+    getContentProps(): Props;
+    getItemProps(item: MenuItemState): Props;
+    getItemIndicatorProps(item: MenuItemState): Props;
+    getGroupProps(key: string): Props;
+    getGroupLabelProps(key: string): Props;
+    getSeparatorProps(): Props;
+}
+
+interface MenuItemData extends ItemData {
+    onSelect?: (() => void) | undefined;
+}
+
+const menuItemOptionKeys: Record<keyof MenuItemOptions, true>
+
+interface MenuItemOptions {
+    disabled?: boolean | undefined;
+    closeOnSelect?: boolean | undefined;
+}
+
+interface MenuItemState extends MenuItemOptions {
+    key: string;
+    onSelect?: (() => void) | undefined;
+    type?: "checkbox" | "radio" | undefined;
+    checked?: boolean | undefined;
+}
+
+const menuMachine: Machine
+
+function menuMachineProps(id: string, options: MenuOptions, onOpenChange: (open: boolean) => void): Defined<Props>;
+
+const menuOptionKeys: Record<keyof MenuOptions, true>
+
+interface MenuOptions extends PopupOptions {
+    placement?: Placement | undefined;
+}
+
+type MenuService = Service;
+
 function missingRoot(part: string, root: string): Error;
+
+function nestMenu(child: Service, parent: Service): () => void;
 
 type Normalize = NormalizeProps<PropTypes<any>>;
 
@@ -178,7 +234,20 @@ function partName(own: string, other?: unknown): string;
 
 function partsOf<Props>(component: string, normalize: Normalize): (part: string, attrs: unknown, extra?: Attrs) => Props;
 
+type Placement = "top" | "top-start" | "top-end" | "bottom" | "bottom-start" | "bottom-end" | "left" | "left-start" | "left-end" | "right" | "right-start" | "right-end";
+
 const plain: Normalize
+
+const popupOptionKeys: Record<keyof PopupOptions, true>
+
+interface PopupOptions {
+    open?: boolean | undefined;
+    defaultOpen?: boolean | undefined;
+    offset?: number | undefined;
+    dir?: "ltr" | "rtl" | undefined;
+}
+
+function positionerStyle(attrs: Attrs): Attrs;
 
 interface RadioGroupApi<Item extends ItemData = ItemData, Props = Attrs> {
     value: Item["value"] | null;
@@ -293,5 +362,26 @@ interface SwitchOptions extends ToggleOptions {
 }
 
 const toKey: (value: ItemValue | null | undefined) => string | null | undefined
+
+interface TooltipApi<Props = Attrs> {
+    open: boolean;
+    setOpen(open: boolean): void;
+    getTriggerProps(): Props;
+    getPositionerProps(): Props;
+    getContentProps(): Props;
+}
+
+const tooltipMachine: Machine
+
+function tooltipMachineProps(id: string, options: TooltipOptions, onOpenChange: (open: boolean) => void, triggerId: () => string | undefined): Defined<Props>;
+
+const tooltipOptionKeys: Record<keyof TooltipOptions, true>
+
+interface TooltipOptions extends PopupOptions {
+    placement?: Placement | undefined;
+    openDelay?: number | undefined;
+    closeDelay?: number | undefined;
+    disabled?: boolean | undefined;
+}
 
 function warn(message: string): void;

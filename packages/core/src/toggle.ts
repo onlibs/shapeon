@@ -1,4 +1,4 @@
-import { type Attrs, flag, joinIds } from './attrs'
+import { type Attrs, flag, joinIds, keysOf } from './attrs'
 import { type ControlOptions, controlOptionKeys } from './control'
 import type { FieldControl } from './field'
 import type { ItemValue } from './items'
@@ -13,12 +13,13 @@ export interface ToggleOptions extends ControlOptions {
   value?: ItemValue | undefined
 }
 
-export const toggleOptionKeys: Record<keyof ToggleOptions, true> = {
-  ...controlOptionKeys,
-  checked: true,
-  defaultChecked: true,
-  value: true,
-}
+export const toggleOptionKeys: Record<keyof ToggleOptions, true> =
+  /* @__PURE__ */ keysOf<ToggleOptions>(() => ({
+    ...controlOptionKeys,
+    checked: true,
+    defaultChecked: true,
+    value: true,
+  }))
 
 /** The label is around the input, so the browser measures the hidden input from it. */
 export const around: Attrs = { style: { position: 'relative' } }

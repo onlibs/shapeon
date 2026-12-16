@@ -66,6 +66,25 @@ interface UseCheckboxOptions extends CheckboxOptions {
 
 type UseCheckboxReturn = ComputedRef<CheckboxApi<HTMLAttributes>>;
 
+// @shapeon/vue/confirm-dialog
+
+type ButtonProps = PartProps<"button", ButtonOptions>;
+
+const ConfirmDialog: Constructor<{
+    $props: ConfirmDialogProps;
+    $slots: DialogSlots;
+}>
+
+interface ConfirmDialogOptions {
+    onConfirm?: (() => unknown) | undefined;
+    confirmLabel?: string | undefined;
+    cancelLabel?: string | undefined;
+    confirmProps?: Omit<ButtonProps, "as"> | undefined;
+    cancelProps?: Omit<ButtonProps, "as"> | undefined;
+}
+
+type ConfirmDialogProps = ConfirmDialogOptions & Omit<DialogProps, keyof ConfirmDialogOptions | "role">;
+
 // @shapeon/vue/dialog
 
 const Dialog: Constructor<{
@@ -99,9 +118,7 @@ type DialogCloseProps = PartProps<"button">;
 
 const DialogContent: PartComponent<"div", DialogContentOptions>
 
-interface DialogContentOptions extends DialogBackdropOptions {
-    positionerProps?: HTMLAttributes | undefined;
-}
+type DialogContentOptions = PopupContentOptions;
 
 type DialogContentProps = PartProps<"div", DialogContentOptions>;
 
@@ -121,11 +138,7 @@ interface DialogOptions {
     dir?: "ltr" | "rtl" | undefined;
 }
 
-interface DialogProps extends DialogRootProps {
-    trigger?: string | undefined;
-    title?: string | undefined;
-    description?: string | undefined;
-}
+type DialogProps = DialogRootProps & DialogTexts & Omit<HTMLAttributes, keyof DialogRootProps | keyof DialogTexts>;
 
 const DialogRoot: Constructor<{
     $props: DialogRootProps;
@@ -213,6 +226,148 @@ interface InputOptions {
 }
 
 type InputProps = PartProps<"input", InputOptions>;
+
+// @shapeon/vue/menu
+
+type ItemValue = string | number;
+
+const Menu: <Item extends MenuItemData>(props: MenuProps<Item>) => GenericResult<MenuProps<Item>, MenuSlots<Item>>
+
+interface MenuApi<Props = Attrs> {
+    open: boolean;
+    setOpen(open: boolean): void;
+    getTriggerProps(options?: {
+        disabled?: boolean | undefined;
+    }): Props;
+    getContextTriggerProps(): Props;
+    getPositionerProps(): Props;
+    getContentProps(): Props;
+    getItemProps(item: MenuItemState): Props;
+    getItemIndicatorProps(item: MenuItemState): Props;
+    getGroupProps(key: string): Props;
+    getGroupLabelProps(key: string): Props;
+    getSeparatorProps(): Props;
+}
+
+const MenuCheckboxItem: PartComponent<"div", MenuCheckboxItemOptions>
+
+interface MenuCheckboxItemOptions extends MenuItemOptions {
+    modelValue?: boolean | undefined;
+    "onUpdate:modelValue"?: ((checked: boolean) => void) | undefined;
+}
+
+type MenuCheckboxItemProps = PartProps<"div", MenuCheckboxItemOptions>;
+
+const MenuContent: PartComponent<"div", MenuContentOptions>
+
+type MenuContentOptions = PopupContentOptions;
+
+type MenuContentProps = PartProps<"div", MenuContentOptions>;
+
+const MenuContextTrigger: PartComponent<"div">
+
+type MenuContextTriggerProps = PartProps<"div">;
+
+const MenuGroup: PartComponent<"div">
+
+const MenuGroupLabel: PartComponent<"div">
+
+type MenuGroupLabelProps = PartProps<"div">;
+
+type MenuGroupProps = PartProps<"div">;
+
+const MenuItem: PartComponent<"div", MenuItemPartOptions>
+
+interface MenuItemData extends ItemData {
+    onSelect?: (() => void) | undefined;
+}
+
+const MenuItemIndicator: PartComponent<"span">
+
+type MenuItemIndicatorProps = PartProps<"span">;
+
+interface MenuItemOptions {
+    disabled?: boolean | undefined;
+    closeOnSelect?: boolean | undefined;
+}
+
+interface MenuItemPartOptions extends MenuItemOptions {
+    onSelect?: (() => void) | undefined;
+}
+
+type MenuItemProps = PartProps<"div", MenuItemPartOptions>;
+
+interface MenuItemState extends MenuItemOptions {
+    key: string;
+    onSelect?: (() => void) | undefined;
+    type?: "checkbox" | "radio" | undefined;
+    checked?: boolean | undefined;
+}
+
+interface MenuOptions extends PopupOptions {
+    placement?: Placement | undefined;
+}
+
+type MenuProps<Item extends MenuItemData = MenuItemData> = PartProps<"button", MenuSimpleOptions<Item>>;
+
+const MenuRadioGroup: <Value extends ItemValue>(props: MenuRadioGroupProps<Value>) => GenericResult<MenuRadioGroupProps<Value>, DefaultSlot>
+
+interface MenuRadioGroupOptions<Value extends ItemValue = ItemValue> {
+    modelValue?: Value | null | undefined;
+    "onUpdate:modelValue"?: ((value: Value) => void) | undefined;
+}
+
+type MenuRadioGroupProps<Value extends ItemValue = ItemValue> = PartProps<"div", MenuRadioGroupOptions<Value>>;
+
+const MenuRadioItem: PartComponent<"div", MenuRadioItemOptions>
+
+interface MenuRadioItemOptions extends MenuItemOptions {
+    value: ItemValue;
+}
+
+type MenuRadioItemProps = PartProps<"div", MenuRadioItemOptions>;
+
+const MenuRoot: Constructor<{
+    $props: MenuRootProps;
+    $slots: DefaultSlot;
+}>
+
+interface MenuRootProps extends MenuOptions {
+    "onUpdate:open"?: ((open: boolean) => void) | undefined;
+}
+
+const MenuSeparator: PartComponent<"div">
+
+type MenuSeparatorProps = PartProps<"div">;
+
+interface MenuSimpleOptions<Item extends MenuItemData = MenuItemData> extends MenuRootProps {
+    items: readonly Item[];
+    onSelect?: ((value: Item["value"], details: {
+        item: Item;
+    }) => void) | undefined;
+}
+
+interface MenuSlots<Item extends MenuItemData = MenuItemData> extends DefaultSlot {
+    item?: ((props: {
+        item: Item;
+    }) => VNodeChild) | undefined;
+}
+
+const MenuTrigger: PartComponent<"button">
+
+type MenuTriggerProps = PartProps<"button">;
+
+type Placement = "top" | "top-start" | "top-end" | "bottom" | "bottom-start" | "bottom-end" | "left" | "left-start" | "left-end" | "right" | "right-start" | "right-end";
+
+type PortalTarget = boolean | string | HTMLElement | (() => HTMLElement | null);
+
+function useMenu(options?: MaybeRefOrGetter<UseMenuOptions>): UseMenuReturn;
+
+interface UseMenuOptions extends MenuOptions {
+    onOpenChange?: ((open: boolean) => void) | undefined;
+}
+
+type UseMenuReturn = ComputedRef<MenuApi<HTMLAttributes>>;
 
 // @shapeon/vue/radio-group
 
@@ -334,10 +489,7 @@ interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
 
 const SelectContent: PartComponent<"div", SelectContentOptions>
 
-interface SelectContentOptions {
-    portal?: PortalTarget | undefined;
-    positionerProps?: HTMLAttributes | undefined;
-}
+type SelectContentOptions = PopupContentOptions;
 
 type SelectContentProps = PartProps<"div", SelectContentOptions>;
 
@@ -478,3 +630,63 @@ interface TextareaOptions {
 }
 
 type TextareaProps = PartProps<"textarea", TextareaOptions>;
+
+// @shapeon/vue/tooltip
+
+type Placement = "top" | "top-start" | "top-end" | "bottom" | "bottom-start" | "bottom-end" | "left" | "left-start" | "left-end" | "right" | "right-start" | "right-end";
+
+type PortalTarget = boolean | string | HTMLElement | (() => HTMLElement | null);
+
+const Tooltip: PartComponent<"button", TooltipSimpleOptions, TooltipSlots>
+
+interface TooltipApi<Props = Attrs> {
+    open: boolean;
+    setOpen(open: boolean): void;
+    getTriggerProps(): Props;
+    getPositionerProps(): Props;
+    getContentProps(): Props;
+}
+
+const TooltipContent: PartComponent<"div", TooltipContentOptions>
+
+type TooltipContentOptions = PopupContentOptions;
+
+type TooltipContentProps = PartProps<"div", TooltipContentOptions>;
+
+interface TooltipOptions extends PopupOptions {
+    placement?: Placement | undefined;
+    openDelay?: number | undefined;
+    closeDelay?: number | undefined;
+    disabled?: boolean | undefined;
+}
+
+type TooltipProps = PartProps<"button", TooltipSimpleOptions>;
+
+const TooltipRoot: Constructor<{
+    $props: TooltipRootProps;
+    $slots: DefaultSlot;
+}>
+
+interface TooltipRootProps extends TooltipOptions {
+    "onUpdate:open"?: ((open: boolean) => void) | undefined;
+}
+
+interface TooltipSimpleOptions extends Omit<TooltipRootProps, "disabled"> {
+    content?: string | undefined;
+}
+
+interface TooltipSlots extends DefaultSlot {
+    content?: (() => VNodeChild) | undefined;
+}
+
+const TooltipTrigger: PartComponent<"button">
+
+type TooltipTriggerProps = PartProps<"button">;
+
+function useTooltip(options?: MaybeRefOrGetter<UseTooltipOptions>): UseTooltipReturn;
+
+interface UseTooltipOptions extends TooltipOptions {
+    onOpenChange?: ((open: boolean) => void) | undefined;
+}
+
+type UseTooltipReturn = ComputedRef<TooltipApi<HTMLAttributes>>;

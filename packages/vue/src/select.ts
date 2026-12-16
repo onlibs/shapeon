@@ -45,7 +45,12 @@ import {
   type PartProps,
   renderPart,
 } from './internal/part'
-import { type PortalTarget, renderPortal, useMounted, usePresence } from './internal/popup'
+import {
+  type PopupContentOptions,
+  type PortalTarget,
+  popupContentProps,
+  usePopup,
+} from './internal/popup'
 
 export type { ItemData, ItemValue, PortalTarget, SelectApi, SelectPlacement }
 
@@ -262,44 +267,28 @@ export const SelectValue: PartComponent<'span', SelectValueOptions> = /* @__PURE
   },
 )
 
-export interface SelectContentOptions {
-  /** Default true: rendered at the end of `<body>`, so no container cuts it off. */
-  portal?: PortalTarget | undefined
-  /** Attributes of the element around the list, which is placed next to the trigger. */
-  positionerProps?: HTMLAttributes | undefined
-}
+export type SelectContentOptions = PopupContentOptions
 
 export type SelectContentProps = PartProps<'div', SelectContentOptions>
 
 /** The list. On the page only while it is open. Without a slot it shows every item. */
 export const SelectContent: PartComponent<'div', SelectContentOptions> = /* @__PURE__ */ define(
   'SelectContent',
-  { portal: anyProp, positionerProps: anyProp },
+  popupContentProps,
   [],
   (props, { attrs, slots }) => {
     const { select, items } = useSelectContext('SelectContent')
-    const presence = usePresence(() => select.value.open)
-    const mounted = useMounted()
-    const content = () =>
-      renderPart(
-        'div',
-        props.as,
-        attrs,
-        { ...raw(select.value.getContentProps()), hidden: false, ref: presence.setElement },
-        slots.default ?? (() => items().map((item) => h(SelectItem, { key: item.value, item }))),
-      )
-    return () =>
-      presence.present.value
-        ? renderPortal(props.portal as PortalTarget | undefined, mounted.value, () =>
-            renderPart(
-              'div',
-              undefined,
-              raw((props.positionerProps as HTMLAttributes | undefined) ?? {}),
-              raw(select.value.getPositionerProps()),
-              content,
-            ),
-          )
-        : null
+    return usePopup(
+      () => select.value.open,
+      props,
+      attrs,
+      () => select.value.getPositionerProps(),
+      () => select.value.getContentProps(),
+      () =>
+        slots.default
+          ? slots.default()
+          : items().map((item) => h(SelectItem, { key: item.value, item })),
+    )
   },
 )
 

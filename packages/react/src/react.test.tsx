@@ -4,13 +4,16 @@ import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Button } from './button'
 import { Checkbox } from './checkbox'
+import { ConfirmDialog } from './confirm-dialog'
 import { Dialog, DialogTrigger } from './dialog'
 import { Field } from './field'
 import { Input } from './input'
+import { Menu } from './menu'
 import { RadioGroup } from './radio-group'
 import { Select } from './select'
 import { Switch } from './switch'
 import { Textarea } from './textarea'
+import { Tooltip } from './tooltip'
 
 const none: { value: number; label: string }[] = []
 const items = [
@@ -49,13 +52,20 @@ it('renders on the server without warnings, popups closed', () => {
       </Switch>
       <RadioGroup items={items} value={2} />
       <Textarea defaultValue="Text" autoResize />
+      <Menu items={items} defaultOpen>
+        Menu
+      </Menu>
+      <Tooltip content="Hint" defaultOpen>
+        Tooltip
+      </Tooltip>
+      <ConfirmDialog trigger="Ask" title="Sure?" defaultOpen />
     </>,
   )
   expect(html.match(/checked=""/g)).toHaveLength(3)
   expect(html).toContain('>Text</textarea>')
   expect(html).toContain('>Two</span>')
   expect(html).toContain('Wrong')
-  expect(html).not.toContain('role="dialog"')
+  expect(html).not.toMatch(/role="(dialog|alertdialog|menu|tooltip)"/)
   expect(error).not.toHaveBeenCalled()
 })
 
@@ -154,6 +164,44 @@ it('a control has no label when there is nothing to show', async () => {
 it('a radio group takes the focus at first', async () => {
   await render(<RadioGroup items={items} defaultValue={2} autoFocus />)
   expect((document.activeElement as HTMLInputElement).value).toBe('2')
+})
+
+it('a question closes only for the same opening, and once', async () => {
+  let finish: (value?: unknown) => void = () => {}
+  const onConfirm = vi.fn(() => new Promise((resolve) => (finish = resolve)))
+  const onOpenChange = vi.fn()
+  const view = (open: boolean) => (
+    <ConfirmDialog title="Sure?" open={open} onOpenChange={onOpenChange} onConfirm={onConfirm} />
+  )
+  await render(view(true))
+  const confirm = () => find('[data-shapeon~=confirm-dialog-confirm]')
+  await act(async () => {
+    confirm().click()
+    confirm().click()
+  })
+  expect(onConfirm).toHaveBeenCalledOnce()
+  expect(confirm().hasAttribute('data-loading')).toBe(true)
+  // The app closes it and asks something else while the first answer is still on its way.
+  await render(view(false))
+  await render(view(true))
+  expect(confirm().hasAttribute('data-loading')).toBe(false)
+  await act(async () => finish())
+  expect(onOpenChange).not.toHaveBeenCalled()
+  await act(async () => confirm().click())
+  await act(async () => finish(false))
+  expect(onOpenChange).not.toHaveBeenCalled()
+  await act(async () => confirm().click())
+  await act(async () => finish())
+  expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+})
+
+it('a hint does not change that its button is disabled', async () => {
+  await render(
+    <Tooltip content="Hint" disabled>
+      Save
+    </Tooltip>,
+  )
+  expect((find('button') as HTMLButtonElement).disabled).toBe(true)
 })
 
 it('says where a part belongs', () => {

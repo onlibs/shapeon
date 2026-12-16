@@ -272,3 +272,62 @@ fieldset {
   color: #6b7280;
   cursor: not-allowed;
 }
+
+[data-shapeon~="menu-content"] {
+  min-width: max(10rem, var(--shapeon-anchor-width, 0px));
+  max-height: min(20rem, var(--shapeon-available-height, 20rem));
+  overflow: auto;
+  padding: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: Canvas;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.15);
+  outline: none;
+}
+[data-shapeon~="menu-item"],
+[data-shapeon~="menu-content"] [data-shapeon~="menu-trigger"] {
+  display: block;
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.3rem;
+  color: inherit;
+  text-decoration: none;
+  cursor: default;
+}
+[data-shapeon~="menu-content"] [data-highlighted] {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+[data-shapeon~="menu-content"] [data-disabled] {
+  opacity: 0.5;
+}
+[data-shapeon~="menu-content"] [data-shapeon~="menu-trigger"]::after {
+  content: " ›" / "";
+}
+[data-shapeon~="menu-group-label"] {
+  padding: 0.4rem 0.6rem;
+  font-size: 0.85em;
+}
+[data-shapeon~="menu-separator"] {
+  height: 1px;
+  margin: 0.25rem 0;
+  background: var(--line);
+}
+[data-shapeon~="menu-content"][data-state="closed"],
+[data-shapeon~="tooltip-content"][data-state="closed"] {
+  animation: out 0.15s ease-in;
+}
+[data-shapeon~="menu-context-trigger"] {
+  padding: 1rem;
+  border: 1px dashed var(--line);
+}
+[data-shapeon~="tooltip-content"] {
+  padding: 0.3rem 0.6rem;
+  border-radius: 0.3rem;
+  background: CanvasText;
+  color: Canvas;
+  font-size: 0.85em;
+}
+[data-shapeon~="confirm-dialog-actions"] {
+  display: flex;
+  justify-content: end;
+  gap: 0.5rem;
+}

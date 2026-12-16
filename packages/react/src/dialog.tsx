@@ -10,13 +10,30 @@ import {
   type DialogOptions,
   dialogMachine,
   dialogMachineProps,
+  dialogOptionKeys,
   missingRoot,
+  splitProps,
 } from '@shapeon/core'
 import { normalizeProps, useMachine } from '@zag-js/react'
-import { createContext, type HTMLAttributes, type ReactNode, useContext, useId } from 'react'
+import {
+  type ComponentPropsWithRef,
+  createContext,
+  type HTMLAttributes,
+  type ReactNode,
+  useContext,
+  useId,
+} from 'react'
 import { useControlled } from './internal/controlled'
+import { isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
-import { Portal, type PortalTarget, useMergedRef, usePresence } from './internal/popup'
+import {
+  type PopupContentOptions,
+  Portal,
+  type PortalTarget,
+  useMergedRef,
+  usePopup,
+  usePresence,
+} from './internal/popup'
 
 export type { DialogApi, DialogOptions, PortalTarget }
 
@@ -88,10 +105,7 @@ export const DialogBackdrop: PartComponent<'div', DialogBackdropOptions> =
     },
   )
 
-export interface DialogContentOptions extends DialogBackdropOptions {
-  /** Attributes of the element around the window, which places it on the screen. */
-  positionerProps?: HTMLAttributes<HTMLDivElement> | undefined
-}
+export type DialogContentOptions = PopupContentOptions
 
 export type DialogContentProps = PartProps<'div', DialogContentOptions>
 
@@ -99,22 +113,9 @@ export type DialogContentProps = PartProps<'div', DialogContentOptions>
 export const DialogContent: PartComponent<'div', DialogContentOptions> = /* @__PURE__ */ definePart<
   'div',
   DialogContentOptions
->('DialogContent', ({ portal, positionerProps, ...props }, ref) => {
+>('DialogContent', (props, ref) => {
   const dialog = useDialogContext('DialogContent')
-  const presence = usePresence(dialog.open)
-  const merged = useMergedRef(ref, presence.ref)
-  if (!presence.present) return null
-  return (
-    <Portal target={(portal as PortalTarget | undefined) ?? true}>
-      {renderPart(
-        'div',
-        (positionerProps as Record<string, unknown> | undefined) ?? {},
-        { ...dialog.getPositionerProps() },
-        null,
-        renderPart('div', props, { ...dialog.getContentProps(), hidden: false }, merged),
-      )}
-    </Portal>
-  )
+  return usePopup(dialog.open, props, ref, dialog.getPositionerProps, dialog.getContentProps)
 })
 
 export type DialogTitleProps = PartProps<'h2'>
@@ -143,15 +144,21 @@ export const DialogClose: PartComponent<'button'> = /* @__PURE__ */ definePart<'
     renderPart('button', props, { ...useDialogContext('DialogClose').getCloseProps() }, ref),
 )
 
-export interface DialogProps extends DialogRootProps {
+interface DialogTexts {
   /** Content of the button that opens the dialog. Leave it out to open with `open`. */
   trigger?: ReactNode
   title: ReactNode
   description?: ReactNode
 }
 
+export type DialogProps = DialogRootProps &
+  DialogTexts &
+  Omit<ComponentPropsWithRef<'div'>, keyof DialogRootProps | keyof DialogTexts>
+
+const rootKeys: Record<keyof UseDialogOptions, true> = { ...dialogOptionKeys, onOpenChange: true }
+
 /**
- * A whole dialog in one element.
+ * A whole dialog in one element. Other attributes, such as `className`, go to the window.
  *
  * @example
  * ```tsx
@@ -160,22 +167,21 @@ export interface DialogProps extends DialogRootProps {
  * </Dialog>
  * ```
  */
-export function Dialog({
-  trigger,
-  title,
-  description,
-  children,
-  ...options
-}: DialogProps): ReactNode {
-  return (
-    <DialogRoot {...options}>
-      {trigger != null && <DialogTrigger>{trigger}</DialogTrigger>}
-      <DialogBackdrop />
-      <DialogContent>
-        <DialogTitle>{title}</DialogTitle>
-        {description != null && <DialogDescription>{description}</DialogDescription>}
-        {children}
-      </DialogContent>
-    </DialogRoot>
-  )
-}
+export const Dialog: (props: DialogProps) => ReactNode = /* @__PURE__ */ definePart(
+  'Dialog',
+  (props, ref) => {
+    const { trigger, title, description, children, ...rest } = props as unknown as DialogProps
+    const [root, content] = splitProps<UseDialogOptions>(rest, rootKeys)
+    return (
+      <DialogRoot {...root}>
+        {isShown(trigger) && <DialogTrigger>{trigger}</DialogTrigger>}
+        <DialogBackdrop />
+        <DialogContent {...content} ref={ref as never}>
+          {isShown(title) && <DialogTitle>{title}</DialogTitle>}
+          {isShown(description) && <DialogDescription>{description}</DialogDescription>}
+          {children}
+        </DialogContent>
+      </DialogRoot>
+    )
+  },
+) as never

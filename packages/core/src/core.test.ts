@@ -5,6 +5,7 @@ import {
   attrsOver,
   buttonAttrs,
   checkboxMachineProps,
+  connectMenu,
   connectRadioGroup,
   connectSelect,
   findItem,
@@ -13,6 +14,9 @@ import {
   idOf,
   joinIds,
   keepUserName,
+  menuMachine,
+  menuMachineProps,
+  nestMenu,
   partName,
   radioGroupMachine,
   radioGroupMachineProps,
@@ -110,6 +114,72 @@ it('a radio group gives numbers back, and the whole item', async () => {
   api().setValue(null)
   await vi.waitFor(() => expect(onValueChange).toHaveBeenCalledWith(null, { item: null }))
   machine.stop()
+})
+
+describe('menu without a framework', () => {
+  const start = (id: string) => {
+    const machine = new VanillaMachine(
+      menuMachine,
+      menuMachineProps(id, {}, () => {}),
+    )
+    machine.start()
+    return machine
+  }
+
+  it('an outer menu forgets an inner one that is gone', async () => {
+    const outer = start('outer')
+    const inner = start('inner')
+    const part = nestMenu(inner.service, outer.service)
+    const children = () => Object.keys(outer.service.refs.get('children'))
+    await vi.waitFor(() => expect(children()).toEqual(['inner']))
+    part()
+    expect(children()).toEqual([])
+    inner.stop()
+    outer.stop()
+  })
+
+  it('a long press belongs to the inner of two areas', async () => {
+    const areaOf = (machine: ReturnType<typeof start>) => {
+      const area = document.createElement('div')
+      const attrs = connectMenu(machine.service, normalizeProps).getContextTriggerProps()
+      area.addEventListener('pointerdown', attrs.onpointerdown as (event: Event) => void)
+      return area
+    }
+    const outer = start('outer')
+    const inner = start('inner')
+    const area = areaOf(inner)
+    areaOf(outer).append(area)
+    area.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }))
+    await vi.waitFor(() => expect(inner.service.state.get()).toBe('opening:contextmenu'))
+    expect(outer.service.state.get()).toBe('idle')
+    inner.stop()
+    outer.stop()
+  })
+
+  it('a click counts only while the menu is open, and never on a disabled item', async () => {
+    const machine = start('m1')
+    const api = () => connectMenu(machine.service, normalizeProps)
+    const onSelect = vi.fn()
+    const click = (item: object, target: Element = document.createElement('div')) => {
+      const event = new MouseEvent('click', { cancelable: true })
+      Object.defineProperty(event, 'currentTarget', { value: target })
+      const props = api().getItemProps({ key: 'a', onSelect, ...item })
+      ;(props.onclick as (event: Event) => void)(event)
+      return event
+    }
+    click({})
+    expect(onSelect).not.toHaveBeenCalled()
+    api().setOpen(true)
+    await vi.waitFor(() => expect(api().open).toBe(true))
+    expect(click({ disabled: true }, document.createElement('a')).defaultPrevented).toBe(true)
+    expect(onSelect).not.toHaveBeenCalled()
+    click({})
+    expect(onSelect).toHaveBeenCalledOnce()
+    await vi.waitFor(() => expect(api().open).toBe(false))
+    click({})
+    expect(onSelect).toHaveBeenCalledOnce()
+    machine.stop()
+  })
 })
 
 it('a text area that stops growing is as it was before', async () => {

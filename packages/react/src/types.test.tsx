@@ -3,8 +3,10 @@ import { expectTypeOf, test } from 'vitest'
 import { Button, type ButtonProps } from './button'
 import { Checkbox } from './checkbox'
 import { DialogTrigger } from './dialog'
+import { Menu, MenuItem, MenuRadioGroup } from './menu'
 import { RadioGroup } from './radio-group'
 import { Select } from './select'
+import { Tooltip } from './tooltip'
 
 // Checked by `pnpm typecheck`; nothing is rendered.
 const items = [{ value: 1, label: 'One', extra: true }]
@@ -54,6 +56,32 @@ test('types', () => {
     />,
     // @ts-expect-error: the value must be one of the items' values.
     <RadioGroup key="10" items={items} value="one" />,
+    <Menu
+      key="11"
+      items={items}
+      disabled
+      onSelect={(value, { item }) => {
+        expectTypeOf(value).toEqualTypeOf<number>()
+        expectTypeOf(item.extra).toEqualTypeOf<boolean>()
+      }}
+      renderItem={(item) => String(item.extra)}
+    >
+      Menu
+    </Menu>,
+    <Menu key="12" as={Button} loading items={items} onSelect={(value: number) => value}>
+      Menu
+    </Menu>,
+    <MenuItem key="13" as="a" href="/docs" onSelect={() => {}} />,
+    // @ts-expect-error: a `<div>` has no `href`.
+    <MenuItem key="14" href="/docs" />,
+    <MenuRadioGroup
+      key="15"
+      value={items[0]?.value ?? null}
+      onValueChange={(value) => expectTypeOf(value).toEqualTypeOf<number>()}
+    />,
+    <Tooltip key="16" as={Button} loading content="Hint" />,
+    // @ts-expect-error: a tooltip says something.
+    <Tooltip key="17" />,
   ]
   expectTypeOf(samples).toBeFunction()
   expectTypeOf<ComponentProps<typeof Button>>().toEqualTypeOf<ButtonProps>()

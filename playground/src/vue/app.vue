@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Button } from '@shapeon/vue/button'
 import { Checkbox } from '@shapeon/vue/checkbox'
+import { ConfirmDialog } from '@shapeon/vue/confirm-dialog'
 import {
   Dialog,
   DialogBackdrop,
@@ -14,6 +15,7 @@ import {
 } from '@shapeon/vue/dialog'
 import { Field } from '@shapeon/vue/field'
 import { Input } from '@shapeon/vue/input'
+import { Menu } from '@shapeon/vue/menu'
 import { RadioGroup } from '@shapeon/vue/radio-group'
 import {
   Select,
@@ -26,9 +28,11 @@ import {
 } from '@shapeon/vue/select'
 import { Switch } from '@shapeon/vue/switch'
 import { Textarea } from '@shapeon/vue/textarea'
+import { Tooltip } from '@shapeon/vue/tooltip'
 import { ref } from 'vue'
 import { cities, langs, years } from '../data'
 import Choices from './choice-controls.vue'
+import Popups from './popup-controls.vue'
 
 const clicks = ref(0)
 const loading = ref(false)
@@ -154,6 +158,8 @@ const shown = ref(false)
       <output data-testid="open">{{ open }}</output>
     </section>
 
+    <Popups />
+
     <section aria-label="Lifecycle">
       <Button @click="shown = !shown">Mount</Button>
       <div v-if="shown" data-testid="mounted">
@@ -164,6 +170,9 @@ const shown = ref(false)
         <Textarea aria-label="Temporary text" auto-resize />
         <Select label="Temporary select" :items="cities" :default-value="1" default-open />
         <Dialog trigger="Temporary dialog" title="Temporary" />
+        <Menu :items="langs">Temporary menu</Menu>
+        <Tooltip content="Temporary hint" default-open>Temporary tooltip</Tooltip>
+        <ConfirmDialog trigger="Temporary question" title="Temporary" />
       </div>
     </section>
   </main>

@@ -5,7 +5,7 @@ import {
   machine,
   type Service,
 } from '@zag-js/radio-group'
-import { type Attrs, type Defined, joinIds, type Normalize, partsOf, plain } from './attrs'
+import { type Attrs, type Defined, joinIds, keysOf, type Normalize, partsOf, plain } from './attrs'
 import { type ControlOptions, controlOptionKeys, idOf } from './control'
 import type { FieldControl } from './field'
 import { checkItems, findItem, type ItemData, keyOf, toKey } from './items'
@@ -21,13 +21,14 @@ export interface RadioGroupOptions<Item extends ItemData = ItemData> extends Con
   orientation?: 'vertical' | 'horizontal' | undefined
 }
 
-export const radioGroupOptionKeys: Record<keyof RadioGroupOptions, true> = {
-  ...controlOptionKeys,
-  items: true,
-  value: true,
-  defaultValue: true,
-  orientation: true,
-}
+export const radioGroupOptionKeys: Record<keyof RadioGroupOptions, true> =
+  /* @__PURE__ */ keysOf<RadioGroupOptions>(() => ({
+    ...controlOptionKeys,
+    items: true,
+    value: true,
+    defaultValue: true,
+    orientation: true,
+  }))
 
 export const radioGroupMachine: Machine = machine
 
