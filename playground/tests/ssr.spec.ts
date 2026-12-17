@@ -14,6 +14,8 @@ test('the server sends the content', async ({ request, baseURL }) => {
     '>SA<',
     'href="?page=5"',
     'aria-current="page"',
+    'Server page',
+    'aria-valuenow="60"',
   ])
     expect(html).toContain(text)
   // Next also sends the props of client components; only one panel is drawn.
@@ -57,4 +59,9 @@ test('hydrates without a mismatch and works', async ({ page }) => {
   await expect(page.getByRole('tabpanel')).toHaveText('Second panel')
   await expect(page.getByRole('img', { name: 'Server Avatar' })).toHaveText('SA')
   await expect(page.getByRole('link', { name: 'Page 5' })).toHaveAttribute('href', '?page=5')
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Server page')
+  await expect(page.getByRole('progressbar', { name: 'Server progress' })).toHaveAttribute(
+    'aria-valuetext',
+    '60%',
+  )
 })

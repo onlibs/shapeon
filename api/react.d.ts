@@ -66,6 +66,65 @@ interface UseAvatarReturn extends Omit<AvatarApi<ImgHTMLAttributes<HTMLElement>>
     getImageProps(): ImageProps;
 }
 
+// @shapeon/react/breadcrumbs
+
+const Breadcrumbs: PartComponent<"nav", BreadcrumbsRootOptions>
+
+interface BreadcrumbsApi<Props = Attrs> {
+    items: readonly BreadcrumbsItemData[];
+    getRootProps(): Props;
+    getListProps(): Props;
+    getItemProps(): Props;
+    getLinkProps(options: BreadcrumbsLinkOptions): Props;
+    getSeparatorProps(): Props;
+}
+
+const BreadcrumbsItem: PartComponent<"li">
+
+interface BreadcrumbsItemData {
+    label: string;
+    href?: string | undefined;
+}
+
+type BreadcrumbsItemProps = PartProps<"li">;
+
+const BreadcrumbsLink: PartComponent<"a", BreadcrumbsLinkOptions>
+
+interface BreadcrumbsLinkOptions {
+    href?: string | undefined;
+    current?: boolean | undefined;
+}
+
+type BreadcrumbsLinkProps = PartProps<"a", BreadcrumbsLinkOptions>;
+
+const BreadcrumbsList: PartComponent<"ol">
+
+type BreadcrumbsListProps = PartProps<"ol">;
+
+interface BreadcrumbsOptions {
+    items?: readonly BreadcrumbsItemData[] | undefined;
+    label?: string | undefined;
+}
+
+type BreadcrumbsProps = BreadcrumbsRootProps;
+
+const BreadcrumbsRoot: PartComponent<"nav", BreadcrumbsRootOptions>
+
+interface BreadcrumbsRootOptions extends BreadcrumbsOptions {
+    linkAs?: ElementType | undefined;
+    separator?: ReactNode;
+}
+
+type BreadcrumbsRootProps = PartProps<"nav", BreadcrumbsRootOptions>;
+
+const BreadcrumbsSeparator: PartComponent<"span">
+
+type BreadcrumbsSeparatorProps = PartProps<"span">;
+
+function useBreadcrumbs(options: BreadcrumbsOptions): UseBreadcrumbsReturn;
+
+type UseBreadcrumbsReturn = BreadcrumbsApi<HTMLAttributes<HTMLElement>>;
+
 // @shapeon/react/button
 
 const Button: PartComponent<"button", ButtonOptions>
@@ -483,6 +542,58 @@ interface UsePaginationOptions extends PaginationOptions {
 }
 
 type UsePaginationReturn = PaginationApi<HTMLAttributes<HTMLElement>>;
+
+// @shapeon/react/progress
+
+const Progress: PartComponent<"div", ProgressOptions>
+
+interface ProgressApi<Props = Attrs> {
+    value: number | null;
+    percent: number | null;
+    state: ProgressState;
+    valueText: string;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getTrackProps(): Props;
+    getRangeProps(): Props;
+    getValueTextProps(): Props;
+}
+
+const ProgressLabel: PartComponent<"div">
+
+type ProgressLabelProps = PartProps<"div">;
+
+interface ProgressOptions {
+    value?: number | null | undefined;
+    min?: number | undefined;
+    max?: number | undefined;
+    label?: string | undefined;
+    valueText?: string | undefined;
+}
+
+type ProgressProps = ProgressRootProps;
+
+const ProgressRange: PartComponent<"div">
+
+type ProgressRangeProps = PartProps<"div">;
+
+const ProgressRoot: PartComponent<"div", ProgressOptions>
+
+type ProgressRootProps = PartProps<"div", ProgressOptions>;
+
+type ProgressState = "indeterminate" | "loading" | "complete";
+
+const ProgressTrack: PartComponent<"div">
+
+type ProgressTrackProps = PartProps<"div">;
+
+const ProgressValueText: PartComponent<"div">
+
+type ProgressValueTextProps = PartProps<"div">;
+
+function useProgress(options: ProgressOptions): UseProgressReturn;
+
+type UseProgressReturn = ProgressApi<HTMLAttributes<HTMLElement>>;
 
 // @shapeon/react/radio-group
 

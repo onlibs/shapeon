@@ -1,5 +1,6 @@
 import { Alert } from '@shapeon/react/alert'
 import { Avatar } from '@shapeon/react/avatar'
+import { Breadcrumbs } from '@shapeon/react/breadcrumbs'
 import { Button } from '@shapeon/react/button'
 import { Checkbox } from '@shapeon/react/checkbox'
 import { ConfirmDialog } from '@shapeon/react/confirm-dialog'
@@ -8,6 +9,7 @@ import { Field } from '@shapeon/react/field'
 import { Input } from '@shapeon/react/input'
 import { Menu } from '@shapeon/react/menu'
 import { Pagination } from '@shapeon/react/pagination'
+import { Progress } from '@shapeon/react/progress'
 import { RadioGroup } from '@shapeon/react/radio-group'
 import { SelectContent, SelectLabel, SelectRoot, SelectTrigger } from '@shapeon/react/select'
 import { Switch } from '@shapeon/react/switch'
@@ -61,6 +63,8 @@ export default function Page() {
       />
       <Avatar name="Server Avatar" />
       <Pagination pageCount={12} page={4} href="?page={page}" />
+      <Breadcrumbs items={[{ label: 'Start', href: '/' }, { label: 'Server page' }]} />
+      <Progress label="Server progress" value={60} />
     </main>
   )
 }

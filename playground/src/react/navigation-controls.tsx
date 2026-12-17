@@ -1,4 +1,12 @@
 import { Avatar, AvatarFallback, AvatarImage, AvatarRoot, useAvatar } from '@shapeon/react/avatar'
+import {
+  Breadcrumbs,
+  BreadcrumbsItem,
+  BreadcrumbsLink,
+  BreadcrumbsList,
+  BreadcrumbsRoot,
+  BreadcrumbsSeparator,
+} from '@shapeon/react/breadcrumbs'
 import { Button } from '@shapeon/react/button'
 import { Input } from '@shapeon/react/input'
 import {
@@ -11,6 +19,13 @@ import {
   PaginationRoot,
   usePagination,
 } from '@shapeon/react/pagination'
+import {
+  Progress,
+  ProgressRoot,
+  ProgressTrack,
+  ProgressValueText,
+  useProgress,
+} from '@shapeon/react/progress'
 import { Tabs, TabsContent, TabsList, TabsRoot, TabsTrigger, useTabs } from '@shapeon/react/tabs'
 import { type ComponentProps, useState } from 'react'
 import { brokenPhoto, drawing, photo, steps } from '../data'
@@ -63,6 +78,16 @@ function HookPagination() {
   )
 }
 
+function HookProgress() {
+  const progress = useProgress({ value: 25, label: 'Hook progress' })
+  return (
+    <div {...progress.getRootProps()}>
+      <span {...progress.getLabelProps()}>Hook progress</span>
+      <span {...progress.getRangeProps()} />
+    </div>
+  )
+}
+
 /** What a router gives: a component that takes `href`. */
 const RouterLink = (props: ComponentProps<'a'>) => (
   <a data-router="" {...props}>
@@ -76,9 +101,10 @@ export function Navigation() {
   const [src, setSrc] = useState<string | undefined>(brokenPhoto)
   const [page, setPage] = useState(1)
   const [busy, setBusy] = useState(false)
+  const [sent, setSent] = useState(1)
   return (
     <section aria-label="Navigation">
-      <h2>Tabs, Avatar, Pagination</h2>
+      <h2>Tabs, Avatar, Pagination, Breadcrumbs, Progress</h2>
       <Tabs
         aria-label="Steps"
         items={shown}
@@ -165,6 +191,38 @@ export function Navigation() {
       </PaginationRoot>
       <HookPagination />
       <output data-testid="page">{page}</output>
+
+      <Breadcrumbs
+        items={[
+          { label: 'Home', href: '#home' },
+          { label: 'Shop' },
+          { label: 'Phones', href: '#phones' },
+        ]}
+        linkAs={RouterLink}
+      />
+      <BreadcrumbsRoot label="Drawn path" separator="›">
+        <BreadcrumbsList>
+          <BreadcrumbsItem>
+            <BreadcrumbsLink href="#start">Start</BreadcrumbsLink>
+            <BreadcrumbsSeparator />
+          </BreadcrumbsItem>
+          <BreadcrumbsItem>
+            <BreadcrumbsLink current>Settings</BreadcrumbsLink>
+          </BreadcrumbsItem>
+        </BreadcrumbsList>
+      </BreadcrumbsRoot>
+
+      <Progress label="Upload" value={sent} max={4} valueText="{value} of {max} files" />
+      <Progress aria-label="Loading" />
+      <ProgressRoot aria-label="Drawn upload" value={sent} max={4}>
+        <ProgressTrack />
+        <ProgressValueText>{`${sent} / 4`}</ProgressValueText>
+      </ProgressRoot>
+      <HookProgress />
+      <div className="row">
+        <Button onClick={() => setSent((count) => Math.min(count + 1, 4))}>Send file</Button>
+        <Button onClick={() => setSent(0)}>Start over</Button>
+      </div>
     </section>
   )
 }

@@ -39,6 +39,32 @@ function avatarStatus(src: string | undefined, result: AvatarResult | undefined)
 
 type AvatarStatus = "loading" | "loaded" | "error";
 
+interface BreadcrumbsApi<Props = Attrs> {
+    items: readonly BreadcrumbsItemData[];
+    getRootProps(): Props;
+    getListProps(): Props;
+    getItemProps(): Props;
+    getLinkProps(options: BreadcrumbsLinkOptions): Props;
+    getSeparatorProps(): Props;
+}
+
+interface BreadcrumbsItemData {
+    label: string;
+    href?: string | undefined;
+}
+
+interface BreadcrumbsLinkOptions {
+    href?: string | undefined;
+    current?: boolean | undefined;
+}
+
+const breadcrumbsOptionKeys: Record<keyof BreadcrumbsOptions, true>
+
+interface BreadcrumbsOptions {
+    items?: readonly BreadcrumbsItemData[] | undefined;
+    label?: string | undefined;
+}
+
 function buttonAttrs(options: ButtonOptions, native: boolean): Attrs;
 
 const buttonOptionKeys: Record<keyof ButtonOptions, true>
@@ -77,6 +103,8 @@ function checkPicture(image: HTMLImageElement, done: (loaded: boolean) => void):
 
 function connectAvatar<Props = Attrs>(options: AvatarOptions, status: AvatarStatus, onResult: (result: AvatarResult) => void, normalize: Normalize): AvatarApi<Props>;
 
+function connectBreadcrumbs<Props = Attrs>(options: BreadcrumbsOptions, normalize: Normalize): BreadcrumbsApi<Props>;
+
 function connectCheckbox<Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined): CheckboxApi<Props>;
 
 function connectDialog<Props = Attrs>(service: Service, normalize: Normalize): DialogApi<Props>;
@@ -86,6 +114,8 @@ function connectField(id: string, options: FieldOptions, rendered: Record<FieldP
 function connectMenu<Props = Attrs>(service: Service, normalize: Normalize, parent?: Service | undefined): MenuApi<Props>;
 
 function connectPagination<Props = Attrs>(options: PaginationOptions, current: number | undefined, onPageChange: (page: number) => void, normalize: Normalize): PaginationApi<Props>;
+
+function connectProgress<Props = Attrs>(id: string, options: ProgressOptions, normalize: Normalize): ProgressApi<Props>;
 
 function connectRadioGroup<Item extends ItemData, Props = Attrs>(service: Service, items: readonly Item[], normalize: Normalize, field: FieldControl | undefined): RadioGroupApi<Item, Props>;
 
@@ -335,6 +365,30 @@ interface PopupOptions {
 }
 
 function positionerStyle(attrs: Attrs): Attrs;
+
+interface ProgressApi<Props = Attrs> {
+    value: number | null;
+    percent: number | null;
+    state: ProgressState;
+    valueText: string;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getTrackProps(): Props;
+    getRangeProps(): Props;
+    getValueTextProps(): Props;
+}
+
+const progressOptionKeys: Record<keyof ProgressOptions, true>
+
+interface ProgressOptions {
+    value?: number | null | undefined;
+    min?: number | undefined;
+    max?: number | undefined;
+    label?: string | undefined;
+    valueText?: string | undefined;
+}
+
+type ProgressState = "indeterminate" | "loading" | "complete";
 
 interface RadioGroupApi<Item extends ItemData = ItemData, Props = Attrs> {
     value: Item["value"] | null;

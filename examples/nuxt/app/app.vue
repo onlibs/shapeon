@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Alert } from '@shapeon/vue/alert'
 import { Avatar } from '@shapeon/vue/avatar'
+import { Breadcrumbs } from '@shapeon/vue/breadcrumbs'
 import { Button } from '@shapeon/vue/button'
 import { Checkbox } from '@shapeon/vue/checkbox'
 import { ConfirmDialog } from '@shapeon/vue/confirm-dialog'
@@ -9,6 +10,7 @@ import { Field } from '@shapeon/vue/field'
 import { Input } from '@shapeon/vue/input'
 import { Menu } from '@shapeon/vue/menu'
 import { Pagination } from '@shapeon/vue/pagination'
+import { Progress } from '@shapeon/vue/progress'
 import { RadioGroup } from '@shapeon/vue/radio-group'
 import { SelectContent, SelectLabel, SelectRoot, SelectTrigger } from '@shapeon/vue/select'
 import { Switch } from '@shapeon/vue/switch'
@@ -59,5 +61,7 @@ const cities = [
     <Tabs aria-label="Sections" :items="sections" />
     <Avatar name="Server Avatar" />
     <Pagination :page-count="12" :page="4" href="?page={page}" />
+    <Breadcrumbs :items="[{ label: 'Start', href: '/' }, { label: 'Server page' }]" />
+    <Progress label="Server progress" :value="60" />
   </main>
 </template>

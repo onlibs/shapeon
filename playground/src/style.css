@@ -421,3 +421,50 @@ fieldset {
 [data-shapeon^="pagination"][data-disabled] {
   opacity: 0.5;
 }
+
+[data-shapeon~="breadcrumbs-list"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+[data-shapeon~="breadcrumbs-item"] {
+  display: inline-flex;
+  gap: 0.5rem;
+}
+[data-shapeon~="breadcrumbs-link"][data-state="active"] {
+  font-weight: bold;
+}
+
+[data-shapeon~="progress-root"] {
+  display: grid;
+  gap: 0.25rem;
+  max-inline-size: 20rem;
+  margin: 0.5rem 0;
+}
+[data-shapeon~="progress-track"] {
+  block-size: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e3e5e8;
+}
+[data-shapeon~="progress-range"] {
+  block-size: 100%;
+  inline-size: calc(var(--shapeon-progress, 0) * 1%);
+  background: var(--accent);
+  transition: inline-size 200ms;
+}
+[data-shapeon~="progress-range"][data-state="indeterminate"] {
+  inline-size: 40%;
+  animation: progress 1.2s linear infinite;
+}
+@keyframes progress {
+  from {
+    translate: -100%;
+  }
+  to {
+    translate: 250%;
+  }
+}
