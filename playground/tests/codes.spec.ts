@@ -37,14 +37,11 @@ test('a code in boxes goes with the form, and a reset brings the first one back'
   await expect(sent(page)).toHaveText('[["code","1234"],["key","ab1"],["plain",""]]')
 })
 
-test('a paste fills the boxes; a refused change is undone', async ({ page }) => {
+test('a whole code at once fills the boxes; a refused change is undone', async ({ page }) => {
   const code = boxes(page, 'Code')
   await code.first().focus()
-  await code.first().evaluate((el) => {
-    const data = new DataTransfer()
-    data.setData('text/plain', '5678')
-    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true }))
-  })
+  // As autofill of a code from an SMS puts it in, and in every browser, unlike a made-up paste.
+  await page.keyboard.insertText('5678')
   await expect(code.nth(3)).toHaveValue('8')
   await expect(state(page)).toContainText('"code":"5678","complete":true')
   const plain = boxes(page, 'No zeros')
