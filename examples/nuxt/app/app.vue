@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { Button } from '@shapeon/vue/button'
 import { Checkbox } from '@shapeon/vue/checkbox'
+import { ConfirmDialog } from '@shapeon/vue/confirm-dialog'
 import { Dialog, DialogClose } from '@shapeon/vue/dialog'
 import { Field } from '@shapeon/vue/field'
 import { Input } from '@shapeon/vue/input'
+import { Menu } from '@shapeon/vue/menu'
 import { RadioGroup } from '@shapeon/vue/radio-group'
 import { SelectContent, SelectLabel, SelectRoot, SelectTrigger } from '@shapeon/vue/select'
 import { Switch } from '@shapeon/vue/switch'
 import { Textarea } from '@shapeon/vue/textarea'
+import { Tooltip } from '@shapeon/vue/tooltip'
 
 useHead({ title: 'Shapeon with Nuxt', htmlAttrs: { lang: 'en' } })
 
@@ -32,6 +35,9 @@ const cities = [
     <Switch default-checked>Alerts</Switch>
     <RadioGroup label="Home" :items="cities" :default-value="1" />
     <Field label="Note"><Textarea default-value="From the server" auto-resize /></Field>
+    <Menu :items="cities">Actions</Menu>
+    <Tooltip :as="Button" content="Saves it">Save</Tooltip>
+    <ConfirmDialog trigger="Ask" title="Sure?" />
     <Dialog trigger="Open" title="Server title" description="From the server.">
       <DialogClose>Close</DialogClose>
     </Dialog>

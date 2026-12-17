@@ -1,6 +1,6 @@
 # Shapeon: dizayn hujjati
 
-Holat: 2026-12-16. Prototip qabul qilindi, 0.1 yozilmoqda. Forma elementlari tayyor.
+Holat: 2026-12-16. Prototip qabul qilindi, 0.1 yozilmoqda. Forma elementlari va ochiladiganlar (Menu, Tooltip, ConfirmDialog) tayyor.
 
 **Shapeon** har qanday frameworkda ishlaydigan UI kutubxona. Komponentlar stilsiz keladi, ko'rinishni
 tayyor kit yoki dasturchining o'z CSS'i beradi. Writeon bilan bitta oila, lekin alohida repo va versiya.
@@ -85,6 +85,11 @@ const select = useSelect({ items: cities })
 16. `name` berilmagan element formaga hech narsa qo'shmaydi.
 17. Ilova o'zgarishni rad etsa (qiymatni o'zgartirmasa), ekrandagi va formadagi holat eski qiymatga qaytadi.
 18. `readOnly` element fokus oladi va forma bilan yuboriladi, `disabled` esa yo'q.
+19. `Menu` va `Tooltip` sodda ko'rinishda tugmaning o'zi bo'lib yoziladi: `<Menu as={Button} items={actions}>Amallar</Menu>`. Shuning uchun ichiga ikkinchi tugma qo'yilmaydi va server komponentlarida ham ishlaydi.
+20. Menyu ichidagi menyu alohida komponent emas: `MenuContent` ichiga qo'yilgan `MenuRoot` o'zi ichki menyuga aylanadi.
+21. Yopilayotgan oyna bosishlarni qabul qilmaydi. Ikki marta tez bosish amalni ikki marta bajarmaydi va fokusni olib qo'ymaydi.
+22. `ConfirmDialog` ish tugaguncha ochiq turadi: `onConfirm` promise qaytarsa tugma band bo'ladi. `false` qaytsa yoki ish xato bilan tugasa, savol ochiq qoladi.
+23. `Tooltip` faqat oddiy matn uchun. Ikonkali tugmaga baribir `aria-label` kerak, sensorli ekranda maslahat chiqmaydi.
 
 ## 5. Stil shartnomasi
 

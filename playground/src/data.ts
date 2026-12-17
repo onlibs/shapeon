@@ -33,3 +33,16 @@ export const plans = [
 ]
 
 export const tasks = ['Read', 'Write', 'Test']
+
+export const actions = [
+  { value: 'new', label: 'New file' },
+  { value: 'rename', label: 'Rename' },
+  { value: 'archive', label: 'Archive', disabled: true },
+  { value: 'remove', label: 'Remove', danger: true },
+]
+
+/** Answers after a moment: no at first, yes after that. */
+export function slowAnswers(): () => Promise<boolean> {
+  let calls = 0
+  return () => new Promise((resolve) => setTimeout(() => resolve(++calls > 1), 400))
+}

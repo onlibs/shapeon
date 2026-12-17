@@ -65,9 +65,25 @@ interface UseCheckboxOptions extends CheckboxOptions {
 
 type UseCheckboxReturn = CheckboxApi<HTMLAttributes<HTMLElement>>;
 
+// @shapeon/react/confirm-dialog
+
+type ButtonProps = PartProps<"button", ButtonOptions>;
+
+const ConfirmDialog: (props: ConfirmDialogProps) => ReactNode
+
+interface ConfirmDialogOptions {
+    onConfirm?: (() => unknown) | undefined;
+    confirmLabel?: ReactNode;
+    cancelLabel?: ReactNode;
+    confirmProps?: Omit<ButtonProps, "as"> | undefined;
+    cancelProps?: Omit<ButtonProps, "as"> | undefined;
+}
+
+type ConfirmDialogProps = ConfirmDialogOptions & Omit<DialogProps, keyof ConfirmDialogOptions | "role">;
+
 // @shapeon/react/dialog
 
-function Dialog({ trigger, title, description, children, ...options }: DialogProps): ReactNode;
+const Dialog: (props: DialogProps) => ReactNode
 
 interface DialogApi<Props = Attrs> {
     open: boolean;
@@ -95,9 +111,7 @@ type DialogCloseProps = PartProps<"button">;
 
 const DialogContent: PartComponent<"div", DialogContentOptions>
 
-interface DialogContentOptions extends DialogBackdropOptions {
-    positionerProps?: HTMLAttributes<HTMLDivElement> | undefined;
-}
+type DialogContentOptions = PopupContentOptions;
 
 type DialogContentProps = PartProps<"div", DialogContentOptions>;
 
@@ -117,11 +131,7 @@ interface DialogOptions {
     dir?: "ltr" | "rtl" | undefined;
 }
 
-interface DialogProps extends DialogRootProps {
-    trigger?: ReactNode;
-    title: ReactNode;
-    description?: ReactNode;
-}
+type DialogProps = DialogRootProps & DialogTexts & Omit<ComponentPropsWithRef<"div">, keyof DialogRootProps | keyof DialogTexts>;
 
 function DialogRoot({ children, ...options }: DialogRootProps): ReactNode;
 
@@ -194,6 +204,143 @@ interface InputOptions {
 }
 
 type InputProps = PartProps<"input", InputOptions>;
+
+// @shapeon/react/menu
+
+type ItemValue = string | number;
+
+const Menu: {
+    <Item extends MenuItemData, Tag extends ElementType>(props: PartProps<Tag, MenuSimpleOptions<Item>> & {
+        as: Tag;
+    }): ReactNode;
+    <Item extends MenuItemData>(props: MenuProps<Item>): ReactNode;
+}
+
+interface MenuApi<Props = Attrs> {
+    open: boolean;
+    setOpen(open: boolean): void;
+    getTriggerProps(options?: {
+        disabled?: boolean | undefined;
+    }): Props;
+    getContextTriggerProps(): Props;
+    getPositionerProps(): Props;
+    getContentProps(): Props;
+    getItemProps(item: MenuItemState): Props;
+    getItemIndicatorProps(item: MenuItemState): Props;
+    getGroupProps(key: string): Props;
+    getGroupLabelProps(key: string): Props;
+    getSeparatorProps(): Props;
+}
+
+const MenuCheckboxItem: PartComponent<"div", MenuCheckboxItemOptions>
+
+interface MenuCheckboxItemOptions extends MenuItemOptions {
+    checked: boolean;
+    onCheckedChange?: ((checked: boolean) => void) | undefined;
+}
+
+type MenuCheckboxItemProps = PartProps<"div", MenuCheckboxItemOptions>;
+
+const MenuContent: PartComponent<"div", PopupContentOptions>
+
+type MenuContentProps = PartProps<"div", PopupContentOptions>;
+
+const MenuContextTrigger: PartComponent<"div">
+
+type MenuContextTriggerProps = PartProps<"div">;
+
+const MenuGroup: PartComponent<"div">
+
+const MenuGroupLabel: PartComponent<"div">
+
+type MenuGroupLabelProps = PartProps<"div">;
+
+type MenuGroupProps = PartProps<"div">;
+
+const MenuItem: PartComponent<"div", MenuItemPartOptions>
+
+interface MenuItemData extends ItemData {
+    onSelect?: (() => void) | undefined;
+}
+
+const MenuItemIndicator: PartComponent<"span">
+
+type MenuItemIndicatorProps = PartProps<"span">;
+
+interface MenuItemOptions {
+    disabled?: boolean | undefined;
+    closeOnSelect?: boolean | undefined;
+}
+
+interface MenuItemPartOptions extends MenuItemOptions {
+    onSelect?: (() => void) | undefined;
+}
+
+type MenuItemProps = PartProps<"div", MenuItemPartOptions>;
+
+interface MenuItemState extends MenuItemOptions {
+    key: string;
+    onSelect?: (() => void) | undefined;
+    type?: "checkbox" | "radio" | undefined;
+    checked?: boolean | undefined;
+}
+
+interface MenuOptions extends PopupOptions {
+    placement?: Placement | undefined;
+}
+
+type MenuProps<Item extends MenuItemData = MenuItemData> = PartProps<"button", MenuSimpleOptions<Item>>;
+
+const MenuRadioGroup: <Value extends ItemValue>(props: MenuRadioGroupProps<Value>) => ReactNode
+
+interface MenuRadioGroupOptions<Value extends ItemValue = ItemValue> {
+    value: Value | null | undefined;
+    onValueChange?: ((value: Value) => void) | undefined;
+}
+
+type MenuRadioGroupProps<Value extends ItemValue = ItemValue> = PartProps<"div", MenuRadioGroupOptions<Value>>;
+
+const MenuRadioItem: PartComponent<"div", MenuRadioItemOptions>
+
+interface MenuRadioItemOptions extends MenuItemOptions {
+    value: ItemValue;
+}
+
+type MenuRadioItemProps = PartProps<"div", MenuRadioItemOptions>;
+
+function MenuRoot({ children, ...options }: MenuRootProps): ReactNode;
+
+interface MenuRootProps extends UseMenuOptions {
+    children?: ReactNode;
+}
+
+const MenuSeparator: PartComponent<"div">
+
+type MenuSeparatorProps = PartProps<"div">;
+
+interface MenuSimpleOptions<Item extends MenuItemData = MenuItemData> extends UseMenuOptions {
+    items: readonly Item[];
+    onSelect?: ((value: Item["value"], details: {
+        item: Item;
+    }) => void) | undefined;
+    renderItem?: ((item: Item) => ReactNode) | undefined;
+}
+
+const MenuTrigger: PartComponent<"button">
+
+type MenuTriggerProps = PartProps<"button">;
+
+type Placement = "top" | "top-start" | "top-end" | "bottom" | "bottom-start" | "bottom-end" | "left" | "left-start" | "left-end" | "right" | "right-start" | "right-end";
+
+type PortalTarget = boolean | HTMLElement | (() => HTMLElement | null);
+
+function useMenu(options?: UseMenuOptions): UseMenuReturn;
+
+interface UseMenuOptions extends MenuOptions {
+    onOpenChange?: ((open: boolean) => void) | undefined;
+}
+
+type UseMenuReturn = MenuApi<HTMLAttributes<HTMLElement>>;
 
 // @shapeon/react/radio-group
 
@@ -304,10 +451,7 @@ interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
 
 const SelectContent: PartComponent<"div", SelectContentOptions>
 
-interface SelectContentOptions {
-    portal?: PortalTarget | undefined;
-    positionerProps?: HTMLAttributes<HTMLDivElement> | undefined;
-}
+type SelectContentOptions = PopupContentOptions;
 
 type SelectContentProps = PartProps<"div", SelectContentOptions>;
 
@@ -434,3 +578,54 @@ interface TextareaOptions {
 }
 
 type TextareaProps = PartProps<"textarea", TextareaOptions>;
+
+// @shapeon/react/tooltip
+
+type Placement = "top" | "top-start" | "top-end" | "bottom" | "bottom-start" | "bottom-end" | "left" | "left-start" | "left-end" | "right" | "right-start" | "right-end";
+
+type PortalTarget = boolean | HTMLElement | (() => HTMLElement | null);
+
+const Tooltip: PartComponent<"button", TooltipSimpleOptions>
+
+interface TooltipApi<Props = Attrs> {
+    open: boolean;
+    setOpen(open: boolean): void;
+    getTriggerProps(): Props;
+    getPositionerProps(): Props;
+    getContentProps(): Props;
+}
+
+const TooltipContent: PartComponent<"div", PopupContentOptions>
+
+type TooltipContentProps = PartProps<"div", PopupContentOptions>;
+
+interface TooltipOptions extends PopupOptions {
+    placement?: Placement | undefined;
+    openDelay?: number | undefined;
+    closeDelay?: number | undefined;
+    disabled?: boolean | undefined;
+}
+
+type TooltipProps = PartProps<"button", TooltipSimpleOptions>;
+
+function TooltipRoot({ children, ...options }: TooltipRootProps): ReactNode;
+
+interface TooltipRootProps extends UseTooltipOptions {
+    children?: ReactNode;
+}
+
+interface TooltipSimpleOptions extends Omit<UseTooltipOptions, "disabled"> {
+    content: ReactNode;
+}
+
+const TooltipTrigger: PartComponent<"button">
+
+type TooltipTriggerProps = PartProps<"button">;
+
+function useTooltip(options?: UseTooltipOptions): UseTooltipReturn;
+
+interface UseTooltipOptions extends TooltipOptions {
+    onOpenChange?: ((open: boolean) => void) | undefined;
+}
+
+type UseTooltipReturn = TooltipApi<HTMLAttributes<HTMLElement>>;

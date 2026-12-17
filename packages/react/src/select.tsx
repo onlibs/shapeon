@@ -34,7 +34,7 @@ import { useControlled } from './internal/controlled'
 import { FieldContext } from './internal/field-context'
 import { isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
-import { Portal, type PortalTarget, useMergedRef, usePresence } from './internal/popup'
+import { type PopupContentOptions, type PortalTarget, usePopup } from './internal/popup'
 
 export type { ItemData, ItemValue, PortalTarget, SelectApi, SelectOptions, SelectPlacement }
 
@@ -178,12 +178,7 @@ export const SelectValue: PartComponent<'span', SelectValueOptions> = /* @__PURE
   )
 })
 
-export interface SelectContentOptions {
-  /** Default true: rendered at the end of `<body>`, so no container cuts it off. */
-  portal?: PortalTarget | undefined
-  /** Attributes of the element around the list, which is placed next to the trigger. */
-  positionerProps?: HTMLAttributes<HTMLDivElement> | undefined
-}
+export type SelectContentOptions = PopupContentOptions
 
 export type SelectContentProps = PartProps<'div', SelectContentOptions>
 
@@ -191,27 +186,10 @@ export type SelectContentProps = PartProps<'div', SelectContentOptions>
 export const SelectContent: PartComponent<'div', SelectContentOptions> = /* @__PURE__ */ definePart<
   'div',
   SelectContentOptions
->('SelectContent', ({ portal, positionerProps, ...props }, ref) => {
+>('SelectContent', (props, ref) => {
   const { select, items } = useSelectContext('SelectContent')
-  const presence = usePresence(select.open)
-  const merged = useMergedRef(ref, presence.ref)
-  if (!presence.present) return null
-  return (
-    <Portal target={(portal as PortalTarget | undefined) ?? true}>
-      {renderPart(
-        'div',
-        (positionerProps as Record<string, unknown> | undefined) ?? {},
-        { ...select.getPositionerProps() },
-        null,
-        renderPart(
-          'div',
-          props,
-          { ...select.getContentProps(), hidden: false },
-          merged,
-          items.map((item) => <SelectItem key={item.value} item={item} />),
-        ),
-      )}
-    </Portal>
+  return usePopup(select.open, props, ref, select.getPositionerProps, select.getContentProps, () =>
+    items.map((item) => <SelectItem key={item.value} item={item} />),
   )
 })
 

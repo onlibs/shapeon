@@ -1,12 +1,15 @@
 import { Button } from '@shapeon/react/button'
 import { Checkbox } from '@shapeon/react/checkbox'
+import { ConfirmDialog } from '@shapeon/react/confirm-dialog'
 import { Dialog, DialogClose } from '@shapeon/react/dialog'
 import { Field } from '@shapeon/react/field'
 import { Input } from '@shapeon/react/input'
+import { Menu } from '@shapeon/react/menu'
 import { RadioGroup } from '@shapeon/react/radio-group'
 import { SelectContent, SelectLabel, SelectRoot, SelectTrigger } from '@shapeon/react/select'
 import { Switch } from '@shapeon/react/switch'
 import { Textarea } from '@shapeon/react/textarea'
+import { Tooltip } from '@shapeon/react/tooltip'
 
 const cities = [
   { value: 1, label: 'Toshkent' },
@@ -32,6 +35,11 @@ export default function Page() {
       <Field label="Note">
         <Textarea defaultValue="From the server" autoResize />
       </Field>
+      <Menu items={cities}>Actions</Menu>
+      <Tooltip as={Button} content="Saves it">
+        Save
+      </Tooltip>
+      <ConfirmDialog trigger="Ask" title="Sure?" />
       <Dialog trigger="Open" title="Server title" description="From the server.">
         <DialogClose>Close</DialogClose>
       </Dialog>

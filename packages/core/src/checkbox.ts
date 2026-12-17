@@ -5,7 +5,7 @@ import {
   machine,
   type Service,
 } from '@zag-js/checkbox'
-import { type Attrs, type Defined, type Normalize, partsOf, plain } from './attrs'
+import { type Attrs, type Defined, keysOf, type Normalize, partsOf, plain } from './attrs'
 import type { FieldControl } from './field'
 import { toKey } from './items'
 import { around, disabledBy, type ToggleOptions, toggleInput, toggleOptionKeys } from './toggle'
@@ -18,10 +18,11 @@ export interface CheckboxOptions extends ToggleOptions {
   indeterminate?: boolean | undefined
 }
 
-export const checkboxOptionKeys: Record<keyof CheckboxOptions, true> = {
-  ...toggleOptionKeys,
-  indeterminate: true,
-}
+export const checkboxOptionKeys: Record<keyof CheckboxOptions, true> =
+  /* @__PURE__ */ keysOf<CheckboxOptions>(() => ({
+    ...toggleOptionKeys,
+    indeterminate: true,
+  }))
 
 export const checkboxMachine: Machine = machine
 

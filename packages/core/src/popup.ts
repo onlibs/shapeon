@@ -1,0 +1,47 @@
+import type { Attrs } from './attrs'
+
+/** Where a popup stands: next to which side of its trigger, and which edges are in line. */
+export type Placement =
+  | 'top'
+  | 'top-start'
+  | 'top-end'
+  | 'bottom'
+  | 'bottom-start'
+  | 'bottom-end'
+  | 'left'
+  | 'left-start'
+  | 'left-end'
+  | 'right'
+  | 'right-start'
+  | 'right-end'
+
+/** Options of every popup that stands next to a trigger. */
+export interface PopupOptions {
+  open?: boolean | undefined
+  /** Open at first, when `open` is not set. */
+  defaultOpen?: boolean | undefined
+  /** Space between the trigger and the popup, in pixels. Default 8. */
+  offset?: number | undefined
+  dir?: 'ltr' | 'rtl' | undefined
+}
+
+export const popupOptionKeys: Record<keyof PopupOptions, true> = {
+  open: true,
+  defaultOpen: true,
+  offset: true,
+  dir: true,
+}
+
+/**
+ * Style of the element around a popup. What the engine measures gets public names,
+ * for `min-width` and `max-height` in CSS.
+ */
+export function positionerStyle(attrs: Attrs): Attrs {
+  return {
+    style: {
+      ...(attrs.style as object),
+      '--shapeon-anchor-width': 'var(--reference-width)',
+      '--shapeon-available-height': 'var(--available-height)',
+    },
+  }
+}

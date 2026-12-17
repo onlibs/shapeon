@@ -12,13 +12,16 @@ import {
 import { renderToString } from 'vue/server-renderer'
 import { Button } from './button'
 import { Checkbox } from './checkbox'
+import { ConfirmDialog } from './confirm-dialog'
 import { Dialog, DialogTrigger } from './dialog'
 import { Field } from './field'
 import { Input } from './input'
+import { Menu, MenuContent, MenuItem, MenuRoot } from './menu'
 import { RadioGroup } from './radio-group'
 import { Select } from './select'
 import { Switch } from './switch'
 import { Textarea } from './textarea'
+import { Tooltip } from './tooltip'
 
 const items = [
   { value: 1, label: 'One' },
@@ -55,6 +58,9 @@ it('renders on the server without warnings, popups closed', async () => {
         h(RadioGroup, { items, modelValue: 2 }),
         h(Textarea, { modelValue: 'Text', autoResize: true }),
         h(Textarea, { defaultValue: 'Area' }),
+        h(Menu, { items, defaultOpen: true }, () => 'Menu'),
+        h(Tooltip, { content: 'Hint', defaultOpen: true }, () => 'Tooltip'),
+        h(ConfirmDialog, { trigger: 'Ask', title: 'Sure?', defaultOpen: true }),
         h(Input, { defaultValue: 'First' }),
       ],
     }),
@@ -66,7 +72,7 @@ it('renders on the server without warnings, popups closed', async () => {
   expect(html).toContain(' value="First"')
   expect(html).toContain('>Two</span>')
   expect(html).toContain('Wrong')
-  expect(html).not.toContain('role="dialog"')
+  expect(html).not.toMatch(/role="(dialog|alertdialog|menu|tooltip)"/)
   expect(warn).not.toHaveBeenCalled()
 })
 
@@ -300,6 +306,61 @@ it('tells about two radios with the same value', async () => {
   await render(() => h(RadioGroup, { items: twice }))
   expect(error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('RadioGroup: two items'))
   error.mockRestore()
+})
+
+it('a disabled link of a router in a menu goes nowhere', async () => {
+  const go = vi.fn((event: Event) => event.preventDefault())
+  // As in Vue Router: its own handler runs before the attributes that it gets.
+  const RouterLink = (_: object, { slots }: { slots: { default?: () => VNodeChild } }) =>
+    h('a', { href: '#to', onClick: go }, [slots.default?.()])
+  const select = vi.fn()
+  await render(() =>
+    h(MenuRoot, { defaultOpen: true }, () =>
+      h(MenuContent, null, () => [
+        h(MenuItem, { as: RouterLink, class: 'off', disabled: true, onSelect: select }, () => 'A'),
+        h(MenuItem, { as: RouterLink, class: 'on', onSelect: select }, () => 'B'),
+      ]),
+    ),
+  )
+  find('.off').click()
+  expect(go).not.toHaveBeenCalled()
+  expect(select).not.toHaveBeenCalled()
+  find('.on').click()
+  expect(go).toHaveBeenCalledOnce()
+  expect(select).toHaveBeenCalledOnce()
+  await vi.waitFor(() => expect(find('[role=menu]')).toBeNull())
+})
+
+it('a question stays open when its work fails, and the app hears about it', async () => {
+  const failed = vi.fn()
+  const update = vi.fn()
+  app = createApp({
+    render: () =>
+      h(ConfirmDialog, {
+        title: 'Sure?',
+        defaultOpen: true,
+        'onUpdate:open': update,
+        onConfirm: () => Promise.reject(new Error('Offline')),
+      }),
+  })
+  app.config.errorHandler = failed
+  app.mount(document.body.appendChild(document.createElement('div')))
+  await nextTick()
+  find('[data-shapeon~=confirm-dialog-confirm]').click()
+  await vi.waitFor(() => expect(failed).toHaveBeenCalledOnce())
+  expect(String(failed.mock.calls[0]?.[0])).toContain('Offline')
+  expect(update).not.toHaveBeenCalled()
+  expect(find('[data-shapeon~=confirm-dialog-confirm]').hasAttribute('data-loading')).toBe(false)
+})
+
+it('the layer of a dialog is behind its window, also when the app opens it', async () => {
+  const open = ref(false)
+  await render(() => h(Dialog, { open: open.value, title: 'Title' }, { default: () => 'Text' }))
+  open.value = true
+  await vi.waitFor(() => expect(find('[role=dialog]')).not.toBeNull())
+  await nextTick()
+  const order = [...document.querySelectorAll<HTMLElement>('body > [data-shapeon]')]
+  expect(order.map((el) => el.dataset.shapeon)).toEqual(['dialog-backdrop', 'dialog-positioner'])
 })
 
 it('says where a part belongs', async () => {

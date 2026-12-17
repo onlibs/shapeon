@@ -11,7 +11,7 @@ const snapshot = (page: Page) =>
         .split(' ')
         .map((word) => (ids.includes(word) ? `#${ids.indexOf(word)}` : word))
         // The id of a popup that is not on the page now.
-        .map((word) => word.replace(/^(select|dialog):(:\w+:|[^:]+)/, '$1'))
+        .map((word) => word.replace(/^(select|dialog|menu|tooltip):(:\w+:|[^:]+)/, '$1'))
         // The name of a radio group that has none.
         .map((word) => word.replace(/^shapeon-(:r\w+:|_r_\w+_|v-\d+)$/, 'name'))
         // The id itself, as each framework makes it.
@@ -56,6 +56,19 @@ const states: Record<string, (page: Page) => Promise<void>> = {
   'dialog open': async (page) => {
     await page.getByRole('button', { name: 'Delete' }).click()
     await expect(page.getByRole('alertdialog').getByText('Cancel')).toBeFocused()
+  },
+  'menu open, with a menu in it': async (page) => {
+    await page.getByRole('button', { name: 'View' }).click()
+    await page.getByRole('menuitem', { name: 'Share' }).click()
+    await expect(page.getByRole('menuitem', { name: 'Email' })).toBeInViewport()
+  },
+  'tooltip open': async (page) => {
+    await page.getByRole('button', { name: 'Keep' }).hover()
+    await expect(page.getByRole('tooltip')).toBeInViewport()
+  },
+  'question open': async (page) => {
+    await page.getByRole('button', { name: 'Erase' }).click()
+    await expect(page.getByRole('button', { name: 'Keep it' })).toBeFocused()
   },
   'invalid form': async (page) => {
     const form = page.getByRole('region', { name: 'Form' })

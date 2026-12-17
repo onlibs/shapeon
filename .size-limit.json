@@ -2,7 +2,7 @@
   {
     "name": "react/button",
     "path": "packages/react/dist/button.js",
-    "limit": "0.7 kB",
+    "limit": "0.65 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -36,6 +36,24 @@
     "ignore": ["react", "react-dom"]
   },
   {
+    "name": "react/confirm-dialog",
+    "path": "packages/react/dist/confirm-dialog.js",
+    "limit": "19 kB",
+    "ignore": ["react", "react-dom"]
+  },
+  {
+    "name": "react/menu",
+    "path": "packages/react/dist/menu.js",
+    "limit": "31 kB",
+    "ignore": ["react", "react-dom"]
+  },
+  {
+    "name": "react/tooltip",
+    "path": "packages/react/dist/tooltip.js",
+    "limit": "20 kB",
+    "ignore": ["react", "react-dom"]
+  },
+  {
     "name": "react/select",
     "path": "packages/react/dist/select.js",
     "limit": "30 kB",
@@ -44,7 +62,7 @@
   {
     "name": "react: everything",
     "path": "packages/react/dist/*.js",
-    "limit": "48 kB",
+    "limit": "60 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -62,7 +80,7 @@
   {
     "name": "vue: everything",
     "path": "packages/vue/dist/*.js",
-    "limit": "49 kB",
+    "limit": "62 kB",
     "ignore": ["vue"]
   }
 ]

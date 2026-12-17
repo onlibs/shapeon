@@ -34,6 +34,11 @@
       "types": "./dist/checkbox.d.ts",
       "import": "./dist/checkbox.js"
     },
+    "./confirm-dialog": {
+      "@shapeon/source": "./src/confirm-dialog.tsx",
+      "types": "./dist/confirm-dialog.d.ts",
+      "import": "./dist/confirm-dialog.js"
+    },
     "./dialog": {
       "@shapeon/source": "./src/dialog.tsx",
       "types": "./dist/dialog.d.ts",
@@ -48,6 +53,11 @@
       "@shapeon/source": "./src/input.tsx",
       "types": "./dist/input.d.ts",
       "import": "./dist/input.js"
+    },
+    "./menu": {
+      "@shapeon/source": "./src/menu.tsx",
+      "types": "./dist/menu.d.ts",
+      "import": "./dist/menu.js"
     },
     "./radio-group": {
       "@shapeon/source": "./src/radio-group.tsx",
@@ -68,6 +78,11 @@
       "@shapeon/source": "./src/textarea.tsx",
       "types": "./dist/textarea.d.ts",
       "import": "./dist/textarea.js"
+    },
+    "./tooltip": {
+      "@shapeon/source": "./src/tooltip.tsx",
+      "types": "./dist/tooltip.d.ts",
+      "import": "./dist/tooltip.js"
     },
     "./package.json": "./package.json"
   },
@@ -104,6 +119,10 @@
         "types": "./dist/checkbox.d.ts",
         "import": "./dist/checkbox.js"
       },
+      "./confirm-dialog": {
+        "types": "./dist/confirm-dialog.d.ts",
+        "import": "./dist/confirm-dialog.js"
+      },
       "./dialog": {
         "types": "./dist/dialog.d.ts",
         "import": "./dist/dialog.js"
@@ -115,6 +134,10 @@
       "./input": {
         "types": "./dist/input.d.ts",
         "import": "./dist/input.js"
+      },
+      "./menu": {
+        "types": "./dist/menu.d.ts",
+        "import": "./dist/menu.js"
       },
       "./radio-group": {
         "types": "./dist/radio-group.d.ts",
@@ -131,6 +154,10 @@
       "./textarea": {
         "types": "./dist/textarea.d.ts",
         "import": "./dist/textarea.js"
+      },
+      "./tooltip": {
+        "types": "./dist/tooltip.d.ts",
+        "import": "./dist/tooltip.js"
       },
       "./package.json": "./package.json"
     }

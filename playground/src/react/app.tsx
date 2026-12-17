@@ -1,5 +1,6 @@
 import { Button } from '@shapeon/react/button'
 import { Checkbox } from '@shapeon/react/checkbox'
+import { ConfirmDialog } from '@shapeon/react/confirm-dialog'
 import {
   Dialog,
   DialogBackdrop,
@@ -13,6 +14,7 @@ import {
 } from '@shapeon/react/dialog'
 import { Field } from '@shapeon/react/field'
 import { Input } from '@shapeon/react/input'
+import { Menu } from '@shapeon/react/menu'
 import { RadioGroup } from '@shapeon/react/radio-group'
 import {
   Select,
@@ -25,9 +27,11 @@ import {
 } from '@shapeon/react/select'
 import { Switch } from '@shapeon/react/switch'
 import { Textarea } from '@shapeon/react/textarea'
+import { Tooltip } from '@shapeon/react/tooltip'
 import { useState } from 'react'
 import { cities, langs, years } from '../data'
 import { Choices } from './choice-controls'
+import { Popups } from './popup-controls'
 
 function Buttons() {
   const [clicks, setClicks] = useState(0)
@@ -205,6 +209,11 @@ function Lifecycle() {
           <Textarea aria-label="Temporary text" autoResize />
           <Select label="Temporary select" items={cities} defaultValue={1} defaultOpen />
           <Dialog trigger="Temporary dialog" title="Temporary" />
+          <Menu items={langs}>Temporary menu</Menu>
+          <Tooltip content="Temporary hint" defaultOpen>
+            Temporary tooltip
+          </Tooltip>
+          <ConfirmDialog trigger="Temporary question" title="Temporary" />
         </div>
       )}
     </section>
@@ -220,6 +229,7 @@ export function App() {
       <Choices />
       <Selects />
       <Dialogs />
+      <Popups />
       <Lifecycle />
     </main>
   )
