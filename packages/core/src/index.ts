@@ -1,0 +1,15 @@
+/**
+ * The framework-free core of Shapeon: what every adapter shares.
+ *
+ * Internal. Apps use `@shapeon/react` or `@shapeon/vue`; this package may change
+ * in any release, and each adapter pins the exact version it was built with.
+ *
+ * @packageDocumentation
+ */
+
+export * from './attrs'
+export * from './button'
+export * from './dialog'
+export * from './exit'
+export * from './field'
+export * from './select'

@@ -1,0 +1,178 @@
+/* Test styles of the playground only. Nothing here is published. */
+:root {
+  --line: #8a8f98;
+  --accent: #1d4ed8;
+  --danger: #b42318;
+  font:
+    15px / 1.5 system-ui,
+    sans-serif;
+}
+body {
+  margin: 0;
+  padding: 24px;
+  color: #16181d;
+}
+h1 {
+  margin: 0 0 16px;
+  font-size: 20px;
+}
+h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+section {
+  padding: 16px 0;
+  border-top: 1px solid #e3e5e8;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: start;
+}
+form {
+  display: grid;
+  gap: 12px;
+  max-width: 320px;
+}
+output {
+  display: block;
+  margin-top: 8px;
+  color: #4b5563;
+  font:
+    13px ui-monospace,
+    monospace;
+}
+
+[data-shapeon~="button"],
+[data-shapeon~="select-trigger"],
+[data-shapeon~="input"],
+[data-shapeon="dialog-trigger"],
+[data-shapeon="dialog-close"] {
+  box-sizing: border-box;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+[data-shapeon~="input"] {
+  width: 100%;
+  cursor: text;
+}
+[data-shapeon]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+[data-shapeon~="button"][data-loading] {
+  cursor: progress;
+  background: #eef1f5;
+}
+[data-shapeon~="button"][data-disabled] {
+  cursor: not-allowed;
+  color: #6b7280;
+  background: #f3f4f6;
+}
+[data-shapeon~="input"][data-invalid],
+[data-shapeon~="select-trigger"][data-invalid] {
+  border-color: var(--danger);
+}
+[data-shapeon="field"],
+[data-shapeon~="select-root"] {
+  display: grid;
+  gap: 4px;
+  min-width: 220px;
+}
+[data-shapeon="field-description"] {
+  color: #4b5563;
+  font-size: 13px;
+}
+[data-shapeon="field-error"] {
+  color: var(--danger);
+  font-size: 13px;
+}
+
+[data-shapeon~="select-trigger"] {
+  width: 100%;
+  text-align: start;
+}
+[data-shapeon~="select-content"] {
+  box-sizing: border-box;
+  min-width: var(--shapeon-anchor-width);
+  max-height: min(260px, var(--shapeon-available-height));
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
+  outline: none;
+}
+[data-shapeon~="select-item"] {
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+[data-shapeon~="select-item"][data-highlighted] {
+  background: #e6edff;
+}
+[data-shapeon~="select-item"][data-state="checked"] {
+  font-weight: 600;
+}
+[data-shapeon~="select-item"][data-disabled] {
+  color: #6b7280;
+  cursor: not-allowed;
+}
+
+[data-shapeon~="dialog-backdrop"] {
+  position: fixed;
+  inset: 0;
+  background: rgb(15 18 24 / 45%);
+}
+[data-shapeon~="dialog-positioner"] {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+[data-shapeon~="dialog-content"] {
+  display: grid;
+  gap: 12px;
+  width: min(420px, calc(100vw - 48px));
+  box-sizing: border-box;
+  padding: 20px;
+  border-radius: 12px;
+  background: #fff;
+  outline: none;
+}
+[data-shapeon~="dialog-title"],
+[data-shapeon~="dialog-description"] {
+  margin: 0;
+}
+
+[data-shapeon~="dialog-content"][data-state="open"],
+[data-shapeon~="dialog-backdrop"][data-state="open"] {
+  animation: in 150ms;
+}
+[data-shapeon~="dialog-content"][data-state="closed"],
+[data-shapeon~="dialog-backdrop"][data-state="closed"] {
+  animation: out 150ms forwards;
+}
+@keyframes in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes out {
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-shapeon] {
+    animation: none !important;
+  }
+}

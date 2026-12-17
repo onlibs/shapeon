@@ -1,0 +1,102 @@
+{
+  "name": "@shapeon/react",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Headless, accessible UI components for React",
+  "license": "MIT",
+  "author": "Ma'ruf Sheraliyev (https://github.com/mfs1011)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/onlibs/shapeon.git",
+    "directory": "packages/react"
+  },
+  "homepage": "https://shapeon.onlibs.dev",
+  "bugs": {
+    "url": "https://github.com/onlibs/shapeon/issues"
+  },
+  "keywords": [
+    "react",
+    "headless",
+    "ui",
+    "components",
+    "accessibility"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./button": {
+      "@shapeon/source": "./src/button.tsx",
+      "types": "./dist/button.d.ts",
+      "import": "./dist/button.js"
+    },
+    "./dialog": {
+      "@shapeon/source": "./src/dialog.tsx",
+      "types": "./dist/dialog.d.ts",
+      "import": "./dist/dialog.js"
+    },
+    "./field": {
+      "@shapeon/source": "./src/field.tsx",
+      "types": "./dist/field.d.ts",
+      "import": "./dist/field.js"
+    },
+    "./input": {
+      "@shapeon/source": "./src/input.tsx",
+      "types": "./dist/input.d.ts",
+      "import": "./dist/input.js"
+    },
+    "./select": {
+      "@shapeon/source": "./src/select.tsx",
+      "types": "./dist/select.d.ts",
+      "import": "./dist/select.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@shapeon/core": "workspace:*",
+    "@zag-js/react": "1.49.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true,
+    "exports": {
+      "./button": {
+        "types": "./dist/button.d.ts",
+        "import": "./dist/button.js"
+      },
+      "./dialog": {
+        "types": "./dist/dialog.d.ts",
+        "import": "./dist/dialog.js"
+      },
+      "./field": {
+        "types": "./dist/field.d.ts",
+        "import": "./dist/field.js"
+      },
+      "./input": {
+        "types": "./dist/input.d.ts",
+        "import": "./dist/input.js"
+      },
+      "./select": {
+        "types": "./dist/select.d.ts",
+        "import": "./dist/select.js"
+      },
+      "./package.json": "./package.json"
+    }
+  }
+}

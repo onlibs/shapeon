@@ -1,0 +1,98 @@
+{
+  "name": "@shapeon/vue",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Headless, accessible UI components for Vue",
+  "license": "MIT",
+  "author": "Ma'ruf Sheraliyev (https://github.com/mfs1011)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/onlibs/shapeon.git",
+    "directory": "packages/vue"
+  },
+  "homepage": "https://shapeon.onlibs.dev",
+  "bugs": {
+    "url": "https://github.com/onlibs/shapeon/issues"
+  },
+  "keywords": [
+    "vue",
+    "headless",
+    "ui",
+    "components",
+    "accessibility"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./button": {
+      "@shapeon/source": "./src/button.ts",
+      "types": "./dist/button.d.ts",
+      "import": "./dist/button.js"
+    },
+    "./dialog": {
+      "@shapeon/source": "./src/dialog.ts",
+      "types": "./dist/dialog.d.ts",
+      "import": "./dist/dialog.js"
+    },
+    "./field": {
+      "@shapeon/source": "./src/field.ts",
+      "types": "./dist/field.d.ts",
+      "import": "./dist/field.js"
+    },
+    "./input": {
+      "@shapeon/source": "./src/input.ts",
+      "types": "./dist/input.d.ts",
+      "import": "./dist/input.js"
+    },
+    "./select": {
+      "@shapeon/source": "./src/select.ts",
+      "types": "./dist/select.d.ts",
+      "import": "./dist/select.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@shapeon/core": "workspace:*",
+    "@zag-js/vue": "1.49.0"
+  },
+  "devDependencies": {
+    "vue": "3.5.46"
+  },
+  "peerDependencies": {
+    "vue": ">=3.5"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true,
+    "exports": {
+      "./button": {
+        "types": "./dist/button.d.ts",
+        "import": "./dist/button.js"
+      },
+      "./dialog": {
+        "types": "./dist/dialog.d.ts",
+        "import": "./dist/dialog.js"
+      },
+      "./field": {
+        "types": "./dist/field.d.ts",
+        "import": "./dist/field.js"
+      },
+      "./input": {
+        "types": "./dist/input.d.ts",
+        "import": "./dist/input.js"
+      },
+      "./select": {
+        "types": "./dist/select.d.ts",
+        "import": "./dist/select.js"
+      },
+      "./package.json": "./package.json"
+    }
+  }
+}

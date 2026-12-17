@@ -1,0 +1,11 @@
+{
+  "baseBranch": "main",
+  "changelog": "@changesets/cli/changelog",
+  "commit": false,
+  "access": "public",
+  "fixed": [["@shapeon/*"]],
+  "linked": [],
+  "updateInternalDependencies": "patch",
+  "ignore": [],
+  "format": false
+}

@@ -1,0 +1,36 @@
+{
+  "name": "shapeon-monorepo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "pnpm --filter playground dev",
+    "build": "pnpm --filter \"./packages/*\" build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "pnpm --filter playground e2e",
+    "e2e:ssr": "pnpm build && pnpm --filter \"./examples/*\" build && pnpm --filter playground e2e:ssr",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "size": "size-limit",
+    "api": "node scripts/api-report.mjs",
+    "changeset": "changeset",
+    "check": "pnpm lint && node scripts/publish-exports.mjs --check && pnpm typecheck && pnpm test && pnpm build && node scripts/api-report.mjs --check && pnpm size"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@changesets/cli": "3.1.0",
+    "@size-limit/preset-small-lib": "14.3.0",
+    "@types/node": "22.20.7",
+    "jsdom": "31.0.1",
+    "size-limit": "14.3.0",
+    "tsdown": "0.23.7",
+    "typescript": "7.0.2",
+    "typescript-api": "npm:typescript@6.0.3",
+    "vitest": "5.1.2"
+  }
+}
