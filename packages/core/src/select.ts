@@ -10,6 +10,7 @@ import { type Attrs, type Defined, joinIds, keysOf, type Normalize, partsOf, pla
 import { type ControlOptions, controlOptionKeys, idOf } from './control'
 import type { FieldControl } from './field'
 import { checkItems, type ItemData, type ItemValue, keyOf } from './items'
+import { keepOpenForToasts } from './outside'
 import { positionerStyle } from './popup'
 
 /** The popup is placed on this side of the trigger, and flips when there is no room. */
@@ -103,6 +104,7 @@ export function selectMachineProps<Item extends ItemData>(
       handlers.onValueChange(item ? item.value : null, { item })
     },
     onOpenChange: (details) => handlers.onOpenChange(details.open),
+    onInteractOutside: keepOpenForToasts,
     // The engine takes `undefined` as "not set"; its types do not say so.
   } as Defined<EngineProps>
 }

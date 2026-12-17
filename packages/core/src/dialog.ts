@@ -5,7 +5,9 @@ import {
   machine,
   type Service,
 } from '@zag-js/dialog'
+import { trapFocus } from '@zag-js/focus-trap'
 import { type Attrs, type Defined, type Normalize, partsOf, plain } from './attrs'
+import { keepOpenForToasts, modal } from './outside'
 
 export interface DialogOptions {
   /** Whether the dialog is open. Set it together with the change handler to control it. */
@@ -51,12 +53,14 @@ export function dialogMachineProps(
   onOpenChange: (open: boolean) => void,
 ): Defined<EngineProps> {
   const { initialFocus, finalFocus, ...rest } = options
+  modal.trapFocus = trapFocus
   return {
     ...rest,
     id,
     initialFocusEl: initialFocus,
     finalFocusEl: finalFocus,
     onOpenChange: (details) => onOpenChange(details.open),
+    onInteractOutside: keepOpenForToasts,
     // The engine takes `undefined` as "not set"; its types do not say so.
   } as Defined<EngineProps>
 }

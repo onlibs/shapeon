@@ -28,10 +28,12 @@ import {
 } from '@shapeon/vue/select'
 import { Switch } from '@shapeon/vue/switch'
 import { Textarea } from '@shapeon/vue/textarea'
+import { createToaster, Toaster } from '@shapeon/vue/toast'
 import { Tooltip } from '@shapeon/vue/tooltip'
 import { ref } from 'vue'
 import { cities, langs, years } from '../data'
 import Choices from './choice-controls.vue'
+import Messages from './message-controls.vue'
 import Popups from './popup-controls.vue'
 
 const clicks = ref(0)
@@ -54,6 +56,12 @@ const open = ref(false)
 const hook = useDialog()
 
 const shown = ref(false)
+const temporary = createToaster()
+const mount = () => {
+  shown.value = !shown.value
+  if (shown.value) temporary.show('Temporary toast')
+  else temporary.dismiss()
+}
 </script>
 
 <template>
@@ -160,8 +168,10 @@ const shown = ref(false)
 
     <Popups />
 
+    <Messages />
+
     <section aria-label="Lifecycle">
-      <Button @click="shown = !shown">Mount</Button>
+      <Button @click="mount">Mount</Button>
       <div v-if="shown" data-testid="mounted">
         <Field label="Temporary"><Input /></Field>
         <Checkbox>Temporary checkbox</Checkbox>
@@ -173,6 +183,7 @@ const shown = ref(false)
         <Menu :items="langs">Temporary menu</Menu>
         <Tooltip content="Temporary hint" default-open>Temporary tooltip</Tooltip>
         <ConfirmDialog trigger="Temporary question" title="Temporary" />
+        <Toaster :toaster="temporary" label="Temporary" />
       </div>
     </section>
   </main>

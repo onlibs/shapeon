@@ -270,6 +270,9 @@ importers:
       '@zag-js/dom-query':
         specifier: 1.49.0
         version: 1.49.0
+      '@zag-js/focus-trap':
+        specifier: 1.49.0
+        version: 1.49.0
       '@zag-js/menu':
         specifier: 1.49.0
         version: 1.49.0

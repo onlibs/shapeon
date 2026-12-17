@@ -2,6 +2,7 @@ import { act, createRef, type ReactNode, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { Alert } from './alert'
 import { Button } from './button'
 import { Checkbox } from './checkbox'
 import { ConfirmDialog } from './confirm-dialog'
@@ -13,6 +14,7 @@ import { RadioGroup } from './radio-group'
 import { Select } from './select'
 import { Switch } from './switch'
 import { Textarea } from './textarea'
+import { createToaster, Toaster, ToastRoot, toaster } from './toast'
 import { Tooltip } from './tooltip'
 
 const none: { value: number; label: string }[] = []
@@ -59,8 +61,14 @@ it('renders on the server without warnings, popups closed', () => {
         Tooltip
       </Tooltip>
       <ConfirmDialog trigger="Ask" title="Sure?" defaultOpen />
+      <Alert type="error" title="No place left" />
+      <Toaster />
+      <Toaster portal={false} label="In place" />
     </>,
   )
+  expect(html).toContain('role="alert"')
+  // With a portal it comes after the first render; the toasts come later than both.
+  expect(html.match(/role="region"/g)).toHaveLength(1)
   expect(html.match(/checked=""/g)).toHaveLength(3)
   expect(html).toContain('>Text</textarea>')
   expect(html).toContain('>Two</span>')
@@ -219,4 +227,43 @@ it('a required select without a name is valid once something is chosen', async (
   await vi.waitFor(() => expect(native.checkValidity()).toBe(true))
   await render(view(null))
   await vi.waitFor(() => expect(native.checkValidity()).toBe(false))
+})
+
+it('toasts survive StrictMode, follow the store and leave nothing behind', async () => {
+  const chat = createToaster()
+  const drawn = (store: typeof chat) =>
+    render(
+      <Toaster toaster={store} className="own">
+        {(toast) => <ToastRoot>{toast.title}!</ToastRoot>}
+      </Toaster>,
+    )
+  chat.show('Early')
+  await drawn(chat)
+  expect(find('.own').textContent).toBe('Early!')
+  await act(async () => void toaster.show({ title: 'Other', duration: 0 }))
+  expect(find('.own').textContent).toBe('Early!')
+  await drawn(toaster)
+  expect(find('.own').textContent).toBe('Other!')
+  expect(chat.getState().region).toBeUndefined()
+  await render(null)
+  expect(toaster.getState()).toMatchObject({ toasts: [], region: undefined })
+  toaster.dismiss()
+  expect(error).not.toHaveBeenCalled()
+})
+
+it('a part of a toast that has nothing to show is not drawn', async () => {
+  const store = createToaster()
+  await render(<Toaster toaster={store} closeLabel="Yopish" />)
+  await act(async () => void store.show({ title: '', description: 0, closable: false }))
+  expect(find('[role=status]').innerHTML).toBe('<div data-shapeon="toast-description">0</div>')
+  await act(async () => void store.show({ title: 'a' }))
+  expect(find('button').getAttribute('aria-label')).toBe('Yopish')
+  await act(async () => store.dismiss())
+})
+
+it('an alert takes another role', async () => {
+  await render(<Alert role="note" type="warning" title={0} description="" className="a" />)
+  expect(find('[role=note]').outerHTML).toBe(
+    '<div role="note" class="a" data-shapeon="alert-root" data-type="warning"><div data-shapeon="alert-title">0</div></div>',
+  )
 })

@@ -8,6 +8,7 @@ import {
 } from '@zag-js/menu'
 import { type Attrs, type Defined, flag, keysOf, type Normalize, partsOf, plain } from './attrs'
 import type { ItemData } from './items'
+import { keepOpenForToasts } from './outside'
 import { type Placement, type PopupOptions, popupOptionKeys, positionerStyle } from './popup'
 
 export interface MenuOptions extends PopupOptions {
@@ -64,6 +65,7 @@ export function menuMachineProps(
     id,
     positioning: { placement: placement ?? 'bottom-start', gutter: offset ?? 8 },
     onOpenChange: (details) => onOpenChange(details.open),
+    onInteractOutside: keepOpenForToasts,
     // The engine takes `undefined` as "not set"; its types do not say so.
   } as Defined<EngineProps>
 }

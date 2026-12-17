@@ -9,6 +9,7 @@ test('the server sends the content', async ({ request, baseURL }) => {
     'Enter a valid email',
     'Samarqand',
     'From the server',
+    'Keep it safe',
   ])
     expect(html).toContain(text)
   expect(html).toContain('aria-invalid="true"')
@@ -41,6 +42,7 @@ test('hydrates without a mismatch and works', async ({ page }) => {
   await page.getByRole('button', { name: 'Ask' }).click()
   await page.getByRole('button', { name: 'Confirm' }).click()
   await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Notifications (Alt+T)' })).toBeEmpty()
   await page.getByRole('button', { name: 'Open', exact: true }).click()
   await expect(page.getByRole('dialog', { name: 'Server title' })).toBeVisible()
   await page.getByRole('button', { name: 'Close' }).click()

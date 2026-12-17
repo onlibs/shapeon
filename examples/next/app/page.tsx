@@ -1,3 +1,4 @@
+import { Alert } from '@shapeon/react/alert'
 import { Button } from '@shapeon/react/button'
 import { Checkbox } from '@shapeon/react/checkbox'
 import { ConfirmDialog } from '@shapeon/react/confirm-dialog'
@@ -9,6 +10,7 @@ import { RadioGroup } from '@shapeon/react/radio-group'
 import { SelectContent, SelectLabel, SelectRoot, SelectTrigger } from '@shapeon/react/select'
 import { Switch } from '@shapeon/react/switch'
 import { Textarea } from '@shapeon/react/textarea'
+import { Toaster } from '@shapeon/react/toast'
 import { Tooltip } from '@shapeon/react/tooltip'
 
 const cities = [
@@ -45,6 +47,8 @@ export default function Page() {
       </Dialog>
       <Dialog defaultOpen modal={false} title="Open at first" />
       <Button loading>Saving</Button>
+      <Alert type="warning" title="Keep it safe" />
+      <Toaster />
     </main>
   )
 }
