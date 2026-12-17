@@ -85,6 +85,35 @@ interface CheckboxApi<Props = Attrs> {
     getInputProps(): Props;
 }
 
+interface CheckboxGroupApi<Item extends ItemData = ItemData, Props = Attrs> {
+    value: Item["value"][];
+    items: Item[];
+    setValue(value: Item["value"][]): void;
+    state: CheckboxGroupState;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+}
+
+const checkboxGroupOptionKeys: Record<keyof CheckboxGroupOptions, true>
+
+interface CheckboxGroupOptions<Item extends ItemData = ItemData> extends ControlOptions {
+    items?: readonly Item[] | undefined;
+    value?: readonly Item["value"][] | undefined;
+    defaultValue?: readonly Item["value"][] | undefined;
+    orientation?: "vertical" | "horizontal" | undefined;
+}
+
+interface CheckboxGroupState {
+    name: string | undefined;
+    form: string | undefined;
+    disabled: boolean | undefined;
+    readOnly: boolean | undefined;
+    invalid: boolean | undefined;
+    isChecked(value: ItemValue): boolean;
+    setChecked(value: ItemValue, checked: boolean): void;
+    resetting(): boolean;
+}
+
 const checkboxMachine: Machine
 
 function checkboxMachineProps(id: string, options: CheckboxOptions, onCheckedChange: (checked: boolean) => void, field: FieldControl | undefined): Defined<Props>;
@@ -106,6 +135,10 @@ function connectAvatar<Props = Attrs>(options: AvatarOptions, status: AvatarStat
 function connectBreadcrumbs<Props = Attrs>(options: BreadcrumbsOptions, normalize: Normalize): BreadcrumbsApi<Props>;
 
 function connectCheckbox<Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined): CheckboxApi<Props>;
+
+function connectCheckboxGroup<Item extends ItemData, Props = Attrs>(id: string, options: CheckboxGroupOptions<Item>, current: readonly Item["value"][] | undefined, onValueChange: (value: Item["value"][]) => void, normalize: Normalize, field: FieldControl | undefined, resetting?: {
+    readonly current: boolean;
+} | undefined): CheckboxGroupApi<Item, Props>;
 
 function connectDialog<Props = Attrs>(service: Service, normalize: Normalize): DialogApi<Props>;
 
@@ -215,11 +248,19 @@ function findItem<Item extends {
 
 const flag: (on: unknown) => "" | undefined
 
+interface GroupReset {
+    rootId: string;
+    form: string | undefined;
+    onReset(): void;
+}
+
 function growWithText(element: HTMLTextAreaElement | null): (() => void) | undefined;
 
 function idOf(...parts: string[]): string;
 
 function inField<Options extends ControlOptions>(options: Options, field: FieldControl | undefined): Options;
+
+function inGroup<Options extends GroupedOptions>(options: Options, group: CheckboxGroupState | null | undefined): Options;
 
 function initialsOf(name: string | undefined): string;
 
@@ -310,6 +351,8 @@ function missingRoot(part: string, root: string): Error;
 function nestMenu(child: Service, parent: Service): () => void;
 
 const nextResult: (old: AvatarResult | undefined, next: AvatarResult) => AvatarResult
+
+function nextValue<Value extends ItemValue>(current: readonly Value[], value: Value, checked: boolean, items?: readonly ItemData[] | undefined): Value[];
 
 type Normalize = NormalizeProps<PropTypes<any>>;
 
@@ -640,5 +683,9 @@ interface TooltipOptions extends PopupOptions {
     closeDelay?: number | undefined;
     disabled?: boolean | undefined;
 }
+
+function trackGroupReset(group: () => GroupReset, resetting: {
+    current: boolean;
+}): () => void;
 
 function warn(message: string): void;

@@ -1,5 +1,6 @@
 import { Button } from '@shapeon/react/button'
 import { Checkbox, useCheckbox } from '@shapeon/react/checkbox'
+import { CheckboxGroup, CheckboxGroupRoot, type ItemData } from '@shapeon/react/checkbox-group'
 import { Field } from '@shapeon/react/field'
 import {
   RadioGroup,
@@ -12,7 +13,7 @@ import {
 import { Switch } from '@shapeon/react/switch'
 import { Textarea } from '@shapeon/react/textarea'
 import { useState } from 'react'
-import { langs, plans, tasks } from '../data'
+import { chores, days, langs, plans, tasks } from '../data'
 
 function HookCheckbox() {
   const checkbox = useCheckbox({ defaultChecked: true })
@@ -31,9 +32,11 @@ export function Choices() {
   const [lang, setLang] = useState<string | null>()
   const [price, setPrice] = useState<number>()
   const [blurs, setBlurs] = useState(0)
+  const [picked, setPicked] = useState<number[]>()
+  const [chosen, setChosen] = useState<string[]>([])
   return (
     <section aria-label="Choices">
-      <h2>Checkbox, Switch, Radio, Textarea</h2>
+      <h2>Checkbox, Switch, Radio, Textarea, CheckboxGroup</h2>
       <form
         onSubmit={(event) => {
           event.preventDefault()
@@ -67,6 +70,15 @@ export function Choices() {
           <RadioGroup name="tier" label="Fixed tier" items={plans} defaultValue={1} readOnly />
           <Field label="Note">
             <Textarea name="note" rows={2} autoResize defaultValue="One" />
+          </Field>
+          <Field label="Days" description="Pick any.">
+            <CheckboxGroup
+              name="days"
+              items={days}
+              defaultValue={[2]}
+              orientation="horizontal"
+              onValueChange={setPicked}
+            />
           </Field>
         </fieldset>
         <div className="row">
@@ -115,7 +127,27 @@ export function Choices() {
         <HookCheckbox />
         <Button onClick={() => setLang(null)}>Clear language</Button>
       </div>
+      {/* Without items, the type of the values is told. */}
+      <CheckboxGroupRoot<ItemData<string>>
+        aria-label="Chores"
+        value={chosen}
+        onValueChange={setChosen}
+        className="row"
+      >
+        <Checkbox
+          aria-label="All chores"
+          checked={chosen.length === chores.length}
+          indeterminate={chosen.length > 0 && chosen.length < chores.length}
+          onCheckedChange={(checked) => setChosen(checked ? chores : [])}
+        />
+        {chores.map((chore) => (
+          <Checkbox key={chore} value={chore}>
+            {chore}
+          </Checkbox>
+        ))}
+      </CheckboxGroupRoot>
       <output data-testid="choices">{sent}</output>
+      <output data-testid="groups">{JSON.stringify({ picked: picked ?? null, chosen })}</output>
       <output data-testid="chosen">
         {JSON.stringify({ lang: lang ?? null, price: price ?? null, blurs })}
       </output>

@@ -6,7 +6,7 @@ const sent = (page: Page) => page.getByTestId('choices')
 const send = (page: Page) => section(page).getByRole('button', { name: 'Send' }).click()
 
 const first =
-  '[["terms","on"],["news","7"],["locked","on"],["alerts","on"],["plan","2"],["tier","1"],["note","One"]]'
+  '[["terms","on"],["news","7"],["locked","on"],["alerts","on"],["plan","2"],["tier","1"],["note","One"],["days","2"]]'
 
 test('the values go with the form, and a reset brings the first ones back', async ({ page }) => {
   const form = section(page)
@@ -35,7 +35,7 @@ test('the values go with the form, and a reset brings the first ones back', asyn
   await form.getByLabel('Note').fill('Two')
   await send(page)
   await expect(sent(page)).toHaveText(
-    '[["terms","on"],["locked","on"],["plan","1"],["tier","1"],["note","Two"]]',
+    '[["terms","on"],["locked","on"],["plan","1"],["tier","1"],["note","Two"],["days","2"]]',
   )
 
   await form.getByRole('button', { name: 'Reset' }).click()
@@ -178,4 +178,42 @@ test('works without components', async ({ page }) => {
   const form = section(page)
   await form.getByText('By hand: on').click()
   await expect(form.getByRole('checkbox', { name: 'By hand: off' })).not.toBeChecked()
+})
+
+test('a checkbox group: one name, many values, and a reset goes back', async ({ page }) => {
+  const form = section(page)
+  const group = form.getByRole('group', { name: 'Days' })
+  const day = (name: string) => group.getByRole('checkbox', { name })
+  await expect(group).toHaveAccessibleDescription('Pick any.')
+  await expect(group).toHaveAttribute('data-orientation', 'horizontal')
+  await expect(day('Tue')).toBeChecked()
+  await expect(day('Wed')).toBeDisabled()
+  await group.getByText('Thu', { exact: true }).click()
+  await day('Mon').focus()
+  await page.keyboard.press('Space')
+  // Numbers stay numbers, in the order of the items.
+  await expect(page.getByTestId('groups')).toContainText('"picked":[1,2,4]')
+  await form.getByText('I agree', { exact: true }).click()
+  await send(page)
+  await expect(sent(page)).toContainText('["days","1"],["days","2"],["days","4"]')
+  // Two boxes change at once, and neither change is lost.
+  await form.getByRole('button', { name: 'Reset' }).click()
+  await expect(group.getByRole('checkbox', { checked: true })).toHaveCount(1)
+  await expect(day('Tue')).toBeChecked()
+  await expect(page.getByTestId('groups')).toContainText('"picked":[2]')
+})
+
+test('a checkbox group in parts, with one box for all', async ({ page }) => {
+  const group = section(page).getByRole('group', { name: 'Chores' })
+  const all = group.getByRole('checkbox', { name: 'All chores' })
+  const mixed = () => all.evaluate((el: HTMLInputElement) => el.indeterminate)
+  await group.getByText('Clean', { exact: true }).click()
+  await expect.poll(mixed).toBe(true)
+  await expect(page.getByTestId('groups')).toContainText('"chosen":["Clean"]')
+  await all.press('Space')
+  // The box for all stands in the group, but is not one of its values.
+  await expect(page.getByTestId('groups')).toContainText('"chosen":["Cook","Clean","Shop"]')
+  await expect(group.getByRole('checkbox', { checked: true })).toHaveCount(4)
+  await all.press('Space')
+  await expect(page.getByTestId('groups')).toContainText('"chosen":[]')
 })

@@ -4,6 +4,7 @@ import { Avatar } from '@shapeon/vue/avatar'
 import { Breadcrumbs } from '@shapeon/vue/breadcrumbs'
 import { Button } from '@shapeon/vue/button'
 import { Checkbox } from '@shapeon/vue/checkbox'
+import { CheckboxGroup } from '@shapeon/vue/checkbox-group'
 import { ConfirmDialog } from '@shapeon/vue/confirm-dialog'
 import { Dialog, DialogClose } from '@shapeon/vue/dialog'
 import { Field } from '@shapeon/vue/field'
@@ -47,6 +48,7 @@ const cities = [
     <Checkbox default-checked>I agree</Checkbox>
     <Switch default-checked>Alerts</Switch>
     <RadioGroup label="Home" :items="cities" :default-value="1" />
+    <CheckboxGroup label="Visited" :items="cities" :default-value="[2]" name="visited" />
     <Field label="Note"><Textarea default-value="From the server" auto-resize /></Field>
     <Menu :items="cities">Actions</Menu>
     <Tooltip :as="Button" content="Saves it">Save</Tooltip>

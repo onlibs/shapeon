@@ -49,6 +49,11 @@
       "types": "./dist/checkbox.d.ts",
       "import": "./dist/checkbox.js"
     },
+    "./checkbox-group": {
+      "@shapeon/source": "./src/checkbox-group.tsx",
+      "types": "./dist/checkbox-group.d.ts",
+      "import": "./dist/checkbox-group.js"
+    },
     "./confirm-dialog": {
       "@shapeon/source": "./src/confirm-dialog.tsx",
       "types": "./dist/confirm-dialog.d.ts",
@@ -165,6 +170,10 @@
       "./checkbox": {
         "types": "./dist/checkbox.d.ts",
         "import": "./dist/checkbox.js"
+      },
+      "./checkbox-group": {
+        "types": "./dist/checkbox-group.d.ts",
+        "import": "./dist/checkbox-group.js"
       },
       "./confirm-dialog": {
         "types": "./dist/confirm-dialog.d.ts",

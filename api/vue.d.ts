@@ -205,6 +205,68 @@ interface UseCheckboxOptions extends CheckboxOptions {
 
 type UseCheckboxReturn = ComputedRef<CheckboxApi<HTMLAttributes>>;
 
+// @shapeon/vue/checkbox-group
+
+const CheckboxGroup: <Item extends ItemData>(props: CheckboxGroupProps<Item>) => GenericResult<CheckboxGroupProps<Item>, CheckboxGroupSlots<Item>>
+
+interface CheckboxGroupApi<Item extends ItemData = ItemData, Props = Attrs> {
+    value: Item["value"][];
+    items: Item[];
+    setValue(value: Item["value"][]): void;
+    state: CheckboxGroupState;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+}
+
+const CheckboxGroupLabel: PartComponent<"div">
+
+type CheckboxGroupLabelProps = PartProps<"div">;
+
+interface CheckboxGroupOptions<Item extends ItemData = ItemData> extends Omit<CheckboxGroupOptions<Item>, "readOnly"> {
+    readonly?: boolean | undefined;
+}
+
+type CheckboxGroupProps<Item extends ItemData = ItemData> = PartProps<"div", CheckboxGroupRootOptions<Item> & {
+    items: readonly Item[];
+    label?: string | undefined;
+}>;
+
+const CheckboxGroupRoot: <Item extends ItemData>(props: CheckboxGroupRootProps<Item>) => GenericResult<CheckboxGroupRootProps<Item>, DefaultSlot>
+
+interface CheckboxGroupRootOptions<Item extends ItemData> extends Omit<CheckboxGroupOptions<Item>, "value"> {
+    modelValue?: readonly Item["value"][] | undefined;
+    "onUpdate:modelValue"?: ((value: Item["value"][], details: {
+        items: Item[];
+    }) => void) | undefined;
+}
+
+type CheckboxGroupRootProps<Item extends ItemData = ItemData> = PartProps<"div", CheckboxGroupRootOptions<Item>>;
+
+interface CheckboxGroupSlots<Item extends ItemData = ItemData> {
+    label?: (() => VNodeChild) | undefined;
+    item?: ((props: {
+        item: Item;
+    }) => VNodeChild) | undefined;
+}
+
+interface ItemData<Value extends ItemValue = ItemValue> {
+    value: Value;
+    label: string;
+    disabled?: boolean | undefined;
+}
+
+type ItemValue = string | number;
+
+function useCheckboxGroup<Item extends ItemData>(options: MaybeRefOrGetter<UseCheckboxGroupOptions<Item>>): UseCheckboxGroupReturn<Item>;
+
+interface UseCheckboxGroupOptions<Item extends ItemData = ItemData> extends CheckboxGroupOptions<Item> {
+    onValueChange?: ((value: Item["value"][], details: {
+        items: Item[];
+    }) => void) | undefined;
+}
+
+type UseCheckboxGroupReturn<Item extends ItemData = ItemData> = ComputedRef<CheckboxGroupApi<Item, HTMLAttributes>>;
+
 // @shapeon/vue/confirm-dialog
 
 type ButtonProps = PartProps<"button", ButtonOptions>;

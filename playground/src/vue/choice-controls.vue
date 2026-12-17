@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Button } from '@shapeon/vue/button'
 import { Checkbox, useCheckbox } from '@shapeon/vue/checkbox'
+import { CheckboxGroup, CheckboxGroupRoot } from '@shapeon/vue/checkbox-group'
 import { Field } from '@shapeon/vue/field'
 import {
   RadioGroup,
@@ -13,7 +14,7 @@ import {
 import { Switch } from '@shapeon/vue/switch'
 import { Textarea } from '@shapeon/vue/textarea'
 import { ref } from 'vue'
-import { langs, plans, tasks } from '../data'
+import { chores, days, langs, plans, tasks } from '../data'
 
 const sent = ref('')
 const off = ref(false)
@@ -21,6 +22,8 @@ const done = ref<string[]>(['Write'])
 const lang = ref<string | null>()
 const price = ref<number>()
 const blurs = ref(0)
+const picked = ref<number[]>()
+const chosen = ref<string[]>([])
 const hook = useCheckbox({ defaultChecked: true })
 
 function submit(event: Event) {
@@ -33,7 +36,7 @@ function toggle(task: string, checked: boolean) {
 
 <template>
   <section aria-label="Choices">
-    <h2>Checkbox, Switch, Radio, Textarea</h2>
+    <h2>Checkbox, Switch, Radio, Textarea, CheckboxGroup</h2>
     <form @submit.prevent="submit">
       <fieldset :disabled="off">
         <Field description="Read them first.">
@@ -58,6 +61,15 @@ function toggle(task: string, checked: boolean) {
         <RadioGroup name="tier" label="Fixed tier" :items="plans" :default-value="1" readonly />
         <Field label="Note">
           <Textarea name="note" rows="2" auto-resize default-value="One" />
+        </Field>
+        <Field label="Days" description="Pick any.">
+          <CheckboxGroup
+            name="days"
+            :items="days"
+            :default-value="[2]"
+            orientation="horizontal"
+            @update:model-value="(value) => (picked = value)"
+          />
         </Field>
       </fieldset>
       <div class="row">
@@ -96,7 +108,17 @@ function toggle(task: string, checked: boolean) {
       </label>
       <Button @click="lang = null">Clear language</Button>
     </div>
+    <CheckboxGroupRoot v-model="chosen" aria-label="Chores" class="row">
+      <Checkbox
+        aria-label="All chores"
+        :model-value="chosen.length === chores.length"
+        :indeterminate="chosen.length > 0 && chosen.length < chores.length"
+        @update:model-value="(checked) => (chosen = checked ? chores : [])"
+      />
+      <Checkbox v-for="chore in chores" :key="chore" :value="chore">{{ chore }}</Checkbox>
+    </CheckboxGroupRoot>
     <output data-testid="choices">{{ sent }}</output>
+    <output data-testid="groups">{{ JSON.stringify({ picked: picked ?? null, chosen }) }}</output>
     <output data-testid="chosen">{{
       JSON.stringify({ lang: lang ?? null, price: price ?? null, blurs })
     }}</output>

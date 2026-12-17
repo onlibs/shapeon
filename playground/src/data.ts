@@ -34,6 +34,16 @@ export const plans = [
 
 export const tasks = ['Read', 'Write', 'Test']
 
+/** Numbers for values, and one that cannot be ticked. */
+export const days = [
+  { value: 1, label: 'Mon' },
+  { value: 2, label: 'Tue' },
+  { value: 3, label: 'Wed', disabled: true },
+  { value: 4, label: 'Thu' },
+]
+
+export const chores = ['Cook', 'Clean', 'Shop']
+
 export const actions = [
   { value: 'new', label: 'New file' },
   { value: 'rename', label: 'Rename' },

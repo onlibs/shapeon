@@ -12,6 +12,7 @@ import {
   checkboxOptionKeys,
   connectCheckbox,
   inField,
+  inGroup,
   missingRoot,
   splitFocusAttrs,
   splitProps,
@@ -25,6 +26,7 @@ import {
   useContext,
   useId,
 } from 'react'
+import { CheckboxGroupContext } from './internal/checkbox-group-context'
 import { useControlled } from './internal/controlled'
 import { FieldContext } from './internal/field-context'
 import { hiddenInput, isShown } from './internal/input'
@@ -41,9 +43,12 @@ export type UseCheckboxReturn = CheckboxApi<HTMLAttributes<HTMLElement>>
 
 /** The checkbox without components: spread the attributes on your own elements. */
 export function useCheckbox(options: UseCheckboxOptions = {}): UseCheckboxReturn {
-  const { onCheckedChange, ...rest } = options
+  const group = useContext(CheckboxGroupContext)?.state
+  const { onCheckedChange, ...rest } = inGroup(options, group)
   rest.checked = useControlled(rest.checked, false)
-  const field = useContext(FieldContext)?.api.control
+  const fieldContext = useContext(FieldContext)
+  // In a group the field labels the group, not each box.
+  const field = group ? undefined : fieldContext?.api.control
   const service = useMachine(
     checkboxMachine,
     checkboxMachineProps(

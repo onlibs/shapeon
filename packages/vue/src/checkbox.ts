@@ -11,6 +11,7 @@ import {
   checkboxMachineProps,
   connectCheckbox,
   inField,
+  inGroup,
   missingRoot,
   splitFocusAttrs,
 } from '@shapeon/core'
@@ -28,6 +29,7 @@ import {
   useId,
   type VNodeChild,
 } from 'vue'
+import { checkboxGroupKey } from './internal/checkbox-group-context'
 import { useControlled } from './internal/controlled'
 import { fieldKey } from './internal/field-context'
 import { controlProps, hiddenInput, shownSlot } from './internal/input'
@@ -58,17 +60,23 @@ export type UseCheckboxReturn = ComputedRef<CheckboxApi<HTMLAttributes>>
 /** The checkbox without components: bind the attributes to your own elements with `v-bind`. */
 export function useCheckbox(options: MaybeRefOrGetter<UseCheckboxOptions> = {}): UseCheckboxReturn {
   const id = useId()
+  const group = inject(checkboxGroupKey, null)
   const field = inject(fieldKey, null)
-  const control = () => field?.api.value.control
-  const checked = useControlled(() => toValue(options).checked, false)
+  // In a group the field labels the group, not each box.
+  const control = () => (group ? undefined : field?.api.value.control)
+  const own = () => {
+    const { readonly, ...rest } = toValue(options)
+    return inGroup({ ...rest, readOnly: readonly }, group?.value.state)
+  }
+  const checked = useControlled(() => own().checked, false)
   const service = useMachine(
     checkboxMachine,
     computed(() => {
-      const { onCheckedChange: _, readonly, ...rest } = toValue(options)
+      const { onCheckedChange, ...rest } = own()
       return checkboxMachineProps(
         id,
-        inField({ ...rest, readOnly: readonly, checked: checked.value }, control()),
-        (next) => toValue(options).onCheckedChange?.(next),
+        inField({ ...rest, checked: checked.value }, control()),
+        (next) => onCheckedChange?.(next),
         control(),
       )
     }),

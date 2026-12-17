@@ -21,8 +21,8 @@ test('the server sends the content', async ({ request, baseURL }) => {
   // Next also sends the props of client components; only one panel is drawn.
   expect(html.match(/role="tabpanel"/g)).toHaveLength(1)
   expect(html).toContain('aria-invalid="true"')
-  // The checkbox, the switch and one radio.
-  expect(html.match(/<input[^>]* checked/g)).toHaveLength(3)
+  // The checkbox, the switch, one radio and one box of the group.
+  expect(html.match(/<input[^>]* checked/g)).toHaveLength(4)
   // The input already points at its description and its error.
   const input = html.match(/<input[^>]*name="email"[^>]*>/)?.[0] ?? ''
   const ids = input.match(/aria-describedby="([^"]+)"/)?.[1]?.split(' ') ?? []
@@ -59,6 +59,9 @@ test('hydrates without a mismatch and works', async ({ page }) => {
   await expect(page.getByRole('tabpanel')).toHaveText('Second panel')
   await expect(page.getByRole('img', { name: 'Server Avatar' })).toHaveText('SA')
   await expect(page.getByRole('link', { name: 'Page 5' })).toHaveAttribute('href', '?page=5')
+  const visited = page.getByRole('group', { name: 'Visited' })
+  await visited.getByText('Toshkent').click()
+  await expect(visited.getByRole('checkbox', { checked: true })).toHaveCount(2)
   await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Server page')
   await expect(page.getByRole('progressbar', { name: 'Server progress' })).toHaveAttribute(
     'aria-valuetext',

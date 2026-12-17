@@ -3,6 +3,7 @@ import { Avatar } from '@shapeon/react/avatar'
 import { Breadcrumbs } from '@shapeon/react/breadcrumbs'
 import { Button } from '@shapeon/react/button'
 import { Checkbox } from '@shapeon/react/checkbox'
+import { CheckboxGroup } from '@shapeon/react/checkbox-group'
 import { ConfirmDialog } from '@shapeon/react/confirm-dialog'
 import { Dialog, DialogClose } from '@shapeon/react/dialog'
 import { Field } from '@shapeon/react/field'
@@ -39,6 +40,7 @@ export default function Page() {
       <Checkbox defaultChecked>I agree</Checkbox>
       <Switch defaultChecked>Alerts</Switch>
       <RadioGroup label="Home" items={cities} defaultValue={1} />
+      <CheckboxGroup label="Visited" items={cities} defaultValue={[2]} name="visited" />
       <Field label="Note">
         <Textarea defaultValue="From the server" autoResize />
       </Field>
