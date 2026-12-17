@@ -146,6 +146,8 @@ function connectField(id: string, options: FieldOptions, rendered: Record<FieldP
 
 function connectMenu<Props = Attrs>(service: Service, normalize: Normalize, parent?: Service | undefined): MenuApi<Props>;
 
+function connectNumberInput<Props = Attrs>(service: Service, options: NumberInputOptions, value: number | null, normalize: Normalize, field: FieldControl | undefined): NumberInputApi<Props>;
+
 function connectPagination<Props = Attrs>(options: PaginationOptions, current: number | undefined, onPageChange: (page: number) => void, normalize: Normalize): PaginationApi<Props>;
 
 function connectProgress<Props = Attrs>(id: string, options: ProgressOptions, normalize: Normalize): ProgressApi<Props>;
@@ -247,6 +249,8 @@ function findItem<Item extends {
 }>(items: readonly Item[], key: string | null | undefined): Item | null;
 
 const flag: (on: unknown) => "" | undefined
+
+function formatNumber(value: number | null, options: Pick<NumberInputOptions, "locale" | "formatOptions">): string;
 
 interface GroupReset {
     rootId: string;
@@ -356,6 +360,50 @@ function nextValue<Value extends ItemValue>(current: readonly Value[], value: Va
 
 type Normalize = NormalizeProps<PropTypes<any>>;
 
+interface NumberInputApi<Props = Attrs> {
+    value: number | null;
+    text: string;
+    setValue(value: number | null): void;
+    increment(): void;
+    decrement(): void;
+    focus(): void;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getControlProps(): Props;
+    getInputProps(): Props;
+    getIncrementTriggerProps(): Props;
+    getDecrementTriggerProps(): Props;
+    getHiddenInputProps(): Props;
+}
+
+const numberInputMachine: Machine
+
+function numberInputMachineProps(id: string, options: NumberInputOptions, text: string, onTextChange: (next: NumberText) => void, field: FieldControl | undefined): Defined<Props>;
+
+const numberInputOptionKeys: Record<keyof NumberInputOptions, true>
+
+interface NumberInputOptions extends ControlOptions {
+    value?: number | null | undefined;
+    defaultValue?: number | null | undefined;
+    min?: number | undefined;
+    max?: number | undefined;
+    step?: number | undefined;
+    formatOptions?: Intl.NumberFormatOptions | undefined;
+    locale?: string | undefined;
+    placeholder?: string | undefined;
+    incrementLabel?: string | undefined;
+    decrementLabel?: string | undefined;
+}
+
+function numberOf(text: string, parsed: number, options: Pick<NumberInputOptions, "min" | "max" | "locale" | "formatOptions">): number | null;
+
+function numberText(value: number | null, last: NumberText | undefined, options: Pick<NumberInputOptions, "locale" | "formatOptions">): string;
+
+interface NumberText {
+    text: string;
+    value: number | null;
+}
+
 function openTab<Item extends ItemData>(items: readonly Item[], value: ItemValue | null | undefined): ItemValue | null;
 
 function pageItems(page: number, count: number, siblings: number, boundaries: number): PaginationItem[];
@@ -462,6 +510,10 @@ interface RadioGroupOptions<Item extends ItemData = ItemData> extends ControlOpt
     defaultValue?: Item["value"] | null | undefined;
     orientation?: "vertical" | "horizontal" | undefined;
 }
+
+function resetNumberInput(service: Service, value: number | null, options: NumberInputOptions): void;
+
+function restoreNumberText(service: Service): void;
 
 interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     open: boolean;
@@ -662,6 +714,8 @@ interface ToastStore<Content = unknown> {
 type ToastType = MessageType | "loading";
 
 const toKey: (value: ItemValue | null | undefined) => string | null | undefined
+
+function toNumber(value: unknown): number | null;
 
 interface TooltipApi<Props = Attrs> {
     open: boolean;

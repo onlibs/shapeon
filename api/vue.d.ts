@@ -570,6 +570,77 @@ interface UseMenuOptions extends MenuOptions {
 
 type UseMenuReturn = ComputedRef<MenuApi<HTMLAttributes>>;
 
+// @shapeon/vue/number-input
+
+const NumberInput: PartComponent<"div", NumberInputRootOptions & {
+    label?: string | undefined;
+}>
+
+interface NumberInputApi<Props = Attrs> {
+    value: number | null;
+    text: string;
+    setValue(value: number | null): void;
+    increment(): void;
+    decrement(): void;
+    focus(): void;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getControlProps(): Props;
+    getInputProps(): Props;
+    getIncrementTriggerProps(): Props;
+    getDecrementTriggerProps(): Props;
+    getHiddenInputProps(): Props;
+}
+
+const NumberInputControl: PartComponent<"div">
+
+type NumberInputControlProps = PartProps<"div">;
+
+const NumberInputDecrement: PartComponent<"button">
+
+type NumberInputDecrementProps = PartProps<"button">;
+
+const NumberInputIncrement: PartComponent<"button">
+
+type NumberInputIncrementProps = PartProps<"button">;
+
+const NumberInputInput: PartComponent<"input">
+
+type NumberInputInputProps = PartProps<"input">;
+
+const NumberInputLabel: PartComponent<"label">
+
+type NumberInputLabelProps = PartProps<"label">;
+
+interface NumberInputOptions extends Omit<NumberInputOptions, "readOnly"> {
+    readonly?: boolean | undefined;
+}
+
+type NumberInputProps = PartProps<"div", NumberInputRootOptions & {
+    label?: string | undefined;
+}>;
+
+const NumberInputRoot: PartComponent<"div", NumberInputRootOptions>
+
+interface NumberInputRootOptions extends Omit<NumberInputOptions, "value"> {
+    modelValue?: number | null | undefined;
+    "onUpdate:modelValue"?: ((value: number | null) => void) | undefined;
+}
+
+type NumberInputRootProps = PartProps<"div", NumberInputRootOptions>;
+
+interface NumberInputSlots {
+    label?: (() => VNodeChild) | undefined;
+}
+
+function useNumberInput(options?: MaybeRefOrGetter<UseNumberInputOptions>): UseNumberInputReturn;
+
+interface UseNumberInputOptions extends NumberInputOptions {
+    onValueChange?: ((value: number | null) => void) | undefined;
+}
+
+type UseNumberInputReturn = ComputedRef<NumberInputApi<HTMLAttributes>>;
+
 // @shapeon/vue/pagination
 
 const Pagination: PartComponent<"nav", PaginationRootOptions>

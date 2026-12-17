@@ -38,6 +38,7 @@ import { cities, langs, photo, years } from '../data'
 import Choices from './choice-controls.vue'
 import Messages from './message-controls.vue'
 import Navigation from './navigation-controls.vue'
+import Numbers from './number-controls.vue'
 import Popups from './popup-controls.vue'
 
 const clicks = ref(0)
@@ -106,6 +107,7 @@ const mount = () => {
     </section>
 
     <Choices />
+    <Numbers />
 
     <section aria-label="Select">
       <h2>Select</h2>

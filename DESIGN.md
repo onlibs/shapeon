@@ -1,6 +1,6 @@
 # Shapeon: dizayn hujjati
 
-Holat: 2026-12-17. Prototip qabul qilindi, 0.1 ning hamma komponenti yozildi: forma elementlari, ochiladiganlar (Menu, Tooltip, ConfirmDialog), xabarlar (Toast, Alert), Tabs, Avatar va Pagination. 0.2 da Progress, Breadcrumbs va CheckboxGroup tayyor.
+Holat: 2026-12-17. Prototip qabul qilindi, 0.1 ning hamma komponenti yozildi: forma elementlari, ochiladiganlar (Menu, Tooltip, ConfirmDialog), xabarlar (Toast, Alert), Tabs, Avatar va Pagination. 0.2 da Progress, Breadcrumbs, CheckboxGroup va NumberInput tayyor.
 
 **Shapeon** har qanday frameworkda ishlaydigan UI kutubxona. Komponentlar stilsiz keladi, ko'rinishni
 tayyor kit yoki dasturchining o'z CSS'i beradi. Writeon bilan bitta oila, lekin alohida repo va versiya.
@@ -111,6 +111,10 @@ const select = useSelect({ items: cities })
 42. Guruh ichidagi `value`li `Checkbox` guruhga tegishli: holatini, `name`, `disabled` va boshqalarni guruhdan oladi. `checked` berilgan checkbox (masalan, "hammasi") guruh ichida turadi, lekin uning qiymatiga kirmaydi.
 43. Field ichida Field'ning label'i guruhni nomlaydi, har bir checkbox o'z id'sini saqlaydi.
 44. Guruhdagi `required` faqat `data-required` beradi: HTML'da "kamida bittasi" degan qoida yo'q, uni ilova tekshiradi.
+45. `NumberInput` qiymati son yoki `null` (bo'sh). Forma yashirin input orqali oddiy sonni yuboradi (`1234.5`): ekrandagi `$1,234.50` serverga bormaydi. Forma reset `defaultValue`'ga, u bo'lmasa birinchi qiymatga qaytaradi, CheckboxGroup'dagidek.
+46. `onValueChange` yozish paytida ham chaqiriladi, qiymat doim `min` va `max` ichida bo'ladi. Chegara berilmasa, xavfsiz butun sonlar ichida: undan katta son raqamlarini yo'qotadi. Diapazondan chiqqan matn fokus ketganda yoki Enter bosilganda to'g'rilanadi. Hali tugamagan matn (`1.`, `-`, `007`) o'sha son bo'lib turguncha qayta yozilmaydi. Ilova bergan diapazondan tashqari son o'zgartirilmaydi, input `aria-invalid` bo'ladi.
+47. `locale` default `en-US`: server va brauzer bir xil matn chizadi. Ko'rinishni `formatOptions` belgilaydi (`Intl.NumberFormat` qoidalari: valyuta, foiz, kasr xonalari).
+48. +/− tugmalari Tab bilan fokus olmaydi, klaviaturada strelkalar bor. Ekran o'quvchi bosganda ham ishlaydi. Tugmada so'z yozilsa, `incrementLabel` va `decrementLabel` ham o'sha so'z bo'ladi.
 
 ## 5. Stil shartnomasi
 

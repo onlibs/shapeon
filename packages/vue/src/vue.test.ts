@@ -23,6 +23,7 @@ import { Dialog, DialogTrigger } from './dialog'
 import { Field } from './field'
 import { Input } from './input'
 import { Menu, MenuContent, MenuItem, MenuRoot } from './menu'
+import { NumberInput } from './number-input'
 import { Pagination } from './pagination'
 import { Progress } from './progress'
 import { RadioGroup } from './radio-group'
@@ -685,6 +686,85 @@ it('checkbox group: a reset goes back to defaultValue, and a refused change is f
   expect(change.mock.calls).toEqual([[[2], { items: [items[1]] }]])
   // The app kept [1], and so does the form.
   expect(new FormData(find('form') as HTMLFormElement).getAll('days')).toEqual(['1'])
+})
+
+it('number input: the form gets the plain number, and a refused change is undone', async () => {
+  const change = vi.fn()
+  const usd = { style: 'currency', currency: 'USD' } as const
+  const tree = () =>
+    h('form', [
+      h(Field, { label: 'Price', description: 'Any' }, () =>
+        h(NumberInput, { name: 'price', defaultValue: 1234.5, formatOptions: usd }),
+      ),
+      h(NumberInput, {
+        'aria-label': 'Zero',
+        name: 'zero',
+        modelValue: 0,
+        'onUpdate:modelValue': change,
+      }),
+      // Data from a server does not follow the types.
+      h(NumberInput, { 'aria-label': 'Text', name: 'text', modelValue: '5' as never }),
+    ])
+  expect(await renderToString(createSSRApp(tree))).toContain('value="$1,234.50"')
+  await render(tree)
+  const [price, zero, text] = document.querySelectorAll<HTMLInputElement>('[role="spinbutton"]')
+  expect(price?.value).toBe('$1,234.50')
+  expect(find('[data-shapeon~="field-label"]').getAttribute('for')).toBe(price?.id)
+  expect(price?.getAttribute('aria-describedby')).toBe(
+    find('[data-shapeon~="field-description"]').id,
+  )
+  expect([zero?.value, text?.value, zero?.getAttribute('aria-label')]).toEqual(['0', '5', 'Zero'])
+  expect([...new FormData(find('form') as HTMLFormElement)]).toEqual([
+    ['price', '1234.5'],
+    ['zero', '0'],
+    ['text', '5'],
+  ])
+  zero?.focus()
+  if (zero) zero.value = '7'
+  zero?.dispatchEvent(new Event('input', { bubbles: true }))
+  await vi.waitFor(() => expect(change).toHaveBeenCalledWith(7))
+  // The app kept 0.
+  await vi.waitFor(() => expect(zero?.value).toBe('0'))
+})
+
+it('number input: after a refusal, the number from the app is written anew', async () => {
+  const change = vi.fn()
+  const given = ref(3)
+  await render(() =>
+    h(NumberInput, { 'aria-label': 'N', modelValue: given.value, 'onUpdate:modelValue': change }),
+  )
+  const input = find('input[role="spinbutton"]') as HTMLInputElement
+  input.focus()
+  input.value = '7.'
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  await vi.waitFor(() => expect(change).toHaveBeenCalledWith(7))
+  await vi.waitFor(() => expect(input.value).toBe('3'))
+  given.value = 7
+  await vi.waitFor(() => expect(input.value).toBe('7'))
+})
+
+it('number input: a reset goes back to the first value, also to null', async () => {
+  const given = ref<number | null>(null)
+  await render(() =>
+    h('form', [
+      h(NumberInput, {
+        'aria-label': 'K',
+        name: 'k',
+        modelValue: given.value,
+        'onUpdate:modelValue': (value: number | null) => {
+          given.value = value
+        },
+      }),
+    ]),
+  )
+  const input = find('input[role="spinbutton"]') as HTMLInputElement
+  const sent = () => new FormData(find('form') as HTMLFormElement).get('k')
+  input.focus()
+  input.value = '5'
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  await vi.waitFor(() => expect(sent()).toBe('5'))
+  ;(find('form') as HTMLFormElement).reset()
+  await vi.waitFor(() => expect([input.value, sent()]).toEqual(['', '']))
 })
 
 // The last one: after an error on the server Vue runs no `onMounted` in the same process.

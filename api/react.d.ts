@@ -519,6 +519,77 @@ interface UseMenuOptions extends MenuOptions {
 
 type UseMenuReturn = MenuApi<HTMLAttributes<HTMLElement>>;
 
+// @shapeon/react/number-input
+
+const NumberInput: PartComponent<"div", UseNumberInputOptions & {
+    label?: ReactNode;
+}>
+
+interface NumberInputApi<Props = Attrs> {
+    value: number | null;
+    text: string;
+    setValue(value: number | null): void;
+    increment(): void;
+    decrement(): void;
+    focus(): void;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getControlProps(): Props;
+    getInputProps(): Props;
+    getIncrementTriggerProps(): Props;
+    getDecrementTriggerProps(): Props;
+    getHiddenInputProps(): Props;
+}
+
+const NumberInputControl: PartComponent<"div">
+
+type NumberInputControlProps = PartProps<"div">;
+
+const NumberInputDecrement: PartComponent<"button">
+
+type NumberInputDecrementProps = PartProps<"button">;
+
+const NumberInputIncrement: PartComponent<"button">
+
+type NumberInputIncrementProps = PartProps<"button">;
+
+const NumberInputInput: PartComponent<"input">
+
+type NumberInputInputProps = PartProps<"input">;
+
+const NumberInputLabel: PartComponent<"label">
+
+type NumberInputLabelProps = PartProps<"label">;
+
+interface NumberInputOptions extends ControlOptions {
+    value?: number | null | undefined;
+    defaultValue?: number | null | undefined;
+    min?: number | undefined;
+    max?: number | undefined;
+    step?: number | undefined;
+    formatOptions?: Intl.NumberFormatOptions | undefined;
+    locale?: string | undefined;
+    placeholder?: string | undefined;
+    incrementLabel?: string | undefined;
+    decrementLabel?: string | undefined;
+}
+
+interface NumberInputProps extends NumberInputRootProps {
+    label?: ReactNode;
+}
+
+const NumberInputRoot: PartComponent<"div", UseNumberInputOptions>
+
+type NumberInputRootProps = PartProps<"div", UseNumberInputOptions>;
+
+function useNumberInput(options?: UseNumberInputOptions): UseNumberInputReturn;
+
+interface UseNumberInputOptions extends NumberInputOptions {
+    onValueChange?: ((value: number | null) => void) | undefined;
+}
+
+type UseNumberInputReturn = NumberInputApi<HTMLAttributes<HTMLElement>>;
+
 // @shapeon/react/pagination
 
 const Pagination: PartComponent<"nav", PaginationRootOptions>

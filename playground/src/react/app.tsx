@@ -37,6 +37,7 @@ import { cities, langs, photo, years } from '../data'
 import { Choices } from './choice-controls'
 import { Messages } from './message-controls'
 import { Navigation } from './navigation-controls'
+import { Numbers } from './number-controls'
 import { Popups } from './popup-controls'
 
 function Buttons() {
@@ -247,6 +248,7 @@ export function App() {
       <Buttons />
       <Form />
       <Choices />
+      <Numbers />
       <Selects />
       <Dialogs />
       <Popups />

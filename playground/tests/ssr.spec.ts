@@ -16,6 +16,7 @@ test('the server sends the content', async ({ request, baseURL }) => {
     'aria-current="page"',
     'Server page',
     'aria-valuenow="60"',
+    'role="spinbutton"',
   ])
     expect(html).toContain(text)
   // Next also sends the props of client components; only one panel is drawn.
@@ -62,6 +63,10 @@ test('hydrates without a mismatch and works', async ({ page }) => {
   const visited = page.getByRole('group', { name: 'Visited' })
   await visited.getByText('Toshkent').click()
   await expect(visited.getByRole('checkbox', { checked: true })).toHaveCount(2)
+  const guests = page.getByRole('spinbutton', { name: 'Guests' })
+  await expect(guests).toHaveValue('2')
+  await page.getByRole('button', { name: 'Increase' }).click()
+  await expect(guests).toHaveValue('3')
   await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Server page')
   await expect(page.getByRole('progressbar', { name: 'Server progress' })).toHaveAttribute(
     'aria-valuetext',

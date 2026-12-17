@@ -10,6 +10,7 @@ import { Dialog, DialogClose } from '@shapeon/vue/dialog'
 import { Field } from '@shapeon/vue/field'
 import { Input } from '@shapeon/vue/input'
 import { Menu } from '@shapeon/vue/menu'
+import { NumberInput } from '@shapeon/vue/number-input'
 import { Pagination } from '@shapeon/vue/pagination'
 import { Progress } from '@shapeon/vue/progress'
 import { RadioGroup } from '@shapeon/vue/radio-group'
@@ -49,6 +50,7 @@ const cities = [
     <Switch default-checked>Alerts</Switch>
     <RadioGroup label="Home" :items="cities" :default-value="1" />
     <CheckboxGroup label="Visited" :items="cities" :default-value="[2]" name="visited" />
+    <NumberInput label="Guests" name="guests" :min="1" :default-value="2" />
     <Field label="Note"><Textarea default-value="From the server" auto-resize /></Field>
     <Menu :items="cities">Actions</Menu>
     <Tooltip :as="Button" content="Saves it">Save</Tooltip>

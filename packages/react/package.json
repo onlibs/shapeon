@@ -79,6 +79,11 @@
       "types": "./dist/menu.d.ts",
       "import": "./dist/menu.js"
     },
+    "./number-input": {
+      "@shapeon/source": "./src/number-input.tsx",
+      "types": "./dist/number-input.d.ts",
+      "import": "./dist/number-input.js"
+    },
     "./pagination": {
       "@shapeon/source": "./src/pagination.tsx",
       "types": "./dist/pagination.d.ts",
@@ -194,6 +199,10 @@
       "./menu": {
         "types": "./dist/menu.d.ts",
         "import": "./dist/menu.js"
+      },
+      "./number-input": {
+        "types": "./dist/number-input.d.ts",
+        "import": "./dist/number-input.js"
       },
       "./pagination": {
         "types": "./dist/pagination.d.ts",

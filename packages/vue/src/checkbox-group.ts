@@ -79,7 +79,7 @@ export function useCheckboxGroup<Item extends ItemData>(
   watch(
     () => toValue(options).value,
     (value) => {
-      first ??= value
+      if (first === undefined) first = value
     },
   )
   const resetting = { current: false }
