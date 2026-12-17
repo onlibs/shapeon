@@ -36,12 +36,14 @@ const problem = () =>
     duration: 0,
     action: { label: 'Retry', onClick: () => retries.value++ },
   })
-const doWork = () =>
+// With braces: Vue would report the error of a promise that a handler returns.
+const doWork = () => {
   toaster.promise(work(), {
     loading: 'Working',
     success: (times) => ({ title: `Worked ${times} time`, duration: 0 }),
     error: (error) => ({ title: 'Broken', description: (error as Error).message, duration: 0 }),
   })
+}
 const showShort = () =>
   toaster.show({
     id: 'short',

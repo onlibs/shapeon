@@ -96,7 +96,11 @@ export interface ToastStore<Content = unknown> {
   update(id: string, options: Omit<ToastOptions<Content>, 'id'>): void
   /** Closes one toast, or all of them. */
   dismiss(id?: string): void
-  /** Shows how some work goes, in one toast. Returns the result of the work. */
+  /**
+   * Shows how some work goes, in one toast; the result too if the toast was closed before. Returns
+   * the result of the work, and its error. A Vue handler that returns it reports the error once
+   * more: write `() => { toaster.promise(…) }`.
+   */
   promise<Value>(
     work: PromiseLike<Value> | (() => PromiseLike<Value>),
     messages: ToastPromiseMessages<Content, Value>,
@@ -249,7 +253,14 @@ export function createToastStore<Content>(): ToastStore<Content> {
       item.cancelExit = afterExit(element, () => remove(item))
       sync()
     } else remove(item)
-    item.options.onClose?.()
+    try {
+      item.options.onClose?.()
+    } catch (error) {
+      // The app hears of it, but other toasts still close and the result of a work stays.
+      queueMicrotask(() => {
+        throw error
+      })
+    }
   }
 
   /** The focus returns to where it was before the toasts. */
@@ -396,8 +407,14 @@ export function createToastStore<Content>(): ToastStore<Content> {
       for (const item of [...items].reverse())
         if (id === undefined || item.toast.id === id) close(item)
     },
-    promise: (work, { loading, success, error }) => {
-      const promise = Promise.resolve(typeof work === 'function' ? work() : work)
+    promise: <Value>(
+      work: PromiseLike<Value> | (() => PromiseLike<Value>),
+      { loading, success, error }: ToastPromiseMessages<Content, Value>,
+    ) => {
+      // What `work` throws before its promise is a failure of the work too.
+      const promise = new Promise<Value>((done) => {
+        done(typeof work === 'function' ? work() : work)
+      })
       const id = show(loading, 'loading')
       const own = {}
       works.set(id, own)

@@ -298,6 +298,31 @@ describe('toasts of some work', () => {
     await settled()
     expect(unhandled).toHaveBeenCalledOnce()
     process.off('unhandledRejection', unhandled)
+    const broken = () => {
+      throw reason
+    }
+    await expect(store.promise(broken, { loading: 'd', error: 'not started' })).rejects.toBe(reason)
+    expect(titles()).toEqual(['not started', 'Error: no'])
+  })
+
+  it('a broken `onClose` stops neither the other toasts nor the work', async () => {
+    const { store, titles } = setup()
+    const uncaught = vi.fn()
+    process.on('uncaughtException', uncaught)
+    const reason = new Error('onClose')
+    const onClose = () => {
+      throw reason
+    }
+    store.info('a')
+    store.info({ title: 'b', onClose })
+    store.dismiss()
+    expect(titles()).toEqual([])
+    await expect(
+      store.promise(Promise.resolve(1), { loading: { title: 'c', onClose } }),
+    ).resolves.toBe(1)
+    await settled()
+    expect(uncaught.mock.calls.map(([error]) => error)).toEqual([reason, reason])
+    process.off('uncaughtException', uncaught)
   })
 })
 
