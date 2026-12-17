@@ -7,6 +7,7 @@ import { Checkbox } from './checkbox'
 import { CheckboxGroup } from './checkbox-group'
 import { DialogTrigger } from './dialog'
 import { Menu, MenuItem, MenuRadioGroup } from './menu'
+import { NumberInput } from './number-input'
 import { Pagination } from './pagination'
 import { Progress } from './progress'
 import { RadioGroup } from './radio-group'
@@ -127,6 +128,13 @@ test('types', () => {
     />,
     // @ts-expect-error: the values must be the items' values.
     <CheckboxGroup key="30" items={items} value={['one']} />,
+    <NumberInput
+      key="31"
+      value={null}
+      onValueChange={(value) => expectTypeOf(value).toEqualTypeOf<number | null>()}
+    />,
+    // @ts-expect-error: the value is a number, not its text.
+    <NumberInput key="32" value="5" />,
   ]
   expectTypeOf(samples).toBeFunction()
   const work = () =>
