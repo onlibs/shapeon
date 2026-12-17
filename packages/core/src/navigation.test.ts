@@ -44,7 +44,10 @@ describe('pages', () => {
       [5, -1, 1, 5],
       [5, 99, 5, 5],
       [5, Number.NaN, 1, 5],
-      [5, Number.POSITIVE_INFINITY, 5, 5],
+      [5, Number.POSITIVE_INFINITY, 1, 5],
+      [Number.POSITIVE_INFINITY, 3, 1, 1],
+      ['7' as unknown as number, '3' as unknown as number, 3, 7],
+      ['abc' as unknown as number, 'x' as unknown as number, 1, 1],
     ] as const) {
       const { api } = connect({ pageCount }, current)
       expect([api.page, api.pageCount]).toEqual([page, count])
@@ -56,6 +59,9 @@ describe('pages', () => {
       'ellipsis-end',
       99,
     ])
+    const many = { pageCount: 1e9, siblings: Number.POSITIVE_INFINITY }
+    expect(connect(many, 1).api.items).toHaveLength(7)
+    expect(connect({ pageCount: 3, boundaries: 1e9 }, 1).api.items).toEqual([1, 2, 3])
   })
 
   it('tells only about a page that is another one', () => {

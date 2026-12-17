@@ -299,6 +299,9 @@ it('tabs: late items, and values of any kind', async () => {
   await act(async () => find('[role=tab]:nth-child(2)').click())
   expect(onValueChange.mock.lastCall).toEqual([2])
   expect(find('[role=tabpanel]').textContent).toBe('Panel one')
+  // None open: a tab whose value is the text "null" is not open either.
+  await render(<Tabs items={[{ value: 'null', label: 'Null', content: 'x' }]} value={null} />)
+  expect(find('[role=tabpanel]')).toBeNull()
   expect(error).not.toHaveBeenCalled()
 })
 

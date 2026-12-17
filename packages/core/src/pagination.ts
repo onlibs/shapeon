@@ -45,9 +45,12 @@ export const paginationOptionKeys: Record<keyof PaginationOptions, true> = {
 /** A page, or a place where some are left out. Each of them can be a key. */
 export type PaginationItem = number | 'ellipsis-start' | 'ellipsis-end'
 
-/** A whole number that is at least `min`; `fallback` for what is no number. */
-const whole = (value: number | undefined, min: number, fallback: number) =>
-  value === undefined || Number.isNaN(value) ? fallback : Math.max(min, Math.floor(value))
+/** A whole number that is at least `min`; `fallback` for what is no finite number. */
+const whole = (value: unknown, min: number, fallback: number) => {
+  // Text too: a Vue prop is often read from the address, as `?page=abc` or `?page=3`.
+  const number = value == null || value === '' ? Number.NaN : Number(value)
+  return Number.isFinite(number) ? Math.max(min, Math.floor(number)) : fallback
+}
 
 const range = (from: number, to: number) =>
   Array.from({ length: Math.max(0, to - from + 1) }, (_, index) => from + index)

@@ -88,6 +88,7 @@ test('tabs: opened by hand, upright, and what is typed stays', async ({ page }) 
   await expect(page.getByText('Colors')).toBeVisible()
   await expect(text).toBeHidden()
   await page.keyboard.press('ArrowUp')
+  await expect(tab('Words')).toBeFocused()
   await page.keyboard.press('Space')
   await expect(page.getByText('Colors')).toHaveCount(0)
   await expect(text).toHaveValue('abc')
@@ -104,6 +105,8 @@ test('tabs by hand: none at first', async ({ page }) => {
 test('avatar: the picture, or the initials', async ({ page }) => {
   const avatar = (name: string) => page.getByRole('img', { name, exact: true })
   const root = (name: string) => avatar(name).locator('..')
+  // A lazy picture loads only near the screen.
+  await avatar('Good Photo').scrollIntoViewIfNeeded()
   await expect(avatar('Good Photo')).toHaveAttribute('data-state', 'loaded')
   await expect(avatar('Good Photo')).toHaveAttribute('loading', 'lazy')
   // Without a size of its own it looks broken to the browser, and is not.
@@ -153,8 +156,9 @@ test('pagination: the number of buttons stays, and so does the focus', async ({ 
   await expect(current).toHaveText('20')
 
   await button(page, 'Toggle pages').click()
-  await previous.click()
-  await nav.getByRole('button', { name: 'Page 1', exact: true }).click()
+  // Playwright waits for a button that says it is off: the click goes there anyway.
+  await previous.click({ force: true })
+  await nav.getByRole('button', { name: 'Page 1', exact: true }).click({ force: true })
   await expect(current).toHaveText('20')
   await button(page, 'Toggle pages').click()
   await previous.click()
@@ -179,15 +183,7 @@ test('pagination: parts and the hook', async ({ page }) => {
   const nav = pages(page, 'Drawn pages')
   const texts = () => nav.locator(':scope > *').allTextContents()
   const trimmed = async () => (await texts()).map((text) => text.trim())
-  expect(await trimmed()).toEqual([
-    '№ 1',
-    'ellipsis-start',
-    '№ 5',
-    'ellipsis-end',
-    '№ 9',
-    'Back',
-    'Forward',
-  ])
+  expect(await trimmed()).toEqual(['№ 1', 'ellipsis-start', '№ 5', 'ellipsis-end', '№ 9', '←', '→'])
   await nav.getByRole('button', { name: 'Next page' }).click()
   await expect(nav.locator('[aria-current=page]')).toHaveText('№ 6')
   // A page that is not there becomes the last one.

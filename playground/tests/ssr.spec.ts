@@ -16,7 +16,8 @@ test('the server sends the content', async ({ request, baseURL }) => {
     'aria-current="page"',
   ])
     expect(html).toContain(text)
-  expect(html).not.toContain('Second panel')
+  // Next also sends the props of client components; only one panel is drawn.
+  expect(html.match(/role="tabpanel"/g)).toHaveLength(1)
   expect(html).toContain('aria-invalid="true"')
   // The checkbox, the switch and one radio.
   expect(html.match(/<input[^>]* checked/g)).toHaveLength(3)

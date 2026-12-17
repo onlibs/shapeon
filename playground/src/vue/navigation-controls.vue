@@ -108,15 +108,21 @@ const follow = (event: MouseEvent) => {
       :link-as="RouterLink"
       @click="follow"
     />
-    <PaginationRoot label="Drawn pages" :page-count="9" :default-page="5" :siblings="0">
+    <PaginationRoot
+      label="Drawn pages"
+      page-label="№ {page}"
+      :page-count="9"
+      :default-page="5"
+      :siblings="0"
+    >
       <PaginationPages v-slot="{ item }">
         <PaginationPage v-if="typeof item === 'number'" :page="item" :as="Button">
           № {{ item }}
         </PaginationPage>
         <PaginationEllipsis v-else>{{ item }}</PaginationEllipsis>
       </PaginationPages>
-      <PaginationPrevious>Back</PaginationPrevious>
-      <PaginationNext>Forward</PaginationNext>
+      <PaginationPrevious>←</PaginationPrevious>
+      <PaginationNext>→</PaginationNext>
     </PaginationRoot>
     <nav v-bind="pagination.getRootProps()">
       <template v-for="item in pagination.items" :key="item">

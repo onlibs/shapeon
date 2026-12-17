@@ -128,7 +128,8 @@ export const TabsContent: PartComponent<'div', TabsContentOptions> = /* @__PURE_
   TabsContentOptions
 >('TabsContent', ({ value, keepMounted, ...props }, ref) => {
   const tabs = useTabsContext('TabsContent')
-  if (!keepMounted && String(tabs.value) !== String(value)) return null
+  const open = tabs.value !== null && String(tabs.value) === String(value)
+  if (!keepMounted && !open) return null
   return renderPart('div', props, { ...tabs.getContentProps(value as ItemValue) }, ref)
 })
 

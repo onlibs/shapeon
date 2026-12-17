@@ -142,7 +142,13 @@ export function Navigation() {
           if (link) setPage(Number(link.getAttribute('href')?.split('#')[1]))
         }}
       />
-      <PaginationRoot label="Drawn pages" pageCount={9} defaultPage={5} siblings={0}>
+      <PaginationRoot
+        label="Drawn pages"
+        pageLabel="№ {page}"
+        pageCount={9}
+        defaultPage={5}
+        siblings={0}
+      >
         <PaginationPages>
           {(item) =>
             typeof item === 'number' ? (
@@ -154,8 +160,8 @@ export function Navigation() {
             )
           }
         </PaginationPages>
-        <PaginationPrevious>Back</PaginationPrevious>
-        <PaginationNext>Forward</PaginationNext>
+        <PaginationPrevious>←</PaginationPrevious>
+        <PaginationNext>→</PaginationNext>
       </PaginationRoot>
       <HookPagination />
       <output data-testid="page">{page}</output>
