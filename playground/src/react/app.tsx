@@ -1,3 +1,4 @@
+import { Avatar } from '@shapeon/react/avatar'
 import { Button } from '@shapeon/react/button'
 import { Checkbox } from '@shapeon/react/checkbox'
 import { ConfirmDialog } from '@shapeon/react/confirm-dialog'
@@ -15,6 +16,7 @@ import {
 import { Field } from '@shapeon/react/field'
 import { Input } from '@shapeon/react/input'
 import { Menu } from '@shapeon/react/menu'
+import { Pagination } from '@shapeon/react/pagination'
 import { RadioGroup } from '@shapeon/react/radio-group'
 import {
   Select,
@@ -26,13 +28,15 @@ import {
   SelectTrigger,
 } from '@shapeon/react/select'
 import { Switch } from '@shapeon/react/switch'
+import { Tabs } from '@shapeon/react/tabs'
 import { Textarea } from '@shapeon/react/textarea'
 import { createToaster, Toaster } from '@shapeon/react/toast'
 import { Tooltip } from '@shapeon/react/tooltip'
 import { useState } from 'react'
-import { cities, langs, years } from '../data'
+import { cities, langs, photo, years } from '../data'
 import { Choices } from './choice-controls'
 import { Messages } from './message-controls'
+import { Navigation } from './navigation-controls'
 import { Popups } from './popup-controls'
 
 function Buttons() {
@@ -227,6 +231,9 @@ function Lifecycle() {
           </Tooltip>
           <ConfirmDialog trigger="Temporary question" title="Temporary" />
           <Toaster toaster={temporary} label="Temporary" />
+          <Tabs aria-label="Temporary tabs" items={langs} />
+          <Avatar src={photo} name="Temporary" />
+          <Pagination label="Temporary pages" pageCount={9} />
         </div>
       )}
     </section>
@@ -244,6 +251,7 @@ export function App() {
       <Dialogs />
       <Popups />
       <Messages />
+      <Navigation />
       <Lifecycle />
     </main>
   )

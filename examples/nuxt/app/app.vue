@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Alert } from '@shapeon/vue/alert'
+import { Avatar } from '@shapeon/vue/avatar'
 import { Button } from '@shapeon/vue/button'
 import { Checkbox } from '@shapeon/vue/checkbox'
 import { ConfirmDialog } from '@shapeon/vue/confirm-dialog'
@@ -7,14 +8,22 @@ import { Dialog, DialogClose } from '@shapeon/vue/dialog'
 import { Field } from '@shapeon/vue/field'
 import { Input } from '@shapeon/vue/input'
 import { Menu } from '@shapeon/vue/menu'
+import { Pagination } from '@shapeon/vue/pagination'
 import { RadioGroup } from '@shapeon/vue/radio-group'
 import { SelectContent, SelectLabel, SelectRoot, SelectTrigger } from '@shapeon/vue/select'
 import { Switch } from '@shapeon/vue/switch'
+import { Tabs } from '@shapeon/vue/tabs'
 import { Textarea } from '@shapeon/vue/textarea'
 import { Toaster } from '@shapeon/vue/toast'
 import { Tooltip } from '@shapeon/vue/tooltip'
+import { h } from 'vue'
 
 useHead({ title: 'Shapeon with Nuxt', htmlAttrs: { lang: 'en' } })
+
+const sections = [
+  { value: 1, label: 'Intro', content: () => h('p', 'Server panel') },
+  { value: 2, label: 'More', content: 'Second panel' },
+]
 
 const cities = [
   { value: 1, label: 'Toshkent' },
@@ -47,5 +56,8 @@ const cities = [
     <Button loading>Saving</Button>
     <Alert type="warning" title="Keep it safe" />
     <Toaster />
+    <Tabs aria-label="Sections" :items="sections" />
+    <Avatar name="Server Avatar" />
+    <Pagination :page-count="12" :page="4" href="?page={page}" />
   </main>
 </template>

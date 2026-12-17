@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Alert } from './alert'
+import { Avatar } from './avatar'
 import { Button } from './button'
 import { Checkbox } from './checkbox'
 import { ConfirmDialog } from './confirm-dialog'
@@ -10,9 +11,11 @@ import { Dialog, DialogTrigger } from './dialog'
 import { Field } from './field'
 import { Input } from './input'
 import { Menu } from './menu'
+import { Pagination } from './pagination'
 import { RadioGroup } from './radio-group'
 import { Select } from './select'
 import { Switch } from './switch'
+import { Tabs, TabsList, TabsRoot, TabsTrigger } from './tabs'
 import { Textarea } from './textarea'
 import { createToaster, Toaster, ToastRoot, toaster } from './toast'
 import { Tooltip } from './tooltip'
@@ -21,6 +24,11 @@ const none: { value: number; label: string }[] = []
 const items = [
   { value: 1, label: 'One' },
   { value: 2, label: 'Two' },
+]
+
+const tabs = [
+  { value: 1, label: 'One', content: 'Panel one' },
+  { value: 2, label: 'Two', content: 'Panel two' },
 ]
 
 let host: HTMLElement
@@ -64,8 +72,17 @@ it('renders on the server without warnings, popups closed', () => {
       <Alert type="error" title="No place left" />
       <Toaster />
       <Toaster portal={false} label="In place" />
+      <Tabs items={tabs} />
+      <Avatar src="/a.png" name="Ali" />
+      <Avatar name="Vali" />
+      <Pagination pageCount={3} href="/{page}" />
     </>,
   )
+  expect(html).toContain('Panel one')
+  expect(html).not.toContain('Panel two')
+  expect(html).toMatch(/<img[^>]* src="\/a.png"/)
+  expect(html).toContain('>V</span>')
+  expect(html).toContain('href="/3"')
   expect(html).toContain('role="alert"')
   // With a portal it comes after the first render; the toasts come later than both.
   expect(html.match(/role="region"/g)).toHaveLength(1)
@@ -266,4 +283,65 @@ it('an alert takes another role', async () => {
   expect(find('[role=note]').outerHTML).toBe(
     '<div role="note" class="a" data-shapeon="alert-root" data-type="warning"><div data-shapeon="alert-title">0</div></div>',
   )
+})
+
+it('tabs: late items, and values of any kind', async () => {
+  const onValueChange = vi.fn()
+  await render(<Tabs items={none} onValueChange={onValueChange} />)
+  expect(find('[role=tabpanel]')).toBeNull()
+  await render(<Tabs items={tabs} onValueChange={onValueChange} keepMounted />)
+  expect(find('[role=tabpanel]:not([hidden])').textContent).toBe('Panel one')
+  await act(async () => find('[role=tab]:nth-child(2)').click())
+  expect(onValueChange.mock.calls).toEqual([[2]])
+  expect(find('[role=tabpanel]:not([hidden])').textContent).toBe('Panel two')
+  // The app has the last word.
+  await render(<Tabs items={tabs} value={1} onValueChange={onValueChange} />)
+  await act(async () => find('[role=tab]:nth-child(2)').click())
+  expect(onValueChange.mock.lastCall).toEqual([2])
+  expect(find('[role=tabpanel]').textContent).toBe('Panel one')
+  // None open: a tab whose value is the text "null" is not open either.
+  await render(<Tabs items={[{ value: 'null', label: 'Null', content: 'x' }]} value={null} />)
+  expect(find('[role=tabpanel]')).toBeNull()
+  expect(error).not.toHaveBeenCalled()
+})
+
+it('tabs: says that nothing is open at first', async () => {
+  const list = (
+    <TabsList aria-label="Tabs">
+      <TabsTrigger value="a">A</TabsTrigger>
+    </TabsList>
+  )
+  await render(<TabsRoot defaultValue={null}>{list}</TabsRoot>)
+  expect(error).not.toHaveBeenCalled()
+  await render(<TabsRoot key="2">{list}</TabsRoot>)
+  expect(error.mock.lastCall?.[0]).toContain('[shapeon] Tabs: set `value` or `defaultValue`')
+})
+
+it('avatar: initials when the picture fails, and a new picture starts again', async () => {
+  const onError = vi.fn()
+  const ref = createRef<HTMLSpanElement>()
+  await render(<Avatar ref={ref} src="/a.png" name="Ali Valiyev" imageProps={{ onError }} />)
+  expect(ref.current?.tagName).toBe('SPAN')
+  await act(async () => find('img').dispatchEvent(new Event('error')))
+  expect(onError).toHaveBeenCalledOnce()
+  expect(find('[role=img]').textContent).toBe('AV')
+  await render(<Avatar src="/b.png" name="Ali Valiyev" />)
+  expect(find('[role=img]')).toBeNull()
+  await act(async () => find('img').dispatchEvent(new Event('load')))
+  expect(find('img').dataset.state).toBe('loaded')
+})
+
+it('pagination: follows the app, and keeps its page when there are fewer', async () => {
+  const onPageChange = vi.fn()
+  const current = () => find('[aria-current]').textContent
+  await render(<Pagination pageCount={9} defaultPage={9} onPageChange={onPageChange} />)
+  expect(current()).toBe('9')
+  await render(<Pagination pageCount={4} defaultPage={9} onPageChange={onPageChange} />)
+  expect(current()).toBe('4')
+  await act(async () => find('[aria-label="Previous page"]').click())
+  expect(current()).toBe('3')
+  await render(<Pagination pageCount={4} page={1} onPageChange={onPageChange} />)
+  await act(async () => find('[aria-label="Next page"]').click())
+  expect(current()).toBe('1')
+  expect(onPageChange.mock.calls).toEqual([[3], [2]])
 })

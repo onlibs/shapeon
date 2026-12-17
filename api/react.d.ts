@@ -29,6 +29,43 @@ type AlertTitleProps = PartProps<"div">;
 
 type MessageType = "info" | "success" | "warning" | "error";
 
+// @shapeon/react/avatar
+
+const Avatar: (props: AvatarProps) => ReactNode
+
+const AvatarFallback: PartComponent<"span">
+
+type AvatarFallbackProps = PartProps<"span">;
+
+const AvatarImage: PartComponent<"img">
+
+type AvatarImageProps = PartProps<"img">;
+
+interface AvatarOptions {
+    src?: string | undefined;
+    name?: string | undefined;
+    alt?: string | undefined;
+}
+
+type AvatarProps = Omit<PartProps<"span", AvatarSimpleOptions>, "children">;
+
+const AvatarRoot: PartComponent<"span", AvatarOptions>
+
+type AvatarRootProps = PartProps<"span", AvatarOptions>;
+
+interface AvatarSimpleOptions extends AvatarOptions {
+    fallback?: ReactNode;
+    imageProps?: Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "alt"> | undefined;
+}
+
+type AvatarStatus = "loading" | "loaded" | "error";
+
+function useAvatar(options: AvatarOptions): UseAvatarReturn;
+
+interface UseAvatarReturn extends Omit<AvatarApi<ImgHTMLAttributes<HTMLElement>>, "getImageProps"> {
+    getImageProps(): ImageProps;
+}
+
 // @shapeon/react/button
 
 const Button: PartComponent<"button", ButtonOptions>
@@ -371,6 +408,82 @@ interface UseMenuOptions extends MenuOptions {
 
 type UseMenuReturn = MenuApi<HTMLAttributes<HTMLElement>>;
 
+// @shapeon/react/pagination
+
+const Pagination: PartComponent<"nav", PaginationRootOptions>
+
+interface PaginationApi<Props = Attrs> {
+    page: number;
+    pageCount: number;
+    items: PaginationItem[];
+    setPage(page: number): void;
+    getRootProps(): Props;
+    getPreviousProps(): Props;
+    getNextProps(): Props;
+    getPageProps(page: number): Props;
+    getEllipsisProps(): Props;
+}
+
+const PaginationEllipsis: PartComponent<"span">
+
+type PaginationEllipsisProps = PartProps<"span">;
+
+type PaginationItem = number | "ellipsis-start" | "ellipsis-end";
+
+const PaginationNext: PartComponent<"button">
+
+type PaginationNextProps = PartProps<"button">;
+
+interface PaginationOptions {
+    pageCount: number;
+    page?: number | undefined;
+    defaultPage?: number | undefined;
+    siblings?: number | undefined;
+    boundaries?: number | undefined;
+    href?: string | ((page: number) => string) | undefined;
+    disabled?: boolean | undefined;
+    label?: string | undefined;
+    previousLabel?: string | undefined;
+    nextLabel?: string | undefined;
+    pageLabel?: string | undefined;
+}
+
+const PaginationPage: PartComponent<"button", PaginationPageOptions>
+
+interface PaginationPageOptions {
+    page: number;
+}
+
+type PaginationPageProps = PartProps<"button", PaginationPageOptions>;
+
+function PaginationPages({ children }: PaginationPagesProps): ReactNode;
+
+interface PaginationPagesProps {
+    children?: ((item: PaginationItem) => ReactNode) | undefined;
+}
+
+const PaginationPrevious: PartComponent<"button">
+
+type PaginationPreviousProps = PartProps<"button">;
+
+type PaginationProps = PaginationRootProps;
+
+const PaginationRoot: PartComponent<"nav", PaginationRootOptions>
+
+interface PaginationRootOptions extends UsePaginationOptions {
+    linkAs?: ElementType | undefined;
+}
+
+type PaginationRootProps = PartProps<"nav", PaginationRootOptions>;
+
+function usePagination(options: UsePaginationOptions): UsePaginationReturn;
+
+interface UsePaginationOptions extends PaginationOptions {
+    onPageChange?: ((page: number) => void) | undefined;
+}
+
+type UsePaginationReturn = PaginationApi<HTMLAttributes<HTMLElement>>;
+
 // @shapeon/react/radio-group
 
 interface ItemData<Value extends ItemValue = ItemValue> {
@@ -594,6 +707,77 @@ interface UseSwitchOptions extends SwitchOptions {
 }
 
 type UseSwitchReturn = SwitchApi<HTMLAttributes<HTMLElement>>;
+
+// @shapeon/react/tabs
+
+type ItemValue = string | number;
+
+interface TabItem<Value extends ItemValue = ItemValue> extends ItemData<Value> {
+    content?: ReactNode;
+}
+
+function Tabs<Item extends TabItem>({ items, renderItem, renderContent, keepMounted, value, defaultValue, onValueChange, "aria-label": label, "aria-labelledby": labelledBy, ...root }: TabsProps<Item>): ReactNode;
+
+interface TabsApi<Props = Attrs> {
+    value: ItemValue | null;
+    setValue(value: ItemValue): void;
+    getRootProps(): Props;
+    getListProps(): Props;
+    getTriggerProps(tab: {
+        value: ItemValue;
+        disabled?: boolean | undefined;
+    }): Props;
+    getContentProps(value: ItemValue): Props;
+}
+
+const TabsContent: PartComponent<"div", TabsContentOptions>
+
+interface TabsContentOptions {
+    value: ItemValue;
+    keepMounted?: boolean | undefined;
+}
+
+type TabsContentProps = PartProps<"div", TabsContentOptions>;
+
+const TabsList: PartComponent<"div">
+
+type TabsListProps = PartProps<"div">;
+
+interface TabsOptions<Value extends ItemValue = ItemValue> {
+    value?: Value | null | undefined;
+    defaultValue?: Value | null | undefined;
+    orientation?: "horizontal" | "vertical" | undefined;
+    activation?: "automatic" | "manual" | undefined;
+    dir?: "ltr" | "rtl" | undefined;
+}
+
+type TabsProps<Item extends TabItem = TabItem> = UseTabsOptions<Item["value"]> & {
+    items: readonly Item[];
+    renderItem?: ((item: Item) => ReactNode) | undefined;
+    renderContent?: ((item: Item) => ReactNode) | undefined;
+    keepMounted?: boolean | undefined;
+} & Omit<ComponentPropsWithRef<"div">, keyof UseTabsOptions | "children">;
+
+const TabsRoot: <Value extends ItemValue>(props: TabsRootProps<Value>) => ReactNode
+
+type TabsRootProps<Value extends ItemValue = ItemValue> = UseTabsOptions<Value> & Omit<ComponentPropsWithRef<"div">, keyof UseTabsOptions>;
+
+const TabsTrigger: PartComponent<"button", TabsTriggerOptions>
+
+interface TabsTriggerOptions {
+    value: ItemValue;
+    disabled?: boolean | undefined;
+}
+
+type TabsTriggerProps = PartProps<"button", TabsTriggerOptions>;
+
+function useTabs<Value extends ItemValue>(options: UseTabsOptions<Value>): UseTabsReturn;
+
+interface UseTabsOptions<Value extends ItemValue = ItemValue> extends TabsOptions<Value> {
+    onValueChange?: ((value: Value) => void) | undefined;
+}
+
+type UseTabsReturn = TabsApi<HTMLAttributes<HTMLElement>>;
 
 // @shapeon/react/textarea
 

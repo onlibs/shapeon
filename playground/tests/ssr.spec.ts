@@ -10,8 +10,14 @@ test('the server sends the content', async ({ request, baseURL }) => {
     'Samarqand',
     'From the server',
     'Keep it safe',
+    'Server panel',
+    '>SA<',
+    'href="?page=5"',
+    'aria-current="page"',
   ])
     expect(html).toContain(text)
+  // Next also sends the props of client components; only one panel is drawn.
+  expect(html.match(/role="tabpanel"/g)).toHaveLength(1)
   expect(html).toContain('aria-invalid="true"')
   // The checkbox, the switch and one radio.
   expect(html.match(/<input[^>]* checked/g)).toHaveLength(3)
@@ -47,4 +53,8 @@ test('hydrates without a mismatch and works', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'Server title' })).toBeVisible()
   await page.getByRole('button', { name: 'Close' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.getByRole('tab', { name: 'More' }).click()
+  await expect(page.getByRole('tabpanel')).toHaveText('Second panel')
+  await expect(page.getByRole('img', { name: 'Server Avatar' })).toHaveText('SA')
+  await expect(page.getByRole('link', { name: 'Page 5' })).toHaveAttribute('href', '?page=5')
 })

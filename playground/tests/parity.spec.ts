@@ -11,7 +11,7 @@ const snapshot = (page: Page) =>
         .split(' ')
         .map((word) => (ids.includes(word) ? `#${ids.indexOf(word)}` : word))
         // The id of a popup that is not on the page now.
-        .map((word) => word.replace(/^(select|dialog|menu|tooltip):(:\w+:|[^:]+)/, '$1'))
+        .map((word) => word.replace(/^(select|dialog|menu|tooltip|tabs):(:\w+:|[^:]+)/, '$1'))
         // The name of a radio group that has none.
         .map((word) => word.replace(/^shapeon-(:r\w+:|_r_\w+_|v-\d+)$/, 'name'))
         // The id itself, as each framework makes it.
@@ -75,6 +75,18 @@ const states: Record<string, (page: Page) => Promise<void>> = {
     await page.getByRole('button', { name: 'Toast hook' }).click()
     await page.getByRole('button', { name: 'Toggle alert' }).click()
     await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible()
+  },
+  'other tab, page and photo': async (page) => {
+    await page.getByRole('tab', { name: 'Fourth' }).first().click()
+    await page.getByRole('tab', { name: 'right' }).click()
+    await page.getByRole('button', { name: 'Next page' }).first().click()
+    await page.getByRole('button', { name: 'Right photo' }).click()
+    await expect(page.getByRole('img', { name: 'Ali' })).toHaveAttribute('data-state', 'loaded')
+  },
+  'no tab, pages off': async (page) => {
+    await page.getByRole('button', { name: 'No step' }).click()
+    await page.getByRole('button', { name: 'Toggle pages' }).click()
+    await page.getByRole('button', { name: 'No photo' }).click()
   },
   'invalid form': async (page) => {
     const form = page.getByRole('region', { name: 'Form' })

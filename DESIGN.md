@@ -1,6 +1,6 @@
 # Shapeon: dizayn hujjati
 
-Holat: 2026-12-17. Prototip qabul qilindi, 0.1 yozilmoqda. Forma elementlari, ochiladiganlar (Menu, Tooltip, ConfirmDialog) va xabarlar (Toast, Alert) tayyor.
+Holat: 2026-12-17. Prototip qabul qilindi, 0.1 ning hamma komponenti yozildi: forma elementlari, ochiladiganlar (Menu, Tooltip, ConfirmDialog), xabarlar (Toast, Alert), Tabs, Avatar va Pagination.
 
 **Shapeon** har qanday frameworkda ishlaydigan UI kutubxona. Komponentlar stilsiz keladi, ko'rinishni
 tayyor kit yoki dasturchining o'z CSS'i beradi. Writeon bilan bitta oila, lekin alohida repo va versiya.
@@ -96,6 +96,13 @@ const select = useSelect({ items: cities })
 27. Toastdagi tugma qiladigan ishni boshqa joydan ham qilish mumkin bo'lsin: toast yo'qoladi va uni hamma ham ulgurib ko'rmaydi.
 28. Toast uchun Zag ishlatilmaydi: u yopilgan har bir xabar id'sini abadiy saqlaydi. O'z kodimiz 4 KB atrofida.
 29. `error` va `warning` ekran o'quvchisini to'xtatib aytiladi (`role="alert"`), qolgani navbatini kutadi (`role="status"`). `Alert`da `role`ni o'zgartirsa bo'ladi.
+30. `Tabs` qiymat va ham `defaultValue` berilmasa birinchi ishlaydigan tabni ochadi. Ochiq tab ro'yxatdan chiqib ketsa, yana birinchisi ochiladi. `null` hech biri ochiq emas degani, unda ham klaviatura tablarga yetadi.
+31. Faqat ochiq panel chiziladi. Ichidagi yozilgan matn yoki qidiruv tizimi uchun matn qolishi kerak bo'lsa, `keepMounted`.
+32. `Avatar`da `<img>` serverdan keladigan HTML'da bor. Initsiallar faqat rasm bo'lmasa yoki yuklanmasa chiqadi. Yangi `src` holatni boshidan boshlaydi.
+33. Initsiallar: birinchi va oxirgi so'zning birinchi harfi yoki raqami. Katta harfga tilga qaramasdan o'tkaziladi, aks holda server va brauzer boshqacha yozadi.
+34. `Pagination`da tugmalar soni har sahifada bir xil, sichqoncha ostidagi tugma surilmaydi. Bitta sahifa o'rniga hech qachon `…` chiqmaydi.
+35. Oxirgi sahifadagi "keyingi" tugma `disabled` emas, `aria-disabled`: fokus sahifa boshiga otilib ketmaydi.
+36. Qidiruv tizimlari uchun `href="?page={page}"`: tugmalar o'rniga havolalar chiqadi, sahifani manzil belgilaydi. Routerning havolasi `linkAs` bilan beriladi.
 
 ## 5. Stil shartnomasi
 
