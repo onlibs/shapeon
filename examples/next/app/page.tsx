@@ -8,6 +8,7 @@ import { ConfirmDialog } from '@shapeon/react/confirm-dialog'
 import { Dialog, DialogClose } from '@shapeon/react/dialog'
 import { Field } from '@shapeon/react/field'
 import { Input } from '@shapeon/react/input'
+import { MaskInput } from '@shapeon/react/mask-input'
 import { Menu } from '@shapeon/react/menu'
 import { NumberInput } from '@shapeon/react/number-input'
 import { Pagination } from '@shapeon/react/pagination'
@@ -43,6 +44,12 @@ export default function Page() {
       <RadioGroup label="Home" items={cities} defaultValue={1} />
       <CheckboxGroup label="Visited" items={cities} defaultValue={[2]} name="visited" />
       <NumberInput label="Guests" name="guests" min={1} defaultValue={2} />
+      <MaskInput
+        aria-label="Phone"
+        mask="+998 (##) ###-##-##"
+        name="phone"
+        defaultValue="901234567"
+      />
       <Field label="Note">
         <Textarea defaultValue="From the server" autoResize />
       </Field>

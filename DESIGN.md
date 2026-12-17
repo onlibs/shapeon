@@ -1,6 +1,6 @@
 # Shapeon: dizayn hujjati
 
-Holat: 2026-12-17. Prototip qabul qilindi, 0.1 ning hamma komponenti yozildi: forma elementlari, ochiladiganlar (Menu, Tooltip, ConfirmDialog), xabarlar (Toast, Alert), Tabs, Avatar va Pagination. 0.2 da Progress, Breadcrumbs, CheckboxGroup va NumberInput tayyor.
+Holat: 2026-12-17. Prototip qabul qilindi, 0.1 ning hamma komponenti yozildi: forma elementlari, ochiladiganlar (Menu, Tooltip, ConfirmDialog), xabarlar (Toast, Alert), Tabs, Avatar va Pagination. 0.2 da Progress, Breadcrumbs, CheckboxGroup, NumberInput va MaskInput tayyor.
 
 **Shapeon** har qanday frameworkda ishlaydigan UI kutubxona. Komponentlar stilsiz keladi, ko'rinishni
 tayyor kit yoki dasturchining o'z CSS'i beradi. Writeon bilan bitta oila, lekin alohida repo va versiya.
@@ -115,6 +115,10 @@ const select = useSelect({ items: cities })
 46. `onValueChange` yozish paytida ham chaqiriladi, qiymat doim `min` va `max` ichida bo'ladi. Chegara berilmasa, xavfsiz butun sonlar ichida: undan katta son raqamlarini yo'qotadi. Diapazondan chiqqan matn fokus ketganda yoki Enter bosilganda to'g'rilanadi. Hali tugamagan matn (`1.`, `-`, `007`) o'sha son bo'lib turguncha qayta yozilmaydi. Ilova bergan diapazondan tashqari son o'zgartirilmaydi, input `aria-invalid` bo'ladi.
 47. `locale` default `en-US`: server va brauzer bir xil matn chizadi. Ko'rinishni `formatOptions` belgilaydi (`Intl.NumberFormat` qoidalari: valyuta, foiz, kasr xonalari).
 48. +/− tugmalari Tab bilan fokus olmaydi, klaviaturada strelkalar bor. Ekran o'quvchi bosganda ham ishlaydi. Tugmada so'z yozilsa, `incrementLabel` va `decrementLabel` ham o'sha so'z bo'ladi.
+49. `MaskInput` maskasi: `#` raqam, `A` harf, `*` harf yoki raqam, qolgan belgi o'zicha yoziladi, `\` keyingi belgini o'zicha yozadi. Masalan `+998 (##) ###-##-##`.
+50. Qiymat faqat yozilgan belgilar (`901234567`), forma ham shuni yashirin input orqali yuboradi. Ilova yoki server mask belgilari bilan bersa ham (`+998 (90) 123-45-67`, `+998901234567`), qiymat shu belgilarsiz olinadi.
+51. Maska to'lmagan matn formani to'xtatadi: ko'rinadigan input'da maskadan qilingan `pattern` turadi, xabarni brauzer o'z tilida chiqaradi. Bo'sh input'ni faqat `required` to'xtatadi.
+52. Tahrir eski va yangi matn farqidan hisoblanadi: o'rtada yozish, tanlab almashtirish va paste kursorni joyida qoldiradi. Faqat mask belgisi o'chirilsa, yonidagi yozilgan belgi o'chadi. To'liq raqam oldidagi kod (`+998`) paste'da tushib qoladi.
 
 ## 5. Stil shartnomasi
 

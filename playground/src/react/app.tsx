@@ -35,6 +35,7 @@ import { Tooltip } from '@shapeon/react/tooltip'
 import { useState } from 'react'
 import { cities, langs, photo, years } from '../data'
 import { Choices } from './choice-controls'
+import { Masks } from './mask-controls'
 import { Messages } from './message-controls'
 import { Navigation } from './navigation-controls'
 import { Numbers } from './number-controls'
@@ -249,6 +250,7 @@ export function App() {
       <Form />
       <Choices />
       <Numbers />
+      <Masks />
       <Selects />
       <Dialogs />
       <Popups />
