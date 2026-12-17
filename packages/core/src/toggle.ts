@@ -24,6 +24,23 @@ export const toggleOptionKeys: Record<keyof ToggleOptions, true> = {
 export const around: Attrs = { style: { position: 'relative' } }
 
 /**
+ * The native input lies over the whole label, not seen and not pressed itself. As a dot of one
+ * pixel it has no place on the screen: the browser puts its "fill this in" bubble over the text
+ * and screen readers do not find it by touch.
+ */
+export const overLabel: Attrs = {
+  style: {
+    position: 'absolute',
+    inset: 0,
+    width: '100%',
+    height: '100%',
+    margin: 0,
+    opacity: 0,
+    pointerEvents: 'none',
+  },
+}
+
+/**
  * The browser changes an input on a click before the app agrees. When the app keeps the old
  * value, the input has to go back: a form would send it, and the next click would do nothing.
  */
@@ -48,6 +65,7 @@ export function toggleInput(
 ): Attrs {
   return {
     ...attrs,
+    ...overLabel,
     'aria-invalid': options.invalid || undefined,
     'aria-readonly': options.readOnly || undefined,
     'aria-describedby': joinIds(field?.describedBy),

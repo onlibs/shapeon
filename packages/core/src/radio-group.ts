@@ -9,7 +9,7 @@ import { type Attrs, type Defined, joinIds, type Normalize, partsOf, plain } fro
 import { type ControlOptions, controlOptionKeys, idOf } from './control'
 import type { FieldControl } from './field'
 import { checkItems, findItem, type ItemData, keyOf, toKey } from './items'
-import { afterClick, around } from './toggle'
+import { afterClick, around, overLabel } from './toggle'
 
 export interface RadioGroupOptions<Item extends ItemData = ItemData> extends ControlOptions {
   items: readonly Item[]
@@ -120,6 +120,7 @@ export function connectRadioGroup<Item extends ItemData, Props = Attrs>(
     getItemInputProps: (item) => {
       const attrs = api.getItemHiddenInputProps(ref(item)) as Attrs
       return part('item-input', attrs, {
+        ...overLabel,
         // The group says it once for all of them.
         'aria-invalid': undefined,
         // A read-only group is sent with the form and can have focus; the engine disables it.

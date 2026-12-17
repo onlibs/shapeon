@@ -12,6 +12,11 @@ test('the values go with the form, and a reset brings the first ones back', asyn
   const form = section(page)
   const terms = form.getByRole('checkbox', { name: 'I agree' })
   await expect(terms).toHaveAccessibleDescription('Read them first.')
+  // The hidden input has the place of its label: the browser points at it, and touch finds it.
+  for (const input of [terms, form.getByRole('radio', { name: 'English' })]) {
+    const label = await input.locator('xpath=ancestor::label').boundingBox()
+    expect(await input.boundingBox()).toEqual(label)
+  }
   // Required and off: the browser blocks the form and shows why.
   await send(page)
   await expect(terms).toBeFocused()
