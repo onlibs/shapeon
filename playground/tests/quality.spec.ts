@@ -35,6 +35,11 @@ test('axe finds nothing, closed and open', async ({ page, browserName }) => {
   await expect(page.locator('[role=tooltip]')).toHaveCount(0)
   await page.waitForTimeout(250)
   expect(await scan()).toEqual([])
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Toast problem' }).click()
+  await page.getByRole('button', { name: 'Toggle alert' }).click()
+  await page.waitForTimeout(250)
+  expect(await scan()).toEqual([])
 })
 
 test('memory does not grow', async ({ page, browserName }) => {
@@ -68,6 +73,9 @@ test('memory does not grow', async ({ page, browserName }) => {
       await page.getByRole('button', { name: 'Info' }).focus()
       await page.keyboard.press('Shift')
       await page.getByRole('button', { name: 'No hint' }).focus()
+      await page.getByRole('button', { name: 'Toast problem' }).click()
+      await page.getByRole('button', { name: 'Retry' }).click()
+      await expect(page.getByRole('button', { name: 'Retry' })).toHaveCount(0)
       // Removed while its list is open.
       const mount = page.getByRole('button', { name: 'Mount' })
       await mount.click()

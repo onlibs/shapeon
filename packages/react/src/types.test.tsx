@@ -1,11 +1,13 @@
 import type { ComponentProps } from 'react'
 import { expectTypeOf, test } from 'vitest'
+import { Alert } from './alert'
 import { Button, type ButtonProps } from './button'
 import { Checkbox } from './checkbox'
 import { DialogTrigger } from './dialog'
 import { Menu, MenuItem, MenuRadioGroup } from './menu'
 import { RadioGroup } from './radio-group'
 import { Select } from './select'
+import { type ToastData, Toaster, toaster } from './toast'
 import { Tooltip } from './tooltip'
 
 // Checked by `pnpm typecheck`; nothing is rendered.
@@ -82,7 +84,27 @@ test('types', () => {
     <Tooltip key="16" as={Button} loading content="Hint" />,
     // @ts-expect-error: a tooltip says something.
     <Tooltip key="17" />,
+    <Toaster key="18">
+      {(toast) => {
+        expectTypeOf(toast).toEqualTypeOf<ToastData>()
+        return toast.title
+      }}
+    </Toaster>,
+    // @ts-expect-error: toasts stand at the top or at the bottom.
+    <Toaster key="19" placement="left" />,
+    <Alert key="20" type="error" title={<b>Wrong</b>} />,
+    // @ts-expect-error: only a toast can be loading.
+    <Alert key="21" type="loading" />,
   ]
   expectTypeOf(samples).toBeFunction()
+  const work = () =>
+    toaster.promise(Promise.resolve(1), {
+      loading: 'Saving',
+      success: (value) => {
+        expectTypeOf(value).toEqualTypeOf<number>()
+        return { title: <b>{value}</b> }
+      },
+    })
+  expectTypeOf(work).returns.toEqualTypeOf<Promise<number>>()
   expectTypeOf<ComponentProps<typeof Button>>().toEqualTypeOf<ButtonProps>()
 })

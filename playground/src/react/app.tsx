@@ -27,10 +27,12 @@ import {
 } from '@shapeon/react/select'
 import { Switch } from '@shapeon/react/switch'
 import { Textarea } from '@shapeon/react/textarea'
+import { createToaster, Toaster } from '@shapeon/react/toast'
 import { Tooltip } from '@shapeon/react/tooltip'
 import { useState } from 'react'
 import { cities, langs, years } from '../data'
 import { Choices } from './choice-controls'
+import { Messages } from './message-controls'
 import { Popups } from './popup-controls'
 
 function Buttons() {
@@ -192,12 +194,22 @@ function Dialogs() {
   )
 }
 
+const temporary = createToaster()
+
 /** Mounted and unmounted many times by the memory test. */
 function Lifecycle() {
   const [shown, setShown] = useState(false)
   return (
     <section aria-label="Lifecycle">
-      <Button onClick={() => setShown((on) => !on)}>Mount</Button>
+      <Button
+        onClick={() => {
+          setShown((on) => !on)
+          if (shown) temporary.dismiss()
+          else temporary.show('Temporary toast')
+        }}
+      >
+        Mount
+      </Button>
       {shown && (
         <div data-testid="mounted">
           <Field label="Temporary">
@@ -214,6 +226,7 @@ function Lifecycle() {
             Temporary tooltip
           </Tooltip>
           <ConfirmDialog trigger="Temporary question" title="Temporary" />
+          <Toaster toaster={temporary} label="Temporary" />
         </div>
       )}
     </section>
@@ -230,6 +243,7 @@ export function App() {
       <Selects />
       <Dialogs />
       <Popups />
+      <Messages />
       <Lifecycle />
     </main>
   )

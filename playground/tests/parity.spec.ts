@@ -70,6 +70,12 @@ const states: Record<string, (page: Page) => Promise<void>> = {
     await page.getByRole('button', { name: 'Erase' }).click()
     await expect(page.getByRole('button', { name: 'Keep it' })).toBeFocused()
   },
+  'toasts and an alert': async (page) => {
+    await page.getByRole('button', { name: 'Toast problem' }).click()
+    await page.getByRole('button', { name: 'Toast hook' }).click()
+    await page.getByRole('button', { name: 'Toggle alert' }).click()
+    await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible()
+  },
   'invalid form': async (page) => {
     const form = page.getByRole('region', { name: 'Form' })
     await form.getByRole('combobox', { name: 'Language' }).click()

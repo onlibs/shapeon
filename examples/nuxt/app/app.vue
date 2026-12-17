@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Alert } from '@shapeon/vue/alert'
 import { Button } from '@shapeon/vue/button'
 import { Checkbox } from '@shapeon/vue/checkbox'
 import { ConfirmDialog } from '@shapeon/vue/confirm-dialog'
@@ -10,6 +11,7 @@ import { RadioGroup } from '@shapeon/vue/radio-group'
 import { SelectContent, SelectLabel, SelectRoot, SelectTrigger } from '@shapeon/vue/select'
 import { Switch } from '@shapeon/vue/switch'
 import { Textarea } from '@shapeon/vue/textarea'
+import { Toaster } from '@shapeon/vue/toast'
 import { Tooltip } from '@shapeon/vue/tooltip'
 
 useHead({ title: 'Shapeon with Nuxt', htmlAttrs: { lang: 'en' } })
@@ -43,5 +45,7 @@ const cities = [
     </Dialog>
     <Dialog default-open :modal="false" title="Open at first" />
     <Button loading>Saving</Button>
+    <Alert type="warning" title="Keep it safe" />
+    <Toaster />
   </main>
 </template>

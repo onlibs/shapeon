@@ -46,3 +46,13 @@ export function slowAnswers(): () => Promise<boolean> {
   let calls = 0
   return () => new Promise((resolve) => setTimeout(() => resolve(++calls > 1), 400))
 }
+
+/** Work that succeeds at first and fails after that. */
+export function slowWork(): () => Promise<number> {
+  let calls = 0
+  return () =>
+    new Promise((resolve, reject) => {
+      const call = ++calls
+      setTimeout(() => (call === 1 ? resolve(call) : reject(new Error('No connection'))), 400)
+    })
+}

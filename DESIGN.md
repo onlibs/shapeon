@@ -1,6 +1,6 @@
 # Shapeon: dizayn hujjati
 
-Holat: 2026-12-16. Prototip qabul qilindi, 0.1 yozilmoqda. Forma elementlari va ochiladiganlar (Menu, Tooltip, ConfirmDialog) tayyor.
+Holat: 2026-12-17. Prototip qabul qilindi, 0.1 yozilmoqda. Forma elementlari, ochiladiganlar (Menu, Tooltip, ConfirmDialog) va xabarlar (Toast, Alert) tayyor.
 
 **Shapeon** har qanday frameworkda ishlaydigan UI kutubxona. Komponentlar stilsiz keladi, ko'rinishni
 tayyor kit yoki dasturchining o'z CSS'i beradi. Writeon bilan bitta oila, lekin alohida repo va versiya.
@@ -90,6 +90,12 @@ const select = useSelect({ items: cities })
 21. Yopilayotgan oyna bosishlarni qabul qilmaydi. Ikki marta tez bosish amalni ikki marta bajarmaydi va fokusni olib qo'ymaydi.
 22. `ConfirmDialog` ish tugaguncha ochiq turadi: `onConfirm` promise qaytarsa tugma band bo'ladi. `false` qaytsa yoki ish xato bilan tugasa, savol ochiq qoladi.
 23. `Tooltip` faqat oddiy matn uchun. Ikonkali tugmaga baribir `aria-label` kerak, sensorli ekranda maslahat chiqmaydi.
+24. Xabar istalgan joydan bitta qatorda chiqadi: `toaster.success('Saqlandi')`. Sahifaga bir marta `<Toaster />` qo'yiladi. Ikkinchi joy kerak bo'lsa, `createToaster()`.
+25. Toast vaqti sichqoncha ustida, klaviatura fokusi ichida va yashirin tabda to'xtaydi. `duration: 0` yoki `Infinity` bo'lsa, o'zi yopilmaydi. Bir vaqtda ko'pi bilan 5 ta ko'rinadi, qolgani navbatda kutadi.
+26. Ochiq dialog, menyu yoki ro'yxat toast bosilganda yopilmaydi. Klaviatura bilan toastlarga `Alt+T` olib boradi, `Escape` qaytaradi, dialog ichida ham.
+27. Toastdagi tugma qiladigan ishni boshqa joydan ham qilish mumkin bo'lsin: toast yo'qoladi va uni hamma ham ulgurib ko'rmaydi.
+28. Toast uchun Zag ishlatilmaydi: u yopilgan har bir xabar id'sini abadiy saqlaydi. O'z kodimiz 4 KB atrofida.
+29. `error` va `warning` ekran o'quvchisini to'xtatib aytiladi (`role="alert"`), qolgani navbatini kutadi (`role="status"`). `Alert`da `role`ni o'zgartirsa bo'ladi.
 
 ## 5. Stil shartnomasi
 

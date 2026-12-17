@@ -4,6 +4,12 @@
 
 function afterExit(element: Element, done: () => void): () => void;
 
+const alertAttrs: ({ type }: AlertOptions, role: unknown) => Attrs
+
+interface AlertOptions {
+    type?: MessageType | undefined;
+}
+
 type Attrs = Record<string, unknown>;
 
 function attrsOver(user: Attrs, own: Attrs): Attrs;
@@ -56,6 +62,8 @@ function connectSelect<Item extends ItemData, Props = Attrs>(service: Service, n
 
 function connectSwitch<Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined): SwitchApi<Props>;
 
+function connectToaster<Content, Props = Attrs>(store: ToastStore<Content>, id: string, state: ToasterState<Content>, options: ToasterOptions, normalize: Normalize): ToasterApi<Content, Props>;
+
 function connectTooltip<Props = Attrs>(service: Service, normalize: Normalize): TooltipApi<Props>;
 
 const controlOptionKeys: Record<keyof ControlOptions, true>
@@ -70,6 +78,8 @@ interface ControlOptions {
     form?: string | undefined;
     dir?: "ltr" | "rtl" | undefined;
 }
+
+function createToastStore<Content>(): ToastStore<Content>;
 
 type Defined<T> = {
     [Key in keyof T]?: Exclude<T[Key], undefined>;
@@ -158,6 +168,8 @@ interface InputState {
     describedBy?: unknown;
 }
 
+function isHotkey(hotkey: string, event: KeyboardEvent): boolean;
+
 interface ItemData<Value extends ItemValue = ItemValue> {
     value: Value;
     label: string;
@@ -177,6 +189,8 @@ const keyOf: (item: {
 }) => string
 
 function keysOf<Options>(keys: () => Record<keyof Options, true>): Record<keyof Options, true>;
+
+const liveRole: (type: string | undefined) => "alert" | "status"
 
 interface MenuApi<Props = Attrs> {
     open: boolean;
@@ -223,6 +237,8 @@ interface MenuOptions extends PopupOptions {
 }
 
 type MenuService = Service;
+
+type MessageType = "info" | "success" | "warning" | "error";
 
 function missingRoot(part: string, root: string): Error;
 
@@ -360,6 +376,92 @@ const switchOptionKeys: Record<keyof SwitchOptions, true>
 
 interface SwitchOptions extends ToggleOptions {
 }
+
+interface ToastAction<Content = unknown> {
+    label: Content;
+    onClick: (event: ToastClickEvent) => void;
+}
+
+interface ToastClickEvent {
+    readonly defaultPrevented: boolean;
+    preventDefault(): void;
+}
+
+interface ToastData<Content = unknown> extends ToastOptions<Content> {
+    id: string;
+    duration: number;
+    closable: boolean;
+    open: boolean;
+}
+
+interface ToasterApi<Content = unknown, Props = Attrs> {
+    toasts: readonly ToastData<Content>[];
+    getRegionProps(): Props;
+    getToastProps(toast: ToastData<Content>): Props;
+    getTitleProps(): Props;
+    getDescriptionProps(): Props;
+    getActionProps(toast: ToastData<Content>): Props;
+    getCloseProps(toast: ToastData<Content>): Props;
+}
+
+const toasterOptionKeys: Record<keyof ToasterOptions, true>
+
+interface ToasterOptions extends ToasterTiming {
+    placement?: ToasterPlacement | undefined;
+    label?: string | undefined;
+    closeLabel?: string | undefined;
+}
+
+type ToasterPlacement = Extract<Placement, `top${string}` | `bottom${string}`>;
+
+interface ToasterState<Content = unknown> {
+    toasts: readonly ToastData<Content>[];
+    paused: boolean;
+    region: string | undefined;
+}
+
+interface ToasterTiming {
+    duration?: number | undefined;
+    max?: number | undefined;
+    hotkey?: string | false | undefined;
+}
+
+type ToastInput<Content = unknown> = string | ToastOptions<Content>;
+
+interface ToastOptions<Content = unknown> {
+    id?: string | undefined;
+    type?: ToastType | undefined;
+    title?: Content | undefined;
+    description?: Content | undefined;
+    duration?: number | undefined;
+    action?: ToastAction<Content> | undefined;
+    closable?: boolean | undefined;
+    onClose?: (() => void) | undefined;
+}
+
+interface ToastPromiseMessages<Content = unknown, Value = unknown> {
+    loading: ToastInput<Content>;
+    success?: Result<Content, Value> | undefined;
+    error?: Result<Content, unknown> | undefined;
+}
+
+interface ToastStore<Content = unknown> {
+    show(toast: ToastInput<Content>): string;
+    info(toast: ToastInput<Content>): string;
+    success(toast: ToastInput<Content>): string;
+    warning(toast: ToastInput<Content>): string;
+    error(toast: ToastInput<Content>): string;
+    loading(toast: ToastInput<Content>): string;
+    update(id: string, options: Omit<ToastOptions<Content>, "id">): void;
+    dismiss(id?: string): void;
+    promise<Value>(work: PromiseLike<Value> | (() => PromiseLike<Value>), messages: ToastPromiseMessages<Content, Value>): Promise<Value>;
+    subscribe(listener: () => void): () => void;
+    getState(): ToasterState<Content>;
+    attach(region: string, timing: ToasterTiming): void;
+    detach(region: string): void;
+}
+
+type ToastType = MessageType | "loading";
 
 const toKey: (value: ItemValue | null | undefined) => string | null | undefined
 

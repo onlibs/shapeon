@@ -24,6 +24,11 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
+    "./alert": {
+      "@shapeon/source": "./src/alert.tsx",
+      "types": "./dist/alert.d.ts",
+      "import": "./dist/alert.js"
+    },
     "./button": {
       "@shapeon/source": "./src/button.tsx",
       "types": "./dist/button.d.ts",
@@ -79,6 +84,11 @@
       "types": "./dist/textarea.d.ts",
       "import": "./dist/textarea.js"
     },
+    "./toast": {
+      "@shapeon/source": "./src/toast.tsx",
+      "types": "./dist/toast.d.ts",
+      "import": "./dist/toast.js"
+    },
     "./tooltip": {
       "@shapeon/source": "./src/tooltip.tsx",
       "types": "./dist/tooltip.d.ts",
@@ -111,6 +121,10 @@
     "access": "public",
     "provenance": true,
     "exports": {
+      "./alert": {
+        "types": "./dist/alert.d.ts",
+        "import": "./dist/alert.js"
+      },
       "./button": {
         "types": "./dist/button.d.ts",
         "import": "./dist/button.js"
@@ -154,6 +168,10 @@
       "./textarea": {
         "types": "./dist/textarea.d.ts",
         "import": "./dist/textarea.js"
+      },
+      "./toast": {
+        "types": "./dist/toast.d.ts",
+        "import": "./dist/toast.js"
       },
       "./tooltip": {
         "types": "./dist/tooltip.d.ts",

@@ -7,9 +7,11 @@ import {
   h,
   nextTick,
   ref,
+  shallowRef,
   type VNodeChild,
 } from 'vue'
 import { renderToString } from 'vue/server-renderer'
+import { Alert } from './alert'
 import { Button } from './button'
 import { Checkbox } from './checkbox'
 import { ConfirmDialog } from './confirm-dialog'
@@ -21,6 +23,7 @@ import { RadioGroup } from './radio-group'
 import { Select } from './select'
 import { Switch } from './switch'
 import { Textarea } from './textarea'
+import { createToaster, Toaster, ToastRoot, toaster } from './toast'
 import { Tooltip } from './tooltip'
 
 const items = [
@@ -43,6 +46,8 @@ function render(view: () => VNodeChild) {
   return nextTick()
 }
 const find = (selector: string) => document.querySelector(selector) as HTMLElement
+/** Vue leaves one in the place of everything that is not drawn. */
+const withoutComments = (html: string) => html.replace(/<!--.*?-->/g, '')
 
 it('renders on the server without warnings, popups closed', async () => {
   const html = await renderToString(
@@ -62,9 +67,15 @@ it('renders on the server without warnings, popups closed', async () => {
         h(Tooltip, { content: 'Hint', defaultOpen: true }, () => 'Tooltip'),
         h(ConfirmDialog, { trigger: 'Ask', title: 'Sure?', defaultOpen: true }),
         h(Input, { defaultValue: 'First' }),
+        h(Alert, { type: 'error', title: 'No place left' }),
+        h(Toaster),
+        h(Toaster, { portal: false, label: 'In place' }),
       ],
     }),
   )
+  expect(html).toContain('role="alert"')
+  // With a portal it comes after the first render; the toasts come later than both.
+  expect(html.match(/role="region"/g)).toHaveLength(1)
   expect(html.match(/ checked/g)).toHaveLength(3)
   expect(html).toContain('>Text</textarea>')
   expect(html).toContain('>Area</textarea>')
@@ -363,12 +374,6 @@ it('the layer of a dialog is behind its window, also when the app opens it', asy
   expect(order.map((el) => el.dataset.shapeon)).toEqual(['dialog-backdrop', 'dialog-positioner'])
 })
 
-it('says where a part belongs', async () => {
-  await expect(renderToString(createSSRApp({ render: () => h(DialogTrigger) }))).rejects.toThrow(
-    '[shapeon] <DialogTrigger> must be inside <DialogRoot>.',
-  )
-})
-
 it('a required select without a name is valid once something is chosen', async () => {
   const value = ref<number | null>(null)
   await render(() => h(Select, { items, modelValue: value.value, required: true }))
@@ -403,4 +408,73 @@ it('an error slot marks the field only while it shows something', async () => {
   await nextTick()
   expect(find('input').getAttribute('aria-invalid')).toBe('true')
   expect(find('[data-shapeon=field-error]').textContent).toBe('Wrong')
+})
+
+it('toasts follow the store and leave nothing behind', async () => {
+  const chat = createToaster()
+  const store = shallowRef(chat)
+  const shown = ref(true)
+  chat.show('Early')
+  await render(() =>
+    shown.value
+      ? h(
+          Toaster,
+          { toaster: store.value, class: 'own' },
+          {
+            default: ({ toast }: { toast: { title?: unknown } }) =>
+              h(ToastRoot, () => `${toast.title}!`),
+          },
+        )
+      : null,
+  )
+  await nextTick()
+  expect(find('.own').textContent).toBe('Early!')
+  toaster.show({ title: () => h('b', 'Other'), duration: 0 })
+  await nextTick()
+  expect(find('.own').textContent).toBe('Early!')
+  store.value = toaster
+  await nextTick()
+  await nextTick()
+  expect(find('.own').children).toHaveLength(1)
+  expect(chat.getState().region).toBeUndefined()
+  shown.value = false
+  await nextTick()
+  expect(toaster.getState()).toMatchObject({ toasts: [], region: undefined })
+  toaster.dismiss()
+  expect(warn).not.toHaveBeenCalled()
+})
+
+it('a toast draws functions, and no part that has nothing to show', async () => {
+  const store = createToaster()
+  await render(() => h(Toaster, { toaster: store, closeLabel: 'Yopish' }))
+  await nextTick()
+  store.show({ title: () => h('b', 'Bold'), description: '', closable: false })
+  await nextTick()
+  expect(withoutComments(find('[role=status]').innerHTML)).toBe(
+    '<div data-shapeon="toast-title"><b>Bold</b></div>',
+  )
+  store.show('a')
+  await nextTick()
+  expect(find('button').getAttribute('aria-label')).toBe('Yopish')
+  store.dismiss()
+})
+
+it('an alert takes another role, and slots', async () => {
+  await render(() =>
+    h(
+      Alert,
+      { role: 'note', type: 'warning', description: '', class: 'a' },
+      { title: () => h('b', 'Slot') },
+    ),
+  )
+  expect(withoutComments(find('[role=note]').outerHTML)).toBe(
+    '<div role="note" class="a" data-shapeon="alert-root" data-type="warning"><div data-shapeon="alert-title"><b>Slot</b></div></div>',
+  )
+})
+
+// The last one: after an error on the server Vue runs no `onMounted` in the same process.
+it('says where a part belongs', async () => {
+  await expect(renderToString(createSSRApp({ render: () => h(DialogTrigger) }))).rejects.toThrow(
+    '[shapeon] <DialogTrigger> must be inside <DialogRoot>.',
+  )
 })
