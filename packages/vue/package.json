@@ -34,6 +34,11 @@
       "types": "./dist/avatar.d.ts",
       "import": "./dist/avatar.js"
     },
+    "./breadcrumbs": {
+      "@shapeon/source": "./src/breadcrumbs.ts",
+      "types": "./dist/breadcrumbs.d.ts",
+      "import": "./dist/breadcrumbs.js"
+    },
     "./button": {
       "@shapeon/source": "./src/button.ts",
       "types": "./dist/button.d.ts",
@@ -73,6 +78,11 @@
       "@shapeon/source": "./src/pagination.ts",
       "types": "./dist/pagination.d.ts",
       "import": "./dist/pagination.js"
+    },
+    "./progress": {
+      "@shapeon/source": "./src/progress.ts",
+      "types": "./dist/progress.d.ts",
+      "import": "./dist/progress.js"
     },
     "./radio-group": {
       "@shapeon/source": "./src/radio-group.ts",
@@ -140,6 +150,10 @@
         "types": "./dist/avatar.d.ts",
         "import": "./dist/avatar.js"
       },
+      "./breadcrumbs": {
+        "types": "./dist/breadcrumbs.d.ts",
+        "import": "./dist/breadcrumbs.js"
+      },
       "./button": {
         "types": "./dist/button.d.ts",
         "import": "./dist/button.js"
@@ -171,6 +185,10 @@
       "./pagination": {
         "types": "./dist/pagination.d.ts",
         "import": "./dist/pagination.js"
+      },
+      "./progress": {
+        "types": "./dist/progress.d.ts",
+        "import": "./dist/progress.js"
       },
       "./radio-group": {
         "types": "./dist/radio-group.d.ts",

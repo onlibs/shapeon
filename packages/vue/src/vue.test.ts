@@ -4,6 +4,7 @@ import {
   createApp,
   createSSRApp,
   createTextVNode,
+  type FunctionalComponent,
   h,
   nextTick,
   ref,
@@ -13,6 +14,7 @@ import {
 import { renderToString } from 'vue/server-renderer'
 import { Alert } from './alert'
 import { Avatar } from './avatar'
+import { Breadcrumbs } from './breadcrumbs'
 import { Button } from './button'
 import { Checkbox } from './checkbox'
 import { ConfirmDialog } from './confirm-dialog'
@@ -21,6 +23,7 @@ import { Field } from './field'
 import { Input } from './input'
 import { Menu, MenuContent, MenuItem, MenuRoot } from './menu'
 import { Pagination } from './pagination'
+import { Progress } from './progress'
 import { RadioGroup } from './radio-group'
 import { Select } from './select'
 import { Switch } from './switch'
@@ -38,6 +41,10 @@ const tabs = [
   { value: 1, label: 'One', content: 'Panel one' },
   { value: 2, label: 'Two', content: () => h('b', 'Panel two') },
 ]
+
+/** What a router gives: a component that takes `href`. */
+const Link: FunctionalComponent = (_, { attrs, slots }) =>
+  h('a', { 'data-router': '', ...attrs }, slots.default?.())
 
 let app: App | undefined
 const warn = vi.spyOn(console, 'warn')
@@ -82,6 +89,8 @@ it('renders on the server without warnings, popups closed', async () => {
         h(Avatar, { src: '/a.png', name: 'Ali' }),
         h(Avatar, { name: 'Vali' }),
         h(Pagination, { pageCount: 3, href: '/{page}' }),
+        h(Progress, { label: 'Upload', value: 40 }),
+        h(Breadcrumbs, { items: [{ label: 'Home', href: '/' }, { label: 'Here' }] }),
       ],
     }),
   )
@@ -90,6 +99,9 @@ it('renders on the server without warnings, popups closed', async () => {
   expect(html).toMatch(/<img[^>]* src="\/a.png"/)
   expect(html).toContain('>V</span>')
   expect(html).toContain('href="/3"')
+  expect(html).toContain('aria-valuenow="40"')
+  expect(html).toContain('--shapeon-progress:40')
+  expect(withoutComments(html)).toMatch(/<span[^>]* aria-current="page"[^>]*>Here<\/span>/)
   expect(html).toContain('role="alert"')
   // With a portal it comes after the first render; the toasts come later than both.
   expect(html.match(/role="region"/g)).toHaveLength(1)
@@ -546,6 +558,67 @@ it('pagination: follows the app, and keeps its page when there are fewer', async
   await nextTick()
   expect(current()).toBe('1')
   expect(change.mock.calls).toEqual([[3], [2]])
+})
+
+it('progress: a name of its own wins, and the value is said', async () => {
+  await render(() => [
+    h(Progress, { label: 'Upload', value: 3, max: 4, valueText: '{value} of {max}' }),
+    h(Progress, { 'aria-label': 'Loading', label: 'Shown' }),
+  ])
+  const [first, second] = document.querySelectorAll('[role="progressbar"]')
+  expect(first?.getAttribute('aria-labelledby')).toBe(find('[data-shapeon~="progress-label"]').id)
+  expect(first?.getAttribute('aria-valuetext')).toBe('3 of 4')
+  expect(first?.textContent).toBe('Upload3 of 4')
+  expect((first as HTMLElement).style.getPropertyValue('--shapeon-progress')).toBe('75')
+  expect(second?.hasAttribute('aria-labelledby')).toBe(false)
+  expect(second?.getAttribute('data-state')).toBe('indeterminate')
+  // Nothing to say while the value is not known.
+  expect(second?.textContent).toBe('Shown')
+})
+
+it('breadcrumbs: the last step is the page, and a step without an address is text', async () => {
+  await render(() =>
+    h(
+      Breadcrumbs,
+      {
+        items: [{ label: 'Home', href: '/' }, { label: 'Shop' }, { label: 'Phone', href: '/p' }],
+        linkAs: Link,
+      },
+      { separator: () => '›' },
+    ),
+  )
+  expect(find('nav').getAttribute('aria-label')).toBe('Breadcrumb')
+  expect([...document.querySelectorAll('a[data-router]')].map((a) => a.textContent)).toEqual([
+    'Home',
+    'Phone',
+  ])
+  expect(find('[aria-current="page"]').textContent).toBe('Phone')
+  expect(find('span[data-shapeon~="breadcrumbs-link"]').textContent).toBe('Shop')
+  const separators = document.querySelectorAll('[data-shapeon~="breadcrumbs-separator"]')
+  expect([...separators].map((el) => [el.textContent, el.getAttribute('aria-hidden')])).toEqual([
+    ['›', 'true'],
+    ['›', 'true'],
+  ])
+  expect(document.querySelectorAll('ol > li')).toHaveLength(3)
+})
+
+it('breadcrumbs: a name of its own, no address, and no steps', async () => {
+  await render(() => [
+    h(Breadcrumbs, {
+      'aria-label': 'Path',
+      items: [
+        { label: 'Home', href: '' },
+        { label: 'Data', href: null },
+      ],
+      separator: null,
+      // Data from a server does not follow the types.
+    } as never),
+    h(Breadcrumbs, { items: [] }),
+  ])
+  expect(find('nav').getAttribute('aria-label')).toBe('Path')
+  expect(document.querySelectorAll('nav')).toHaveLength(1)
+  expect(find('nav').innerHTML).not.toContain('<a')
+  expect(find('[data-shapeon~="breadcrumbs-separator"]').textContent).toBe('')
 })
 
 // The last one: after an error on the server Vue runs no `onMounted` in the same process.

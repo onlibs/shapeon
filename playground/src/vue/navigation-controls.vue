@@ -1,5 +1,13 @@
 <script setup lang="ts">
 import { Avatar, AvatarFallback, AvatarImage, AvatarRoot, useAvatar } from '@shapeon/vue/avatar'
+import {
+  Breadcrumbs,
+  BreadcrumbsItem,
+  BreadcrumbsLink,
+  BreadcrumbsList,
+  BreadcrumbsRoot,
+  BreadcrumbsSeparator,
+} from '@shapeon/vue/breadcrumbs'
 import { Button } from '@shapeon/vue/button'
 import { Input } from '@shapeon/vue/input'
 import {
@@ -12,6 +20,13 @@ import {
   PaginationRoot,
   usePagination,
 } from '@shapeon/vue/pagination'
+import {
+  Progress,
+  ProgressRoot,
+  ProgressTrack,
+  ProgressValueText,
+  useProgress,
+} from '@shapeon/vue/progress'
 import { Tabs, TabsContent, TabsList, TabsRoot, TabsTrigger, useTabs } from '@shapeon/vue/tabs'
 import { type FunctionalComponent, h, ref } from 'vue'
 import { brokenPhoto, drawing, photo, steps } from '../data'
@@ -19,6 +34,7 @@ import { brokenPhoto, drawing, photo, steps } from '../data'
 const tabs = useTabs<string>({ defaultValue: null })
 const avatar = useAvatar({ src: brokenPhoto, name: 'hook' })
 const pagination = usePagination({ pageCount: 3, defaultPage: 9, label: 'Hook pages' })
+const progress = useProgress({ value: 25, label: 'Hook progress' })
 
 /** What a router gives: a component that takes `href`. */
 const RouterLink: FunctionalComponent = (_, { attrs, slots }) =>
@@ -29,6 +45,12 @@ const shown = ref(steps)
 const src = ref<string | undefined>(brokenPhoto)
 const page = ref(1)
 const busy = ref(false)
+const sent = ref(1)
+const path = [
+  { label: 'Home', href: '#home' },
+  { label: 'Shop' },
+  { label: 'Phones', href: '#phones' },
+]
 
 const follow = (event: MouseEvent) => {
   event.preventDefault()
@@ -39,7 +61,7 @@ const follow = (event: MouseEvent) => {
 
 <template>
   <section aria-label="Navigation">
-    <h2>Tabs, Avatar, Pagination</h2>
+    <h2>Tabs, Avatar, Pagination, Breadcrumbs, Progress</h2>
     <Tabs aria-label="Steps" :items="shown" @update:model-value="(value) => (step = value)">
       <template #item="{ item }">{{ item.label }} ({{ item.count }})</template>
     </Tabs>
@@ -132,5 +154,33 @@ const follow = (event: MouseEvent) => {
       </template>
     </nav>
     <output data-testid="page">{{ page }}</output>
+
+    <Breadcrumbs :items="path" :link-as="RouterLink" />
+    <BreadcrumbsRoot label="Drawn path" separator="›">
+      <BreadcrumbsList>
+        <BreadcrumbsItem>
+          <BreadcrumbsLink href="#start">Start</BreadcrumbsLink>
+          <BreadcrumbsSeparator />
+        </BreadcrumbsItem>
+        <BreadcrumbsItem>
+          <BreadcrumbsLink current>Settings</BreadcrumbsLink>
+        </BreadcrumbsItem>
+      </BreadcrumbsList>
+    </BreadcrumbsRoot>
+
+    <Progress label="Upload" :value="sent" :max="4" value-text="{value} of {max} files" />
+    <Progress aria-label="Loading" />
+    <ProgressRoot aria-label="Drawn upload" :value="sent" :max="4">
+      <ProgressTrack />
+      <ProgressValueText>{{ `${sent} / 4` }}</ProgressValueText>
+    </ProgressRoot>
+    <div v-bind="progress.getRootProps()">
+      <span v-bind="progress.getLabelProps()">Hook progress</span>
+      <span v-bind="progress.getRangeProps()" />
+    </div>
+    <div class="row">
+      <Button @click="sent = Math.min(sent + 1, 4)">Send file</Button>
+      <Button @click="sent = 0">Start over</Button>
+    </div>
   </section>
 </template>

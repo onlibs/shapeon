@@ -1,11 +1,13 @@
 import type { ComponentProps } from 'react'
 import { expectTypeOf, test } from 'vitest'
 import { Alert } from './alert'
+import { Breadcrumbs } from './breadcrumbs'
 import { Button, type ButtonProps } from './button'
 import { Checkbox } from './checkbox'
 import { DialogTrigger } from './dialog'
 import { Menu, MenuItem, MenuRadioGroup } from './menu'
 import { Pagination } from './pagination'
+import { Progress } from './progress'
 import { RadioGroup } from './radio-group'
 import { Select } from './select'
 import { Tabs } from './tabs'
@@ -108,6 +110,12 @@ test('types', () => {
     <Tabs key="23" items={items} value="one" />,
     // @ts-expect-error: it must know how many pages there are.
     <Pagination key="24" />,
+    <Breadcrumbs key="25" items={[{ label: 'Home', href: '/' }, { label: 'Here' }]} linkAs="a" />,
+    // @ts-expect-error: a step needs a label.
+    <Breadcrumbs key="26" items={[{ href: '/' }]} />,
+    <Progress key="27" value={null} max={4} aria-label="Loading" />,
+    // @ts-expect-error: the value is a number.
+    <Progress key="28" value="40" />,
   ]
   expectTypeOf(samples).toBeFunction()
   const work = () =>

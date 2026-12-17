@@ -1,6 +1,6 @@
 # Shapeon: dizayn hujjati
 
-Holat: 2026-12-17. Prototip qabul qilindi, 0.1 ning hamma komponenti yozildi: forma elementlari, ochiladiganlar (Menu, Tooltip, ConfirmDialog), xabarlar (Toast, Alert), Tabs, Avatar va Pagination.
+Holat: 2026-12-17. Prototip qabul qilindi, 0.1 ning hamma komponenti yozildi: forma elementlari, ochiladiganlar (Menu, Tooltip, ConfirmDialog), xabarlar (Toast, Alert), Tabs, Avatar va Pagination. 0.2 boshlandi: Progress va Breadcrumbs.
 
 **Shapeon** har qanday frameworkda ishlaydigan UI kutubxona. Komponentlar stilsiz keladi, ko'rinishni
 tayyor kit yoki dasturchining o'z CSS'i beradi. Writeon bilan bitta oila, lekin alohida repo va versiya.
@@ -103,6 +103,10 @@ const select = useSelect({ items: cities })
 34. `Pagination`da tugmalar soni har sahifada bir xil, sichqoncha ostidagi tugma surilmaydi. Bitta sahifa o'rniga hech qachon `…` chiqmaydi.
 35. Oxirgi sahifadagi "keyingi" tugma `disabled` emas, `aria-disabled`: fokus sahifa boshiga otilib ketmaydi.
 36. Qidiruv tizimlari uchun `href="?page={page}"`: tugmalar o'rniga havolalar chiqadi, sahifani manzil belgilaydi. Routerning havolasi `linkAs` bilan beriladi.
+37. `Progress`da qiymat berilmasa yoki `null` bo'lsa, qancha qolgani noma'lum (`data-state="indeterminate"`). Foiz pastga yaxlitlanadi: 100% faqat ish tugaganda chiqadi. Nomi `label` (u chiziladi) yoki `aria-label`.
+38. Progress chizig'iga inline `width` berilmaydi. Root'da `--shapeon-progress` turadi (0 dan 100 gacha son), uzunlikni CSS shu sondan hisoblaydi: foydalanuvchining `width` qoidasi `!important`siz ishlaydi, aylana shakl ham shu son bilan chiziladi.
+39. Progress ekran o'quvchisiga `valueText` bilan aytiladi: `{value} of {max} files`. Matn shablon, funksiya emas, shuning uchun server komponentida ham ishlaydi.
+40. `Breadcrumbs`da oxirgi qadam joriy sahifa (`aria-current="page"`). `href`i yo'q yoki bo'sh qadam havola emas, oddiy matn. Ajratgich ekran o'quvchisidan yashirin: ro'yxatning o'zi qadamlar ekanini aytadi. Qadam bo'lmasa hech narsa chizilmaydi, bo'sh `nav` ham o'qilib qolardi.
 
 ## 5. Stil shartnomasi
 

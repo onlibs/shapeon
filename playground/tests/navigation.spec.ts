@@ -192,3 +192,61 @@ test('pagination: parts and the hook', async ({ page }) => {
   await hook.getByRole('button', { name: 'Page 1' }).click()
   await expect(hook.locator('[aria-current=page]')).toHaveText('1')
 })
+
+test('breadcrumbs: the way to the page, which is last and not read twice', async ({ page }) => {
+  await expect(pages(page, 'Breadcrumb')).toMatchAriaSnapshot(`
+    - navigation "Breadcrumb":
+      - list:
+        - listitem:
+          - link "Home"
+        - listitem: Shop
+        - listitem:
+          - link "Phones"
+  `)
+  const trail = pages(page, 'Breadcrumb')
+  await expect(trail.getByRole('link', { name: 'Phones' })).toHaveAttribute('aria-current', 'page')
+  await expect(trail.getByRole('link', { name: 'Home' })).toHaveAttribute('data-router', '')
+  await expect(trail.getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current')
+  await expect(trail.getByText('/')).toHaveCount(2)
+  await expect(pages(page, 'Drawn path')).toMatchAriaSnapshot(`
+    - navigation "Drawn path":
+      - list:
+        - listitem:
+          - link "Start"
+        - listitem: Settings
+  `)
+  await expect(pages(page, 'Drawn path').getByText('Settings')).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+})
+
+test('progress: says how much is done, and when that is not known', async ({ page }) => {
+  const upload = page.getByRole('progressbar', { name: 'Upload', exact: true })
+  const range = upload.locator('[data-shapeon~="progress-range"]')
+  const track = upload.locator('[data-shapeon~="progress-track"]')
+  const width = async (part: typeof range) => (await part.boundingBox())?.width ?? 0
+  await expect(upload).toHaveAttribute('aria-valuenow', '1')
+  await expect(upload).toHaveAttribute('aria-valuetext', '1 of 4 files')
+  await expect(upload).toHaveAttribute('data-state', 'loading')
+  await expect.poll(() => width(range)).toBeCloseTo((await width(track)) / 4, 0)
+  for (let i = 0; i < 5; i++) await button(page, 'Send file').click()
+  await expect(upload).toHaveAttribute('aria-valuenow', '4')
+  await expect(upload).toHaveAttribute('data-state', 'complete')
+  await expect(upload).toContainText('4 of 4 files')
+  await expect.poll(() => width(range)).toBeCloseTo(await width(track), 0)
+  await expect(page.getByRole('progressbar', { name: 'Drawn upload' })).toHaveText('4 / 4')
+  await button(page, 'Start over').click()
+  await expect(upload).toHaveAttribute('aria-valuenow', '0')
+  await expect.poll(() => width(range)).toBe(0)
+
+  const loading = page.getByRole('progressbar', { name: 'Loading' })
+  await expect(loading).toHaveAttribute('data-state', 'indeterminate')
+  await expect(loading).not.toHaveAttribute('aria-valuenow')
+  await expect(loading).not.toHaveAttribute('aria-labelledby')
+  await expect(loading).toHaveText('')
+  await expect(page.getByRole('progressbar', { name: 'Hook progress' })).toHaveAttribute(
+    'aria-valuenow',
+    '25',
+  )
+})

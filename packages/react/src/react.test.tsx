@@ -1,9 +1,10 @@
-import { act, createRef, type ReactNode, StrictMode } from 'react'
+import { act, type ComponentProps, createRef, type ReactNode, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Alert } from './alert'
 import { Avatar } from './avatar'
+import { Breadcrumbs } from './breadcrumbs'
 import { Button } from './button'
 import { Checkbox } from './checkbox'
 import { ConfirmDialog } from './confirm-dialog'
@@ -12,6 +13,7 @@ import { Field } from './field'
 import { Input } from './input'
 import { Menu } from './menu'
 import { Pagination } from './pagination'
+import { Progress } from './progress'
 import { RadioGroup } from './radio-group'
 import { Select } from './select'
 import { Switch } from './switch'
@@ -30,6 +32,9 @@ const tabs = [
   { value: 1, label: 'One', content: 'Panel one' },
   { value: 2, label: 'Two', content: 'Panel two' },
 ]
+
+/** What a router gives: a component that takes `href`. */
+const Link = (props: ComponentProps<'a'>) => <a data-router="" {...props} />
 
 let host: HTMLElement
 let root: ReturnType<typeof createRoot>
@@ -76,6 +81,8 @@ it('renders on the server without warnings, popups closed', () => {
       <Avatar src="/a.png" name="Ali" />
       <Avatar name="Vali" />
       <Pagination pageCount={3} href="/{page}" />
+      <Progress label="Upload" value={40} />
+      <Breadcrumbs items={[{ label: 'Home', href: '/' }, { label: 'Here' }]} />
     </>,
   )
   expect(html).toContain('Panel one')
@@ -83,6 +90,9 @@ it('renders on the server without warnings, popups closed', () => {
   expect(html).toMatch(/<img[^>]* src="\/a.png"/)
   expect(html).toContain('>V</span>')
   expect(html).toContain('href="/3"')
+  expect(html).toContain('aria-valuenow="40"')
+  expect(html).toContain('--shapeon-progress:40')
+  expect(html).toMatch(/<span[^>]* aria-current="page"[^>]*>Here<\/span>/)
   expect(html).toContain('role="alert"')
   // With a portal it comes after the first render; the toasts come later than both.
   expect(html.match(/role="region"/g)).toHaveLength(1)
@@ -344,4 +354,55 @@ it('pagination: follows the app, and keeps its page when there are fewer', async
   await act(async () => find('[aria-label="Next page"]').click())
   expect(current()).toBe('1')
   expect(onPageChange.mock.calls).toEqual([[3], [2]])
+})
+
+it('progress: a name of its own wins, and the value is said', async () => {
+  await render(
+    <>
+      <Progress label="Upload" value={3} max={4} valueText="{value} of {max}" />
+      <Progress aria-label="Loading" label="Shown" />
+    </>,
+  )
+  const [first, second] = document.querySelectorAll('[role="progressbar"]')
+  expect(first?.getAttribute('aria-labelledby')).toBe(find('[data-shapeon~="progress-label"]').id)
+  expect(first?.getAttribute('aria-valuetext')).toBe('3 of 4')
+  expect(first?.textContent).toBe('Upload3 of 4')
+  expect((first as HTMLElement).style.getPropertyValue('--shapeon-progress')).toBe('75')
+  expect(second?.hasAttribute('aria-labelledby')).toBe(false)
+  expect(second?.getAttribute('data-state')).toBe('indeterminate')
+  // Nothing to say while the value is not known.
+  expect(second?.textContent).toBe('Shown')
+})
+
+it('breadcrumbs: the last step is the page, and a step without an address is text', async () => {
+  await render(
+    <Breadcrumbs
+      items={[{ label: 'Home', href: '/' }, { label: 'Shop' }, { label: 'Phone', href: '/p' }]}
+      linkAs={Link}
+      separator="›"
+    />,
+  )
+  expect(find('nav').getAttribute('aria-label')).toBe('Breadcrumb')
+  expect([...document.querySelectorAll('a[data-router]')].map((a) => a.textContent)).toEqual([
+    'Home',
+    'Phone',
+  ])
+  expect(find('[aria-current="page"]').textContent).toBe('Phone')
+  expect(find('span[data-shapeon~="breadcrumbs-link"]').textContent).toBe('Shop')
+  const separators = document.querySelectorAll('[data-shapeon~="breadcrumbs-separator"]')
+  expect([...separators].map((el) => [el.textContent, el.getAttribute('aria-hidden')])).toEqual([
+    ['›', 'true'],
+    ['›', 'true'],
+  ])
+  expect(document.querySelectorAll('ol > li')).toHaveLength(3)
+  await render(
+    <>
+      <Breadcrumbs aria-label="Path" items={[{ label: 'Home', href: '' }]} separator={null} />
+      <Breadcrumbs items={[]} />
+    </>,
+  )
+  // A name of its own wins, an empty address is text, and no steps draw nothing.
+  expect(find('nav').getAttribute('aria-label')).toBe('Path')
+  expect(document.querySelectorAll('nav')).toHaveLength(1)
+  expect(find('nav').innerHTML).not.toContain('<a')
 })

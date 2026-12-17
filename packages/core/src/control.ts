@@ -59,10 +59,10 @@ export function splitFocusAttrs(attrs: Attrs): [focus: Attrs, rest: Attrs] {
   return [focus, rest]
 }
 
-/** The name that the user gives to a control counts more than the text next to it. */
+/** The name that the user gives counts more than ours or the text next to it. */
 export function keepUserName(user: Attrs, own: Attrs): Attrs {
   return user['aria-label'] || user['aria-labelledby']
-    ? { ...own, 'aria-labelledby': undefined }
+    ? { ...own, 'aria-label': undefined, 'aria-labelledby': undefined }
     : own
 }
 

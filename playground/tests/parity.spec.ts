@@ -76,11 +76,12 @@ const states: Record<string, (page: Page) => Promise<void>> = {
     await page.getByRole('button', { name: 'Toggle alert' }).click()
     await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible()
   },
-  'other tab, page and photo': async (page) => {
+  'other tab, page, photo and progress': async (page) => {
     await page.getByRole('tab', { name: 'Fourth' }).first().click()
     await page.getByRole('tab', { name: 'right' }).click()
     await page.getByRole('button', { name: 'Next page' }).first().click()
     await page.getByRole('button', { name: 'Right photo' }).click()
+    await page.getByRole('button', { name: 'Send file' }).click()
     await expect(page.getByRole('img', { name: 'Ali' })).toHaveAttribute('data-state', 'loaded')
   },
   'no tab, pages off': async (page) => {
