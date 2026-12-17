@@ -44,6 +44,7 @@
     "@zag-js/focus-trap": "1.49.0",
     "@zag-js/menu": "1.49.0",
     "@zag-js/number-input": "1.49.0",
+    "@zag-js/pin-input": "1.49.0",
     "@zag-js/radio-group": "1.49.0",
     "@zag-js/select": "1.49.0",
     "@zag-js/switch": "1.49.0",

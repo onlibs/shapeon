@@ -94,6 +94,11 @@
       "types": "./dist/pagination.d.ts",
       "import": "./dist/pagination.js"
     },
+    "./pin-input": {
+      "@shapeon/source": "./src/pin-input.tsx",
+      "types": "./dist/pin-input.d.ts",
+      "import": "./dist/pin-input.js"
+    },
     "./progress": {
       "@shapeon/source": "./src/progress.tsx",
       "types": "./dist/progress.d.ts",
@@ -216,6 +221,10 @@
       "./pagination": {
         "types": "./dist/pagination.d.ts",
         "import": "./dist/pagination.js"
+      },
+      "./pin-input": {
+        "types": "./dist/pin-input.d.ts",
+        "import": "./dist/pin-input.js"
       },
       "./progress": {
         "types": "./dist/progress.d.ts",

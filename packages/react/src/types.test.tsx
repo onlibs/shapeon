@@ -10,6 +10,7 @@ import { MaskInput } from './mask-input'
 import { Menu, MenuItem, MenuRadioGroup } from './menu'
 import { NumberInput } from './number-input'
 import { Pagination } from './pagination'
+import { PinInput } from './pin-input'
 import { Progress } from './progress'
 import { RadioGroup } from './radio-group'
 import { Select } from './select'
@@ -146,6 +147,16 @@ test('types', () => {
     />,
     // @ts-expect-error: a mask input needs its mask.
     <MaskInput key="34" />,
+    <PinInput
+      key="35"
+      count={6}
+      onValueChange={(value, details) => {
+        expectTypeOf(value).toEqualTypeOf<string>()
+        expectTypeOf(details.complete).toEqualTypeOf<boolean>()
+      }}
+    />,
+    // @ts-expect-error: one of the three kinds.
+    <PinInput key="36" type="hex" />,
   ]
   expectTypeOf(samples).toBeFunction()
   const work = () =>

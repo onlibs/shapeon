@@ -26,6 +26,7 @@ import { MaskInput } from './mask-input'
 import { Menu, MenuContent, MenuItem, MenuRoot } from './menu'
 import { NumberInput } from './number-input'
 import { Pagination } from './pagination'
+import { PinInput } from './pin-input'
 import { Progress } from './progress'
 import { RadioGroup } from './radio-group'
 import { Select } from './select'
@@ -800,6 +801,78 @@ it('mask input: the form gets what was typed, and a refused change is undone', a
   expect(change).toHaveBeenCalledWith('123', { text: '12-3', complete: false })
   // The app kept 12.
   await vi.waitFor(() => expect(kept?.value).toBe('12'))
+})
+
+it('pin input: boxes on the server, the code in the form, and a refused change is undone', async () => {
+  const change = vi.fn()
+  const tree = () =>
+    h('form', [
+      h(Field, { label: 'Code', description: 'Any' }, () =>
+        h(PinInput, { name: 'code', defaultValue: '12' }),
+      ),
+      h(PinInput, {
+        label: 'Kept',
+        name: 'kept',
+        count: 2,
+        modelValue: '1',
+        'onUpdate:modelValue': change,
+      }),
+    ])
+  const html = await renderToString(createSSRApp(tree))
+  expect(html.match(/aria-label="\d of 4"/g)).toHaveLength(4)
+  await render(tree)
+  const [code, kept] = document.querySelectorAll<HTMLElement>('[data-shapeon~="pin-input-control"]')
+  expect(code?.getAttribute('aria-labelledby')).toBe(find('[data-shapeon~="field-label"]').id)
+  const first = code?.querySelector('input') as HTMLInputElement
+  expect(first.getAttribute('aria-describedby')).toBe(
+    find('[data-shapeon~="field-description"]').id,
+  )
+  expect([...new FormData(find('form') as HTMLFormElement)]).toEqual([
+    ['code', '12'],
+    ['kept', '1'],
+  ])
+  const second = kept?.querySelectorAll('input')[1] as HTMLInputElement
+  second.focus()
+  second.value = '2'
+  second.dispatchEvent(new Event('input', { bubbles: true }))
+  await vi.waitFor(() => expect(change).toHaveBeenCalledWith('12', { complete: true }))
+  // The app kept 1.
+  await vi.waitFor(() => expect(second.value).toBe(''))
+})
+
+it('pin input: autoSubmit sends a typed code, not one that a reset puts back; a new count counts', async () => {
+  const submit = vi.fn((event: Event) => event.preventDefault())
+  const count = ref(2)
+  await render(() =>
+    h('form', { onSubmit: submit }, [
+      h(PinInput, {
+        label: 'A',
+        name: 'a',
+        count: count.value,
+        autoSubmit: true,
+        defaultValue: '12',
+      }),
+    ]),
+  )
+  const box = document.querySelectorAll<HTMLInputElement>(
+    '[data-part="input"]',
+  )[1] as HTMLInputElement
+  box.focus()
+  box.value = '3'
+  box.dispatchEvent(new Event('input', { bubbles: true }))
+  await vi.waitFor(() => expect(submit).toHaveBeenCalledTimes(1))
+  ;(find('form') as HTMLFormElement).reset()
+  await new Promise((done) => setTimeout(done, 20))
+  expect(box.value).toBe('2')
+  expect(submit).toHaveBeenCalledTimes(1)
+  count.value = 3
+  await vi.waitFor(() =>
+    expect(
+      [...document.querySelectorAll('[data-part="input"]')].map((one) =>
+        one.getAttribute('aria-label'),
+      ),
+    ).toEqual(['1 of 3', '2 of 3', '3 of 3']),
+  )
 })
 
 // The last one: after an error on the server Vue runs no `onMounted` in the same process.

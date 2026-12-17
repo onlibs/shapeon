@@ -18,6 +18,7 @@ test('the server sends the content', async ({ request, baseURL }) => {
     'aria-valuenow="60"',
     'role="spinbutton"',
     'value="+998 (90) 123-45-67"',
+    'aria-label="4 of 4"',
   ])
     expect(html).toContain(text)
   // Next also sends the props of client components; only one panel is drawn.
@@ -75,6 +76,10 @@ test('hydrates without a mismatch and works', async ({ page }) => {
   })
   await phone.press('Backspace')
   await expect(phone).toHaveValue('+998 (90) 123-45-6')
+  const pin = page.getByRole('group', { name: 'Server code' }).getByRole('textbox')
+  await page.getByText('Server code').click()
+  await page.keyboard.type('34')
+  await expect(pin.nth(3)).toHaveValue('4')
   await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Server page')
   await expect(page.getByRole('progressbar', { name: 'Server progress' })).toHaveAttribute(
     'aria-valuetext',

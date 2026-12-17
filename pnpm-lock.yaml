@@ -279,6 +279,9 @@ importers:
       '@zag-js/number-input':
         specifier: 1.49.0
         version: 1.49.0
+      '@zag-js/pin-input':
+        specifier: 1.49.0
+        version: 1.49.0
       '@zag-js/radio-group':
         specifier: 1.49.0
         version: 1.49.0
@@ -2164,6 +2167,9 @@ packages:
 
   '@zag-js/number-input@1.49.0':
     resolution: {integrity: sha512-pcvioW0IXQogMQVEL8Uu2/ThUbEkWMKYR7ya3FU0IBDp1OuwB94ckCVCkGn7ISWCwfzS5D3oMAzI+dkyPGtkDg==}
+
+  '@zag-js/pin-input@1.49.0':
+    resolution: {integrity: sha512-TTKAr4k2iauCqA2A/X1DGaSRdiOeyQOHHAucfBKywFJ4g5wak++iaqbn8zzN9hrQkfBsKEoMZ0pUNfFbtyGXRA==}
 
   '@zag-js/popper@1.49.0':
     resolution: {integrity: sha512-piGo18LImdILc1T0iKbbYj8vOagozjDKWJdknwxcpRHA35VwDRigzq5raasNwSvwDszTHtxx0HGvQSiwkAWVTg==}
@@ -6190,6 +6196,14 @@ snapshots:
   '@zag-js/number-input@1.49.0':
     dependencies:
       '@internationalized/number': 3.6.9
+      '@zag-js/anatomy': 1.49.0
+      '@zag-js/core': 1.49.0
+      '@zag-js/dom-query': 1.49.0
+      '@zag-js/types': 1.49.0
+      '@zag-js/utils': 1.49.0
+
+  '@zag-js/pin-input@1.49.0':
+    dependencies:
       '@zag-js/anatomy': 1.49.0
       '@zag-js/core': 1.49.0
       '@zag-js/dom-query': 1.49.0

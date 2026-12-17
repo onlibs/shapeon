@@ -12,6 +12,7 @@ import { MaskInput } from '@shapeon/react/mask-input'
 import { Menu } from '@shapeon/react/menu'
 import { NumberInput } from '@shapeon/react/number-input'
 import { Pagination } from '@shapeon/react/pagination'
+import { PinInput } from '@shapeon/react/pin-input'
 import { Progress } from '@shapeon/react/progress'
 import { RadioGroup } from '@shapeon/react/radio-group'
 import { SelectContent, SelectLabel, SelectRoot, SelectTrigger } from '@shapeon/react/select'
@@ -50,6 +51,7 @@ export default function Page() {
         name="phone"
         defaultValue="901234567"
       />
+      <PinInput label="Server code" name="pin" defaultValue="12" />
       <Field label="Note">
         <Textarea defaultValue="From the server" autoResize />
       </Field>

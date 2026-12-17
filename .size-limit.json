@@ -114,6 +114,12 @@
     "ignore": ["react", "react-dom"]
   },
   {
+    "name": "react/pin-input",
+    "path": "packages/react/dist/pin-input.js",
+    "limit": "10.5 kB",
+    "ignore": ["react", "react-dom"]
+  },
+  {
     "name": "react/progress",
     "path": "packages/react/dist/progress.js",
     "limit": "1.4 kB",
@@ -122,7 +128,7 @@
   {
     "name": "react: everything",
     "path": "packages/react/dist/*.js",
-    "limit": "80 kB",
+    "limit": "84 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -152,7 +158,7 @@
   {
     "name": "vue: everything",
     "path": "packages/vue/dist/*.js",
-    "limit": "83 kB",
+    "limit": "87 kB",
     "ignore": ["vue"]
   }
 ]

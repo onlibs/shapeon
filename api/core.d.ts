@@ -152,6 +152,8 @@ function connectNumberInput<Props = Attrs>(service: Service, options: NumberInpu
 
 function connectPagination<Props = Attrs>(options: PaginationOptions, current: number | undefined, onPageChange: (page: number) => void, normalize: Normalize): PaginationApi<Props>;
 
+function connectPinInput<Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined): PinInputApi<Props>;
+
 function connectProgress<Props = Attrs>(id: string, options: ProgressOptions, normalize: Normalize): ProgressApi<Props>;
 
 function connectRadioGroup<Item extends ItemData, Props = Attrs>(service: Service, items: readonly Item[], normalize: Normalize, field: FieldControl | undefined): RadioGroupApi<Item, Props>;
@@ -491,6 +493,42 @@ function partName(own: string, other?: unknown): string;
 
 function partsOf<Props>(component: string, normalize: Normalize): (part: string, attrs: unknown, extra?: Attrs) => Props;
 
+function pinCells(value: unknown, kept: ReadonlyArray<string[] | undefined>, count: number): string[];
+
+function pinCount(count: unknown): number;
+
+interface PinInputApi<Props = Attrs> {
+    value: string;
+    complete: boolean;
+    items: number[];
+    setValue(value: string): void;
+    clearValue(): void;
+    focus(): void;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getControlProps(): Props;
+    getInputProps(index: number): Props;
+    getHiddenInputProps(): Props;
+}
+
+const pinInputMachine: Machine
+
+function pinInputMachineProps(id: string, options: PinInputOptions, cells: string[], onCellsChange: (cells: string[]) => void, field: FieldControl | undefined): Defined<Props>;
+
+const pinInputOptionKeys: Record<keyof PinInputOptions, true>
+
+interface PinInputOptions extends ControlOptions {
+    value?: string | null | undefined;
+    defaultValue?: string | null | undefined;
+    count?: number | undefined;
+    type?: "numeric" | "alphabetic" | "alphanumeric" | undefined;
+    otp?: boolean | undefined;
+    mask?: boolean | undefined;
+    placeholder?: string | undefined;
+    autoSubmit?: boolean | undefined;
+    inputLabel?: ((index: number, count: number) => string) | undefined;
+}
+
 type Placement = "top" | "top-start" | "top-end" | "bottom" | "bottom-start" | "bottom-end" | "left" | "left-start" | "left-end" | "right" | "right-start" | "right-end";
 
 const plain: Normalize
@@ -564,11 +602,15 @@ function readMask(mask: string): Mask;
 
 function resetNumberInput(service: Service, value: number | null, options: NumberInputOptions): void;
 
+function resetPinInput(service: Service, value: unknown): void;
+
 function restoreMaskCaret(id: string, caret: {
     current: number | null;
 }): void;
 
 function restoreNumberText(service: Service): void;
+
+function restorePinCells(service: Service): void;
 
 interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     open: boolean;
@@ -633,6 +675,8 @@ function splitProps<Options extends object>(props: object, keys: Record<keyof Op
     rest: Attrs
 ];
 
+function submitWhenTyped(service: Service): void;
+
 interface SwitchApi<Props = Attrs> {
     checked: boolean;
     setChecked(checked: boolean): void;
@@ -651,6 +695,8 @@ const switchOptionKeys: Record<keyof SwitchOptions, true>
 
 interface SwitchOptions extends ToggleOptions {
 }
+
+function syncPinCount(service: Service, count: number): void;
 
 interface TabsApi<Props = Attrs> {
     value: ItemValue | null;

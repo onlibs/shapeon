@@ -16,6 +16,7 @@ import { MaskInput } from './mask-input'
 import { Menu } from './menu'
 import { NumberInput } from './number-input'
 import { Pagination } from './pagination'
+import { PinInput } from './pin-input'
 import { Progress } from './progress'
 import { RadioGroup } from './radio-group'
 import { Select } from './select'
@@ -588,4 +589,70 @@ it('mask input: the form gets what was typed, and a refused change is undone', a
   // The app kept 12.
   expect(kept?.value).toBe('12')
   expect(error).not.toHaveBeenCalled()
+})
+
+it('pin input: boxes on the server, the code in the form, and a refused change is undone', async () => {
+  const change = vi.fn()
+  const tree = (
+    <form>
+      <Field label="Code" description="Any">
+        <PinInput name="code" defaultValue="12" />
+      </Field>
+      <PinInput label="Kept" name="kept" count={2} value="1" onValueChange={change} />
+    </form>
+  )
+  const html = renderToString(tree)
+  expect(html.match(/aria-label="\d of 4"/g)).toHaveLength(4)
+  await render(tree)
+  const [code, kept] = document.querySelectorAll<HTMLElement>('[data-shapeon~="pin-input-control"]')
+  expect(code?.getAttribute('aria-labelledby')).toBe(find('[data-shapeon~="field-label"]').id)
+  const first = code?.querySelector('input') as HTMLInputElement
+  expect(first.getAttribute('aria-describedby')).toBe(
+    find('[data-shapeon~="field-description"]').id,
+  )
+  expect([...new FormData(find('form') as HTMLFormElement)]).toEqual([
+    ['code', '12'],
+    ['kept', '1'],
+  ])
+  const second = kept?.querySelectorAll('input')[1] as HTMLInputElement
+  await act(async () => {
+    second.focus()
+    typeInto(second, '2')
+  })
+  await vi.waitFor(() => expect(change).toHaveBeenCalledWith('12', { complete: true }))
+  // The app kept 1.
+  await vi.waitFor(() => expect(second.value).toBe(''))
+  expect(error).not.toHaveBeenCalled()
+})
+
+it('pin input: autoSubmit sends a typed code, not one that a reset puts back; a new count counts', async () => {
+  const submit = vi.fn((event: { preventDefault(): void }) => event.preventDefault())
+  const tree = (count: number) => (
+    <form onSubmit={submit}>
+      <PinInput label="A" name="a" count={count} autoSubmit defaultValue="12" />
+    </form>
+  )
+  await render(tree(2))
+  const box = document.querySelectorAll<HTMLInputElement>(
+    '[data-part="input"]',
+  )[1] as HTMLInputElement
+  await act(async () => {
+    box.focus()
+    typeInto(box, '3')
+  })
+  await vi.waitFor(() => expect(submit).toHaveBeenCalledTimes(1))
+  await act(async () => {
+    ;(find('form') as HTMLFormElement).reset()
+    await new Promise((done) => setTimeout(done, 20))
+  })
+  expect(box.value).toBe('2')
+  expect(submit).toHaveBeenCalledTimes(1)
+  await render(tree(3))
+  await vi.waitFor(() =>
+    expect(
+      [...document.querySelectorAll('[data-part="input"]')].map((one) =>
+        one.getAttribute('aria-label'),
+      ),
+    ).toEqual(['1 of 3', '2 of 3', '3 of 3']),
+  )
 })
