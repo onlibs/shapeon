@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Lint, types, unit tests, build, API report, sizes
+        run: pnpm check
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Playwright's image has the three browsers and their system libraries. Its
+    # version must equal @playwright/test in playground/package.json.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --user 1001
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Playwright matches the container image
+        run: |
+          version=$(pnpm --filter playground exec playwright --version | awk '{print $2}')
+          image=1.65.1
+          if [ "$version" != "$image" ]; then
+            echo "::error::@playwright/test is $version but the container image is v$image. Update the image in .github/workflows/ci.yml to mcr.microsoft.com/playwright:v$version-noble."
+            exit 1
+          fi
+
+      - name: Browser tests
+        run: pnpm e2e
+
+      - name: Built Next.js and Nuxt apps
+        if: ${{ !cancelled() }}
+        run: pnpm e2e:ssr
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-results
+          path: playground/test-results/
+          retention-days: 7
