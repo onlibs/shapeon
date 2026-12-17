@@ -74,6 +74,11 @@
       "types": "./dist/input.d.ts",
       "import": "./dist/input.js"
     },
+    "./mask-input": {
+      "@shapeon/source": "./src/mask-input.tsx",
+      "types": "./dist/mask-input.d.ts",
+      "import": "./dist/mask-input.js"
+    },
     "./menu": {
       "@shapeon/source": "./src/menu.tsx",
       "types": "./dist/menu.d.ts",
@@ -195,6 +200,10 @@
       "./input": {
         "types": "./dist/input.d.ts",
         "import": "./dist/input.js"
+      },
+      "./mask-input": {
+        "types": "./dist/mask-input.d.ts",
+        "import": "./dist/mask-input.js"
       },
       "./menu": {
         "types": "./dist/menu.d.ts",

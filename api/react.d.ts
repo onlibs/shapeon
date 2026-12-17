@@ -382,6 +382,38 @@ interface InputOptions {
 
 type InputProps = PartProps<"input", InputOptions>;
 
+// @shapeon/react/mask-input
+
+const MaskInput: PartComponent<"input", UseMaskInputOptions>
+
+interface MaskInputApi<Props = Attrs> {
+    value: string;
+    text: string;
+    complete: boolean;
+    getInputProps(): Props;
+    getHiddenInputProps(): Props;
+}
+
+interface MaskInputOptions extends ControlOptions {
+    mask: string;
+    value?: string | null | undefined;
+    defaultValue?: string | null | undefined;
+    placeholder?: string | undefined;
+}
+
+type MaskInputProps = PartProps<"input", UseMaskInputOptions>;
+
+function useMaskInput(options: UseMaskInputOptions): UseMaskInputReturn;
+
+interface UseMaskInputOptions extends MaskInputOptions {
+    onValueChange?: ((value: string, details: {
+        text: string;
+        complete: boolean;
+    }) => void) | undefined;
+}
+
+type UseMaskInputReturn = MaskInputApi<HTMLAttributes<HTMLElement>>;
+
 // @shapeon/react/menu
 
 type ItemValue = string | number;

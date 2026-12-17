@@ -22,6 +22,7 @@ import { ConfirmDialog } from './confirm-dialog'
 import { Dialog, DialogTrigger } from './dialog'
 import { Field } from './field'
 import { Input } from './input'
+import { MaskInput } from './mask-input'
 import { Menu, MenuContent, MenuItem, MenuRoot } from './menu'
 import { NumberInput } from './number-input'
 import { Pagination } from './pagination'
@@ -765,6 +766,40 @@ it('number input: a reset goes back to the first value, also to null', async () 
   await vi.waitFor(() => expect(sent()).toBe('5'))
   ;(find('form') as HTMLFormElement).reset()
   await vi.waitFor(() => expect([input.value, sent()]).toEqual(['', '']))
+})
+
+it('mask input: the form gets what was typed, and a refused change is undone', async () => {
+  const change = vi.fn()
+  const tree = () =>
+    h('form', [
+      h(Field, { label: 'Phone', description: 'Any' }, () =>
+        h(MaskInput, { mask: '+998 (##) ###-##-##', name: 'phone', defaultValue: '+998901234567' }),
+      ),
+      h(MaskInput, {
+        'aria-label': 'Kept',
+        mask: '##-##',
+        name: 'kept',
+        modelValue: '12',
+        'onUpdate:modelValue': change,
+      }),
+    ])
+  expect(await renderToString(createSSRApp(tree))).toContain('value="+998 (90) 123-45-67"')
+  await render(tree)
+  const [phone, kept] = document.querySelectorAll<HTMLInputElement>('[data-shapeon~="mask-input"]')
+  expect(find('[data-shapeon~="field-label"]').getAttribute('for')).toBe(phone?.id)
+  expect(phone?.getAttribute('aria-describedby')).toBe(
+    find('[data-shapeon~="field-description"]').id,
+  )
+  expect([...new FormData(find('form') as HTMLFormElement)]).toEqual([
+    ['phone', '901234567'],
+    ['kept', '12'],
+  ])
+  kept?.focus()
+  if (kept) kept.value = '12-3'
+  kept?.dispatchEvent(new Event('input', { bubbles: true }))
+  expect(change).toHaveBeenCalledWith('123', { text: '12-3', complete: false })
+  // The app kept 12.
+  await vi.waitFor(() => expect(kept?.value).toBe('12'))
 })
 
 // The last one: after an error on the server Vue runs no `onMounted` in the same process.

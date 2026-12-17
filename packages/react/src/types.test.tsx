@@ -6,6 +6,7 @@ import { Button, type ButtonProps } from './button'
 import { Checkbox } from './checkbox'
 import { CheckboxGroup } from './checkbox-group'
 import { DialogTrigger } from './dialog'
+import { MaskInput } from './mask-input'
 import { Menu, MenuItem, MenuRadioGroup } from './menu'
 import { NumberInput } from './number-input'
 import { Pagination } from './pagination'
@@ -135,6 +136,16 @@ test('types', () => {
     />,
     // @ts-expect-error: the value is a number, not its text.
     <NumberInput key="32" value="5" />,
+    <MaskInput
+      key="33"
+      mask="##"
+      onValueChange={(value, details) => {
+        expectTypeOf(value).toEqualTypeOf<string>()
+        expectTypeOf(details.complete).toEqualTypeOf<boolean>()
+      }}
+    />,
+    // @ts-expect-error: a mask input needs its mask.
+    <MaskInput key="34" />,
   ]
   expectTypeOf(samples).toBeFunction()
   const work = () =>

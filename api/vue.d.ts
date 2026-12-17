@@ -428,6 +428,43 @@ interface InputOptions {
 
 type InputProps = PartProps<"input", InputOptions>;
 
+// @shapeon/vue/mask-input
+
+const MaskInput: PartComponent<"input", MaskInputComponentOptions>
+
+interface MaskInputApi<Props = Attrs> {
+    value: string;
+    text: string;
+    complete: boolean;
+    getInputProps(): Props;
+    getHiddenInputProps(): Props;
+}
+
+interface MaskInputComponentOptions extends Omit<MaskInputOptions, "value"> {
+    modelValue?: string | null | undefined;
+    "onUpdate:modelValue"?: ((value: string, details: {
+        text: string;
+        complete: boolean;
+    }) => void) | undefined;
+}
+
+interface MaskInputOptions extends Omit<MaskInputOptions, "readOnly"> {
+    readonly?: boolean | undefined;
+}
+
+type MaskInputProps = PartProps<"input", MaskInputComponentOptions>;
+
+function useMaskInput(options: MaybeRefOrGetter<UseMaskInputOptions>): UseMaskInputReturn;
+
+interface UseMaskInputOptions extends MaskInputOptions {
+    onValueChange?: ((value: string, details: {
+        text: string;
+        complete: boolean;
+    }) => void) | undefined;
+}
+
+type UseMaskInputReturn = ComputedRef<MaskInputApi<HTMLAttributes>>;
+
 // @shapeon/vue/menu
 
 type ItemValue = string | number;

@@ -144,6 +144,8 @@ function connectDialog<Props = Attrs>(service: Service, normalize: Normalize): D
 
 function connectField(id: string, options: FieldOptions, rendered: Record<FieldPart, boolean>, normalize: Normalize): FieldApi;
 
+function connectMaskInput<Props = Attrs>(mask: Mask, options: MaskInputOptions, value: string, onValueChange: (value: string) => void, normalize: Normalize, field: FieldControl | undefined, keeper: MaskKeeper): MaskInputApi<Props>;
+
 function connectMenu<Props = Attrs>(service: Service, normalize: Normalize, parent?: Service | undefined): MenuApi<Props>;
 
 function connectNumberInput<Props = Attrs>(service: Service, options: NumberInputOptions, value: number | null, normalize: Normalize, field: FieldControl | undefined): NumberInputApi<Props>;
@@ -213,6 +215,8 @@ interface DialogOptions {
     dir?: "ltr" | "rtl" | undefined;
 }
 
+function editMask(mask: Mask, before: string, after: string, inputType?: string): MaskEdit;
+
 interface FieldApi {
     invalid: boolean;
     control: FieldControl;
@@ -250,6 +254,8 @@ function findItem<Item extends {
 
 const flag: (on: unknown) => "" | undefined
 
+function formatMask(mask: Mask, value: string): string;
+
 function formatNumber(value: number | null, options: Pick<NumberInputOptions, "locale" | "formatOptions">): string;
 
 interface GroupReset {
@@ -278,6 +284,8 @@ interface InputState {
     describedBy?: unknown;
 }
 
+const isComplete: (mask: Mask, value: string) => boolean
+
 function isHotkey(hotkey: string, event: KeyboardEvent): boolean;
 
 interface ItemData<Value extends ItemValue = ItemValue> {
@@ -301,6 +309,47 @@ const keyOf: (item: {
 function keysOf<Options>(keys: () => Record<keyof Options, true>): Record<keyof Options, true>;
 
 const liveRole: (type: string | undefined) => "alert" | "status"
+
+interface Mask {
+    places: Place[];
+    at: number[];
+    pattern: string;
+    digits: boolean;
+    lead: string;
+}
+
+interface MaskEdit {
+    value: string;
+    text: string;
+    caret: number;
+}
+
+interface MaskInputApi<Props = Attrs> {
+    value: string;
+    text: string;
+    complete: boolean;
+    getInputProps(): Props;
+    getHiddenInputProps(): Props;
+}
+
+const maskInputOptionKeys: Record<keyof MaskInputOptions, true>
+
+interface MaskInputOptions extends ControlOptions {
+    mask: string;
+    value?: string | null | undefined;
+    defaultValue?: string | null | undefined;
+    placeholder?: string | undefined;
+}
+
+interface MaskKeeper {
+    draft: string | undefined;
+    setDraft(text: string | undefined): void;
+    caret: {
+        current: number | null;
+    };
+}
+
+function maskValue(mask: Mask, value: unknown): string;
 
 interface MenuApi<Props = Attrs> {
     open: boolean;
@@ -511,7 +560,13 @@ interface RadioGroupOptions<Item extends ItemData = ItemData> extends ControlOpt
     orientation?: "vertical" | "horizontal" | undefined;
 }
 
+function readMask(mask: string): Mask;
+
 function resetNumberInput(service: Service, value: number | null, options: NumberInputOptions): void;
+
+function restoreMaskCaret(id: string, caret: {
+    current: number | null;
+}): void;
 
 function restoreNumberText(service: Service): void;
 
@@ -743,3 +798,5 @@ function trackGroupReset(group: () => GroupReset, resetting: {
 }): () => void;
 
 function warn(message: string): void;
+
+function writeMaskText(id: string, mask: Mask, value: string): void;

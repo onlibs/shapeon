@@ -12,6 +12,7 @@ import { ConfirmDialog } from './confirm-dialog'
 import { Dialog, DialogTrigger } from './dialog'
 import { Field } from './field'
 import { Input } from './input'
+import { MaskInput } from './mask-input'
 import { Menu } from './menu'
 import { NumberInput } from './number-input'
 import { Pagination } from './pagination'
@@ -550,4 +551,41 @@ it('number input: a reset goes back to the first value, also to null', async () 
     await new Promise((done) => setTimeout(done))
   })
   await vi.waitFor(() => expect([input.value, sent()]).toEqual(['', '']))
+})
+
+/** Types into a controlled input as the browser does, past React's own record of the value. */
+function typeInto(input: HTMLInputElement, text: string) {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, text)
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+}
+
+it('mask input: the form gets what was typed, and a refused change is undone', async () => {
+  const change = vi.fn()
+  const tree = (
+    <form>
+      <Field label="Phone" description="Any">
+        <MaskInput mask="+998 (##) ###-##-##" name="phone" defaultValue="+998901234567" />
+      </Field>
+      <MaskInput aria-label="Kept" mask="##-##" name="kept" value="12" onValueChange={change} />
+    </form>
+  )
+  expect(renderToString(tree)).toContain('value="+998 (90) 123-45-67"')
+  await render(tree)
+  const [phone, kept] = document.querySelectorAll<HTMLInputElement>('[data-shapeon~="mask-input"]')
+  expect(find('[data-shapeon~="field-label"]').getAttribute('for')).toBe(phone?.id)
+  expect(phone?.getAttribute('aria-describedby')).toBe(
+    find('[data-shapeon~="field-description"]').id,
+  )
+  expect([...new FormData(find('form') as HTMLFormElement)]).toEqual([
+    ['phone', '901234567'],
+    ['kept', '12'],
+  ])
+  await act(async () => {
+    kept?.focus()
+    if (kept) typeInto(kept, '12-3')
+  })
+  expect(change).toHaveBeenCalledWith('123', { text: '12-3', complete: false })
+  // The app kept 12.
+  expect(kept?.value).toBe('12')
+  expect(error).not.toHaveBeenCalled()
 })
