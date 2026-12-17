@@ -37,8 +37,12 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@zag-js/auto-resize": "1.49.0",
+    "@zag-js/checkbox": "1.49.0",
     "@zag-js/dialog": "1.49.0",
+    "@zag-js/radio-group": "1.49.0",
     "@zag-js/select": "1.49.0",
+    "@zag-js/switch": "1.49.0",
     "@zag-js/types": "1.49.0"
   },
   "devDependencies": {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Button } from '@shapeon/vue/button'
+import { Checkbox } from '@shapeon/vue/checkbox'
 import {
   Dialog,
   DialogBackdrop,
@@ -13,6 +14,7 @@ import {
 } from '@shapeon/vue/dialog'
 import { Field } from '@shapeon/vue/field'
 import { Input } from '@shapeon/vue/input'
+import { RadioGroup } from '@shapeon/vue/radio-group'
 import {
   Select,
   SelectContent,
@@ -22,8 +24,11 @@ import {
   SelectRoot,
   SelectTrigger,
 } from '@shapeon/vue/select'
+import { Switch } from '@shapeon/vue/switch'
+import { Textarea } from '@shapeon/vue/textarea'
 import { ref } from 'vue'
 import { cities, langs, years } from '../data'
+import Choices from './choice-controls.vue'
 
 const clicks = ref(0)
 const loading = ref(false)
@@ -84,6 +89,8 @@ const shown = ref(false)
       <output data-testid="sent">{{ sent }}</output>
     </section>
 
+    <Choices />
+
     <section aria-label="Select">
       <h2>Select</h2>
       <div class="row">
@@ -102,7 +109,7 @@ const shown = ref(false)
           <SelectTrigger />
           <SelectContent>
             <SelectItem v-for="item in years" :key="item.value" :item="item">
-              {{ item.label }}<SelectItemIndicator :item="item"> ✓</SelectItemIndicator>
+              {{ item.label }}<SelectItemIndicator> ✓</SelectItemIndicator>
             </SelectItem>
           </SelectContent>
         </SelectRoot>
@@ -151,6 +158,10 @@ const shown = ref(false)
       <Button @click="shown = !shown">Mount</Button>
       <div v-if="shown" data-testid="mounted">
         <Field label="Temporary"><Input /></Field>
+        <Checkbox>Temporary checkbox</Checkbox>
+        <Switch>Temporary switch</Switch>
+        <RadioGroup label="Temporary radio" :items="langs" />
+        <Textarea aria-label="Temporary text" auto-resize />
         <Select label="Temporary select" :items="cities" :default-value="1" default-open />
         <Dialog trigger="Temporary dialog" title="Temporary" />
       </div>

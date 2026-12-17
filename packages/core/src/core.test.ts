@@ -4,13 +4,22 @@ import {
   afterExit,
   attrsOver,
   buttonAttrs,
+  checkboxMachineProps,
+  connectRadioGroup,
   connectSelect,
+  findItem,
+  growWithText,
+  type ItemData,
+  idOf,
   joinIds,
+  keepUserName,
   partName,
-  type SelectItemData,
+  radioGroupMachine,
+  radioGroupMachineProps,
   selectCollection,
   selectMachine,
   selectMachineProps,
+  splitFocusAttrs,
 } from './index'
 
 afterEach(() => vi.restoreAllMocks())
@@ -42,6 +51,90 @@ describe('attributes', () => {
       disabled: undefined,
     })
   })
+})
+
+describe('controls', () => {
+  it('sends ARIA and focus attributes to the element with focus', () => {
+    const on = () => {}
+    const user = { class: 'a', 'aria-label': 'A', onFocus: on, onBlur: on, tabindex: 1 }
+    expect(splitFocusAttrs({ ...user, autoFocus: true, onFocusLost: on })).toEqual([
+      { 'aria-label': 'A', onFocus: on, onBlur: on, tabindex: 1, autoFocus: true },
+      { class: 'a', onFocusLost: on },
+    ])
+  })
+
+  it('a name from the user replaces the text next to the control', () => {
+    expect(keepUserName({ 'aria-label': 'A' }, { 'aria-labelledby': 'x' })).toEqual({})
+    expect(keepUserName({}, { 'aria-labelledby': 'x' })).toEqual({ 'aria-labelledby': 'x' })
+  })
+
+  it('ids have no spaces, and different values have different ids', () => {
+    expect(idOf('r1', 'label', 'New York')).toBe('r1-label-New%20York')
+    expect(idOf('a b')).not.toBe(idOf('a\tb'))
+    expect(idOf('a b')).not.toBe(idOf('a%20b'))
+  })
+
+  it('finds items by value: zero, missing, none', () => {
+    const items = [{ value: 0 }, { value: 'a' }]
+    expect(findItem(items, '0')).toBe(items[0])
+    expect(findItem(items, 'b')).toBeNull()
+    expect(findItem(items, null)).toBeNull()
+    expect(findItem([], '')).toBeNull()
+  })
+
+  it('a checkbox is indeterminate for good only when it is controlled', () => {
+    const props = (options: object) =>
+      checkboxMachineProps('c1', { ...options, indeterminate: true }, () => {}, undefined)
+    expect(props({ checked: false }).checked).toBe('indeterminate')
+    expect(props({}).checked).toBeUndefined()
+    expect(props({}).defaultChecked).toBe('indeterminate')
+  })
+})
+
+it('a radio group gives numbers back, and the whole item', async () => {
+  const items: ItemData<number>[] = [
+    { value: 0, label: 'Zero' },
+    { value: 1, label: 'One' },
+  ]
+  const onValueChange = vi.fn()
+  const machine = new VanillaMachine(
+    radioGroupMachine,
+    radioGroupMachineProps('r1', { items, defaultValue: 0 }, onValueChange, undefined),
+  )
+  machine.start()
+  const api = () => connectRadioGroup(machine.service, items, normalizeProps, undefined)
+  expect(api().value).toBe(0)
+  expect(api().getItemInputProps(items[0] as ItemData<number>).name).toBe('shapeon-r1')
+  api().setValue(1)
+  await vi.waitFor(() => expect(onValueChange).toHaveBeenCalledWith(1, { item: items[1] }))
+  api().setValue(null)
+  await vi.waitFor(() => expect(onValueChange).toHaveBeenCalledWith(null, { item: null }))
+  machine.stop()
+})
+
+it('a text area that stops growing is as it was before', async () => {
+  class Observer {
+    observe() {}
+    disconnect() {}
+  }
+  vi.stubGlobal('ResizeObserver', Observer)
+  const area = document.body.appendChild(document.createElement('textarea'))
+  area.style.height = '40px'
+  const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+  const stop = growWithText(area)
+  area.value = 'Text'
+  await frame()
+  expect(area.style.height).toBe('0px')
+  area.value = 'More text'
+  stop?.()
+  await frame()
+  expect(area.style.height).toBe('40px')
+  expect(area.style.overflowY).toBe('')
+  area.value = 'Again'
+  await frame()
+  expect(area.style.height).toBe('40px')
+  area.remove()
+  vi.unstubAllGlobals()
 })
 
 it('says once that an id is ignored', () => {
@@ -91,20 +184,18 @@ describe('waiting for the closing animation', () => {
 })
 
 describe('select without a framework', () => {
-  const items: SelectItemData<number>[] = [
+  const items: ItemData<number>[] = [
     { value: 0, label: 'Zero' },
     { value: 1, label: 'One' },
   ]
 
   /** The whole adapter for plain DOM. Another framework needs no more than this. */
-  function mount(
-    options: Partial<Parameters<typeof selectMachineProps<SelectItemData<number>>>[1]>,
-  ) {
+  function mount(options: Partial<Parameters<typeof selectMachineProps<ItemData<number>>>[1]>) {
     document.body.innerHTML = '<div><button></button><select></select></div>'
     const onValueChange = vi.fn()
     const machine = new VanillaMachine(
       selectMachine,
-      selectMachineProps<SelectItemData<number>>(
+      selectMachineProps<ItemData<number>>(
         's1',
         options,
         selectCollection(items),
@@ -112,8 +203,7 @@ describe('select without a framework', () => {
         undefined,
       ),
     )
-    const api = () =>
-      connectSelect<SelectItemData<number>>(machine.service, normalizeProps, undefined)
+    const api = () => connectSelect<ItemData<number>>(machine.service, normalizeProps, undefined)
     const render = () => {
       spreadProps(document.querySelector('div') as HTMLElement, api().getRootProps())
       spreadProps(document.querySelector('button') as HTMLElement, api().getTriggerProps())

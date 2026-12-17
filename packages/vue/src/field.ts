@@ -12,21 +12,18 @@ import {
 } from '@shapeon/core'
 import { normalizeProps } from '@zag-js/vue'
 import {
-  Comment,
   computed,
-  Fragment,
   h,
   inject,
-  isVNode,
   onBeforeUnmount,
   onMounted,
   provide,
   reactive,
-  Text,
   useId,
   type VNodeChild,
 } from 'vue'
 import { type FieldContextValue, fieldKey } from './internal/field-context'
+import { isShown, shownSlot } from './internal/input'
 import {
   anyProp,
   type DefaultSlot,
@@ -159,15 +156,6 @@ export interface FieldSlots extends DefaultSlot {
 
 export type FieldProps = PartProps<'div', FieldOptions & FieldTexts>
 
-/** Whether a slot shows anything: `<template #error>{{ error }}</template>` can be empty. */
-function hasContent(content: unknown): boolean {
-  if (Array.isArray(content)) return content.some(hasContent)
-  if (!isVNode(content)) return content != null && content !== '' && typeof content !== 'boolean'
-  if (content.type === Comment) return false
-  if (content.type === Text) return String(content.children ?? '').trim() !== ''
-  return content.type !== Fragment || hasContent(content.children)
-}
-
 /**
  * A whole field in one element. Each text can also be a slot.
  *
@@ -186,16 +174,14 @@ export const Field: PartComponent<'div', FieldOptions & FieldTexts, FieldSlots> 
     (props, { attrs, slots }) =>
       () => {
         const { label, description, error, invalid, ...root } = props as FieldProps
-        const text = (slot: (() => VNodeChild) | undefined, value: string | undefined) =>
-          slot ?? (value == null ? undefined : () => value)
-        const labelText = text(slots.label, label)
-        const descriptionText = text(slots.description, description)
+        const labelText = shownSlot(slots.label, label)
+        const descriptionText = shownSlot(slots.description, description)
         return h(
           FieldBase,
           {
             ...root,
             ...attrs,
-            invalid: invalid ?? (Boolean(error) || hasContent(slots.error?.())),
+            invalid: invalid ?? (Boolean(error) || isShown(slots.error?.())),
             known: { description: descriptionText !== undefined, error: true },
           } as never,
           {

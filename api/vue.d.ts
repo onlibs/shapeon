@@ -11,6 +11,61 @@ interface ButtonOptions {
 
 type ButtonProps = PartProps<"button", ButtonOptions>;
 
+// @shapeon/vue/checkbox
+
+const Checkbox: PartComponent<"label", CheckboxRootOptions, CheckboxSlots>
+
+interface CheckboxApi<Props = Attrs> {
+    checked: boolean;
+    indeterminate: boolean;
+    setChecked(checked: boolean): void;
+    getRootProps(): Props;
+    getControlProps(): Props;
+    getIndicatorProps(): Props;
+    getLabelProps(): Props;
+    getInputProps(): Props;
+}
+
+const CheckboxControl: PartComponent<"span">
+
+type CheckboxControlProps = PartProps<"span">;
+
+const CheckboxIndicator: PartComponent<"span">
+
+type CheckboxIndicatorProps = PartProps<"span">;
+
+const CheckboxLabel: PartComponent<"span">
+
+type CheckboxLabelProps = PartProps<"span">;
+
+interface CheckboxOptions extends Omit<CheckboxOptions, "readOnly"> {
+    readonly?: boolean | undefined;
+}
+
+type CheckboxProps = CheckboxRootProps;
+
+const CheckboxRoot: PartComponent<"label", CheckboxRootOptions>
+
+interface CheckboxRootOptions extends Omit<CheckboxOptions, "checked"> {
+    modelValue?: boolean | undefined;
+    autofocus?: boolean | undefined;
+    "onUpdate:modelValue"?: ((checked: boolean) => void) | undefined;
+}
+
+type CheckboxRootProps = PartProps<"label", CheckboxRootOptions>;
+
+interface CheckboxSlots extends DefaultSlot {
+    indicator?: (() => VNodeChild) | undefined;
+}
+
+function useCheckbox(options?: MaybeRefOrGetter<UseCheckboxOptions>): UseCheckboxReturn;
+
+interface UseCheckboxOptions extends CheckboxOptions {
+    onCheckedChange?: ((checked: boolean) => void) | undefined;
+}
+
+type UseCheckboxReturn = ComputedRef<CheckboxApi<HTMLAttributes>>;
+
 // @shapeon/vue/dialog
 
 const Dialog: Constructor<{
@@ -149,6 +204,7 @@ const Input: PartComponent<"input", InputOptions>
 
 interface InputOptions {
     modelValue?: string | number | null | undefined;
+    defaultValue?: string | number | null | undefined;
     modelModifiers?: Partial<Record<"trim" | "number", true>> | undefined;
     disabled?: boolean | undefined;
     readonly?: boolean | undefined;
@@ -158,13 +214,103 @@ interface InputOptions {
 
 type InputProps = PartProps<"input", InputOptions>;
 
+// @shapeon/vue/radio-group
+
+interface ItemData<Value extends ItemValue = ItemValue> {
+    value: Value;
+    label: string;
+    disabled?: boolean | undefined;
+}
+
+type ItemValue = string | number;
+
+const RadioGroup: <Item extends ItemData>(props: RadioGroupProps<Item>) => GenericResult<RadioGroupProps<Item>, RadioGroupSlots<Item>>
+
+interface RadioGroupApi<Item extends ItemData = ItemData, Props = Attrs> {
+    value: Item["value"] | null;
+    item: Item | null;
+    setValue(value: Item["value"] | null): void;
+    focus(): void;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getItemProps(item: Item): Props;
+    getItemControlProps(item: Item): Props;
+    getItemLabelProps(item: Item): Props;
+    getItemInputProps(item: Item): Props;
+}
+
+const RadioGroupItem: PartComponent<"label", RadioGroupItemOptions>
+
+const RadioGroupItemControl: PartComponent<"span">
+
+type RadioGroupItemControlProps = PartProps<"span">;
+
+const RadioGroupItemLabel: PartComponent<"span">
+
+type RadioGroupItemLabelProps = PartProps<"span">;
+
+interface RadioGroupItemOptions {
+    item: ItemData;
+}
+
+type RadioGroupItemProps = PartProps<"label", RadioGroupItemOptions>;
+
+const RadioGroupLabel: PartComponent<"div">
+
+type RadioGroupLabelProps = PartProps<"div">;
+
+interface RadioGroupOptions<Item extends ItemData = ItemData> extends Omit<RadioGroupOptions<Item>, "readOnly"> {
+    readonly?: boolean | undefined;
+}
+
+type RadioGroupProps<Item extends ItemData = ItemData> = PartProps<"div", RadioGroupRootOptions<Item> & {
+    label?: string | undefined;
+}>;
+
+const RadioGroupRoot: <Item extends ItemData>(props: RadioGroupRootProps<Item>) => GenericResult<RadioGroupRootProps<Item>, DefaultSlot>
+
+interface RadioGroupRootOptions<Item extends ItemData> extends Omit<RadioGroupOptions<Item>, "value"> {
+    modelValue?: Item["value"] | null | undefined;
+    autofocus?: boolean | undefined;
+    "onUpdate:modelValue"?: ((value: Item["value"] | null, details: {
+        item: Item | null;
+    }) => void) | undefined;
+}
+
+type RadioGroupRootProps<Item extends ItemData = ItemData> = PartProps<"div", RadioGroupRootOptions<Item>>;
+
+interface RadioGroupSlots<Item extends ItemData = ItemData> {
+    label?: (() => VNodeChild) | undefined;
+    item?: ((props: {
+        item: Item;
+    }) => VNodeChild) | undefined;
+}
+
+function useRadioGroup<Item extends ItemData>(options: MaybeRefOrGetter<UseRadioGroupOptions<Item>>): UseRadioGroupReturn<Item>;
+
+interface UseRadioGroupOptions<Item extends ItemData = ItemData> extends RadioGroupOptions<Item> {
+    onValueChange?: ((value: Item["value"] | null, details: {
+        item: Item | null;
+    }) => void) | undefined;
+}
+
+type UseRadioGroupReturn<Item extends ItemData = ItemData> = ComputedRef<RadioGroupApi<Item, HTMLAttributes>>;
+
 // @shapeon/vue/select
+
+interface ItemData<Value extends ItemValue = ItemValue> {
+    value: Value;
+    label: string;
+    disabled?: boolean | undefined;
+}
+
+type ItemValue = string | number;
 
 type PortalTarget = boolean | string | HTMLElement | (() => HTMLElement | null);
 
-const Select: <Item extends SelectItemData>(props: SelectProps<Item>) => GenericResult<SelectProps<Item>, SelectSlots<Item>>
+const Select: <Item extends ItemData>(props: SelectProps<Item>) => GenericResult<SelectProps<Item>, SelectSlots<Item>>
 
-interface SelectApi<Item extends SelectItemData = SelectItemData, Props = Attrs> {
+interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     open: boolean;
     setOpen(open: boolean): void;
     value: Item["value"] | null;
@@ -197,43 +343,36 @@ type SelectContentProps = PartProps<"div", SelectContentOptions>;
 
 const SelectItem: PartComponent<"div", SelectItemOptions>
 
-interface SelectItemData<Value extends SelectItemValue = SelectItemValue> {
-    value: Value;
-    label: string;
-    disabled?: boolean | undefined;
-}
+const SelectItemIndicator: PartComponent<"span">
 
-const SelectItemIndicator: PartComponent<"span", SelectItemOptions>
-
-type SelectItemIndicatorProps = PartProps<"span", SelectItemOptions>;
+type SelectItemIndicatorProps = PartProps<"span">;
 
 interface SelectItemOptions {
-    item: SelectItemData;
+    item: ItemData;
 }
 
 type SelectItemProps = PartProps<"div", SelectItemOptions>;
-
-type SelectItemValue = string | number;
 
 const SelectLabel: PartComponent<"label">
 
 type SelectLabelProps = PartProps<"label">;
 
-interface SelectOptions<Item extends SelectItemData = SelectItemData> extends Omit<SelectOptions<Item>, "readOnly" | "autoComplete"> {
+interface SelectOptions<Item extends ItemData = ItemData> extends Omit<SelectOptions<Item>, "readOnly" | "autoComplete"> {
     readonly?: boolean | undefined;
     autocomplete?: string | undefined;
 }
 
 type SelectPlacement = "top" | "top-start" | "top-end" | "bottom" | "bottom-start" | "bottom-end";
 
-type SelectProps<Item extends SelectItemData = SelectItemData> = PartProps<"div", SelectRootOptions<Item> & {
+type SelectProps<Item extends ItemData = ItemData> = PartProps<"div", SelectRootOptions<Item> & {
     label?: string | undefined;
     placeholder?: string | undefined;
+    autofocus?: boolean | undefined;
 }>;
 
-const SelectRoot: <Item extends SelectItemData>(props: SelectRootProps<Item>) => GenericResult<SelectRootProps<Item>, DefaultSlot>
+const SelectRoot: <Item extends ItemData>(props: SelectRootProps<Item>) => GenericResult<SelectRootProps<Item>, DefaultSlot>
 
-interface SelectRootOptions<Item extends SelectItemData> extends Omit<SelectOptions<Item>, "value"> {
+interface SelectRootOptions<Item extends ItemData> extends Omit<SelectOptions<Item>, "value"> {
     modelValue?: Item["value"] | null | undefined;
     "onUpdate:modelValue"?: ((value: Item["value"] | null, details: {
         item: Item | null;
@@ -241,9 +380,9 @@ interface SelectRootOptions<Item extends SelectItemData> extends Omit<SelectOpti
     "onUpdate:open"?: ((open: boolean) => void) | undefined;
 }
 
-type SelectRootProps<Item extends SelectItemData = SelectItemData> = PartProps<"div", SelectRootOptions<Item>>;
+type SelectRootProps<Item extends ItemData = ItemData> = PartProps<"div", SelectRootOptions<Item>>;
 
-interface SelectSlots<Item extends SelectItemData = SelectItemData> {
+interface SelectSlots<Item extends ItemData = ItemData> {
     label?: (() => VNodeChild) | undefined;
     item?: ((props: {
         item: Item;
@@ -262,13 +401,80 @@ interface SelectValueOptions {
 
 type SelectValueProps = PartProps<"span", SelectValueOptions>;
 
-function useSelect<Item extends SelectItemData>(options: MaybeRefOrGetter<UseSelectOptions<Item>>): UseSelectReturn<Item>;
+function useSelect<Item extends ItemData>(options: MaybeRefOrGetter<UseSelectOptions<Item>>): UseSelectReturn<Item>;
 
-interface UseSelectOptions<Item extends SelectItemData = SelectItemData> extends SelectOptions<Item> {
+interface UseSelectOptions<Item extends ItemData = ItemData> extends SelectOptions<Item> {
     onValueChange?: ((value: Item["value"] | null, details: {
         item: Item | null;
     }) => void) | undefined;
     onOpenChange?: ((open: boolean) => void) | undefined;
 }
 
-type UseSelectReturn<Item extends SelectItemData = SelectItemData> = ComputedRef<SelectApi<Item, HTMLAttributes>>;
+type UseSelectReturn<Item extends ItemData = ItemData> = ComputedRef<SelectApi<Item, HTMLAttributes>>;
+
+// @shapeon/vue/switch
+
+const Switch: PartComponent<"label", SwitchRootOptions>
+
+interface SwitchApi<Props = Attrs> {
+    checked: boolean;
+    setChecked(checked: boolean): void;
+    getRootProps(): Props;
+    getControlProps(): Props;
+    getThumbProps(): Props;
+    getLabelProps(): Props;
+    getInputProps(): Props;
+}
+
+const SwitchControl: PartComponent<"span">
+
+type SwitchControlProps = PartProps<"span">;
+
+const SwitchLabel: PartComponent<"span">
+
+type SwitchLabelProps = PartProps<"span">;
+
+interface SwitchOptions extends Omit<SwitchOptions, "readOnly"> {
+    readonly?: boolean | undefined;
+}
+
+type SwitchProps = SwitchRootProps;
+
+const SwitchRoot: PartComponent<"label", SwitchRootOptions>
+
+interface SwitchRootOptions extends Omit<SwitchOptions, "checked"> {
+    modelValue?: boolean | undefined;
+    autofocus?: boolean | undefined;
+    "onUpdate:modelValue"?: ((checked: boolean) => void) | undefined;
+}
+
+type SwitchRootProps = PartProps<"label", SwitchRootOptions>;
+
+const SwitchThumb: PartComponent<"span">
+
+type SwitchThumbProps = PartProps<"span">;
+
+function useSwitch(options?: MaybeRefOrGetter<UseSwitchOptions>): UseSwitchReturn;
+
+interface UseSwitchOptions extends SwitchOptions {
+    onCheckedChange?: ((checked: boolean) => void) | undefined;
+}
+
+type UseSwitchReturn = ComputedRef<SwitchApi<HTMLAttributes>>;
+
+// @shapeon/vue/textarea
+
+const Textarea: PartComponent<"textarea", TextareaOptions>
+
+interface TextareaOptions {
+    modelValue?: string | number | null | undefined;
+    defaultValue?: string | number | null | undefined;
+    modelModifiers?: Partial<Record<"trim", true>> | undefined;
+    disabled?: boolean | undefined;
+    readonly?: boolean | undefined;
+    required?: boolean | undefined;
+    autoResize?: boolean | undefined;
+    "onUpdate:modelValue"?: ((value: string) => void) | undefined;
+}
+
+type TextareaProps = PartProps<"textarea", TextareaOptions>;

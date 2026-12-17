@@ -1,4 +1,5 @@
 import { Button } from '@shapeon/react/button'
+import { Checkbox } from '@shapeon/react/checkbox'
 import {
   Dialog,
   DialogBackdrop,
@@ -12,6 +13,7 @@ import {
 } from '@shapeon/react/dialog'
 import { Field } from '@shapeon/react/field'
 import { Input } from '@shapeon/react/input'
+import { RadioGroup } from '@shapeon/react/radio-group'
 import {
   Select,
   SelectContent,
@@ -21,8 +23,11 @@ import {
   SelectRoot,
   SelectTrigger,
 } from '@shapeon/react/select'
+import { Switch } from '@shapeon/react/switch'
+import { Textarea } from '@shapeon/react/textarea'
 import { useState } from 'react'
 import { cities, langs, years } from '../data'
+import { Choices } from './choice-controls'
 
 function Buttons() {
   const [clicks, setClicks] = useState(0)
@@ -111,7 +116,7 @@ function Selects() {
             {years.map((item) => (
               <SelectItem key={item.value} item={item}>
                 {item.label}
-                <SelectItemIndicator item={item}> ✓</SelectItemIndicator>
+                <SelectItemIndicator> ✓</SelectItemIndicator>
               </SelectItem>
             ))}
           </SelectContent>
@@ -194,6 +199,10 @@ function Lifecycle() {
           <Field label="Temporary">
             <Input />
           </Field>
+          <Checkbox>Temporary checkbox</Checkbox>
+          <Switch>Temporary switch</Switch>
+          <RadioGroup label="Temporary radio" items={langs} />
+          <Textarea aria-label="Temporary text" autoResize />
           <Select label="Temporary select" items={cities} defaultValue={1} defaultOpen />
           <Dialog trigger="Temporary dialog" title="Temporary" />
         </div>
@@ -208,6 +217,7 @@ export function App() {
       <h1>React</h1>
       <Buttons />
       <Form />
+      <Choices />
       <Selects />
       <Dialogs />
       <Lifecycle />

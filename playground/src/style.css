@@ -176,3 +176,99 @@ output {
     animation: none !important;
   }
 }
+
+fieldset {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+[data-shapeon~="textarea"] {
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 160px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+  resize: none;
+}
+[data-shapeon~="checkbox-root"],
+[data-shapeon~="switch-root"],
+[data-shapeon~="radio-group-item"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  cursor: pointer;
+}
+[data-shapeon~="radio-group-root"] {
+  display: grid;
+  gap: 6px;
+}
+[data-shapeon~="radio-group-root"][data-orientation="horizontal"] {
+  display: flex;
+  gap: 16px;
+}
+[data-shapeon~="checkbox-control"],
+[data-shapeon~="radio-group-item-control"] {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 1px solid #6b7280;
+  border-radius: 4px;
+  background: #fff;
+  color: #fff;
+  font-size: 12px;
+  line-height: 1;
+}
+[data-shapeon~="radio-group-item-control"] {
+  border-radius: 50%;
+}
+[data-shapeon~="checkbox-control"]:not([data-state="unchecked"]) {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+[data-shapeon~="checkbox-control"][data-state="indeterminate"] {
+  box-shadow: inset 0 0 0 5px #fff;
+}
+[data-shapeon~="radio-group-item-control"][data-state="checked"] {
+  border: 5px solid var(--accent);
+}
+[data-shapeon~="switch-control"] {
+  display: inline-flex;
+  box-sizing: border-box;
+  width: 36px;
+  padding: 2px;
+  border-radius: 10px;
+  background: #6b7280;
+}
+[data-shapeon~="switch-control"][data-state="checked"] {
+  background: var(--accent);
+}
+[data-shapeon~="switch-thumb"] {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: translate 120ms;
+}
+[data-shapeon~="switch-thumb"][data-state="checked"] {
+  translate: 16px;
+}
+[data-shapeon~="checkbox-control"][data-focus-visible],
+[data-shapeon~="switch-control"][data-focus-visible],
+[data-shapeon~="radio-group-item-control"][data-focus-visible] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+[data-shapeon~="checkbox-root"][data-disabled],
+[data-shapeon~="switch-root"][data-disabled],
+[data-shapeon~="radio-group-item"][data-disabled] {
+  color: #6b7280;
+  cursor: not-allowed;
+}

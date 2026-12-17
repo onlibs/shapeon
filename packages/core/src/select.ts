@@ -6,22 +6,10 @@ import {
   machine,
   type Service,
 } from '@zag-js/select'
-import { type Attrs, type Defined, joinIds, type Normalize, warn, withPart } from './attrs'
+import { type Attrs, type Defined, joinIds, type Normalize, partsOf, plain } from './attrs'
+import { type ControlOptions, controlOptionKeys, idOf } from './control'
 import type { FieldControl } from './field'
-
-/** Replaced by bundlers. Declared here: core must not depend on the rest of Node.js. */
-declare const process: { env: { NODE_ENV?: string } }
-
-/** The value of an item. Numbers stay numbers: database ids need no conversion. */
-export type SelectItemValue = string | number
-
-/** One choice. Extra fields are kept and come back in the change handler. */
-export interface SelectItemData<Value extends SelectItemValue = SelectItemValue> {
-  value: Value
-  /** The text of the item; typing on the keyboard finds an item by it. */
-  label: string
-  disabled?: boolean | undefined
-}
+import { checkItems, type ItemData, type ItemValue, keyOf } from './items'
 
 /** The popup is placed on this side of the trigger, and flips when there is no room. */
 export type SelectPlacement =
@@ -32,7 +20,7 @@ export type SelectPlacement =
   | 'bottom-start'
   | 'bottom-end'
 
-export interface SelectOptions<Item extends SelectItemData = SelectItemData> {
+export interface SelectOptions<Item extends ItemData = ItemData> extends ControlOptions {
   items: readonly Item[]
   /** The selected value, `null` for none. Set it together with the change handler to control it. */
   value?: Item['value'] | null | undefined
@@ -40,42 +28,29 @@ export interface SelectOptions<Item extends SelectItemData = SelectItemData> {
   defaultValue?: Item['value'] | null | undefined
   open?: boolean | undefined
   defaultOpen?: boolean | undefined
-  disabled?: boolean | undefined
-  readOnly?: boolean | undefined
-  required?: boolean | undefined
-  invalid?: boolean | undefined
   /** Sends the value with the form under this name. Nothing is sent while nothing is selected. */
   name?: string | undefined
-  /** Id of the form, when the select is outside of it. */
-  form?: string | undefined
   autoComplete?: string | undefined
   /** Default `bottom-start`. */
   placement?: SelectPlacement | undefined
   /** Space between the trigger and the popup, in pixels. Default 8. */
   offset?: number | undefined
-  dir?: 'ltr' | 'rtl' | undefined
 }
 
 export const selectOptionKeys: Record<keyof SelectOptions, true> = {
+  ...controlOptionKeys,
   items: true,
   value: true,
   defaultValue: true,
   open: true,
   defaultOpen: true,
-  disabled: true,
-  readOnly: true,
-  required: true,
-  invalid: true,
-  name: true,
-  form: true,
   autoComplete: true,
   placement: true,
   offset: true,
-  dir: true,
 }
 
 /** Told about every change. */
-export interface SelectHandlers<Item extends SelectItemData = SelectItemData> {
+export interface SelectHandlers<Item extends ItemData = ItemData> {
   /** `item` is the whole selected item, `null` when the selection was cleared (form reset). */
   onValueChange(value: Item['value'] | null, details: { item: Item | null }): void
   onOpenChange(open: boolean): void
@@ -83,62 +58,40 @@ export interface SelectHandlers<Item extends SelectItemData = SelectItemData> {
 
 export const selectMachine: Machine = machine as Machine
 
-/** The engine compares values as text. */
-const keyOf = (item: SelectItemData) => String(item.value)
-
 export type SelectCollection = EngineProps['collection']
 
 /** Create once per `items` array: it indexes every item. */
-export function selectCollection(items: readonly SelectItemData[]): SelectCollection {
-  if (process.env.NODE_ENV !== 'production') {
-    const seen = new Set<string>()
-    for (const item of items) {
-      const key = keyOf(item)
-      if (key === '')
-        warn('Select: an item has an empty value. Use `value={null}` for "nothing selected".')
-      if (seen.has(key)) warn(`Select: two items have the value "${key}". Values must be unique.`)
-      seen.add(key)
-    }
-  }
+export function selectCollection(items: readonly ItemData[]): SelectCollection {
+  checkItems('Select', items)
   return collection({
-    items: items as SelectItemData[],
+    items: items as ItemData[],
     itemToValue: keyOf,
     itemToString: (item) => item.label,
     isItemDisabled: (item) => Boolean(item.disabled),
   }) as SelectCollection
 }
 
-const toKeys = (value: SelectItemValue | null | undefined) =>
+const toKeys = (value: ItemValue | null | undefined) =>
   value === undefined ? undefined : value === null ? [] : [String(value)]
 
-/** Options of the field that the select does not set itself. */
-export function selectInField<
-  Options extends Pick<SelectOptions, 'disabled' | 'readOnly' | 'required' | 'invalid'>,
->(options: Options, field: FieldControl | undefined): Options {
-  if (!field) return options
-  return {
-    ...options,
-    disabled: options.disabled ?? field.disabled,
-    readOnly: options.readOnly ?? field.readOnly,
-    required: options.required ?? field.required,
-    invalid: options.invalid ?? field.invalid,
-  }
-}
-
 /** Options for the engine. The names of the engine stay in this file. */
-export function selectMachineProps<Item extends SelectItemData>(
+export function selectMachineProps<Item extends ItemData>(
   id: string,
   options: Omit<SelectOptions<Item>, 'items'>,
   items: SelectCollection,
   handlers: SelectHandlers<Item>,
   field: FieldControl | undefined,
 ): Defined<EngineProps> {
-  const { value, defaultValue, placement, offset, ...rest } = options
+  const { id: ownId, value, defaultValue, placement, offset, ...rest } = options
   return {
     ...rest,
     id,
-    // The label of a field points at the hidden <select>, which passes focus to the trigger.
-    ids: field ? { label: field.labelId, hiddenSelect: field.controlId } : undefined,
+    // A label points at the hidden <select>, which passes focus to the trigger.
+    ids: {
+      item: (key) => idOf(id, 'item', String(key)),
+      ...(ownId !== undefined && { hiddenSelect: ownId }),
+      ...(field && { label: field.labelId, hiddenSelect: field.controlId }),
+    },
     collection: items,
     value: toKeys(value),
     defaultValue: toKeys(defaultValue),
@@ -152,7 +105,7 @@ export function selectMachineProps<Item extends SelectItemData>(
   } as Defined<EngineProps>
 }
 
-export interface SelectApi<Item extends SelectItemData = SelectItemData, Props = Attrs> {
+export interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
   open: boolean
   setOpen(open: boolean): void
   /** The selected value; `null` also while its item is not in `items` yet. */
@@ -198,14 +151,13 @@ function closeBubbleLater(element: HTMLElement): void {
   }
 }
 
-export function connectSelect<Item extends SelectItemData, Props = Attrs>(
+export function connectSelect<Item extends ItemData, Props = Attrs>(
   service: Service,
   normalize: Normalize,
   field: FieldControl | undefined,
 ): SelectApi<Item, Props> {
-  const api = connect(service, normalize)
-  const part = (name: string, attrs: unknown, extra?: Attrs) =>
-    withPart(`select-${name}`, attrs as Attrs, extra) as Props
+  const api = connect(service, plain)
+  const part = partsOf<Props>('select', normalize)
   const item = (api.selectedItems[0] ?? null) as Item | null
   const key = api.value[0]
   const named = service.prop('name') !== undefined
@@ -247,15 +199,16 @@ export function connectSelect<Item extends SelectItemData, Props = Attrs>(
     getItemIndicatorProps: (item) => part('item-indicator', api.getItemIndicatorProps({ item })),
     getHiddenSelectProps: () => {
       const attrs = api.getHiddenSelectProps() as Attrs
-      return {
+      return normalize.element({
         ...attrs,
         // Without a name a form skips the element: an empty select sends nothing.
         name: key === undefined ? undefined : attrs.name,
         // The browser's "fill in this field" bubble hangs below this element. At the top of
         // a grid or a flex row it would cover the trigger.
         style: { ...(attrs.style as object), alignSelf: 'end' },
-        onInvalid: (event: Event) => closeBubbleLater(event.currentTarget as HTMLElement),
-      } as Props
+        onInvalid: (event: { currentTarget: Element }) =>
+          closeBubbleLater(event.currentTarget as HTMLElement),
+      }) as Props
     },
     hiddenOptions: options.map((option) => ({ ...option, selected: option.value === (key ?? '') })),
   }

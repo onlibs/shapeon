@@ -29,6 +29,11 @@
       "types": "./dist/button.d.ts",
       "import": "./dist/button.js"
     },
+    "./checkbox": {
+      "@shapeon/source": "./src/checkbox.ts",
+      "types": "./dist/checkbox.d.ts",
+      "import": "./dist/checkbox.js"
+    },
     "./dialog": {
       "@shapeon/source": "./src/dialog.ts",
       "types": "./dist/dialog.d.ts",
@@ -44,10 +49,25 @@
       "types": "./dist/input.d.ts",
       "import": "./dist/input.js"
     },
+    "./radio-group": {
+      "@shapeon/source": "./src/radio-group.ts",
+      "types": "./dist/radio-group.d.ts",
+      "import": "./dist/radio-group.js"
+    },
     "./select": {
       "@shapeon/source": "./src/select.ts",
       "types": "./dist/select.d.ts",
       "import": "./dist/select.js"
+    },
+    "./switch": {
+      "@shapeon/source": "./src/switch.ts",
+      "types": "./dist/switch.d.ts",
+      "import": "./dist/switch.js"
+    },
+    "./textarea": {
+      "@shapeon/source": "./src/textarea.ts",
+      "types": "./dist/textarea.d.ts",
+      "import": "./dist/textarea.js"
     },
     "./package.json": "./package.json"
   },
@@ -76,6 +96,10 @@
         "types": "./dist/button.d.ts",
         "import": "./dist/button.js"
       },
+      "./checkbox": {
+        "types": "./dist/checkbox.d.ts",
+        "import": "./dist/checkbox.js"
+      },
       "./dialog": {
         "types": "./dist/dialog.d.ts",
         "import": "./dist/dialog.js"
@@ -88,9 +112,21 @@
         "types": "./dist/input.d.ts",
         "import": "./dist/input.js"
       },
+      "./radio-group": {
+        "types": "./dist/radio-group.d.ts",
+        "import": "./dist/radio-group.js"
+      },
       "./select": {
         "types": "./dist/select.d.ts",
         "import": "./dist/select.js"
+      },
+      "./switch": {
+        "types": "./dist/switch.d.ts",
+        "import": "./dist/switch.js"
+      },
+      "./textarea": {
+        "types": "./dist/textarea.d.ts",
+        "import": "./dist/textarea.js"
       },
       "./package.json": "./package.json"
     }

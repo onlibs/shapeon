@@ -9,7 +9,13 @@
 
 export * from './attrs'
 export * from './button'
+export * from './checkbox'
+export * from './control'
 export * from './dialog'
 export * from './exit'
 export * from './field'
+export * from './items'
+export * from './radio-group'
 export * from './select'
+export * from './switch'
+export * from './textarea'

@@ -1,8 +1,12 @@
 import { Button } from '@shapeon/react/button'
+import { Checkbox } from '@shapeon/react/checkbox'
 import { Dialog, DialogClose } from '@shapeon/react/dialog'
 import { Field } from '@shapeon/react/field'
 import { Input } from '@shapeon/react/input'
+import { RadioGroup } from '@shapeon/react/radio-group'
 import { SelectContent, SelectLabel, SelectRoot, SelectTrigger } from '@shapeon/react/select'
+import { Switch } from '@shapeon/react/switch'
+import { Textarea } from '@shapeon/react/textarea'
 
 const cities = [
   { value: 1, label: 'Toshkent' },
@@ -22,6 +26,12 @@ export default function Page() {
         <SelectTrigger />
         <SelectContent />
       </SelectRoot>
+      <Checkbox defaultChecked>I agree</Checkbox>
+      <Switch defaultChecked>Alerts</Switch>
+      <RadioGroup label="Home" items={cities} defaultValue={1} />
+      <Field label="Note">
+        <Textarea defaultValue="From the server" autoResize />
+      </Field>
       <Dialog trigger="Open" title="Server title" description="From the server.">
         <DialogClose>Close</DialogClose>
       </Dialog>

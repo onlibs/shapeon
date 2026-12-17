@@ -1,4 +1,4 @@
-import type { NormalizeProps, PropTypes } from '@zag-js/types'
+import { createNormalizer, type NormalizeProps, type PropTypes } from '@zag-js/types'
 
 /** Replaced by bundlers. Declared here: core must not depend on the rest of Node.js. */
 declare const process: { env: { NODE_ENV?: string } }
@@ -9,6 +9,12 @@ export type Attrs = Record<string, unknown>
 /** Turns attributes written the React way (`htmlFor`, `onFocus`) into the framework's own. */
 // biome-ignore lint/suspicious/noExplicitAny: each framework's normalizer has its own attribute types.
 export type Normalize = NormalizeProps<PropTypes<any>>
+
+/** Leaves the attributes as they are, so that this package can change them before the adapter. */
+export const plain: Normalize = /* @__PURE__ */ createNormalizer((attrs) => attrs)
+
+/** The value of a state attribute: present without a text, or absent. */
+export const flag = (on: unknown): '' | undefined => (on ? '' : undefined)
 
 /**
  * The name of a part, as CSS sees it: `data-shapeon="select-trigger"`.
@@ -47,9 +53,20 @@ export function attrsOver(user: Attrs, own: Attrs): Attrs {
 /** Options without `undefined` in their types: the engine takes it as "not set". */
 export type Defined<T> = { [Key in keyof T]?: Exclude<T[Key], undefined> }
 
-/** Adds the part name to the attributes the engine made for that part. */
-export function withPart(name: string, attrs: Attrs, extra?: Attrs): Attrs {
-  return { ...attrs, ...extra, 'data-shapeon': name }
+/**
+ * Makes the attributes of the parts of one component: those of the engine, ours over them,
+ * and the name of the part. `attrs` are written the React way.
+ */
+export function partsOf<Props>(
+  component: string,
+  normalize: Normalize,
+): (part: string, attrs: unknown, extra?: Attrs) => Props {
+  return (part, attrs, extra) =>
+    normalize.element({
+      ...(attrs as Attrs),
+      ...extra,
+      'data-shapeon': `${component}-${part}`,
+    }) as Props
 }
 
 /** The message of a part used outside its root. */

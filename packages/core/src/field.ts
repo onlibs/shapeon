@@ -1,4 +1,4 @@
-import { type Attrs, joinIds, type Normalize } from './attrs'
+import { type Attrs, flag, joinIds, type Normalize } from './attrs'
 
 export interface FieldOptions {
   /** Id of the control (input, select). Default: generated. */
@@ -40,8 +40,6 @@ export interface FieldApi {
   getDescriptionProps(): Attrs
   getErrorProps(): Attrs
 }
-
-const flag = (value: boolean | undefined) => (value ? '' : undefined)
 
 export function connectField(
   id: string,
@@ -102,6 +100,7 @@ export interface InputState {
 
 /** Attributes of a text control. Its own attributes win over those of the field. */
 export function inputAttrs(
+  part: 'input' | 'textarea',
   own: InputState,
   field: FieldControl | undefined,
   normalize: Normalize,
@@ -111,7 +110,7 @@ export function inputAttrs(
   const disabled = pick(own.disabled, field?.disabled)
   const readOnly = pick(own.readOnly, field?.readOnly)
   return normalize.input({
-    'data-shapeon': 'input',
+    'data-shapeon': part,
     // The label of the field points at this id, so inside a field it always wins.
     id: field?.controlId ?? (own.id as string | undefined),
     disabled,

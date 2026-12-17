@@ -6,17 +6,18 @@
 
 import {
   connectSelect,
+  type ItemData,
+  type ItemValue,
+  inField,
   missingRoot,
   type SelectApi,
-  type SelectItemData,
-  type SelectItemValue,
   type SelectOptions,
   type SelectPlacement,
   selectCollection,
-  selectInField,
   selectMachine,
   selectMachineProps,
   selectOptionKeys,
+  splitFocusAttrs,
   splitProps,
 } from '@shapeon/core'
 import { normalizeProps, useMachine } from '@zag-js/react'
@@ -31,20 +32,13 @@ import {
 } from 'react'
 import { useControlled } from './internal/controlled'
 import { FieldContext } from './internal/field-context'
+import { isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 import { Portal, type PortalTarget, useMergedRef, usePresence } from './internal/popup'
 
-export type {
-  PortalTarget,
-  SelectApi,
-  SelectItemData,
-  SelectItemValue,
-  SelectOptions,
-  SelectPlacement,
-}
+export type { ItemData, ItemValue, PortalTarget, SelectApi, SelectOptions, SelectPlacement }
 
-export interface UseSelectOptions<Item extends SelectItemData = SelectItemData>
-  extends SelectOptions<Item> {
+export interface UseSelectOptions<Item extends ItemData = ItemData> extends SelectOptions<Item> {
   /**
    * Called with the new value; `details.item` is the whole item, with your extra fields.
    * Both are `null` when the selection was cleared, for example by a form reset.
@@ -56,13 +50,13 @@ export interface UseSelectOptions<Item extends SelectItemData = SelectItemData>
 }
 
 /** State and attributes of a select, for your own markup. */
-export type UseSelectReturn<Item extends SelectItemData = SelectItemData> = SelectApi<
+export type UseSelectReturn<Item extends ItemData = ItemData> = SelectApi<
   Item,
   HTMLAttributes<HTMLElement>
 >
 
 /** The select without components: spread the attributes on your own elements. */
-export function useSelect<Item extends SelectItemData>(
+export function useSelect<Item extends ItemData>(
   options: UseSelectOptions<Item>,
 ): UseSelectReturn<Item> {
   const { items, onValueChange, onOpenChange, ...rest } = options
@@ -74,7 +68,7 @@ export function useSelect<Item extends SelectItemData>(
     selectMachine,
     selectMachineProps<Item>(
       useId(),
-      selectInField(rest, field),
+      inField(rest, field),
       collection,
       {
         onValueChange: (value, details) => onValueChange?.(value, details),
@@ -88,7 +82,7 @@ export function useSelect<Item extends SelectItemData>(
 
 interface SelectContextValue {
   select: UseSelectReturn
-  items: readonly SelectItemData[]
+  items: readonly ItemData[]
 }
 
 const SelectContext = /* @__PURE__ */ createContext<SelectContextValue | null>(null)
@@ -99,7 +93,9 @@ function useSelectContext(part: string): SelectContextValue {
   return context
 }
 
-export type SelectRootProps<Item extends SelectItemData = SelectItemData> = UseSelectOptions<Item> &
+const ItemContext = /* @__PURE__ */ createContext<ItemData | null>(null)
+
+export type SelectRootProps<Item extends ItemData = ItemData> = UseSelectOptions<Item> &
   Omit<ComponentPropsWithRef<'div'>, keyof UseSelectOptions>
 
 const rootKeys: Record<keyof UseSelectOptions, true> = {
@@ -109,7 +105,7 @@ const rootKeys: Record<keyof UseSelectOptions, true> = {
 }
 
 /** Holds the state. Renders a `<div>` around the label and the trigger. */
-export const SelectRoot: <Item extends SelectItemData>(props: SelectRootProps<Item>) => ReactNode =
+export const SelectRoot: <Item extends ItemData>(props: SelectRootProps<Item>) => ReactNode =
   /* @__PURE__ */ definePart('SelectRoot', (props, ref) => {
     const [options, rest] = splitProps<UseSelectOptions>(props, rootKeys)
     const { children, ...attrs } = rest as { children?: ReactNode }
@@ -220,7 +216,7 @@ export const SelectContent: PartComponent<'div', SelectContentOptions> = /* @__P
 })
 
 export interface SelectItemOptions {
-  item: SelectItemData
+  item: ItemData
 }
 
 export type SelectItemProps = PartProps<'div', SelectItemOptions>
@@ -231,28 +227,28 @@ export const SelectItem: PartComponent<'div', SelectItemOptions> = /* @__PURE__ 
   SelectItemOptions
 >('SelectItem', ({ item, ...props }, ref) => {
   const { select } = useSelectContext('SelectItem')
-  const data = item as SelectItemData
-  return renderPart('div', props, { ...select.getItemProps(data) }, ref, data.label)
+  const data = item as ItemData
+  return (
+    <ItemContext.Provider value={data}>
+      {renderPart('div', props, { ...select.getItemProps(data) }, ref, data.label)}
+    </ItemContext.Provider>
+  )
 })
 
-export type SelectItemIndicatorProps = PartProps<'span', SelectItemOptions>
+export type SelectItemIndicatorProps = PartProps<'span'>
 
 /** A mark inside the selected item. Hidden in the others. */
-export const SelectItemIndicator: PartComponent<'span', SelectItemOptions> =
-  /* @__PURE__ */ definePart<'span', SelectItemOptions>(
-    'SelectItemIndicator',
-    ({ item, ...props }, ref) => {
-      const { select } = useSelectContext('SelectItemIndicator')
-      return renderPart(
-        'span',
-        props,
-        { ...select.getItemIndicatorProps(item as SelectItemData) },
-        ref,
-      )
-    },
-  )
+export const SelectItemIndicator: PartComponent<'span'> = /* @__PURE__ */ definePart<'span'>(
+  'SelectItemIndicator',
+  (props, ref) => {
+    const { select } = useSelectContext('SelectItemIndicator')
+    const item = useContext(ItemContext)
+    if (!item) throw missingRoot('SelectItemIndicator', 'SelectItem')
+    return renderPart('span', props, { ...select.getItemIndicatorProps(item) }, ref)
+  },
+)
 
-export type SelectProps<Item extends SelectItemData = SelectItemData> = SelectRootProps<Item> & {
+export type SelectProps<Item extends ItemData = ItemData> = SelectRootProps<Item> & {
   /** Leave it out inside a `Field`, which has its own. */
   label?: ReactNode
   placeholder?: ReactNode
@@ -261,23 +257,25 @@ export type SelectProps<Item extends SelectItemData = SelectItemData> = SelectRo
 }
 
 /**
- * A whole select in one element.
+ * A whole select in one element. ARIA attributes, `tabIndex`, `autoFocus` and focus handlers
+ * go to the trigger, the rest to the element around it.
  *
  * @example
  * ```tsx
  * <Select label="City" items={cities} value={city} onValueChange={setCity} />
  * ```
  */
-export function Select<Item extends SelectItemData>({
+export function Select<Item extends ItemData>({
   label,
   placeholder,
   renderItem,
   ...root
 }: SelectProps<Item>): ReactNode {
+  const [focus, rest] = splitFocusAttrs(root)
   return (
-    <SelectRoot {...(root as SelectRootProps<Item>)}>
-      {label != null && <SelectLabel>{label}</SelectLabel>}
-      <SelectTrigger>
+    <SelectRoot {...(rest as unknown as SelectRootProps<Item>)}>
+      {isShown(label) && <SelectLabel>{label}</SelectLabel>}
+      <SelectTrigger {...focus}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>

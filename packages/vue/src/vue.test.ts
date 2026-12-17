@@ -11,10 +11,14 @@ import {
 } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { Button } from './button'
+import { Checkbox } from './checkbox'
 import { Dialog, DialogTrigger } from './dialog'
 import { Field } from './field'
 import { Input } from './input'
+import { RadioGroup } from './radio-group'
 import { Select } from './select'
+import { Switch } from './switch'
+import { Textarea } from './textarea'
 
 const items = [
   { value: 1, label: 'One' },
@@ -46,9 +50,20 @@ it('renders on the server without warnings, popups closed', async () => {
           h(Select, { items, name: 'city', defaultValue: 2 }),
         ),
         h(Dialog, { trigger: 'Open', title: 'Title', defaultOpen: true }),
+        h(Checkbox, { defaultChecked: true }, () => 'Checkbox'),
+        h(Switch, { modelValue: true }, () => 'Switch'),
+        h(RadioGroup, { items, modelValue: 2 }),
+        h(Textarea, { modelValue: 'Text', autoResize: true }),
+        h(Textarea, { defaultValue: 'Area' }),
+        h(Input, { defaultValue: 'First' }),
       ],
     }),
   )
+  expect(html.match(/ checked/g)).toHaveLength(3)
+  expect(html).toContain('>Text</textarea>')
+  expect(html).toContain('>Area</textarea>')
+  expect(html).not.toMatch(/<textarea[^>]* value=/)
+  expect(html).toContain(' value="First"')
   expect(html).toContain('>Two</span>')
   expect(html).toContain('Wrong')
   expect(html).not.toContain('role="dialog"')
@@ -111,6 +126,180 @@ it('shows the label when the items arrive after the value', async () => {
   list.value = items
   await nextTick()
   expect(find('[data-shapeon=select-value]').textContent).toBe('Two')
+})
+
+it('the attributes of a whole control go to the element with focus', async () => {
+  const blur = vi.fn()
+  await render(() => [
+    h(Checkbox, { class: 'c', 'aria-label': 'All', id: 'all', 'data-x': '1', onBlur: blur }),
+    h(Select, { items, class: 's', 'aria-label': 'Number' }),
+  ])
+  const input = find('#all')
+  expect(input.getAttribute('type')).toBe('checkbox')
+  expect(input.getAttribute('aria-label')).toBe('All')
+  expect(input.getAttribute('aria-labelledby')).toBeNull()
+  expect(find('label.c').dataset.x).toBe('1')
+  expect(find('.s button').getAttribute('aria-label')).toBe('Number')
+  expect(find('.s').getAttribute('aria-label')).toBeNull()
+  input.dispatchEvent(new FocusEvent('blur'))
+  expect(blur).toHaveBeenCalledOnce()
+  expect(warn).not.toHaveBeenCalled()
+})
+
+it('v-model of a checkbox: undefined at first, and back to undefined', async () => {
+  const on = ref<boolean>()
+  await render(() =>
+    h(Checkbox, {
+      modelValue: on.value,
+      'onUpdate:modelValue': (value) => {
+        on.value = value
+      },
+    }),
+  )
+  const input = find('input') as HTMLInputElement
+  input.click()
+  await vi.waitFor(() => expect(on.value).toBe(true))
+  on.value = undefined
+  await vi.waitFor(() => expect(input.checked).toBe(false))
+})
+
+it('keeps the ARIA attributes that a control has no value for', async () => {
+  await render(() => h(Checkbox, { 'aria-labelledby': 'x', 'aria-describedby': 'y' }))
+  expect(find('input').getAttribute('aria-labelledby')).toBe('x')
+  expect(find('input').getAttribute('aria-describedby')).toBe('y')
+})
+
+it('a control has no label when there is nothing to show', async () => {
+  await render(() => [
+    h(Checkbox, null, () => ''),
+    h(Switch, null, () => [null]),
+    h(RadioGroup, { items, label: '' }),
+    h(Field, { label: '', description: '' }, () => h(Input)),
+  ])
+  for (const part of ['checkbox-label', 'switch-label', 'radio-group-label', 'field-label'])
+    expect(find(`[data-shapeon=${part}]`)).toBeNull()
+  expect(find('input:not([type])').getAttribute('aria-describedby')).toBeNull()
+})
+
+it('a reset of an untouched form keeps what is on at first', async () => {
+  await render(() =>
+    h('form', [
+      h(Checkbox, { name: 'a', defaultChecked: true }),
+      h(Switch, { name: 'b', defaultChecked: true }),
+      h(RadioGroup, { name: 'c', items, defaultValue: 2 }),
+    ]),
+  )
+  const form = find('form') as HTMLFormElement
+  const sent = () => [...new FormData(form)].join()
+  expect(sent()).toBe('a,on,b,on,c,2')
+  form.reset()
+  await nextTick()
+  expect(sent()).toBe('a,on,b,on,c,2')
+})
+
+async function type(selector: string, text: string) {
+  const input = find(selector) as HTMLInputElement
+  input.focus()
+  input.value = text
+  input.dispatchEvent(new Event('input'))
+  await nextTick()
+  return input.value
+}
+
+it('text that the app refuses or changes does not stay', async () => {
+  const digits = ref('')
+  await render(() => [
+    h(Textarea, { modelValue: 'abc' }),
+    h(Input, {
+      modelValue: digits.value,
+      'onUpdate:modelValue': (text) => {
+        digits.value = text.replace(/\D/g, '')
+      },
+    }),
+  ])
+  expect(await type('textarea', 'abcd')).toBe('abc')
+  expect(await type('input', '12')).toBe('12')
+  expect(await type('input', '12x')).toBe('12')
+  expect(digits.value).toBe('12')
+})
+
+it('text with a modifier is not changed while it is typed', async () => {
+  const name = ref('')
+  const size = ref<number | string>(0)
+  const invalid = ref(false)
+  await render(() =>
+    h(Field, { invalid: invalid.value }, () => [
+      h(Input, {
+        class: 'name',
+        modelValue: name.value,
+        modelModifiers: { trim: true },
+        'onUpdate:modelValue': (text) => {
+          name.value = text
+        },
+      }),
+      h(Input, {
+        class: 'size',
+        modelValue: size.value,
+        modelModifiers: { number: true },
+        'onUpdate:modelValue': (number) => {
+          size.value = number
+        },
+      }),
+    ]),
+  )
+  expect(await type('.name', 'New ')).toBe('New ')
+  expect(name.value).toBe('New')
+  // Nor when the input renders for another reason.
+  invalid.value = true
+  await nextTick()
+  expect((find('.name') as HTMLInputElement).value).toBe('New ')
+  expect(await type('.size', '1.')).toBe('1.')
+  expect(size.value).toBe(1)
+  expect(await type('.size', '1x')).toBe('1')
+  expect(await type('.size', '1.')).toBe('1.')
+  invalid.value = false
+  await nextTick()
+  expect((find('.size') as HTMLInputElement).value).toBe('1.')
+  size.value = 2
+  await nextTick()
+  expect((find('.size') as HTMLInputElement).value).toBe('2')
+})
+
+it('an input without v-model keeps its text, and a reset brings the first one back', async () => {
+  const invalid = ref(false)
+  await render(() =>
+    h('form', [
+      h(Field, { invalid: invalid.value }, () => h(Input, { defaultValue: 'One' })),
+      h(Field, { invalid: invalid.value }, () => h(Textarea, { defaultValue: 1 })),
+      h(Field, { invalid: invalid.value }, () => h(Input, { type: 'search' })),
+    ]),
+  )
+  const texts = () =>
+    [...document.querySelectorAll<HTMLInputElement>('input, textarea')].map((el) => el.value)
+  expect(texts()).toEqual(['One', '1', ''])
+  expect(await type('input', 'Two')).toBe('Two')
+  expect(await type('textarea', '2')).toBe('2')
+  expect(await type('[type=search]', 'x')).toBe('x')
+  invalid.value = true
+  await nextTick()
+  expect(find('input').getAttribute('aria-invalid')).toBe('true')
+  expect(texts()).toEqual(['Two', '2', 'x'])
+  ;(find('form') as HTMLFormElement).reset()
+  expect(texts()).toEqual(['One', '1', ''])
+})
+
+it('a radio group takes the focus at first', async () => {
+  await render(() => h(RadioGroup, { items, defaultValue: 2, autofocus: true }))
+  expect((document.activeElement as HTMLInputElement).value).toBe('2')
+  expect(find('[role=radiogroup]').hasAttribute('autofocus')).toBe(false)
+})
+
+it('tells about two radios with the same value', async () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const twice = [...items, { value: '1', label: 'Again' }]
+  await render(() => h(RadioGroup, { items: twice }))
+  expect(error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('RadioGroup: two items'))
+  error.mockRestore()
 })
 
 it('says where a part belongs', async () => {

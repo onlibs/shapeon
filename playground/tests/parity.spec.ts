@@ -12,6 +12,8 @@ const snapshot = (page: Page) =>
         .map((word) => (ids.includes(word) ? `#${ids.indexOf(word)}` : word))
         // The id of a popup that is not on the page now.
         .map((word) => word.replace(/^(select|dialog):(:\w+:|[^:]+)/, '$1'))
+        // The name of a radio group that has none.
+        .map((word) => word.replace(/^shapeon-(:r\w+:|_r_\w+_|v-\d+)$/, 'name'))
         // The id itself, as each framework makes it.
         .map((word) => (/^(_r_\w+_|:r\w+:|v-\d+)$/.test(word) ? 'id' : word))
         .join(' ')
@@ -25,6 +27,8 @@ const snapshot = (page: Page) =>
       const attrs = [...node.attributes]
         // `selected`: Vue moves it with the choice, React leaves it. The form tests cover resets.
         .filter(({ name }) => !['style', 'data-v-app', 'id', 'selected'].includes(name))
+        // Vue sets this one too; on a <textarea> it means nothing.
+        .filter(({ name }) => node.localName !== 'textarea' || name !== 'value')
         .map(({ name, value }) => `${name}="${clean(value)}"`)
         .sort()
       lines.push(`${'  '.repeat(depth)}<${[node.localName, ...attrs].join(' ')}>`)
@@ -32,6 +36,8 @@ const snapshot = (page: Page) =>
     }
     const heading = document.querySelector('h1')
     if (heading) heading.textContent = ''
+    // React splits a text at every `{}`.
+    document.body.normalize()
     walk(document.body, 0)
     return lines.join('\n')
   })

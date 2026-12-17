@@ -3,10 +3,14 @@ import { createRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Button } from './button'
+import { Checkbox } from './checkbox'
 import { Dialog, DialogTrigger } from './dialog'
 import { Field } from './field'
 import { Input } from './input'
+import { RadioGroup } from './radio-group'
 import { Select } from './select'
+import { Switch } from './switch'
+import { Textarea } from './textarea'
 
 const none: { value: number; label: string }[] = []
 const items = [
@@ -39,8 +43,16 @@ it('renders on the server without warnings, popups closed', () => {
         <Select items={items} name="city" defaultValue={2} />
       </Field>
       <Dialog trigger="Open" title="Title" defaultOpen />
+      <Checkbox defaultChecked>Checkbox</Checkbox>
+      <Switch checked onCheckedChange={() => {}}>
+        Switch
+      </Switch>
+      <RadioGroup items={items} value={2} />
+      <Textarea defaultValue="Text" autoResize />
     </>,
   )
+  expect(html.match(/checked=""/g)).toHaveLength(3)
+  expect(html).toContain('>Text</textarea>')
   expect(html).toContain('>Two</span>')
   expect(html).toContain('Wrong')
   expect(html).not.toContain('role="dialog"')
@@ -103,6 +115,45 @@ it('shows the label when the items arrive after the value', async () => {
   expect(find('[data-shapeon=select-value]').textContent).toBe('Choose')
   await render(<Select items={items} value={2} placeholder="Choose" />)
   expect(find('[data-shapeon=select-value]').textContent).toBe('Two')
+})
+
+it('the attributes of a whole control go to the element with focus', async () => {
+  await render(
+    <>
+      <Checkbox className="c" aria-label="All" id="all" data-x="1" />
+      <Select items={items} className="s" aria-label="Number" />
+    </>,
+  )
+  const input = find('#all')
+  expect(input.getAttribute('type')).toBe('checkbox')
+  expect(input.getAttribute('aria-label')).toBe('All')
+  expect(input.getAttribute('aria-labelledby')).toBeNull()
+  expect(find('label.c').dataset.x).toBe('1')
+  expect(find('.s button').getAttribute('aria-label')).toBe('Number')
+  expect(find('.s').getAttribute('aria-label')).toBeNull()
+  expect(error).not.toHaveBeenCalled()
+})
+
+it('a control has no label when there is nothing to show', async () => {
+  const text = false as ReactNode
+  await render(
+    <>
+      <Checkbox>{text}</Checkbox>
+      <RadioGroup items={items} label={text} />
+      <Field label={text} description={text}>
+        <Input />
+      </Field>
+    </>,
+  )
+  expect(find('[data-shapeon=checkbox-label]')).toBeNull()
+  expect(find('[data-shapeon=radio-group-label]')).toBeNull()
+  expect(find('[data-shapeon=field-label]')).toBeNull()
+  expect(find('input:not([type])').getAttribute('aria-describedby')).toBeNull()
+})
+
+it('a radio group takes the focus at first', async () => {
+  await render(<RadioGroup items={items} defaultValue={2} autoFocus />)
+  expect((document.activeElement as HTMLInputElement).value).toBe('2')
 })
 
 it('says where a part belongs', () => {
