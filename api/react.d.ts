@@ -190,6 +190,58 @@ interface UseCheckboxOptions extends CheckboxOptions {
 
 type UseCheckboxReturn = CheckboxApi<HTMLAttributes<HTMLElement>>;
 
+// @shapeon/react/checkbox-group
+
+function CheckboxGroup<Item extends ItemData>({ label, renderItem, ...root }: CheckboxGroupProps<Item>): ReactNode;
+
+interface CheckboxGroupApi<Item extends ItemData = ItemData, Props = Attrs> {
+    value: Item["value"][];
+    items: Item[];
+    setValue(value: Item["value"][]): void;
+    state: CheckboxGroupState;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+}
+
+const CheckboxGroupLabel: PartComponent<"div">
+
+type CheckboxGroupLabelProps = PartProps<"div">;
+
+interface CheckboxGroupOptions<Item extends ItemData = ItemData> extends ControlOptions {
+    items?: readonly Item[] | undefined;
+    value?: readonly Item["value"][] | undefined;
+    defaultValue?: readonly Item["value"][] | undefined;
+    orientation?: "vertical" | "horizontal" | undefined;
+}
+
+type CheckboxGroupProps<Item extends ItemData = ItemData> = CheckboxGroupRootProps<Item> & {
+    items: readonly Item[];
+    label?: ReactNode;
+    renderItem?: ((item: Item) => ReactNode) | undefined;
+};
+
+const CheckboxGroupRoot: <Item extends ItemData>(props: CheckboxGroupRootProps<Item>) => ReactNode
+
+type CheckboxGroupRootProps<Item extends ItemData = ItemData> = UseCheckboxGroupOptions<Item> & Omit<ComponentPropsWithRef<"div">, keyof UseCheckboxGroupOptions>;
+
+interface ItemData<Value extends ItemValue = ItemValue> {
+    value: Value;
+    label: string;
+    disabled?: boolean | undefined;
+}
+
+type ItemValue = string | number;
+
+function useCheckboxGroup<Item extends ItemData>(options: UseCheckboxGroupOptions<Item>): UseCheckboxGroupReturn<Item>;
+
+interface UseCheckboxGroupOptions<Item extends ItemData = ItemData> extends CheckboxGroupOptions<Item> {
+    onValueChange?: ((value: Item["value"][], details: {
+        items: Item[];
+    }) => void) | undefined;
+}
+
+type UseCheckboxGroupReturn<Item extends ItemData = ItemData> = CheckboxGroupApi<Item, HTMLAttributes<HTMLElement>>;
+
 // @shapeon/react/confirm-dialog
 
 type ButtonProps = PartProps<"button", ButtonOptions>;

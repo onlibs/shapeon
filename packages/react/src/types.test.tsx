@@ -4,6 +4,7 @@ import { Alert } from './alert'
 import { Breadcrumbs } from './breadcrumbs'
 import { Button, type ButtonProps } from './button'
 import { Checkbox } from './checkbox'
+import { CheckboxGroup } from './checkbox-group'
 import { DialogTrigger } from './dialog'
 import { Menu, MenuItem, MenuRadioGroup } from './menu'
 import { Pagination } from './pagination'
@@ -116,6 +117,16 @@ test('types', () => {
     <Progress key="27" value={null} max={4} aria-label="Loading" />,
     // @ts-expect-error: the value is a number.
     <Progress key="28" value="40" />,
+    <CheckboxGroup
+      key="29"
+      items={items}
+      onValueChange={(value, details) => {
+        expectTypeOf(value).toEqualTypeOf<number[]>()
+        expectTypeOf(details.items[0]?.extra).toEqualTypeOf<boolean | undefined>()
+      }}
+    />,
+    // @ts-expect-error: the values must be the items' values.
+    <CheckboxGroup key="30" items={items} value={['one']} />,
   ]
   expectTypeOf(samples).toBeFunction()
   const work = () =>

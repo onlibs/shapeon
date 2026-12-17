@@ -17,6 +17,7 @@ import { Avatar } from './avatar'
 import { Breadcrumbs } from './breadcrumbs'
 import { Button } from './button'
 import { Checkbox } from './checkbox'
+import { CheckboxGroup } from './checkbox-group'
 import { ConfirmDialog } from './confirm-dialog'
 import { Dialog, DialogTrigger } from './dialog'
 import { Field } from './field'
@@ -619,6 +620,71 @@ it('breadcrumbs: a name of its own, no address, and no steps', async () => {
   expect(document.querySelectorAll('nav')).toHaveLength(1)
   expect(find('nav').innerHTML).not.toContain('<a')
   expect(find('[data-shapeon~="breadcrumbs-separator"]').textContent).toBe('')
+})
+
+it('checkbox group: a field names the group, and each box keeps its own id', async () => {
+  const change = vi.fn()
+  await render(() =>
+    h('form', [
+      h(Field, { label: 'Days', description: 'Any' }, () =>
+        h(CheckboxGroup, { items, name: 'days', defaultValue: [2], 'onUpdate:modelValue': change }),
+      ),
+      h(CheckboxGroup, { items, 'aria-label': 'Off', disabled: true }),
+    ]),
+  )
+  const [group, off] = document.querySelectorAll<HTMLElement>('[role="group"]')
+  const label = find('[data-shapeon~="field-label"]')
+  expect(group?.getAttribute('aria-labelledby')).toBe(label.id)
+  expect(label.getAttribute('for')).toBe(group?.id)
+  expect(group?.getAttribute('aria-describedby')).toBe(
+    find('[data-shapeon~="field-description"]').id,
+  )
+  const boxes = [...(group?.querySelectorAll('input') ?? [])]
+  expect(boxes.map((box) => [box.checked, box.getAttribute('aria-describedby')])).toEqual([
+    [false, null],
+    [true, null],
+  ])
+  expect(new Set(boxes.map((box) => box.id)).size).toBe(2)
+  boxes[0]?.click()
+  await nextTick()
+  expect(change).toHaveBeenLastCalledWith([1, 2], { items })
+  expect(new FormData(find('form') as HTMLFormElement).getAll('days')).toEqual(['1', '2'])
+  expect([...(off?.querySelectorAll('input') ?? [])].map((box) => box.disabled)).toEqual([
+    true,
+    true,
+  ])
+  // A name of its own wins.
+  expect(off?.getAttribute('aria-label')).toBe('Off')
+  expect(off?.hasAttribute('aria-labelledby')).toBe(false)
+})
+
+it('checkbox group: a reset goes back to defaultValue, and a refused change is forgotten', async () => {
+  const change = vi.fn()
+  await render(() =>
+    h('form', [
+      h(CheckboxGroup, {
+        items,
+        name: 'days',
+        modelValue: [1],
+        defaultValue: [2],
+        'onUpdate:modelValue': change,
+      }),
+    ]),
+  )
+  const boxes = [...document.querySelectorAll('input')]
+  boxes[1]?.click()
+  await nextTick()
+  expect(change).toHaveBeenLastCalledWith([1, 2], expect.anything())
+  // The app kept [1].
+  boxes[0]?.click()
+  await nextTick()
+  expect(change).toHaveBeenLastCalledWith([], expect.anything())
+  change.mockClear()
+  ;(find('form') as HTMLFormElement).reset()
+  await new Promise((done) => setTimeout(done))
+  expect(change.mock.calls).toEqual([[[2], { items: [items[1]] }]])
+  // The app kept [1], and so does the form.
+  expect(new FormData(find('form') as HTMLFormElement).getAll('days')).toEqual(['1'])
 })
 
 // The last one: after an error on the server Vue runs no `onMounted` in the same process.

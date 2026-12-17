@@ -7,6 +7,7 @@ import { Avatar } from './avatar'
 import { Breadcrumbs } from './breadcrumbs'
 import { Button } from './button'
 import { Checkbox } from './checkbox'
+import { CheckboxGroup } from './checkbox-group'
 import { ConfirmDialog } from './confirm-dialog'
 import { Dialog, DialogTrigger } from './dialog'
 import { Field } from './field'
@@ -405,4 +406,68 @@ it('breadcrumbs: the last step is the page, and a step without an address is tex
   expect(find('nav').getAttribute('aria-label')).toBe('Path')
   expect(document.querySelectorAll('nav')).toHaveLength(1)
   expect(find('nav').innerHTML).not.toContain('<a')
+})
+
+it('checkbox group: a field names the group, and each box keeps its own id', async () => {
+  const onValueChange = vi.fn()
+  await render(
+    <form>
+      <Field label="Days" description="Any">
+        <CheckboxGroup items={items} name="days" defaultValue={[2]} onValueChange={onValueChange} />
+      </Field>
+      <CheckboxGroup items={items} aria-label="Off" disabled />
+    </form>,
+  )
+  const [group, off] = document.querySelectorAll<HTMLElement>('[role="group"]')
+  const label = find('[data-shapeon~="field-label"]')
+  expect(group?.getAttribute('aria-labelledby')).toBe(label.id)
+  expect(label.getAttribute('for')).toBe(group?.id)
+  expect(group?.getAttribute('aria-describedby')).toBe(
+    find('[data-shapeon~="field-description"]').id,
+  )
+  const boxes = [...(group?.querySelectorAll('input') ?? [])]
+  expect(boxes.map((box) => [box.checked, box.getAttribute('aria-describedby')])).toEqual([
+    [false, null],
+    [true, null],
+  ])
+  expect(new Set(boxes.map((box) => box.id)).size).toBe(2)
+  await act(async () => boxes[0]?.click())
+  expect(onValueChange).toHaveBeenLastCalledWith([1, 2], { items })
+  expect(new FormData(find('form') as HTMLFormElement).getAll('days')).toEqual(['1', '2'])
+  expect([...(off?.querySelectorAll('input') ?? [])].map((box) => box.disabled)).toEqual([
+    true,
+    true,
+  ])
+  // A name of its own wins.
+  expect(off?.getAttribute('aria-label')).toBe('Off')
+  expect(off?.hasAttribute('aria-labelledby')).toBe(false)
+})
+
+it('checkbox group: a reset goes back to defaultValue, and a refused change is forgotten', async () => {
+  const onValueChange = vi.fn()
+  await render(
+    <form>
+      <CheckboxGroup
+        items={items}
+        name="days"
+        value={[1]}
+        defaultValue={[2]}
+        onValueChange={onValueChange}
+      />
+    </form>,
+  )
+  const boxes = [...document.querySelectorAll('input')]
+  await act(async () => boxes[1]?.click())
+  expect(onValueChange).toHaveBeenLastCalledWith([1, 2], expect.anything())
+  // The app kept [1].
+  await act(async () => boxes[0]?.click())
+  expect(onValueChange).toHaveBeenLastCalledWith([], expect.anything())
+  onValueChange.mockClear()
+  await act(async () => {
+    ;(find('form') as HTMLFormElement).reset()
+    await new Promise((done) => setTimeout(done))
+  })
+  expect(onValueChange.mock.calls).toEqual([[[2], { items: [items[1]] }]])
+  // The app kept [1], and so does the form.
+  expect(new FormData(find('form') as HTMLFormElement).getAll('days')).toEqual(['1'])
 })

@@ -24,6 +24,12 @@
     "ignore": ["react", "react-dom"]
   },
   {
+    "name": "react/checkbox-group",
+    "path": "packages/react/dist/checkbox-group.js",
+    "limit": "10.5 kB",
+    "ignore": ["react", "react-dom"]
+  },
+  {
     "name": "react/textarea",
     "path": "packages/react/dist/textarea.js",
     "limit": "2 kB",

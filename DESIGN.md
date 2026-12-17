@@ -1,6 +1,6 @@
 # Shapeon: dizayn hujjati
 
-Holat: 2026-12-17. Prototip qabul qilindi, 0.1 ning hamma komponenti yozildi: forma elementlari, ochiladiganlar (Menu, Tooltip, ConfirmDialog), xabarlar (Toast, Alert), Tabs, Avatar va Pagination. 0.2 boshlandi: Progress va Breadcrumbs.
+Holat: 2026-12-17. Prototip qabul qilindi, 0.1 ning hamma komponenti yozildi: forma elementlari, ochiladiganlar (Menu, Tooltip, ConfirmDialog), xabarlar (Toast, Alert), Tabs, Avatar va Pagination. 0.2 da Progress, Breadcrumbs va CheckboxGroup tayyor.
 
 **Shapeon** har qanday frameworkda ishlaydigan UI kutubxona. Komponentlar stilsiz keladi, ko'rinishni
 tayyor kit yoki dasturchining o'z CSS'i beradi. Writeon bilan bitta oila, lekin alohida repo va versiya.
@@ -107,6 +107,10 @@ const select = useSelect({ items: cities })
 38. Progress chizig'iga inline `width` berilmaydi. Root'da `--shapeon-progress` turadi (0 dan 100 gacha son), uzunlikni CSS shu sondan hisoblaydi: foydalanuvchining `width` qoidasi `!important`siz ishlaydi, aylana shakl ham shu son bilan chiziladi.
 39. Progress ekran o'quvchisiga `valueText` bilan aytiladi: `{value} of {max} files`. Matn shablon, funksiya emas, shuning uchun server komponentida ham ishlaydi.
 40. `Breadcrumbs`da oxirgi qadam joriy sahifa (`aria-current="page"`). `href`i yo'q yoki bo'sh qadam havola emas, oddiy matn. Ajratgich ekran o'quvchisidan yashirin: ro'yxatning o'zi qadamlar ekanini aytadi. Qadam bo'lmasa hech narsa chizilmaydi, bo'sh `nav` ham o'qilib qolardi.
+41. `CheckboxGroup` bitta `name` bilan bir nechta qiymat yuboradi (`days=1&days=2`). Qiymatlar `items` tartibida keladi, son bo'lsa son bo'lib. Forma reset guruhni `defaultValue`'ga qaytaradi, u bo'lmasa birinchi `value`'ga. Checkbox'lar o'zini alohida reset qilmaydi, chunki keyin paydo bo'lgan checkbox guruhning birinchi qiymatini bilmaydi. Ilova rad etgan o'zgarish keyingisiga qo'shilmaydi.
+42. Guruh ichidagi `value`li `Checkbox` guruhga tegishli: holatini, `name`, `disabled` va boshqalarni guruhdan oladi. `checked` berilgan checkbox (masalan, "hammasi") guruh ichida turadi, lekin uning qiymatiga kirmaydi.
+43. Field ichida Field'ning label'i guruhni nomlaydi, har bir checkbox o'z id'sini saqlaydi.
+44. Guruhdagi `required` faqat `data-required` beradi: HTML'da "kamida bittasi" degan qoida yo'q, uni ilova tekshiradi.
 
 ## 5. Stil shartnomasi
 
