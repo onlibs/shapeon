@@ -760,6 +760,75 @@ interface UsePaginationOptions extends PaginationOptions {
 
 type UsePaginationReturn = ComputedRef<PaginationApi<HTMLAttributes>>;
 
+// @shapeon/vue/pin-input
+
+const PinInput: PartComponent<"div", PinInputRootOptions & {
+    label?: string | undefined;
+}>
+
+interface PinInputApi<Props = Attrs> {
+    value: string;
+    complete: boolean;
+    items: number[];
+    setValue(value: string): void;
+    clearValue(): void;
+    focus(): void;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getControlProps(): Props;
+    getInputProps(index: number): Props;
+    getHiddenInputProps(): Props;
+}
+
+const PinInputControl: PartComponent<"div">
+
+type PinInputControlProps = PartProps<"div">;
+
+const PinInputInput: PartComponent<"input", PinInputInputOptions>
+
+interface PinInputInputOptions {
+    index: number;
+}
+
+type PinInputInputProps = PartProps<"input", PinInputInputOptions>;
+
+const PinInputLabel: PartComponent<"label">
+
+type PinInputLabelProps = PartProps<"label">;
+
+interface PinInputOptions extends Omit<PinInputOptions, "readOnly"> {
+    readonly?: boolean | undefined;
+}
+
+type PinInputProps = PartProps<"div", PinInputRootOptions & {
+    label?: string | undefined;
+}>;
+
+const PinInputRoot: PartComponent<"div", PinInputRootOptions>
+
+interface PinInputRootOptions extends Omit<PinInputOptions, "value"> {
+    modelValue?: string | null | undefined;
+    "onUpdate:modelValue"?: ((value: string, details: {
+        complete: boolean;
+    }) => void) | undefined;
+}
+
+type PinInputRootProps = PartProps<"div", PinInputRootOptions>;
+
+interface PinInputSlots {
+    label?: (() => VNodeChild) | undefined;
+}
+
+function usePinInput(options?: MaybeRefOrGetter<UsePinInputOptions>): UsePinInputReturn;
+
+interface UsePinInputOptions extends PinInputOptions {
+    onValueChange?: ((value: string, details: {
+        complete: boolean;
+    }) => void) | undefined;
+}
+
+type UsePinInputReturn = ComputedRef<PinInputApi<HTMLAttributes>>;
+
 // @shapeon/vue/progress
 
 const Progress: PartComponent<"div", ProgressOptions>

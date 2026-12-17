@@ -13,6 +13,7 @@ import { MaskInput } from '@shapeon/vue/mask-input'
 import { Menu } from '@shapeon/vue/menu'
 import { NumberInput } from '@shapeon/vue/number-input'
 import { Pagination } from '@shapeon/vue/pagination'
+import { PinInput } from '@shapeon/vue/pin-input'
 import { Progress } from '@shapeon/vue/progress'
 import { RadioGroup } from '@shapeon/vue/radio-group'
 import { SelectContent, SelectLabel, SelectRoot, SelectTrigger } from '@shapeon/vue/select'
@@ -53,6 +54,7 @@ const cities = [
     <CheckboxGroup label="Visited" :items="cities" :default-value="[2]" name="visited" />
     <NumberInput label="Guests" name="guests" :min="1" :default-value="2" />
     <MaskInput aria-label="Phone" mask="+998 (##) ###-##-##" name="phone" default-value="901234567" />
+    <PinInput label="Server code" name="pin" default-value="12" />
     <Field label="Note"><Textarea default-value="From the server" auto-resize /></Field>
     <Menu :items="cities">Actions</Menu>
     <Tooltip :as="Button" content="Saves it">Save</Tooltip>

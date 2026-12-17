@@ -1,6 +1,6 @@
 # Shapeon: dizayn hujjati
 
-Holat: 2026-12-17. Prototip qabul qilindi, 0.1 ning hamma komponenti yozildi: forma elementlari, ochiladiganlar (Menu, Tooltip, ConfirmDialog), xabarlar (Toast, Alert), Tabs, Avatar va Pagination. 0.2 da Progress, Breadcrumbs, CheckboxGroup, NumberInput va MaskInput tayyor.
+Holat: 2026-12-17. Prototip qabul qilindi, 0.1 ning hamma komponenti yozildi: forma elementlari, ochiladiganlar (Menu, Tooltip, ConfirmDialog), xabarlar (Toast, Alert), Tabs, Avatar va Pagination. 0.2 da Progress, Breadcrumbs, CheckboxGroup, NumberInput, MaskInput va PinInput tayyor.
 
 **Shapeon** har qanday frameworkda ishlaydigan UI kutubxona. Komponentlar stilsiz keladi, ko'rinishni
 tayyor kit yoki dasturchining o'z CSS'i beradi. Writeon bilan bitta oila, lekin alohida repo va versiya.
@@ -119,6 +119,10 @@ const select = useSelect({ items: cities })
 50. Qiymat faqat yozilgan belgilar (`901234567`), forma ham shuni yashirin input orqali yuboradi. Ilova yoki server mask belgilari bilan bersa ham (`+998 (90) 123-45-67`, `+998901234567`), qiymat shu belgilarsiz olinadi.
 51. Maska to'lmagan matn formani to'xtatadi: ko'rinadigan input'da maskadan qilingan `pattern` turadi, xabarni brauzer o'z tilida chiqaradi. Bo'sh input'ni faqat `required` to'xtatadi.
 52. Tahrir eski va yangi matn farqidan hisoblanadi: o'rtada yozish, tanlab almashtirish va paste kursorni joyida qoldiradi. Faqat mask belgisi o'chirilsa, yonidagi yozilgan belgi o'chadi. To'liq raqam oldidagi kod (`+998`) paste'da tushib qoladi.
+53. `PinInput` qiymati string (`"1234"`), forma ham butun kodni yuboradi. Kodning bir qismi formani to'xtatadi: yashirin input'da `pattern` bor, `required` bo'lsa bo'sh katakda brauzer xabari chiqadi.
+54. O'rtadagi katak o'chirilsa, keyingilari chapga suriladi. Ilova o'zgarishni rad etsa, kataklar o'zgarishdan oldingi holatiga qaytadi. `autoSubmit` formani faqat kod yozib yoki paste qilib to'ldirilganda yuboradi, reset'dan keyin emas.
+55. Har katakning ekran o'quvchi uchun nomi bor (`1 of 4`, `inputLabel` bilan o'zgaradi). Guruhni label yoki Field nomlaydi, Field label'i bosilsa yoziladigan katakka fokus o'tadi.
+56. Bo'sh katakda default belgi yo'q (Zag'niki `○`, ekran o'quvchi uni "oq doira" deb o'qiydi). `otp` SMS'dagi kodni telefon taklif qiladigan qiladi.
 
 ## 5. Stil shartnomasi
 

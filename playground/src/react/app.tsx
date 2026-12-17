@@ -39,6 +39,7 @@ import { Masks } from './mask-controls'
 import { Messages } from './message-controls'
 import { Navigation } from './navigation-controls'
 import { Numbers } from './number-controls'
+import { Codes } from './pin-controls'
 import { Popups } from './popup-controls'
 
 function Buttons() {
@@ -251,6 +252,7 @@ export function App() {
       <Choices />
       <Numbers />
       <Masks />
+      <Codes />
       <Selects />
       <Dialogs />
       <Popups />

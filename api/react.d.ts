@@ -698,6 +698,72 @@ interface UsePaginationOptions extends PaginationOptions {
 
 type UsePaginationReturn = PaginationApi<HTMLAttributes<HTMLElement>>;
 
+// @shapeon/react/pin-input
+
+const PinInput: PartComponent<"div", UsePinInputOptions & {
+    label?: ReactNode;
+}>
+
+interface PinInputApi<Props = Attrs> {
+    value: string;
+    complete: boolean;
+    items: number[];
+    setValue(value: string): void;
+    clearValue(): void;
+    focus(): void;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getControlProps(): Props;
+    getInputProps(index: number): Props;
+    getHiddenInputProps(): Props;
+}
+
+const PinInputControl: PartComponent<"div">
+
+type PinInputControlProps = PartProps<"div">;
+
+const PinInputInput: PartComponent<"input", PinInputInputOptions>
+
+interface PinInputInputOptions {
+    index: number;
+}
+
+type PinInputInputProps = PartProps<"input", PinInputInputOptions>;
+
+const PinInputLabel: PartComponent<"label">
+
+type PinInputLabelProps = PartProps<"label">;
+
+interface PinInputOptions extends ControlOptions {
+    value?: string | null | undefined;
+    defaultValue?: string | null | undefined;
+    count?: number | undefined;
+    type?: "numeric" | "alphabetic" | "alphanumeric" | undefined;
+    otp?: boolean | undefined;
+    mask?: boolean | undefined;
+    placeholder?: string | undefined;
+    autoSubmit?: boolean | undefined;
+    inputLabel?: ((index: number, count: number) => string) | undefined;
+}
+
+interface PinInputProps extends PinInputRootProps {
+    label?: ReactNode;
+}
+
+const PinInputRoot: PartComponent<"div", UsePinInputOptions>
+
+type PinInputRootProps = PartProps<"div", UsePinInputOptions>;
+
+function usePinInput(options?: UsePinInputOptions): UsePinInputReturn;
+
+interface UsePinInputOptions extends PinInputOptions {
+    onValueChange?: ((value: string, details: {
+        complete: boolean;
+    }) => void) | undefined;
+}
+
+type UsePinInputReturn = PinInputApi<HTMLAttributes<HTMLElement>>;
+
 // @shapeon/react/progress
 
 const Progress: PartComponent<"div", ProgressOptions>

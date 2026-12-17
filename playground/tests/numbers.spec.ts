@@ -48,6 +48,8 @@ test('typing, steps and the range', async ({ page }) => {
   await guests.fill('3.')
   await expect(page.getByTestId('numbers-state')).toContainText('"guests":3')
   await expect(guests).toHaveValue('3.')
+  // The engine puts the caret back a frame later; a second fill at once would lose its selection.
+  await page.evaluate(() => new Promise(requestAnimationFrame))
   // Out of range: the value stays in it, the text follows on blur.
   await guests.fill('15')
   await expect(state(page)).toContainText('"guests":10')
