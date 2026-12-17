@@ -5,8 +5,10 @@ import { Button, type ButtonProps } from './button'
 import { Checkbox } from './checkbox'
 import { DialogTrigger } from './dialog'
 import { Menu, MenuItem, MenuRadioGroup } from './menu'
+import { Pagination } from './pagination'
 import { RadioGroup } from './radio-group'
 import { Select } from './select'
+import { Tabs } from './tabs'
 import { type ToastData, Toaster, toaster } from './toast'
 import { Tooltip } from './tooltip'
 
@@ -95,6 +97,17 @@ test('types', () => {
     <Alert key="20" type="error" title={<b>Wrong</b>} />,
     // @ts-expect-error: only a toast can be loading.
     <Alert key="21" type="loading" />,
+    <Tabs
+      key="22"
+      items={items}
+      value={null}
+      onValueChange={(value) => expectTypeOf(value).toEqualTypeOf<number>()}
+      renderContent={(item) => String(item.extra)}
+    />,
+    // @ts-expect-error: the value must be one of the items' values.
+    <Tabs key="23" items={items} value="one" />,
+    // @ts-expect-error: it must know how many pages there are.
+    <Pagination key="24" />,
   ]
   expectTypeOf(samples).toBeFunction()
   const work = () =>

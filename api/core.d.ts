@@ -14,6 +14,31 @@ type Attrs = Record<string, unknown>;
 
 function attrsOver(user: Attrs, own: Attrs): Attrs;
 
+interface AvatarApi<Props = Attrs> {
+    status: AvatarStatus;
+    initials: string;
+    getRootProps(): Props;
+    getImageProps(): Props;
+    getFallbackProps(): Props;
+}
+
+const avatarOptionKeys: Record<keyof AvatarOptions, true>
+
+interface AvatarOptions {
+    src?: string | undefined;
+    name?: string | undefined;
+    alt?: string | undefined;
+}
+
+interface AvatarResult {
+    src: string | undefined;
+    loaded: boolean;
+}
+
+function avatarStatus(src: string | undefined, result: AvatarResult | undefined): AvatarStatus;
+
+type AvatarStatus = "loading" | "loaded" | "error";
+
 function buttonAttrs(options: ButtonOptions, native: boolean): Attrs;
 
 const buttonOptionKeys: Record<keyof ButtonOptions, true>
@@ -48,6 +73,10 @@ function checkItems(component: string, items: readonly {
     value: ItemValue;
 }[]): void;
 
+function checkPicture(image: HTMLImageElement, done: (loaded: boolean) => void): void;
+
+function connectAvatar<Props = Attrs>(options: AvatarOptions, status: AvatarStatus, onResult: (result: AvatarResult) => void, normalize: Normalize): AvatarApi<Props>;
+
 function connectCheckbox<Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined): CheckboxApi<Props>;
 
 function connectDialog<Props = Attrs>(service: Service, normalize: Normalize): DialogApi<Props>;
@@ -56,11 +85,15 @@ function connectField(id: string, options: FieldOptions, rendered: Record<FieldP
 
 function connectMenu<Props = Attrs>(service: Service, normalize: Normalize, parent?: Service | undefined): MenuApi<Props>;
 
+function connectPagination<Props = Attrs>(options: PaginationOptions, current: number | undefined, onPageChange: (page: number) => void, normalize: Normalize): PaginationApi<Props>;
+
 function connectRadioGroup<Item extends ItemData, Props = Attrs>(service: Service, items: readonly Item[], normalize: Normalize, field: FieldControl | undefined): RadioGroupApi<Item, Props>;
 
 function connectSelect<Item extends ItemData, Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined): SelectApi<Item, Props>;
 
 function connectSwitch<Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined): SwitchApi<Props>;
+
+function connectTabs<Props = Attrs>(service: Service, options: TabsOptions, memory: TabsMemory, normalize: Normalize): TabsApi<Props>;
 
 function connectToaster<Content, Props = Attrs>(store: ToastStore<Content>, id: string, state: ToasterState<Content>, options: ToasterOptions, normalize: Normalize): ToasterApi<Content, Props>;
 
@@ -158,6 +191,8 @@ function idOf(...parts: string[]): string;
 
 function inField<Options extends ControlOptions>(options: Options, field: FieldControl | undefined): Options;
 
+function initialsOf(name: string | undefined): string;
+
 function inputAttrs(part: "input" | "textarea", own: InputState, field: FieldControl | undefined, normalize: Normalize): Attrs;
 
 interface InputState {
@@ -244,7 +279,43 @@ function missingRoot(part: string, root: string): Error;
 
 function nestMenu(child: Service, parent: Service): () => void;
 
+const nextResult: (old: AvatarResult | undefined, next: AvatarResult) => AvatarResult
+
 type Normalize = NormalizeProps<PropTypes<any>>;
+
+function openTab<Item extends ItemData>(items: readonly Item[], value: ItemValue | null | undefined): ItemValue | null;
+
+function pageItems(page: number, count: number, siblings: number, boundaries: number): PaginationItem[];
+
+interface PaginationApi<Props = Attrs> {
+    page: number;
+    pageCount: number;
+    items: PaginationItem[];
+    setPage(page: number): void;
+    getRootProps(): Props;
+    getPreviousProps(): Props;
+    getNextProps(): Props;
+    getPageProps(page: number): Props;
+    getEllipsisProps(): Props;
+}
+
+type PaginationItem = number | "ellipsis-start" | "ellipsis-end";
+
+const paginationOptionKeys: Record<keyof PaginationOptions, true>
+
+interface PaginationOptions {
+    pageCount: number;
+    page?: number | undefined;
+    defaultPage?: number | undefined;
+    siblings?: number | undefined;
+    boundaries?: number | undefined;
+    href?: string | ((page: number) => string) | undefined;
+    disabled?: boolean | undefined;
+    label?: string | undefined;
+    previousLabel?: string | undefined;
+    nextLabel?: string | undefined;
+    pageLabel?: string | undefined;
+}
 
 function partName(own: string, other?: unknown): string;
 
@@ -375,6 +446,36 @@ function switchMachineProps(id: string, options: SwitchOptions, onCheckedChange:
 const switchOptionKeys: Record<keyof SwitchOptions, true>
 
 interface SwitchOptions extends ToggleOptions {
+}
+
+interface TabsApi<Props = Attrs> {
+    value: ItemValue | null;
+    setValue(value: ItemValue): void;
+    getRootProps(): Props;
+    getListProps(): Props;
+    getTriggerProps(tab: {
+        value: ItemValue;
+        disabled?: boolean | undefined;
+    }): Props;
+    getContentProps(value: ItemValue): Props;
+}
+
+const tabsMachine: Machine
+
+function tabsMachineProps(id: string, options: TabsOptions, memory: TabsMemory, onValueChange: (value: ItemValue) => void): Defined<Props>;
+
+interface TabsMemory {
+    value: ItemValue | null;
+}
+
+const tabsOptionKeys: Record<keyof TabsOptions, true>
+
+interface TabsOptions<Value extends ItemValue = ItemValue> {
+    value?: Value | null | undefined;
+    defaultValue?: Value | null | undefined;
+    orientation?: "horizontal" | "vertical" | undefined;
+    activation?: "automatic" | "manual" | undefined;
+    dir?: "ltr" | "rtl" | undefined;
 }
 
 interface ToastAction<Content = unknown> {

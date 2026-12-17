@@ -34,6 +34,47 @@ type AlertTitleProps = PartProps<"div">;
 
 type MessageType = "info" | "success" | "warning" | "error";
 
+// @shapeon/vue/avatar
+
+const Avatar: PartComponent<"span", AvatarSimpleOptions, AvatarSlots>
+
+const AvatarFallback: PartComponent<"span">
+
+type AvatarFallbackProps = PartProps<"span">;
+
+const AvatarImage: PartComponent<"img">
+
+type AvatarImageProps = PartProps<"img">;
+
+interface AvatarOptions {
+    src?: string | undefined;
+    name?: string | undefined;
+    alt?: string | undefined;
+}
+
+type AvatarProps = PartProps<"span", AvatarSimpleOptions>;
+
+const AvatarRoot: PartComponent<"span", AvatarOptions>
+
+type AvatarRootProps = PartProps<"span", AvatarOptions>;
+
+interface AvatarSimpleOptions extends AvatarOptions {
+    fallback?: string | undefined;
+    imageProps?: Omit<ImgHTMLAttributes, "src" | "alt"> | undefined;
+}
+
+interface AvatarSlots {
+    fallback?: (() => VNodeChild) | undefined;
+}
+
+type AvatarStatus = "loading" | "loaded" | "error";
+
+function useAvatar(options: MaybeRefOrGetter<AvatarOptions>): UseAvatarReturn;
+
+type UseAvatarReturn = ComputedRef<Omit<AvatarApi<HTMLAttributes>, "getImageProps"> & {
+    getImageProps(): ImgHTMLAttributes;
+}>;
+
 // @shapeon/vue/button
 
 const Button: PartComponent<"button", ButtonOptions>
@@ -403,6 +444,88 @@ interface UseMenuOptions extends MenuOptions {
 
 type UseMenuReturn = ComputedRef<MenuApi<HTMLAttributes>>;
 
+// @shapeon/vue/pagination
+
+const Pagination: PartComponent<"nav", PaginationRootOptions>
+
+interface PaginationApi<Props = Attrs> {
+    page: number;
+    pageCount: number;
+    items: PaginationItem[];
+    setPage(page: number): void;
+    getRootProps(): Props;
+    getPreviousProps(): Props;
+    getNextProps(): Props;
+    getPageProps(page: number): Props;
+    getEllipsisProps(): Props;
+}
+
+const PaginationEllipsis: PartComponent<"span">
+
+type PaginationEllipsisProps = PartProps<"span">;
+
+type PaginationItem = number | "ellipsis-start" | "ellipsis-end";
+
+const PaginationNext: PartComponent<"button">
+
+type PaginationNextProps = PartProps<"button">;
+
+interface PaginationOptions {
+    pageCount: number;
+    page?: number | undefined;
+    defaultPage?: number | undefined;
+    siblings?: number | undefined;
+    boundaries?: number | undefined;
+    href?: string | ((page: number) => string) | undefined;
+    disabled?: boolean | undefined;
+    label?: string | undefined;
+    previousLabel?: string | undefined;
+    nextLabel?: string | undefined;
+    pageLabel?: string | undefined;
+}
+
+const PaginationPage: PartComponent<"button", PaginationPageOptions>
+
+interface PaginationPageOptions {
+    page: number;
+}
+
+type PaginationPageProps = PartProps<"button", PaginationPageOptions>;
+
+const PaginationPages: Constructor<{
+    $props: object;
+    $slots: PaginationPagesSlots;
+}>
+
+interface PaginationPagesSlots {
+    default?: ((props: {
+        item: PaginationItem;
+    }) => VNodeChild) | undefined;
+}
+
+const PaginationPrevious: PartComponent<"button">
+
+type PaginationPreviousProps = PartProps<"button">;
+
+type PaginationProps = PaginationRootProps;
+
+const PaginationRoot: PartComponent<"nav", PaginationRootOptions>
+
+interface PaginationRootOptions extends PaginationOptions {
+    "onUpdate:page"?: ((page: number) => void) | undefined;
+    linkAs?: As | undefined;
+}
+
+type PaginationRootProps = PartProps<"nav", PaginationRootOptions>;
+
+function usePagination(options: MaybeRefOrGetter<UsePaginationOptions>): UsePaginationReturn;
+
+interface UsePaginationOptions extends PaginationOptions {
+    onPageChange?: ((page: number) => void) | undefined;
+}
+
+type UsePaginationReturn = ComputedRef<PaginationApi<HTMLAttributes>>;
+
 // @shapeon/vue/radio-group
 
 interface ItemData<Value extends ItemValue = ItemValue> {
@@ -647,6 +770,89 @@ interface UseSwitchOptions extends SwitchOptions {
 }
 
 type UseSwitchReturn = ComputedRef<SwitchApi<HTMLAttributes>>;
+
+// @shapeon/vue/tabs
+
+type ItemValue = string | number;
+
+interface TabItem<Value extends ItemValue = ItemValue> extends ItemData<Value> {
+    content?: string | (() => VNodeChild) | undefined;
+}
+
+const Tabs: <Item extends TabItem>(props: TabsProps<Item>) => GenericResult<TabsProps<Item>, TabsSlots<Item>>
+
+interface TabsApi<Props = Attrs> {
+    value: ItemValue | null;
+    setValue(value: ItemValue): void;
+    getRootProps(): Props;
+    getListProps(): Props;
+    getTriggerProps(tab: {
+        value: ItemValue;
+        disabled?: boolean | undefined;
+    }): Props;
+    getContentProps(value: ItemValue): Props;
+}
+
+const TabsContent: PartComponent<"div", TabsContentOptions>
+
+interface TabsContentOptions {
+    value: ItemValue;
+    keepMounted?: boolean | undefined;
+}
+
+type TabsContentProps = PartProps<"div", TabsContentOptions>;
+
+const TabsList: PartComponent<"div">
+
+type TabsListProps = PartProps<"div">;
+
+interface TabsOptions<Value extends ItemValue = ItemValue> {
+    value?: Value | null | undefined;
+    defaultValue?: Value | null | undefined;
+    orientation?: "horizontal" | "vertical" | undefined;
+    activation?: "automatic" | "manual" | undefined;
+    dir?: "ltr" | "rtl" | undefined;
+}
+
+type TabsProps<Item extends TabItem = TabItem> = PartProps<"div", TabsRootOptions<Item["value"]> & {
+    items: readonly Item[];
+    keepMounted?: boolean | undefined;
+}>;
+
+const TabsRoot: <Value extends ItemValue>(props: TabsRootProps<Value>) => GenericResult<TabsRootProps<Value>, DefaultSlot>
+
+interface TabsRootOptions<Value extends ItemValue = ItemValue> extends Omit<TabsOptions<Value>, "value"> {
+    modelValue?: Value | null | undefined;
+    "onUpdate:modelValue"?: ((value: Value) => void) | undefined;
+}
+
+type TabsRootProps<Value extends ItemValue = ItemValue> = PartProps<"div", TabsRootOptions<Value>>;
+
+interface TabsSlots<Item extends TabItem = TabItem> {
+    item?: ((props: {
+        item: Item;
+    }) => VNodeChild) | undefined;
+    content?: ((props: {
+        item: Item;
+    }) => VNodeChild) | undefined;
+}
+
+const TabsTrigger: PartComponent<"button", TabsTriggerOptions>
+
+interface TabsTriggerOptions {
+    value: ItemValue;
+    disabled?: boolean | undefined;
+}
+
+type TabsTriggerProps = PartProps<"button", TabsTriggerOptions>;
+
+function useTabs<Value extends ItemValue>(options: MaybeRefOrGetter<UseTabsOptions<Value>>): UseTabsReturn;
+
+interface UseTabsOptions<Value extends ItemValue = ItemValue> extends TabsOptions<Value> {
+    onValueChange?: ((value: Value) => void) | undefined;
+}
+
+type UseTabsReturn = ComputedRef<TabsApi<HTMLAttributes>>;
 
 // @shapeon/vue/textarea
 

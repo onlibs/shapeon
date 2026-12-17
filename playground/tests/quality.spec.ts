@@ -40,6 +40,11 @@ test('axe finds nothing, closed and open', async ({ page, browserName }) => {
   await page.getByRole('button', { name: 'Toggle alert' }).click()
   await page.waitForTimeout(250)
   expect(await scan()).toEqual([])
+  // Without an open tab, and pages that cannot be pressed.
+  await page.getByRole('tab', { name: 'Fourth' }).first().click()
+  await page.getByRole('button', { name: 'No step' }).click()
+  await page.getByRole('button', { name: 'Toggle pages' }).click()
+  expect(await scan()).toEqual([])
 })
 
 test('memory does not grow', async ({ page, browserName }) => {
@@ -76,6 +81,15 @@ test('memory does not grow', async ({ page, browserName }) => {
       await page.getByRole('button', { name: 'Toast problem' }).click()
       await page.getByRole('button', { name: 'Retry' }).click()
       await expect(page.getByRole('button', { name: 'Retry' })).toHaveCount(0)
+      const steps = page.getByRole('tablist', { name: 'Steps' })
+      await steps.getByRole('tab', { name: 'Second' }).click()
+      await steps.getByRole('tab', { name: 'First' }).click()
+      const pages = page.getByRole('navigation', { name: 'Pagination' })
+      await pages.getByRole('button', { name: 'Next page' }).click()
+      await pages.getByRole('button', { name: 'Previous page' }).click()
+      await page.getByRole('button', { name: 'Right photo' }).click()
+      await expect(page.getByRole('img', { name: 'Ali' })).toHaveAttribute('data-state', 'loaded')
+      await page.getByRole('button', { name: 'No photo' }).click()
       // Removed while its list is open.
       const mount = page.getByRole('button', { name: 'Mount' })
       await mount.click()

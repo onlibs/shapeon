@@ -56,3 +56,19 @@ export function slowWork(): () => Promise<number> {
       setTimeout(() => (call === 1 ? resolve(call) : reject(new Error('No connection'))), 400)
     })
 }
+
+/** Tabs with numbers for values and an extra field. */
+export const steps = [
+  { value: 1, label: 'First', content: 'First panel', count: 3 },
+  { value: 2, label: 'Second', content: 'Second panel', count: 0 },
+  { value: 3, label: 'Third', content: 'Third panel', count: 5, disabled: true },
+  { value: 4, label: 'Fourth', content: 'Fourth panel', count: 1 },
+]
+
+export const photo =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+/** A drawing without a size of its own. */
+export const drawing =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3Cpath d='M0 0h1v1H0z'/%3E%3C/svg%3E"
+/** Loads, but is no picture. */
+export const brokenPhoto = 'data:image/png;base64,AAAA'

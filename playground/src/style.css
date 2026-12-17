@@ -366,3 +366,58 @@ fieldset {
   border: 1px solid var(--line);
   border-radius: 0.5rem;
 }
+
+[data-shapeon~="tabs-list"] {
+  display: flex;
+  gap: 0.25rem;
+}
+[data-shapeon~="tabs-list"][data-orientation="vertical"] {
+  flex-direction: column;
+}
+[data-shapeon~="tabs-trigger"] {
+  padding: 0.3rem 0.75rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+[data-shapeon~="tabs-trigger"][data-state="active"] {
+  border-color: var(--accent);
+}
+[data-shapeon~="tabs-trigger"][data-disabled] {
+  opacity: 0.5;
+}
+[data-shapeon~="tabs-content"] {
+  padding: 0.5rem 0.75rem;
+}
+
+[data-shapeon~="avatar-root"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #e3e5e8;
+}
+[data-shapeon~="avatar-image"] {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+[data-shapeon~="pagination-root"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0.5rem 0;
+}
+[data-shapeon~="pagination-page"][data-state="active"] {
+  font-weight: bold;
+}
+[data-shapeon^="pagination"][data-disabled] {
+  opacity: 0.5;
+}

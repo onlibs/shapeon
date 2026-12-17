@@ -29,6 +29,11 @@
       "types": "./dist/alert.d.ts",
       "import": "./dist/alert.js"
     },
+    "./avatar": {
+      "@shapeon/source": "./src/avatar.ts",
+      "types": "./dist/avatar.d.ts",
+      "import": "./dist/avatar.js"
+    },
     "./button": {
       "@shapeon/source": "./src/button.ts",
       "types": "./dist/button.d.ts",
@@ -64,6 +69,11 @@
       "types": "./dist/menu.d.ts",
       "import": "./dist/menu.js"
     },
+    "./pagination": {
+      "@shapeon/source": "./src/pagination.ts",
+      "types": "./dist/pagination.d.ts",
+      "import": "./dist/pagination.js"
+    },
     "./radio-group": {
       "@shapeon/source": "./src/radio-group.ts",
       "types": "./dist/radio-group.d.ts",
@@ -78,6 +88,11 @@
       "@shapeon/source": "./src/switch.ts",
       "types": "./dist/switch.d.ts",
       "import": "./dist/switch.js"
+    },
+    "./tabs": {
+      "@shapeon/source": "./src/tabs.ts",
+      "types": "./dist/tabs.d.ts",
+      "import": "./dist/tabs.js"
     },
     "./textarea": {
       "@shapeon/source": "./src/textarea.ts",
@@ -121,6 +136,10 @@
         "types": "./dist/alert.d.ts",
         "import": "./dist/alert.js"
       },
+      "./avatar": {
+        "types": "./dist/avatar.d.ts",
+        "import": "./dist/avatar.js"
+      },
       "./button": {
         "types": "./dist/button.d.ts",
         "import": "./dist/button.js"
@@ -149,6 +168,10 @@
         "types": "./dist/menu.d.ts",
         "import": "./dist/menu.js"
       },
+      "./pagination": {
+        "types": "./dist/pagination.d.ts",
+        "import": "./dist/pagination.js"
+      },
       "./radio-group": {
         "types": "./dist/radio-group.d.ts",
         "import": "./dist/radio-group.js"
@@ -160,6 +183,10 @@
       "./switch": {
         "types": "./dist/switch.d.ts",
         "import": "./dist/switch.js"
+      },
+      "./tabs": {
+        "types": "./dist/tabs.d.ts",
+        "import": "./dist/tabs.js"
       },
       "./textarea": {
         "types": "./dist/textarea.d.ts",

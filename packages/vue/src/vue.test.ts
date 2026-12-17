@@ -12,6 +12,7 @@ import {
 } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { Alert } from './alert'
+import { Avatar } from './avatar'
 import { Button } from './button'
 import { Checkbox } from './checkbox'
 import { ConfirmDialog } from './confirm-dialog'
@@ -19,9 +20,11 @@ import { Dialog, DialogTrigger } from './dialog'
 import { Field } from './field'
 import { Input } from './input'
 import { Menu, MenuContent, MenuItem, MenuRoot } from './menu'
+import { Pagination } from './pagination'
 import { RadioGroup } from './radio-group'
 import { Select } from './select'
 import { Switch } from './switch'
+import { Tabs } from './tabs'
 import { Textarea } from './textarea'
 import { createToaster, Toaster, ToastRoot, toaster } from './toast'
 import { Tooltip } from './tooltip'
@@ -29,6 +32,11 @@ import { Tooltip } from './tooltip'
 const items = [
   { value: 1, label: 'One' },
   { value: 2, label: 'Two' },
+]
+
+const tabs = [
+  { value: 1, label: 'One', content: 'Panel one' },
+  { value: 2, label: 'Two', content: () => h('b', 'Panel two') },
 ]
 
 let app: App | undefined
@@ -70,9 +78,18 @@ it('renders on the server without warnings, popups closed', async () => {
         h(Alert, { type: 'error', title: 'No place left' }),
         h(Toaster),
         h(Toaster, { portal: false, label: 'In place' }),
+        h(Tabs, { items: tabs }),
+        h(Avatar, { src: '/a.png', name: 'Ali' }),
+        h(Avatar, { name: 'Vali' }),
+        h(Pagination, { pageCount: 3, href: '/{page}' }),
       ],
     }),
   )
+  expect(html).toContain('Panel one')
+  expect(html).not.toContain('Panel two')
+  expect(html).toMatch(/<img[^>]* src="\/a.png"/)
+  expect(html).toContain('>V</span>')
+  expect(html).toContain('href="/3"')
   expect(html).toContain('role="alert"')
   // With a portal it comes after the first render; the toasts come later than both.
   expect(html.match(/role="region"/g)).toHaveLength(1)
@@ -470,6 +487,65 @@ it('an alert takes another role, and slots', async () => {
   expect(withoutComments(find('[role=note]').outerHTML)).toBe(
     '<div role="note" class="a" data-shapeon="alert-root" data-type="warning"><div data-shapeon="alert-title"><b>Slot</b></div></div>',
   )
+})
+
+it('tabs: late items, and values of any kind', async () => {
+  const change = vi.fn()
+  const props = shallowRef<Record<string, unknown>>({ items: [] })
+  await render(() => h(Tabs as never, { ...props.value, 'onUpdate:modelValue': change }))
+  expect(find('[role=tabpanel]')).toBeNull()
+  props.value = { items: tabs, keepMounted: true }
+  await nextTick()
+  expect(find('[role=tabpanel]:not([hidden])').textContent).toBe('Panel one')
+  find('[role=tab]:nth-child(2)').click()
+  await nextTick()
+  await nextTick()
+  expect(change.mock.calls).toEqual([[2]])
+  expect(find('[role=tabpanel]:not([hidden])').innerHTML).toBe('<b>Panel two</b>')
+  // The app has the last word.
+  props.value = { items: tabs, modelValue: 1 }
+  await nextTick()
+  await nextTick()
+  find('[role=tab]:nth-child(2)').click()
+  await nextTick()
+  expect(change.mock.lastCall).toEqual([2])
+  expect(find('[role=tabpanel]').textContent).toBe('Panel one')
+})
+
+it('avatar: initials when the picture fails, and a new picture starts again', async () => {
+  const onError = vi.fn()
+  const src = ref('/a.png')
+  await render(() => h(Avatar, { src: src.value, name: 'Ali Valiyev', imageProps: { onError } }))
+  find('img').dispatchEvent(new Event('error'))
+  await nextTick()
+  expect(onError).toHaveBeenCalledOnce()
+  expect(find('[role=img]').textContent).toBe('AV')
+  src.value = '/b.png'
+  await nextTick()
+  expect(find('[role=img]')).toBeNull()
+  find('img').dispatchEvent(new Event('load'))
+  await nextTick()
+  expect(find('img').dataset.state).toBe('loaded')
+})
+
+it('pagination: follows the app, and keeps its page when there are fewer', async () => {
+  const change = vi.fn()
+  const props = shallowRef<{ pageCount: number; page?: number }>({ pageCount: 9 })
+  await render(() => h(Pagination, { defaultPage: 9, ...props.value, 'onUpdate:page': change }))
+  const current = () => find('[aria-current]').textContent
+  expect(current()).toBe('9')
+  props.value = { pageCount: 4 }
+  await nextTick()
+  expect(current()).toBe('4')
+  find('[aria-label="Previous page"]').click()
+  await nextTick()
+  expect(current()).toBe('3')
+  props.value = { pageCount: 4, page: 1 }
+  await nextTick()
+  find('[aria-label="Next page"]').click()
+  await nextTick()
+  expect(current()).toBe('1')
+  expect(change.mock.calls).toEqual([[3], [2]])
 })
 
 // The last one: after an error on the server Vue runs no `onMounted` in the same process.

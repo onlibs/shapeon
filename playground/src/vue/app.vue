@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Avatar } from '@shapeon/vue/avatar'
 import { Button } from '@shapeon/vue/button'
 import { Checkbox } from '@shapeon/vue/checkbox'
 import { ConfirmDialog } from '@shapeon/vue/confirm-dialog'
@@ -16,6 +17,7 @@ import {
 import { Field } from '@shapeon/vue/field'
 import { Input } from '@shapeon/vue/input'
 import { Menu } from '@shapeon/vue/menu'
+import { Pagination } from '@shapeon/vue/pagination'
 import { RadioGroup } from '@shapeon/vue/radio-group'
 import {
   Select,
@@ -27,13 +29,15 @@ import {
   SelectTrigger,
 } from '@shapeon/vue/select'
 import { Switch } from '@shapeon/vue/switch'
+import { Tabs } from '@shapeon/vue/tabs'
 import { Textarea } from '@shapeon/vue/textarea'
 import { createToaster, Toaster } from '@shapeon/vue/toast'
 import { Tooltip } from '@shapeon/vue/tooltip'
 import { ref } from 'vue'
-import { cities, langs, years } from '../data'
+import { cities, langs, photo, years } from '../data'
 import Choices from './choice-controls.vue'
 import Messages from './message-controls.vue'
+import Navigation from './navigation-controls.vue'
 import Popups from './popup-controls.vue'
 
 const clicks = ref(0)
@@ -169,6 +173,7 @@ const mount = () => {
     <Popups />
 
     <Messages />
+    <Navigation />
 
     <section aria-label="Lifecycle">
       <Button @click="mount">Mount</Button>
@@ -184,6 +189,9 @@ const mount = () => {
         <Tooltip content="Temporary hint" default-open>Temporary tooltip</Tooltip>
         <ConfirmDialog trigger="Temporary question" title="Temporary" />
         <Toaster :toaster="temporary" label="Temporary" />
+        <Tabs aria-label="Temporary tabs" :items="langs" />
+        <Avatar :src="photo" name="Temporary" />
+        <Pagination label="Temporary pages" :page-count="9" />
       </div>
     </section>
   </main>
