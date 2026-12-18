@@ -111,6 +111,8 @@ test('results from a server: the app finds the items, and the label stays after 
   await remote.click()
   await page.keyboard.type('bu')
   await expect(options(page)).toHaveText(['Buxoro (Zarafshon)'])
+  // The results come late: the engine marks the first one a moment after they are drawn.
+  await expect(options(page).first()).toHaveAttribute('data-highlighted', '')
   await page.keyboard.press('Enter')
   await expect(remote).toHaveValue('Buxoro')
   // The search is over: the app loads every item again.
