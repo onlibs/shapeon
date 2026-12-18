@@ -7,19 +7,20 @@
 import {
   type NumberInputOptions as CoreNumberInputOptions,
   connectNumberInput,
+  createNumberSpinner,
+  formatNumber,
   inField,
   missingRoot,
   type NumberInputApi,
   type NumberText,
-  numberInputMachine,
-  numberInputMachineProps,
   numberText,
-  resetNumberInput,
+  numberWordsFor,
   splitFocusAttrs,
   toNumber,
   trackGroupReset,
+  writeNumberText,
 } from '@shapeon/core'
-import { normalizeProps, useMachine } from '@zag-js/vue'
+import { normalizeProps } from '@zag-js/vue'
 import {
   type ComputedRef,
   computed,
@@ -28,6 +29,7 @@ import {
   type InjectionKey,
   inject,
   type MaybeRefOrGetter,
+  nextTick,
   onBeforeUnmount,
   onMounted,
   provide,
@@ -96,27 +98,42 @@ export function useNumberInput(
       control(),
     )
   }
-  const service = useMachine(
-    numberInputMachine,
-    computed(() =>
-      numberInputMachineProps(
-        id,
-        settings(),
-        numberText(value.value, last.value, settings()),
-        (next) => {
+  const words = () => numberWordsFor(texts.value, settings().locale)
+  // The text of an unfinished composition (IME), and whether the input has the focus.
+  const draft = shallowRef<string>()
+  const focused = shallowRef(false)
+  const spinner = createNumberSpinner()
+  onBeforeUnmount(() => spinner.stop())
+  const text = () => draft.value ?? numberText(value.value, last.value, settings(), words())
+  const api = computed(() =>
+    connectNumberInput<HTMLAttributes>(
+      id,
+      settings(),
+      { text: text(), value: value.value, focused: focused.value },
+      {
+        onTextChange: (next) => {
           if (resetting.current) return
           last.value = next
-          if (next.value === value.value) return
-          own.value = next.value
-          toValue(options).onValueChange?.(next.value)
+          if (next.value !== value.value) {
+            own.value = next.value
+            toValue(options).onValueChange?.(next.value)
+          }
+          // A refused change renders the same text as before: Vue would leave the typed one.
+          nextTick().then(() => writeNumberText(String(api.value.getInputProps().id), text()))
         },
-        control(),
-        texts.value.numberInput,
-      ),
+        onFocusChange: (now) => {
+          focused.value = now
+        },
+        onDraft: (now) => {
+          draft.value = now
+        },
+      },
+      normalizeProps,
+      control(),
+      spinner,
+      texts.value.numberInput,
+      words(),
     ),
-  )
-  const api = computed(() =>
-    connectNumberInput<HTMLAttributes>(service, settings(), value.value, normalizeProps, control()),
   )
   let stop: (() => void) | undefined
   onMounted(() => {
@@ -125,13 +142,18 @@ export function useNumberInput(
         rootId: String(api.value.getRootProps().id),
         form: toValue(options).form,
         onReset: () => {
-          last.value = undefined
           const { defaultValue } = toValue(options)
-          resetNumberInput(
-            service,
-            toNumber(defaultValue !== undefined ? defaultValue : first),
-            settings(),
+          const target = toNumber(defaultValue !== undefined ? defaultValue : first)
+          last.value = undefined
+          draft.value = undefined
+          // The browser wrote its own text into the input; with the same number, nothing renders.
+          writeNumberText(
+            String(api.value.getInputProps().id),
+            formatNumber(target, settings(), words()),
           )
+          if (target === value.value) return
+          own.value = target
+          toValue(options).onValueChange?.(target)
         },
       }),
       resetting,

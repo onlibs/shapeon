@@ -1,3 +1,5 @@
+import type { NumberWords } from './numbers'
+
 /**
  * The words that components say on their own: names of buttons, messages for screen readers,
  * reasons for a refused file. One set per language; a provider gives it to every component.
@@ -45,6 +47,8 @@ export interface CalendarWords {
 export interface Texts {
   /** The language of dates, numbers and sizes, as for `Intl`: `en-US`, `uz`, `ru`. */
   locale: string
+  /** How numbers are written; without it, the browser's `Intl` writes them. */
+  number?: NumberWords | undefined
   breadcrumbs: {
     /** The name of the navigation. */
     label: string
@@ -124,8 +128,8 @@ export interface Texts {
 }
 
 /** Some of the words: they go over the ones that are already there. */
-export type TextsOverride = { locale?: string } & {
-  [Group in Exclude<keyof Texts, 'locale'>]?: Partial<Texts[Group]>
+export type TextsOverride = { locale?: string; number?: NumberWords | undefined } & {
+  [Group in Exclude<keyof Texts, 'locale' | 'number'>]?: Partial<Texts[Group]>
 }
 
 /** Words over words: each group of `over` goes over the same group of `base`. */
@@ -134,8 +138,9 @@ export function withTexts(base: Texts, over: TextsOverride | undefined): Texts {
   const out = { ...base } as Record<string, unknown>
   for (const [group, words] of Object.entries(over)) {
     if (words === undefined) continue
+    // The language and its numbers go as a whole; the words of a component, one by one.
     out[group] =
-      group === 'locale'
+      group === 'locale' || group === 'number'
         ? words
         : { ...(base[group as keyof Texts] as object), ...(words as object) }
   }
@@ -145,6 +150,10 @@ export function withTexts(base: Texts, over: TextsOverride | undefined): Texts {
 const match = <Value>(view: CalendarView, words: Record<CalendarView, Value>) => words[view]
 
 const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
+
+/** The names of money that people use; other currencies keep their code. */
+const uzMoney: Record<string, string> = { UZS: 'so‘m', USD: '$', EUR: '€', RUB: '₽' }
+const ruMoney: Record<string, string> = { UZS: 'сум', USD: '$', EUR: '€', RUB: '₽' }
 
 const uzMonths = [
   'yanvar',
@@ -253,6 +262,14 @@ export const en: Texts = {
 /** Uzbek, in the Latin script. */
 export const uz: Texts = {
   locale: 'uz',
+  number: {
+    language: 'uz',
+    decimal: ',',
+    group: '\u00a0',
+    percent: (number) => `${number}%`,
+    currency: (number, code) => `${number}\u00a0${uzMoney[code] ?? code}`,
+    units: { byte: 'bayt', kilobyte: 'kB', megabyte: 'MB', gigabyte: 'GB' },
+  },
   breadcrumbs: { label: 'Sahifa yo‘li' },
   combobox: {
     trigger: 'Variantlarni ko‘rsatish',
@@ -349,6 +366,14 @@ const forCount = (count: number, one: string, few: string, many: string) => {
 /** Russian. */
 export const ru: Texts = {
   locale: 'ru',
+  number: {
+    language: 'ru',
+    decimal: ',',
+    group: '\u00a0',
+    percent: (number) => `${number}\u00a0%`,
+    currency: (number, code) => `${number}\u00a0${ruMoney[code] ?? code}`,
+    units: { byte: 'Б', kilobyte: 'кБ', megabyte: 'МБ', gigabyte: 'ГБ' },
+  },
   breadcrumbs: { label: 'Навигационная цепочка' },
   combobox: {
     trigger: 'Показать варианты',

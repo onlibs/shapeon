@@ -64,3 +64,25 @@ test('a file upload in uz: the words of the zone and a refusal', async ({ page }
     })
   await expect(section(page).getByText('katta.pdf: Hajmi 1 kB dan katta.')).toBeVisible()
 })
+
+test('a number in uz: typed with a comma or a point, written the Uzbek way in every browser', async ({
+  page,
+}) => {
+  const sum = section(page).getByRole('spinbutton', { name: 'Summa' })
+  const sent = section(page).locator('input[type="hidden"][name="summa"]')
+  await sum.fill('1234,5')
+  await expect(sent).toHaveValue('1234.5')
+  await sum.blur()
+  await expect(sum).toHaveValue('1\u00a0234,50\u00a0so‘m')
+  await sum.fill('99.9')
+  await expect(sent).toHaveValue('99.9')
+  // Ambiguous: not read at all, rather than read wrong.
+  await sum.evaluate((el: HTMLInputElement) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(el, '1,234.5')
+    el.dispatchEvent(new InputEvent('input', { bubbles: true }))
+  })
+  await expect(sent).toHaveValue('')
+  await sum.fill('7')
+  await sum.press('ArrowUp')
+  await expect(sum).toHaveValue('8,00\u00a0so‘m')
+})

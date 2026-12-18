@@ -17,6 +17,7 @@ import {
   inField,
   keepFilesOnCancel,
   missingRoot,
+  numberWordsFor,
   restoreFileInput,
   splitFocusAttrs,
   splitProps,
@@ -90,6 +91,7 @@ export function useFileUpload(options: UseFileUploadOptions): UseFileUploadRetur
     normalizeProps,
     field,
     texts.fileUpload,
+    numberWordsFor(texts, rest.locale),
   )
   const reset: GroupReset = {
     rootId: String(api.getRootProps().id),

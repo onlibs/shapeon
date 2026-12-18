@@ -20,7 +20,7 @@ Complex inputs, for apps with many forms.
 - **MultiSelect**: several choices from a list, sent under one `name` in the order of the items. The list stays open while you pick.
 - **DatePicker** and **DateRangePicker**: a day or a range, typed or chosen in a calendar. The value and the form get ISO dates (`2026-12-18`), the same day in every time zone; typed text is read strictly, in the order of the locale.
 - **FileUpload**: files dropped on a zone or picked, with limits by kind, number and size, and a reason for each refused file. The files go with the form.
-- **Texts and languages**: every component in Uzbek, Russian or your own words, from one `ShapeonProvider`. Uzbek and Russian dates are the same in every browser and on the server, also in Chromium, which has no Uzbek dates of its own.
+- **Texts and languages**: every component in Uzbek, Russian or your own words, from one `ShapeonProvider`. Uzbek and Russian dates are the same in every browser and on the server, also in Chromium, which has no Uzbek dates of its own. So are numbers: NumberInput now writes and reads them itself, and is 10 kB smaller.
 
 ## 0.1
 

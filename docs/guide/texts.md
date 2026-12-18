@@ -91,6 +91,18 @@ Your own language can carry a calendar too, in `datePicker.words`. Without one, 
 
 A date picker with its own `locale` of another language, such as `locale="de"` inside Uzbek words, takes German dates from the browser and keeps the Uzbek words for its buttons.
 
+## Numbers in every browser
+
+Chromium writes Uzbek numbers as English ones, `1,234.5`, and can read `1234,5` as 12345. So the `uz` and `ru` languages carry their own numbers too (`number`): the decimal comma, a space between thousands, the percent and the names of money and sizes. A NumberInput with a format and a file size are written and read by Shapeon with them:
+
+| | `uz` | `ru` |
+|---|---|---|
+| A sum | `1 234 567,50 so‘m` | `1 234 567,50 сум` |
+| A percent | `12,5%` | `12,5 %` |
+| A size | `1,5 MB` | `1,5 МБ` |
+
+Typed `1234,5` and `1234.5` are both 1234.5. A text that could mean two numbers, such as `1,234.5`, is not read at all. A component with a `locale` of another language takes its numbers from the browser.
+
 ## Without a framework
 
 The languages are plain objects in `@shapeon/core` (`en`, `uz`, `ru`), with `withTexts(base, words)` to put words over a language. A future adapter for another framework takes them as they are.

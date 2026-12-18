@@ -15,6 +15,7 @@ import {
   inField,
   keepFilesOnCancel,
   missingRoot,
+  numberWordsFor,
   restoreFileInput,
   splitFocusAttrs,
   trackGroupReset,
@@ -132,6 +133,7 @@ export function useFileUpload(
       normalizeProps,
       control(),
       texts.value.fileUpload,
+      numberWordsFor(texts.value, settings().locale),
     ),
   )
   let stop: (() => void) | undefined

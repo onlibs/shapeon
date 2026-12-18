@@ -8,6 +8,7 @@ import {
 import { type Attrs, type Defined, joinIds, keysOf, type Normalize, partsOf, plain } from './attrs'
 import { type ControlOptions, controlOptionKeys } from './control'
 import type { FieldControl } from './field'
+import { type NumberWords, numberShape } from './numbers'
 import { en, type Texts } from './texts'
 
 /** Why a file was not taken. */
@@ -161,24 +162,28 @@ export function fileUploadMachineProps(
 
 const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte'] as const
 
-/** A size in bytes as text: `512 B`, `1.5 MB`. */
-export function fileSizeText(bytes: number, locale = 'en-US'): string {
+/** A size in bytes as text: `512 B`, `1.5 MB`; with the words of a language, `1,5 MB`. */
+export function fileSizeText(bytes: number, locale = 'en-US', words?: NumberWords): string {
   let size = Math.max(0, bytes)
   let unit = 0
   while (size >= 1000 && unit < units.length - 1) {
     size /= 1000
     unit += 1
   }
-  const text = new Intl.NumberFormat(locale, {
-    style: 'unit',
-    unit: units[unit],
-    // Short is `10 byte` in English; narrow is `10B`, and `10 bayt`, `10 Б` in other languages.
-    unitDisplay: unit === 0 ? 'narrow' : 'short',
-    maximumFractionDigits: unit === 0 ? 0 : 1,
-    // Not in the types of ES2019, which this package is built against.
-  } as unknown as Intl.NumberFormatOptions).format(size)
+  const text = numberShape(
+    locale,
+    {
+      style: 'unit',
+      unit: units[unit],
+      // Short is `10 byte` in English; narrow is `10B`, and `10 bayt`, `10 Б` in other languages.
+      unitDisplay: unit === 0 ? 'narrow' : 'short',
+      maximumFractionDigits: unit === 0 ? 0 : 1,
+      // Not in the types of ES2019, which this package is built against.
+    } as unknown as Intl.NumberFormatOptions,
+    words,
+  ).format(size)
   // A space between the number and the unit, as in the other sizes: `10 B`.
-  return text.replace(/(\d)(\p{L})/u, '$1 $2')
+  return words ? text : text.replace(/(\d)(\p{L})/u, '$1 $2')
 }
 
 /** Why a file was not taken, in a sentence for the user. English by default. */
@@ -186,6 +191,7 @@ export function rejectionText(
   rejection: FileRejection,
   options: Pick<FileUploadOptions, 'maxFiles' | 'maxFileSize' | 'minFileSize' | 'locale'>,
   texts: Texts['fileUpload'] = en.fileUpload,
+  numbers?: NumberWords,
 ): string {
   const { locale } = options
   return rejection.problems
@@ -194,9 +200,9 @@ export function rejectionText(
         case 'FILE_INVALID_TYPE':
           return texts.invalidType
         case 'FILE_TOO_LARGE':
-          return texts.tooLarge(fileSizeText(options.maxFileSize ?? 0, locale))
+          return texts.tooLarge(fileSizeText(options.maxFileSize ?? 0, locale, numbers))
         case 'FILE_TOO_SMALL':
-          return texts.tooSmall(fileSizeText(options.minFileSize ?? 0, locale))
+          return texts.tooSmall(fileSizeText(options.minFileSize ?? 0, locale, numbers))
         case 'TOO_MANY_FILES':
           // A Vue attribute without `:` gives the number as text.
           return texts.tooMany(Number(options.maxFiles ?? 1))
@@ -257,6 +263,7 @@ export function connectFileUpload<Props = Attrs>(
   normalize: Normalize,
   field: FieldControl | undefined,
   texts: Texts['fileUpload'] = en.fileUpload,
+  numbers?: NumberWords,
 ): FileUploadApi<Props> {
   const api = connect(service, plain)
   const part = partsOf<Props>('file-upload', normalize)
@@ -270,8 +277,8 @@ export function connectFileUpload<Props = Attrs>(
     remove: (file) => api.deleteFile(file),
     setFiles: (files) => api.setFiles([...files]),
     clear: api.clearFiles,
-    sizeText: (file) => fileSizeText(file.size, options.locale),
-    rejectionText: (rejection) => rejectionText(rejection, options, texts),
+    sizeText: (file) => fileSizeText(file.size, options.locale, numbers),
+    rejectionText: (rejection) => rejectionText(rejection, options, texts, numbers),
     createFileUrl: api.createFileUrl,
     getRootProps: () => part('root', api.getRootProps()),
     getLabelProps: () => part('label', api.getLabelProps()),

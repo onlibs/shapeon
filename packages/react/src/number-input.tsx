@@ -6,24 +6,24 @@
 
 import {
   connectNumberInput,
+  createNumberSpinner,
+  formatNumber,
   type GroupReset,
   inField,
   missingRoot,
   type NumberInputApi,
   type NumberInputOptions,
   type NumberText,
-  numberInputMachine,
-  numberInputMachineProps,
   numberInputOptionKeys,
   numberText,
-  resetNumberInput,
-  restoreNumberText,
+  numberWordsFor,
   splitFocusAttrs,
   splitProps,
   toNumber,
   trackGroupReset,
+  writeNumberText,
 } from '@shapeon/core'
-import { normalizeProps, useMachine } from '@zag-js/react'
+import { normalizeProps } from '@zag-js/react'
 import {
   createContext,
   type HTMLAttributes,
@@ -55,50 +55,59 @@ export function useNumberInput(options: UseNumberInputOptions = {}): UseNumberIn
   const { onValueChange, ...rest } = options
   const texts = useTexts()
   rest.locale ??= texts.locale
+  const words = numberWordsFor(texts, rest.locale)
   const controlled = useControlled(rest.value, null)
   const [own, setOwn] = useState(() => toNumber(rest.defaultValue))
   const value = controlled === undefined ? own : toNumber(controlled)
+  // What was typed, while it stands for the number; and the text of an unfinished composition.
   const [last, setLast] = useState<NumberText>()
+  const [draft, setDraft] = useState<string>()
+  const [focused, setFocused] = useState(false)
   // The first number that the app gave: a form reset returns to it, as to defaultValue.
   const [first, setFirst] = useState(rest.value)
   if (first === undefined && rest.value !== undefined) setFirst(rest.value)
   const resetting = useRef(false)
+  const [spinner] = useState(createNumberSpinner)
+  useEffect(() => () => spinner.stop(), [spinner])
   const field = useContext(FieldContext)?.api.control
   const control = inField(rest, field)
-  const service = useMachine(
-    numberInputMachine,
-    numberInputMachineProps(
-      useId(),
-      control,
-      numberText(value, last, rest),
-      (next) => {
+  const api = connectNumberInput(
+    useId(),
+    control,
+    { text: draft ?? numberText(value, last, control, words), value, focused },
+    {
+      onTextChange: (next) => {
         if (resetting.current) return
         setLast(next)
         if (next.value === value) return
         setOwn(next.value)
         onValueChange?.(next.value)
       },
-      field,
-      texts.numberInput,
-    ),
+      onFocusChange: setFocused,
+      onDraft: setDraft,
+    },
+    normalizeProps,
+    field,
+    spinner,
+    texts.numberInput,
+    words,
   )
   // The app refused a change, or gave another number: what was typed for the old one is gone.
   useEffect(() => {
-    if (!last || last.value === value) return
-    setLast(undefined)
-    restoreNumberText(service)
+    if (last && last.value !== value) setLast(undefined)
   })
-  const api = connectNumberInput(service, control, value, normalizeProps, field)
   const reset: GroupReset = {
     rootId: String(api.getRootProps().id),
     form: rest.form,
     onReset: () => {
+      const target = toNumber(rest.defaultValue !== undefined ? rest.defaultValue : first)
       setLast(undefined)
-      resetNumberInput(
-        service,
-        toNumber(rest.defaultValue !== undefined ? rest.defaultValue : first),
-        control,
-      )
+      setDraft(undefined)
+      // The browser wrote its own text into the input; with the same number, nothing renders.
+      writeNumberText(String(api.getInputProps().id), formatNumber(target, control, words))
+      if (target === value) return
+      setOwn(target)
+      onValueChange?.(target)
     },
   }
   const live = useRef(reset)
