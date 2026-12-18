@@ -55,7 +55,7 @@ export default function Page() {
       />
       <PinInput label="Server code" name="pin" defaultValue="12" />
       <Combobox label="Server town" name="town" items={cities} defaultValue={2} />
-      <MultiSelect label="Server towns" name="towns" items={cities} defaultValue={[2, 1]} />
+      <MultiSelect label="Server places" name="towns" items={cities} defaultValue={[2, 1]} />
       <Field label="Note">
         <Textarea defaultValue="From the server" autoResize />
       </Field>

@@ -91,7 +91,7 @@ test('hydrates without a mismatch and works', async ({ page }) => {
   )
   await page.keyboard.press('Enter')
   await expect(town).toHaveValue('Toshkent')
-  const towns = page.getByRole('combobox', { name: 'Server towns' })
+  const towns = page.getByRole('combobox', { name: 'Server places' })
   await expect(towns).toHaveText('Toshkent, Samarqand')
   await towns.click()
   await page.getByRole('option', { name: 'Toshkent' }).click()
