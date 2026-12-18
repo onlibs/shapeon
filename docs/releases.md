@@ -18,7 +18,9 @@ Complex inputs, for apps with many forms.
 - **PinInput**: a code in boxes, with SMS autofill (`otp`) and `autoSubmit`.
 - **Combobox**: one choice found by typing. The search ignores case, marks and the kind of apostrophe (`fargona` finds Fargʻona), or the app searches on a server.
 
-Coming in 0.2: MultiSelect, DatePicker and FileUpload.
+- **FileUpload**: files dropped on a zone or picked, with limits by kind, number and size, and a reason for each refused file. The files go with the form.
+
+Coming in 0.2: MultiSelect and DatePicker.
 
 ## 0.1
 

@@ -23,6 +23,7 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 | [NumberInput](./number-input) | `number-input` | A number, with limits and formatting. |
 | [MaskInput](./mask-input) | `mask-input` | Text in a fixed shape: a phone, a card. |
 | [PinInput](./pin-input) | `pin-input` | A code in boxes, such as one from an SMS. |
+| [FileUpload](./file-upload) | `file-upload` | Files dropped on a zone or picked. |
 
 ## Overlays
 
@@ -50,4 +51,4 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 | [Avatar](./avatar) | `avatar` | A photo, or initials when there is none. |
 | [Progress](./progress) | `progress` | How much of a task is done. |
 
-Coming next: MultiSelect, DatePicker and FileUpload. See the [roadmap](/roadmap).
+Coming next: MultiSelect and DatePicker. See the [roadmap](/roadmap).

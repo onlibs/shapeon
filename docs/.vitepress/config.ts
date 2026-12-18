@@ -78,6 +78,7 @@ export default defineConfig({
             { text: 'NumberInput', link: '/components/number-input' },
             { text: 'MaskInput', link: '/components/mask-input' },
             { text: 'PinInput', link: '/components/pin-input' },
+            { text: 'FileUpload', link: '/components/file-upload' },
             { text: 'Dialog', link: '/components/dialog' },
             { text: 'ConfirmDialog', link: '/components/confirm-dialog' },
             { text: 'Menu', link: '/components/menu' },
