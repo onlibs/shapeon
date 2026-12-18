@@ -15,6 +15,7 @@ import {
   datePickerMachine,
   datePickerMachineProps,
   datePickerOptionKeys,
+  datePickerTexts,
   dateRangePickerOptionKeys,
   type GroupReset,
   type IsoDate,
@@ -43,6 +44,7 @@ import { FieldContext } from './internal/field-context'
 import { isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 import { type PopupContentOptions, type PortalTarget, usePopup } from './internal/popup'
+import { useTexts } from './internal/texts'
 
 export type {
   DatePickerApi,
@@ -103,6 +105,9 @@ function useEngine(
   labels?: readonly (string | undefined)[],
 ): UseDatePickerReturn {
   const { onValueChange, onOpenChange, defaultValue, ...rest } = options
+  const texts = useTexts()
+  rest.locale ??= texts.locale
+  const pickerTexts = datePickerTexts(texts, rest.locale)
   rest.open = useControlled(rest.open, false)
   const controlled = useControlled(rest.value, null)
   const [own, setOwn] = useState<Value>(() => defaultValue ?? null)
@@ -144,6 +149,7 @@ function useEngine(
         },
       },
       field,
+      pickerTexts,
     ),
   )
   // Only after a change or a reset: on other renders the user may be typing.
@@ -159,11 +165,13 @@ function useEngine(
     setSeen(appValue)
     if (draft) setDraft(null)
   }
-  const api = connectDatePicker<HTMLAttributes<HTMLElement>>(service, normalizeProps, field, {
-    names,
-    days: (datePickerDays(value) ?? []).map(String),
-    labels,
-  })
+  const api = connectDatePicker<HTMLAttributes<HTMLElement>>(
+    service,
+    normalizeProps,
+    field,
+    { names, days: (datePickerDays(value) ?? []).map(String), labels },
+    pickerTexts,
+  )
   const reset: GroupReset = {
     rootId: String(api.getRootProps().id),
     form: rest.form,

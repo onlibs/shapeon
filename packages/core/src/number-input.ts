@@ -8,6 +8,7 @@ import {
 import { type Attrs, type Defined, joinIds, keysOf, type Normalize, partsOf, plain } from './attrs'
 import { type ControlOptions, controlOptionKeys } from './control'
 import type { FieldControl } from './field'
+import { en, type Texts } from './texts'
 
 export interface NumberInputOptions extends ControlOptions {
   /** The number; `null` is empty. Set it together with the change handler to control it. */
@@ -29,9 +30,9 @@ export interface NumberInputOptions extends ControlOptions {
   locale?: string | undefined
   /** Shown while the input is empty. */
   placeholder?: string | undefined
-  /** Name of the button that adds. Default `Increase`. */
+  /** Name of the button that adds. Default: the provider's texts, else `Increase`. */
   incrementLabel?: string | undefined
-  /** Name of the button that takes away. Default `Decrease`. */
+  /** Name of the button that takes away. Default: the provider's texts, else `Decrease`. */
   decrementLabel?: string | undefined
 }
 
@@ -154,6 +155,7 @@ export function numberInputMachineProps(
   text: string,
   onTextChange: (next: NumberText) => void,
   field: FieldControl | undefined,
+  texts: Texts['numberInput'] = en.numberInput,
 ): Defined<EngineProps> {
   const {
     id: ownId,
@@ -182,8 +184,8 @@ export function numberInputMachineProps(
     invalid: rest.invalid || undefined,
     value: text,
     translations: {
-      incrementLabel: incrementLabel ?? 'Increase',
-      decrementLabel: decrementLabel ?? 'Decrease',
+      incrementLabel: incrementLabel ?? texts.increase,
+      decrementLabel: decrementLabel ?? texts.decrease,
     },
     onValueChange: (details) =>
       onTextChange({

@@ -51,7 +51,7 @@ A file outside the limits is not taken, and the others are. The simple form list
 | `TOO_MANY_FILES` | Only one file. / No more than 3 files. |
 | `FILE_EXISTS` | Already added. |
 
-For your own words, read `rejected` from the change handler or the hook, and show them yourself.
+In Uzbek or Russian, or in your own words, give them once with [`ShapeonProvider`](/guide/texts). To show the reasons your own way, read `rejected` from the change handler or the hook.
 
 ### Your own list
 

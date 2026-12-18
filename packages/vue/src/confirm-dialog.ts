@@ -9,6 +9,7 @@ import { Button, type ButtonProps } from './button'
 import { Dialog, DialogClose, type DialogProps, type DialogSlots } from './dialog'
 import { useControlled } from './internal/controlled'
 import { anyProp, type Constructor, define, optionalBoolean } from './internal/part'
+import { useTexts } from './internal/texts'
 
 export type { ButtonProps }
 
@@ -20,9 +21,9 @@ export interface ConfirmDialogOptions {
    * fails. That error is not caught here: it reaches `app.config.errorHandler`.
    */
   onConfirm?: (() => unknown) | undefined
-  /** Default `Confirm`. Better is the action itself: `Delete`. */
+  /** Default: the provider's texts, else `Confirm`. Better is the action itself: `Delete`. */
   confirmLabel?: string | undefined
-  /** Default `Cancel`. */
+  /** Default: the provider's texts, else `Cancel`. */
   cancelLabel?: string | undefined
   /** Attributes of the button that confirms, such as `class`. */
   confirmProps?: Omit<ButtonProps, 'as'> | undefined
@@ -63,6 +64,7 @@ export const ConfirmDialog: Constructor<{ $props: ConfirmDialogProps; $slots: Di
     },
     ['update:open'],
     (props, { attrs, slots, emit }) => {
+      const texts = useTexts()
       const controlled = useControlled(() => props.open as boolean | undefined, false)
       const own = ref(Boolean(props.defaultOpen))
       const isOpen = computed(() => controlled.value ?? own.value)
@@ -122,7 +124,7 @@ export const ConfirmDialog: Constructor<{ $props: ConfirmDialogProps; $slots: Di
                     ...cancelProps,
                     'data-shapeon': 'confirm-dialog-cancel',
                   },
-                  { default: () => cancelLabel ?? 'Cancel' },
+                  { default: () => cancelLabel ?? texts.value.confirmDialog.cancel },
                 ),
                 h(
                   Button,
@@ -136,7 +138,7 @@ export const ConfirmDialog: Constructor<{ $props: ConfirmDialogProps; $slots: Di
                       },
                     },
                   ) as never,
-                  { default: () => confirmLabel ?? 'Confirm' },
+                  { default: () => confirmLabel ?? texts.value.confirmDialog.confirm },
                 ),
               ]),
             ],

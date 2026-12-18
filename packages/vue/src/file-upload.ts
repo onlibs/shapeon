@@ -49,6 +49,7 @@ import {
   type PartProps,
   renderPart,
 } from './internal/part'
+import { useTexts } from './internal/texts'
 
 export type { FileProblem, FileRejection, FileUploadApi }
 
@@ -86,9 +87,18 @@ export function useFileUpload(
   )
   // After a change or a reset: the hidden input gets the taken files again.
   const changed = shallowRef(0)
+  const texts = useTexts()
   const settings = () => {
     const { onValueChange: _, readonly, ...rest } = toValue(options)
-    return inField({ ...rest, readOnly: readonly, value: value.value }, control())
+    return inField(
+      {
+        ...rest,
+        locale: rest.locale ?? texts.value.locale,
+        readOnly: readonly,
+        value: value.value,
+      },
+      control(),
+    )
   }
   const service = useMachine(
     fileUploadMachine,
@@ -103,6 +113,7 @@ export function useFileUpload(
           },
         },
         control(),
+        texts.value.fileUpload,
       ),
     ),
   )
@@ -115,7 +126,13 @@ export function useFileUpload(
     { flush: 'post' },
   )
   const api = computed(() =>
-    connectFileUpload<HTMLAttributes>(service, settings(), normalizeProps, control()),
+    connectFileUpload<HTMLAttributes>(
+      service,
+      settings(),
+      normalizeProps,
+      control(),
+      texts.value.fileUpload,
+    ),
   )
   let stop: (() => void) | undefined
   let keep: (() => void) | undefined
@@ -394,6 +411,7 @@ export const FileUploadItemGroup: PartComponent<'ul'> = /* @__PURE__ */ define(
   [],
   (props, { attrs, slots }) => {
     const upload = useUpload('FileUploadItemGroup')
+    const texts = useTexts()
     return () =>
       renderPart(
         'ul',
@@ -410,7 +428,9 @@ export const FileUploadItemGroup: PartComponent<'ul'> = /* @__PURE__ */ define(
                   default: () => [
                     h(FileUploadItemName),
                     h(FileUploadItemSizeText),
-                    h(FileUploadItemDeleteTrigger, null, { default: () => 'Remove' }),
+                    h(FileUploadItemDeleteTrigger, null, {
+                      default: () => texts.value.fileUpload.remove,
+                    }),
                   ],
                 },
               ),
@@ -490,8 +510,9 @@ export const FileUpload: PartComponent<
   'FileUpload',
   { ...rootProps, label: anyProp, dropText: anyProp, chooseText: anyProp },
   ['update:modelValue'],
-  (props, { attrs, slots, emit }) =>
-    () => {
+  (props, { attrs, slots, emit }) => {
+    const texts = useTexts()
+    return () => {
       const {
         label,
         dropText,
@@ -515,10 +536,10 @@ export const FileUpload: PartComponent<
             labelSlot && h(FileUploadLabel, null, { default: labelSlot }),
             h(FileUploadDropzone, focus, {
               default: () => [
-                `${(dropText as string | undefined) ?? (many ? 'Drop files here, or' : 'Drop a file here, or')} `,
+                `${(dropText as string | undefined) ?? texts.value.fileUpload.drop(many)} `,
                 h(FileUploadTrigger, null, {
                   default: () =>
-                    (chooseText as string | undefined) ?? (many ? 'Choose files' : 'Choose a file'),
+                    (chooseText as string | undefined) ?? texts.value.fileUpload.choose(many),
                 }),
               ],
             }),
@@ -527,5 +548,6 @@ export const FileUpload: PartComponent<
           ],
         },
       )
-    },
+    }
+  },
 ) as never

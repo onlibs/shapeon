@@ -9,6 +9,7 @@ import { Button, type ButtonProps } from './button'
 import { Dialog, DialogClose, type DialogProps } from './dialog'
 import { useControlled } from './internal/controlled'
 import { definePart } from './internal/part'
+import { useTexts } from './internal/texts'
 
 export type { ButtonProps }
 
@@ -20,9 +21,9 @@ export interface ConfirmDialogOptions {
    * fails. That error is not caught here: it reaches the app as an unhandled rejection.
    */
   onConfirm?: (() => unknown) | undefined
-  /** Default `Confirm`. Better is the action itself: `Delete`. */
+  /** Default: the provider's texts, else `Confirm`. Better is the action itself: `Delete`. */
   confirmLabel?: ReactNode
-  /** Default `Cancel`. */
+  /** Default: the provider's texts, else `Cancel`. */
   cancelLabel?: ReactNode
   /** Attributes of the button that confirms, such as `className`. */
   confirmProps?: Omit<ButtonProps, 'as'> | undefined
@@ -52,8 +53,8 @@ export const ConfirmDialog: (props: ConfirmDialogProps) => ReactNode = /* @__PUR
   (props, ref) => {
     const {
       onConfirm,
-      confirmLabel = 'Confirm',
-      cancelLabel = 'Cancel',
+      confirmLabel,
+      cancelLabel,
       confirmProps,
       cancelProps,
       open,
@@ -63,6 +64,7 @@ export const ConfirmDialog: (props: ConfirmDialogProps) => ReactNode = /* @__PUR
       children,
       ...dialog
     } = props as unknown as ConfirmDialogProps
+    const texts = useTexts().confirmDialog
     const controlled = useControlled(open, false)
     const [own, setOwn] = useState(defaultOpen ?? false)
     const isOpen = controlled ?? own
@@ -118,7 +120,7 @@ export const ConfirmDialog: (props: ConfirmDialogProps) => ReactNode = /* @__PUR
             {...cancelProps}
             data-shapeon="confirm-dialog-cancel"
           >
-            {cancelLabel}
+            {cancelLabel ?? texts.cancel}
           </DialogClose>
           <Button
             loading={pending}
@@ -129,7 +131,7 @@ export const ConfirmDialog: (props: ConfirmDialogProps) => ReactNode = /* @__PUR
               if (!event.defaultPrevented) return confirm()
             }}
           >
-            {confirmLabel}
+            {confirmLabel ?? texts.confirm}
           </Button>
         </div>
       </Dialog>

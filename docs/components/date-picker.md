@@ -28,7 +28,7 @@ The value is an ISO date, `'2026-12-18'`, or `null` for none. It has no time and
 
 ### Typing a date
 
-The input shows the day in the order of `locale` (default `en-US`, `12/18/2026`), in the Gregorian calendar with Latin digits. Typed text is read when focus leaves the input or on <kbd>Enter</kbd>: the day, month and four-digit year in the order of `locale`, or an ISO date. Read strictly, nothing is guessed:
+The input shows the day in the order of `locale` (default `en-US`, `12/18/2026`), in the Gregorian calendar with Latin digits. In Uzbek and Russian it is `18.12.2026`, the same in every browser (see [Texts and languages](/guide/texts#dates-in-every-browser)). Typed text is read when focus leaves the input or on <kbd>Enter</kbd>: the day, month and four-digit year in the order of `locale`, or an ISO date. Read strictly, nothing is guessed:
 
 - a real day becomes the value, moved inside `min` and `max`;
 - an empty input makes the value `null`;
@@ -58,7 +58,7 @@ The input shows the day in the order of `locale` (default `en-US`, `12/18/2026`)
 
 ### The calendar
 
-The calendar shows the days of a month; the button with the month's name turns it to the months of a year, then the years of a decade. It closes once a day (or the end of a range) is chosen; `closeOnSelect` turns that off. `startOfWeek` sets the first day of a week: `0` for Sunday (the default), `1` for Monday.
+The calendar shows the days of a month; the button with the month's name turns it to the months of a year, then the years of a decade. It closes once a day (or the end of a range) is chosen; `closeOnSelect` turns that off. `startOfWeek` sets the first day of a week: `0` for Sunday, `1` for Monday. By default it comes from `locale`: Sunday in `en-US`, Monday in `uz`, `ru` and most of Europe.
 
 The calendar is drawn only in the browser, so "today" is the reader's day, not the server's.
 
@@ -85,7 +85,7 @@ In the calendar:
 | <kbd>Enter</kbd>, <kbd>Space</kbd> | Chooses the day. |
 | <kbd>Esc</kbd> | Closes the calendar; focus goes back to the input. |
 
-The days are a `grid`, each cell named with its whole date. The two inputs of a range are a group named by the label, and are called `Start date` and `End date` (`startLabel`, `endLabel`). The buttons are named `Open calendar`, `Previous month`, `Next month` and `Clear`; `triggerLabel`, `prevLabel`, `nextLabel` and `clearLabel` change that.
+The days are a `grid`, each cell named with its whole date. The two inputs of a range are a group named by the label, and are called `Start date` and `End date` (`startLabel`, `endLabel`). The buttons are named `Open calendar`, `Previous month`, `Next month` and `Clear`, or in the language of [`ShapeonProvider`](/guide/texts); `triggerLabel`, `prevLabel`, `nextLabel` and `clearLabel` change that for one picker.
 
 ## Styling
 

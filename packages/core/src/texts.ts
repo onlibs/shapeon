@@ -1,0 +1,475 @@
+/**
+ * The words that components say on their own: names of buttons, messages for screen readers,
+ * reasons for a refused file. One set per language; a provider gives it to every component.
+ */
+
+/** What a calendar shows: the days of a month, the months of a year, or the years of a decade. */
+export type CalendarView = 'day' | 'month' | 'year'
+
+/** One day of a calendar, for the words that name it to screen readers. */
+export interface CalendarDayState {
+  /** The day as text in the language of the picker: `Friday, December 18, 2026`. */
+  date: string
+  selected: boolean
+  unavailable: boolean
+  inRange: boolean
+  rangeStart: boolean
+  rangeEnd: boolean
+}
+
+/**
+ * The calendar in a language's own words. Browsers do not all know every language: Chromium
+ * writes Uzbek months as `M12` and its days in English. With these, a calendar is the same in
+ * every browser and on the server.
+ */
+export interface CalendarWords {
+  /** The language of these words, as for `Intl`: `uz`. A picker of another language does not use them. */
+  language: string
+  /** How a day is typed and shown, with `dd`, `mm` and `yyyy`: `dd.mm.yyyy`. */
+  format: string
+  /** The names of the months, from January. */
+  months: readonly string[]
+  /** Their short names, for the view of a year. */
+  monthsShort: readonly string[]
+  /** The names of the days of a week, from Sunday. */
+  weekdays: readonly string[]
+  /** Their short names, for the head of a month, from Sunday. */
+  weekdaysShort: readonly string[]
+  /** The heading of a month: `Dekabr 2026`. The month counts from 1. */
+  title: (month: number, year: number) => string
+  /** A whole day, for screen readers: `juma, 18-dekabr, 2026`. The weekday counts from Sunday as 0. */
+  date: (day: number, month: number, year: number, weekday: number) => string
+}
+
+/** The words of every component, in one language. */
+export interface Texts {
+  /** The language of dates, numbers and sizes, as for `Intl`: `en-US`, `uz`, `ru`. */
+  locale: string
+  breadcrumbs: {
+    /** The name of the navigation. */
+    label: string
+  }
+  combobox: {
+    /** The button that opens the list. */
+    trigger: string
+    /** The button that empties the value. */
+    clear: string
+    /** Shown and said when no item matches. */
+    empty: string
+    /** Said while results load. */
+    loading: string
+    /** Said once typing stops. */
+    results: (count: number) => string
+  }
+  confirmDialog: {
+    confirm: string
+    cancel: string
+  }
+  datePicker: {
+    /** The button that opens or closes the calendar. */
+    trigger: (open: boolean) => string
+    /** The button to the month, year or decade before. */
+    prev: (view: CalendarView) => string
+    /** The button to the month, year or decade after. */
+    next: (view: CalendarView) => string
+    /** The button with the month's name, which turns the calendar to another view. */
+    view: (next: CalendarView) => string
+    /** One day of the calendar. */
+    day: (state: CalendarDayState) => string
+    /** The calendar. */
+    calendar: string
+    /** The button that empties the value. */
+    clear: string
+    /** The input of the first day of a range. */
+    start: string
+    /** The input of the last day of a range. */
+    end: string
+    /** The letters of an empty input: `mm/dd/yyyy`. */
+    placeholder: { day: string; month: string; year: string }
+    /** The calendar's own words; without them, the browser's `Intl` names months and days. */
+    words?: CalendarWords | undefined
+  }
+  fileUpload: {
+    /** The text of the drop zone, before its button. */
+    drop: (many: boolean) => string
+    /** The button that opens the picker. */
+    choose: (many: boolean) => string
+    /** The button that takes one file out. */
+    remove: string
+    /** The same button, for screen readers. */
+    removeFile: (name: string) => string
+    invalidType: string
+    tooLarge: (size: string) => string
+    tooSmall: (size: string) => string
+    tooMany: (max: number) => string
+    exists: string
+    notTaken: string
+  }
+  numberInput: {
+    increase: string
+    decrease: string
+  }
+  pagination: {
+    /** The name of the navigation. */
+    label: string
+    previous: string
+    next: string
+    page: (page: number) => string
+  }
+  toast: {
+    /** The name of the region of the messages. */
+    region: string
+    close: string
+  }
+}
+
+/** Some of the words: they go over the ones that are already there. */
+export type TextsOverride = { locale?: string } & {
+  [Group in Exclude<keyof Texts, 'locale'>]?: Partial<Texts[Group]>
+}
+
+/** Words over words: each group of `over` goes over the same group of `base`. */
+export function withTexts(base: Texts, over: TextsOverride | undefined): Texts {
+  if (!over) return base
+  const out = { ...base } as Record<string, unknown>
+  for (const [group, words] of Object.entries(over)) {
+    if (words === undefined) continue
+    out[group] =
+      group === 'locale'
+        ? words
+        : { ...(base[group as keyof Texts] as object), ...(words as object) }
+  }
+  return out as unknown as Texts
+}
+
+const match = <Value>(view: CalendarView, words: Record<CalendarView, Value>) => words[view]
+
+const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1)
+
+const uzMonths = [
+  'yanvar',
+  'fevral',
+  'mart',
+  'aprel',
+  'may',
+  'iyun',
+  'iyul',
+  'avgust',
+  'sentabr',
+  'oktabr',
+  'noyabr',
+  'dekabr',
+]
+const uzDays = ['yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba']
+
+const ruMonths = [
+  'январь',
+  'февраль',
+  'март',
+  'апрель',
+  'май',
+  'июнь',
+  'июль',
+  'август',
+  'сентябрь',
+  'октябрь',
+  'ноябрь',
+  'декабрь',
+]
+/** Months after a day number: `18 декабря`. */
+const ruOfMonths = [
+  'января',
+  'февраля',
+  'марта',
+  'апреля',
+  'мая',
+  'июня',
+  'июля',
+  'августа',
+  'сентября',
+  'октября',
+  'ноября',
+  'декабря',
+]
+const ruDays = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота']
+
+export const en: Texts = {
+  locale: 'en-US',
+  breadcrumbs: { label: 'Breadcrumb' },
+  combobox: {
+    trigger: 'Show suggestions',
+    clear: 'Clear',
+    empty: 'No results',
+    loading: 'Loading results',
+    results: (count) => (count === 1 ? '1 result' : `${count} results`),
+  },
+  confirmDialog: { confirm: 'Confirm', cancel: 'Cancel' },
+  datePicker: {
+    trigger: (open) => (open ? 'Close calendar' : 'Open calendar'),
+    prev: (view) =>
+      match(view, { day: 'Previous month', month: 'Previous year', year: 'Previous decade' }),
+    next: (view) => match(view, { day: 'Next month', month: 'Next year', year: 'Next decade' }),
+    view: (next) => match(next, { day: 'Show days', month: 'Show months', year: 'Show years' }),
+    day: ({ date, selected, unavailable, rangeStart, rangeEnd, inRange }) =>
+      unavailable
+        ? `${date}, not available`
+        : rangeStart
+          ? `${date}, start of the range`
+          : rangeEnd
+            ? `${date}, end of the range`
+            : inRange
+              ? `${date}, in the range`
+              : selected
+                ? `${date}, selected`
+                : date,
+    calendar: 'Calendar',
+    clear: 'Clear',
+    start: 'Start date',
+    end: 'End date',
+    placeholder: { day: 'dd', month: 'mm', year: 'yyyy' },
+  },
+  fileUpload: {
+    drop: (many) => (many ? 'Drop files here, or' : 'Drop a file here, or'),
+    choose: (many) => (many ? 'Choose files' : 'Choose a file'),
+    remove: 'Remove',
+    removeFile: (name) => `Remove ${name}`,
+    invalidType: 'This kind of file is not taken.',
+    tooLarge: (size) => `Larger than ${size}.`,
+    tooSmall: (size) => `Smaller than ${size}.`,
+    tooMany: (max) => (max === 1 ? 'Only one file.' : `No more than ${max} files.`),
+    exists: 'Already added.',
+    notTaken: 'Not taken.',
+  },
+  numberInput: { increase: 'Increase', decrease: 'Decrease' },
+  pagination: {
+    label: 'Pagination',
+    previous: 'Previous page',
+    next: 'Next page',
+    page: (page) => `Page ${page}`,
+  },
+  toast: { region: 'Notifications', close: 'Close' },
+}
+
+/** Uzbek, in the Latin script. */
+export const uz: Texts = {
+  locale: 'uz',
+  breadcrumbs: { label: 'Sahifa yo‘li' },
+  combobox: {
+    trigger: 'Variantlarni ko‘rsatish',
+    clear: 'Tozalash',
+    empty: 'Hech narsa topilmadi',
+    loading: 'Natijalar yuklanmoqda',
+    results: (count) => `${count} ta natija`,
+  },
+  confirmDialog: { confirm: 'Tasdiqlash', cancel: 'Bekor qilish' },
+  datePicker: {
+    trigger: (open) => (open ? 'Kalendarni yopish' : 'Kalendarni ochish'),
+    prev: (view) =>
+      match(view, { day: 'Oldingi oy', month: 'Oldingi yil', year: 'Oldingi o‘n yillik' }),
+    next: (view) =>
+      match(view, { day: 'Keyingi oy', month: 'Keyingi yil', year: 'Keyingi o‘n yillik' }),
+    view: (next) =>
+      match(next, {
+        day: 'Kunlarni ko‘rsatish',
+        month: 'Oylarni ko‘rsatish',
+        year: 'Yillarni ko‘rsatish',
+      }),
+    day: ({ date, selected, unavailable, rangeStart, rangeEnd, inRange }) =>
+      unavailable
+        ? `${date}, tanlab bo‘lmaydi`
+        : rangeStart
+          ? `${date}, oraliq boshi`
+          : rangeEnd
+            ? `${date}, oraliq oxiri`
+            : inRange
+              ? `${date}, oraliq ichida`
+              : selected
+                ? `${date}, tanlangan`
+                : date,
+    calendar: 'Kalendar',
+    clear: 'Tozalash',
+    start: 'Boshlanish sanasi',
+    end: 'Tugash sanasi',
+    placeholder: { day: 'kk', month: 'oo', year: 'yyyy' },
+    words: {
+      language: 'uz',
+      format: 'dd.mm.yyyy',
+      months: uzMonths,
+      monthsShort: [
+        'yan',
+        'fev',
+        'mar',
+        'apr',
+        'may',
+        'iyn',
+        'iyl',
+        'avg',
+        'sen',
+        'okt',
+        'noy',
+        'dek',
+      ],
+      weekdays: ['yakshanba', 'dushanba', 'seshanba', 'chorshanba', 'payshanba', 'juma', 'shanba'],
+      weekdaysShort: ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'],
+      title: (month, year) => `${capital(uzMonths[month - 1] ?? '')} ${year}`,
+      date: (day, month, year, weekday) =>
+        `${uzDays[weekday] ?? ''}, ${day}-${uzMonths[month - 1] ?? ''}, ${year}`,
+    },
+  },
+  fileUpload: {
+    drop: (many) => (many ? 'Fayllarni shu yerga tashlang yoki' : 'Faylni shu yerga tashlang yoki'),
+    choose: (many) => (many ? 'fayllarni tanlang' : 'faylni tanlang'),
+    remove: 'Olib tashlash',
+    removeFile: (name) => `${name} faylini olib tashlash`,
+    invalidType: 'Bu turdagi fayl qabul qilinmaydi.',
+    tooLarge: (size) => `Hajmi ${size} dan katta.`,
+    tooSmall: (size) => `Hajmi ${size} dan kichik.`,
+    tooMany: (max) => (max === 1 ? 'Faqat bitta fayl.' : `Ko‘pi bilan ${max} ta fayl.`),
+    exists: 'Bu fayl allaqachon qo‘shilgan.',
+    notTaken: 'Qabul qilinmadi.',
+  },
+  numberInput: { increase: 'Oshirish', decrease: 'Kamaytirish' },
+  pagination: {
+    label: 'Sahifalar',
+    previous: 'Oldingi sahifa',
+    next: 'Keyingi sahifa',
+    page: (page) => `${page}-sahifa`,
+  },
+  toast: { region: 'Bildirishnomalar', close: 'Yopish' },
+}
+
+const russian = /* @__PURE__ */ new Intl.PluralRules('ru')
+
+/** The Russian word for a count: `one` for 1 and 21, `few` for 2 to 4, `many` for 5 and more. */
+const forCount = (count: number, one: string, few: string, many: string) => {
+  const kind = russian.select(count)
+  return kind === 'one' ? one : kind === 'few' ? few : many
+}
+
+/** Russian. */
+export const ru: Texts = {
+  locale: 'ru',
+  breadcrumbs: { label: 'Навигационная цепочка' },
+  combobox: {
+    trigger: 'Показать варианты',
+    clear: 'Очистить',
+    empty: 'Ничего не найдено',
+    loading: 'Загрузка результатов',
+    results: (count) => `${count} ${forCount(count, 'результат', 'результата', 'результатов')}`,
+  },
+  confirmDialog: { confirm: 'Подтвердить', cancel: 'Отмена' },
+  datePicker: {
+    trigger: (open) => (open ? 'Закрыть календарь' : 'Открыть календарь'),
+    prev: (view) =>
+      match(view, {
+        day: 'Предыдущий месяц',
+        month: 'Предыдущий год',
+        year: 'Предыдущее десятилетие',
+      }),
+    next: (view) =>
+      match(view, {
+        day: 'Следующий месяц',
+        month: 'Следующий год',
+        year: 'Следующее десятилетие',
+      }),
+    view: (next) =>
+      match(next, { day: 'Показать дни', month: 'Показать месяцы', year: 'Показать годы' }),
+    day: ({ date, selected, unavailable, rangeStart, rangeEnd, inRange }) =>
+      unavailable
+        ? `${date}, недоступно`
+        : rangeStart
+          ? `${date}, начало периода`
+          : rangeEnd
+            ? `${date}, конец периода`
+            : inRange
+              ? `${date}, в периоде`
+              : selected
+                ? `${date}, выбрано`
+                : date,
+    calendar: 'Календарь',
+    clear: 'Очистить',
+    start: 'Дата начала',
+    end: 'Дата окончания',
+    placeholder: { day: 'дд', month: 'мм', year: 'гггг' },
+    words: {
+      language: 'ru',
+      format: 'dd.mm.yyyy',
+      months: ruMonths,
+      monthsShort: [
+        'янв',
+        'фев',
+        'мар',
+        'апр',
+        'май',
+        'июн',
+        'июл',
+        'авг',
+        'сен',
+        'окт',
+        'ноя',
+        'дек',
+      ],
+      weekdays: ruDays,
+      weekdaysShort: ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'],
+      title: (month, year) => `${capital(ruMonths[month - 1] ?? '')} ${year}`,
+      date: (day, month, year, weekday) =>
+        `${ruDays[weekday] ?? ''}, ${day} ${ruOfMonths[month - 1] ?? ''} ${year} г.`,
+    },
+  },
+  fileUpload: {
+    drop: (many) => (many ? 'Перетащите файлы сюда или' : 'Перетащите файл сюда или'),
+    choose: (many) => (many ? 'выберите файлы' : 'выберите файл'),
+    remove: 'Удалить',
+    removeFile: (name) => `Удалить ${name}`,
+    invalidType: 'Этот тип файла не принимается.',
+    tooLarge: (size) => `Больше ${size}.`,
+    tooSmall: (size) => `Меньше ${size}.`,
+    tooMany: (max) =>
+      max === 1
+        ? 'Только один файл.'
+        : `Не больше ${max} ${forCount(max, 'файла', 'файлов', 'файлов')}.`,
+    exists: 'Уже добавлен.',
+    notTaken: 'Не принят.',
+  },
+  numberInput: { increase: 'Увеличить', decrease: 'Уменьшить' },
+  pagination: {
+    label: 'Страницы',
+    previous: 'Предыдущая страница',
+    next: 'Следующая страница',
+    page: (page) => `Страница ${page}`,
+  },
+  toast: { region: 'Уведомления', close: 'Закрыть' },
+}
+
+/** The first day of a week in `locale`: 0 for Sunday, 1 for Monday, 6 for Saturday. */
+export function weekStartOf(locale: string): number {
+  // Not in the types of ES2019, which this package is built against.
+  const Locale = (Intl as unknown as { Locale?: new (tag: string) => LocaleInfo }).Locale
+  try {
+    if (!Locale) return 0
+    const info = new Locale(locale)
+    const firstDay = (info.getWeekInfo?.() ?? info.weekInfo)?.firstDay
+    // `Intl` counts from Monday as 1 to Sunday as 7.
+    if (firstDay !== undefined) return firstDay % 7
+    // Firefox has no week data: the regions that do not start on Monday.
+    const region = info.maximize().region ?? ''
+    if (sunday.includes(` ${region} `)) return 0
+    if (saturday.includes(` ${region} `)) return 6
+    return region === 'MV' ? 5 : 1
+  } catch {
+    return 0
+  }
+}
+
+interface LocaleInfo {
+  getWeekInfo?: () => { firstDay: number }
+  weekInfo?: { firstDay: number }
+  maximize(): { region?: string }
+}
+
+// From CLDR's week data, as ICU has it: the regions whose week does not start on Monday.
+// Plain text, so that nothing runs when this module loads and bundles leave it out.
+const sunday =
+  ' AG AS BD BR BS BT BW BZ CA CO DM DO ET GT GU HK HN ID IL IN IS JM JP KE KH KR LA MH MM MO MT' +
+  ' MX MZ NI NP PA PE PH PK PR PT PY SA SG SV TH TT TW UM US VE VI WS YE ZA ZW '
+const saturday = ' AF BH DJ DZ EG IQ IR JO KW LY OM QA SD SY '

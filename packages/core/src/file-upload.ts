@@ -8,6 +8,7 @@ import {
 import { type Attrs, type Defined, joinIds, keysOf, type Normalize, partsOf, plain } from './attrs'
 import { type ControlOptions, controlOptionKeys } from './control'
 import type { FieldControl } from './field'
+import { en, type Texts } from './texts'
 
 /** Why a file was not taken. */
 export type FileProblem =
@@ -124,6 +125,7 @@ export function fileUploadMachineProps(
   options: FileUploadOptions,
   handlers: FileUploadHandlers,
   field: FieldControl | undefined,
+  texts: Texts['fileUpload'] = en.fileUpload,
 ): Defined<EngineProps> {
   const { id: ownId, value, defaultValue, accept, locale: _locale, maxFiles, ...rest } = options
   return {
@@ -139,7 +141,7 @@ export function fileUploadMachineProps(
     acceptedFiles: filesOf(value),
     defaultAcceptedFiles: filesOf(defaultValue),
     translations: {
-      deleteFile: (file: File) => `Remove ${file.name}`,
+      deleteFile: (file: File) => texts.removeFile(file.name),
       itemPreview: (file: File) => file.name,
     },
     // The engine tells a pick in two calls, one per list; in the second the taken files are
@@ -167,41 +169,41 @@ export function fileSizeText(bytes: number, locale = 'en-US'): string {
     size /= 1000
     unit += 1
   }
-  // Intl writes `10 byte`; files are counted in `B`.
-  if (unit === 0) return `${new Intl.NumberFormat(locale).format(Math.round(size))} B`
-  return new Intl.NumberFormat(locale, {
+  const text = new Intl.NumberFormat(locale, {
     style: 'unit',
     unit: units[unit],
-    unitDisplay: 'short',
-    maximumFractionDigits: 1,
+    // Short is `10 byte` in English; narrow is `10B`, and `10 bayt`, `10 Б` in other languages.
+    unitDisplay: unit === 0 ? 'narrow' : 'short',
+    maximumFractionDigits: unit === 0 ? 0 : 1,
     // Not in the types of ES2019, which this package is built against.
   } as unknown as Intl.NumberFormatOptions).format(size)
+  // A space between the number and the unit, as in the other sizes: `10 B`.
+  return text.replace(/(\d)(\p{L})/u, '$1 $2')
 }
 
 /** Why a file was not taken, in a sentence for the user. English by default. */
 export function rejectionText(
   rejection: FileRejection,
   options: Pick<FileUploadOptions, 'maxFiles' | 'maxFileSize' | 'minFileSize' | 'locale'>,
+  texts: Texts['fileUpload'] = en.fileUpload,
 ): string {
   const { locale } = options
   return rejection.problems
     .map((problem) => {
       switch (problem) {
         case 'FILE_INVALID_TYPE':
-          return 'This kind of file is not taken.'
+          return texts.invalidType
         case 'FILE_TOO_LARGE':
-          return `Larger than ${fileSizeText(options.maxFileSize ?? 0, locale)}.`
+          return texts.tooLarge(fileSizeText(options.maxFileSize ?? 0, locale))
         case 'FILE_TOO_SMALL':
-          return `Smaller than ${fileSizeText(options.minFileSize ?? 0, locale)}.`
+          return texts.tooSmall(fileSizeText(options.minFileSize ?? 0, locale))
         case 'TOO_MANY_FILES':
           // A Vue attribute without `:` gives the number as text.
-          return Number(options.maxFiles ?? 1) === 1
-            ? 'Only one file.'
-            : `No more than ${options.maxFiles} files.`
+          return texts.tooMany(Number(options.maxFiles ?? 1))
         case 'FILE_EXISTS':
-          return 'Already added.'
+          return texts.exists
         default:
-          return 'Not taken.'
+          return texts.notTaken
       }
     })
     .join(' ')
@@ -254,6 +256,7 @@ export function connectFileUpload<Props = Attrs>(
   options: Pick<FileUploadOptions, 'maxFiles' | 'maxFileSize' | 'minFileSize' | 'locale' | 'form'>,
   normalize: Normalize,
   field: FieldControl | undefined,
+  texts: Texts['fileUpload'] = en.fileUpload,
 ): FileUploadApi<Props> {
   const api = connect(service, plain)
   const part = partsOf<Props>('file-upload', normalize)
@@ -268,7 +271,7 @@ export function connectFileUpload<Props = Attrs>(
     setFiles: (files) => api.setFiles([...files]),
     clear: api.clearFiles,
     sizeText: (file) => fileSizeText(file.size, options.locale),
-    rejectionText: (rejection) => rejectionText(rejection, options),
+    rejectionText: (rejection) => rejectionText(rejection, options, texts),
     createFileUrl: api.createFileUrl,
     getRootProps: () => part('root', api.getRootProps()),
     getLabelProps: () => part('label', api.getLabelProps()),

@@ -4,6 +4,7 @@ import { afterExit } from './exit'
 import { liveRole, type MessageType } from './live'
 import { isModalOpen, modal } from './outside'
 import type { Placement } from './popup'
+import { en, type Texts } from './texts'
 
 /** `loading` stays until you change or close it. */
 export type ToastType = MessageType | 'loading'
@@ -482,9 +483,9 @@ export type ToasterPlacement = Extract<Placement, `top${string}` | `bottom${stri
 export interface ToasterOptions extends ToasterTiming {
   /** Default `bottom-end`. The newest toast is the nearest to the edge. */
   placement?: ToasterPlacement | undefined
-  /** The name of the region for screen readers. Default `Notifications`. */
+  /** The name of the region for screen readers. Default: the provider's texts, else `Notifications`. */
   label?: string | undefined
-  /** The name of the button that closes a toast. Default `Close`. */
+  /** The name of the button that closes a toast. Default: the provider's texts, else `Close`. */
   closeLabel?: string | undefined
 }
 
@@ -520,8 +521,9 @@ export function connectToaster<Content, Props = Attrs>(
   state: ToasterState<Content>,
   options: ToasterOptions,
   normalize: Normalize,
+  texts: Texts['toast'] = en.toast,
 ): ToasterApi<Content, Props> {
-  const { placement = 'bottom-end', label = 'Notifications', hotkey = 'Alt+T' } = options
+  const { placement = 'bottom-end', label = texts.region, hotkey = 'Alt+T' } = options
   const toasts = state.region === id ? state.toasts : []
   const [side, align] = placement.split('-') as ['top' | 'bottom', ('start' | 'end')?]
   const part = (name: string, attrs: Attrs) =>
@@ -577,6 +579,6 @@ export function connectToaster<Content, Props = Attrs>(
     getDescriptionProps: () => part('toast-description', {}),
     getActionProps: (toast) => part('toast-action', button(toast, toast.action?.onClick)),
     getCloseProps: (toast) =>
-      part('toast-close', { ...button(toast), 'aria-label': options.closeLabel ?? 'Close' }),
+      part('toast-close', { ...button(toast), 'aria-label': options.closeLabel ?? texts.close }),
   }
 }

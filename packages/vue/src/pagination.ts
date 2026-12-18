@@ -37,6 +37,7 @@ import {
   type PartProps,
   renderPart,
 } from './internal/part'
+import { useTexts } from './internal/texts'
 
 export type { PaginationApi, PaginationItem, PaginationOptions }
 
@@ -54,6 +55,7 @@ export function usePagination(
 ): UsePaginationReturn {
   const controlled = useControlled(() => toValue(options).page, 1)
   const own = shallowRef(toValue(options).defaultPage)
+  const texts = useTexts()
   return computed(() =>
     connectPagination<HTMLAttributes>(
       toValue(options),
@@ -63,6 +65,7 @@ export function usePagination(
         toValue(options).onPageChange?.(page)
       },
       normalizeProps,
+      texts.value.pagination,
     ),
   )
 }

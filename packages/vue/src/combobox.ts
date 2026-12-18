@@ -61,6 +61,7 @@ import {
   popupContentProps,
   usePopup,
 } from './internal/popup'
+import { useTexts } from './internal/texts'
 
 export type { ComboboxApi, ComboboxPlacement, ItemData, ItemValue, PortalTarget }
 
@@ -184,9 +185,19 @@ export function useCombobox<Item extends ItemData>(
     },
     onLeave: endSearch,
   }
+  const texts = useTexts()
   const service = useMachine(
     comboboxMachine,
-    computed(() => comboboxMachineProps<Item>(id, settings(), state.value, handlers, control())),
+    computed(() =>
+      comboboxMachineProps<Item>(
+        id,
+        settings(),
+        state.value,
+        handlers,
+        control(),
+        texts.value.combobox,
+      ),
+    ),
   )
   const api = computed(() =>
     connectCombobox<Item, HTMLAttributes>(
@@ -196,6 +207,7 @@ export function useCombobox<Item extends ItemData>(
       handlers,
       normalizeProps,
       control(),
+      texts.value.combobox,
     ),
   )
   let stop: (() => void) | undefined

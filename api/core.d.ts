@@ -74,6 +74,28 @@ interface ButtonOptions {
     loading?: boolean | undefined;
 }
 
+interface CalendarDayState {
+    date: string;
+    selected: boolean;
+    unavailable: boolean;
+    inRange: boolean;
+    rangeStart: boolean;
+    rangeEnd: boolean;
+}
+
+type CalendarView = "day" | "month" | "year";
+
+interface CalendarWords {
+    language: string;
+    format: string;
+    months: readonly string[];
+    monthsShort: readonly string[];
+    weekdays: readonly string[];
+    weekdaysShort: readonly string[];
+    title: (month: number, year: number) => string;
+    date: (day: number, month: number, year: number, weekday: number) => string;
+}
+
 interface CheckboxApi<Props = Attrs> {
     checked: boolean;
     indeterminate: boolean;
@@ -173,7 +195,7 @@ function comboboxItem<Item extends ItemData>(items: readonly Item[], value: Item
 
 const comboboxMachine: Machine
 
-function comboboxMachineProps<Item extends ItemData>(id: string, options: Omit<ComboboxOptions<Item>, "items">, state: ComboboxState<Item>, handlers: ComboboxHandlers<Item>, field: FieldControl | undefined): Defined<Props>;
+function comboboxMachineProps<Item extends ItemData>(id: string, options: Omit<ComboboxOptions<Item>, "items">, state: ComboboxState<Item>, handlers: ComboboxHandlers<Item>, field: FieldControl | undefined, texts?: Texts["combobox"]): Defined<Props>;
 
 function comboboxMatches<Item extends ItemData>(items: readonly Item[], search: string | null, filter: ComboboxOptions<Item>["filter"]): readonly Item[];
 
@@ -212,7 +234,7 @@ interface ComboboxState<Item extends ItemData = ItemData> {
 
 function connectAvatar<Props = Attrs>(options: AvatarOptions, status: AvatarStatus, onResult: (result: AvatarResult) => void, normalize: Normalize): AvatarApi<Props>;
 
-function connectBreadcrumbs<Props = Attrs>(options: BreadcrumbsOptions, normalize: Normalize): BreadcrumbsApi<Props>;
+function connectBreadcrumbs<Props = Attrs>(options: BreadcrumbsOptions, normalize: Normalize, texts?: Texts["breadcrumbs"]): BreadcrumbsApi<Props>;
 
 function connectCheckbox<Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined): CheckboxApi<Props>;
 
@@ -220,15 +242,15 @@ function connectCheckboxGroup<Item extends ItemData, Props = Attrs>(id: string, 
     readonly current: boolean;
 } | undefined): CheckboxGroupApi<Item, Props>;
 
-function connectCombobox<Item extends ItemData, Props = Attrs>(service: Service, options: Pick<ComboboxOptions<Item>, "name" | "form" | "disabled" | "emptyLabel">, state: ComboboxState<Item>, handlers: Pick<ComboboxHandlers<Item>, "onValueChange" | "onType" | "onLeave">, normalize: Normalize, field: FieldControl | undefined): ComboboxApi<Item, Props>;
+function connectCombobox<Item extends ItemData, Props = Attrs>(service: Service, options: Pick<ComboboxOptions<Item>, "name" | "form" | "disabled" | "emptyLabel">, state: ComboboxState<Item>, handlers: Pick<ComboboxHandlers<Item>, "onValueChange" | "onType" | "onLeave">, normalize: Normalize, field: FieldControl | undefined, texts?: Texts["combobox"]): ComboboxApi<Item, Props>;
 
-function connectDatePicker<Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined, form: DatePickerForm): DatePickerApi<Props>;
+function connectDatePicker<Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined, form: DatePickerForm, texts?: Texts["datePicker"]): DatePickerApi<Props>;
 
 function connectDialog<Props = Attrs>(service: Service, normalize: Normalize): DialogApi<Props>;
 
 function connectField(id: string, options: FieldOptions, rendered: Record<FieldPart, boolean>, normalize: Normalize): FieldApi;
 
-function connectFileUpload<Props = Attrs>(service: Service, options: Pick<FileUploadOptions, "maxFiles" | "maxFileSize" | "minFileSize" | "locale" | "form">, normalize: Normalize, field: FieldControl | undefined): FileUploadApi<Props>;
+function connectFileUpload<Props = Attrs>(service: Service, options: Pick<FileUploadOptions, "maxFiles" | "maxFileSize" | "minFileSize" | "locale" | "form">, normalize: Normalize, field: FieldControl | undefined, texts?: Texts["fileUpload"]): FileUploadApi<Props>;
 
 function connectMaskInput<Props = Attrs>(mask: Mask, options: MaskInputOptions, value: string, onValueChange: (value: string) => void, normalize: Normalize, field: FieldControl | undefined, keeper: MaskKeeper): MaskInputApi<Props>;
 
@@ -238,7 +260,7 @@ function connectMultiSelect<Item extends ItemData, Props = Attrs>(service: Servi
 
 function connectNumberInput<Props = Attrs>(service: Service, options: NumberInputOptions, value: number | null, normalize: Normalize, field: FieldControl | undefined): NumberInputApi<Props>;
 
-function connectPagination<Props = Attrs>(options: PaginationOptions, current: number | undefined, onPageChange: (page: number) => void, normalize: Normalize): PaginationApi<Props>;
+function connectPagination<Props = Attrs>(options: PaginationOptions, current: number | undefined, onPageChange: (page: number) => void, normalize: Normalize, texts?: Texts["pagination"]): PaginationApi<Props>;
 
 function connectPinInput<Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined): PinInputApi<Props>;
 
@@ -252,7 +274,7 @@ function connectSwitch<Props = Attrs>(service: Service, normalize: Normalize, fi
 
 function connectTabs<Props = Attrs>(service: Service, options: TabsOptions, memory: TabsMemory, normalize: Normalize): TabsApi<Props>;
 
-function connectToaster<Content, Props = Attrs>(store: ToastStore<Content>, id: string, state: ToasterState<Content>, options: ToasterOptions, normalize: Normalize): ToasterApi<Content, Props>;
+function connectToaster<Content, Props = Attrs>(store: ToastStore<Content>, id: string, state: ToasterState<Content>, options: ToasterOptions, normalize: Normalize, texts?: Texts["toast"]): ToasterApi<Content, Props>;
 
 function connectTooltip<Props = Attrs>(service: Service, normalize: Normalize): TooltipApi<Props>;
 
@@ -332,7 +354,7 @@ interface DatePickerHandlers {
 
 const datePickerMachine: Machine
 
-function datePickerMachineProps(id: string, range: boolean, options: DatePickerBaseOptions, days: CalendarDate[] | undefined, handlers: DatePickerHandlers, field: FieldControl | undefined): Defined<Props>;
+function datePickerMachineProps(id: string, range: boolean, options: DatePickerBaseOptions, days: CalendarDate[] | undefined, handlers: DatePickerHandlers, field: FieldControl | undefined, texts?: Texts["datePicker"]): Defined<Props>;
 
 const datePickerOptionKeys: Record<keyof DatePickerOptions, true>
 
@@ -418,6 +440,8 @@ interface DialogOptions {
 
 function editMask(mask: Mask, before: string, after: string, inputType?: string): MaskEdit;
 
+const en: Texts
+
 interface FieldApi {
     invalid: boolean;
     control: FieldControl;
@@ -491,7 +515,7 @@ interface FileUploadHandlers {
 
 const fileUploadMachine: Machine
 
-function fileUploadMachineProps(id: string, options: FileUploadOptions, handlers: FileUploadHandlers, field: FieldControl | undefined): Defined<Props>;
+function fileUploadMachineProps(id: string, options: FileUploadOptions, handlers: FileUploadHandlers, field: FieldControl | undefined, texts?: Texts["fileUpload"]): Defined<Props>;
 
 const fileUploadOptionKeys: Record<keyof FileUploadOptions, true>
 
@@ -514,7 +538,7 @@ function findItem<Item extends {
 
 const flag: (on: unknown) => "" | undefined
 
-function formatIsoDate(day: IsoDate, locale: string): string;
+function formatIsoDate(day: IsoDate, locale: string, format?: string): string;
 
 function formatMask(mask: Mask, value: string): string;
 
@@ -744,7 +768,7 @@ interface NumberInputApi<Props = Attrs> {
 
 const numberInputMachine: Machine
 
-function numberInputMachineProps(id: string, options: NumberInputOptions, text: string, onTextChange: (next: NumberText) => void, field: FieldControl | undefined): Defined<Props>;
+function numberInputMachineProps(id: string, options: NumberInputOptions, text: string, onTextChange: (next: NumberText) => void, field: FieldControl | undefined, texts?: Texts["numberInput"]): Defined<Props>;
 
 const numberInputOptionKeys: Record<keyof NumberInputOptions, true>
 
@@ -804,7 +828,7 @@ interface PaginationOptions {
     pageLabel?: string | undefined;
 }
 
-function parseTypedDate(text: string, locale: string): IsoDate | undefined;
+function parseTypedDate(text: string, locale: string, format?: string): IsoDate | undefined;
 
 function partName(own: string, other?: unknown): string;
 
@@ -917,7 +941,7 @@ interface RadioGroupOptions<Item extends ItemData = ItemData> extends ControlOpt
 
 function readMask(mask: string): Mask;
 
-function rejectionText(rejection: FileRejection, options: Pick<FileUploadOptions, "maxFiles" | "maxFileSize" | "minFileSize" | "locale">): string;
+function rejectionText(rejection: FileRejection, options: Pick<FileUploadOptions, "maxFiles" | "maxFileSize" | "minFileSize" | "locale">, texts?: Texts["fileUpload"]): string;
 
 function resetComboboxText(service: Service, text: string): void;
 
@@ -936,6 +960,8 @@ function restoreMaskCaret(id: string, caret: {
 function restoreNumberText(service: Service): void;
 
 function restorePinCells(service: Service): void;
+
+const ru: Texts
 
 interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     open: boolean;
@@ -1052,6 +1078,73 @@ interface TabsOptions<Value extends ItemValue = ItemValue> {
     activation?: "automatic" | "manual" | undefined;
     dir?: "ltr" | "rtl" | undefined;
 }
+
+interface Texts {
+    locale: string;
+    breadcrumbs: {
+        label: string;
+    };
+    combobox: {
+        trigger: string;
+        clear: string;
+        empty: string;
+        loading: string;
+        results: (count: number) => string;
+    };
+    confirmDialog: {
+        confirm: string;
+        cancel: string;
+    };
+    datePicker: {
+        trigger: (open: boolean) => string;
+        prev: (view: CalendarView) => string;
+        next: (view: CalendarView) => string;
+        view: (next: CalendarView) => string;
+        day: (state: CalendarDayState) => string;
+        calendar: string;
+        clear: string;
+        start: string;
+        end: string;
+        placeholder: {
+            day: string;
+            month: string;
+            year: string;
+        };
+        words?: CalendarWords | undefined;
+    };
+    fileUpload: {
+        drop: (many: boolean) => string;
+        choose: (many: boolean) => string;
+        remove: string;
+        removeFile: (name: string) => string;
+        invalidType: string;
+        tooLarge: (size: string) => string;
+        tooSmall: (size: string) => string;
+        tooMany: (max: number) => string;
+        exists: string;
+        notTaken: string;
+    };
+    numberInput: {
+        increase: string;
+        decrease: string;
+    };
+    pagination: {
+        label: string;
+        previous: string;
+        next: string;
+        page: (page: number) => string;
+    };
+    toast: {
+        region: string;
+        close: string;
+    };
+}
+
+type TextsOverride = {
+    locale?: string;
+} & {
+    [Group in Exclude<keyof Texts, "locale">]?: Partial<Texts[Group]>;
+};
 
 interface ToastAction<Content = unknown> {
     label: Content;
@@ -1172,6 +1265,12 @@ function trackGroupReset(group: () => GroupReset, resetting: {
     current: boolean;
 }): () => void;
 
+const uz: Texts
+
 function warn(message: string): void;
+
+function weekStartOf(locale: string): number;
+
+function withTexts(base: Texts, over: TextsOverride | undefined): Texts;
 
 function writeMaskText(id: string, mask: Mask, value: string): void;

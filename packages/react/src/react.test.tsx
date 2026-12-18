@@ -27,6 +27,7 @@ import { Select } from './select'
 import { Switch } from './switch'
 import { Tabs, TabsList, TabsRoot, TabsTrigger } from './tabs'
 import { Textarea } from './textarea'
+import { ShapeonProvider, uz } from './texts'
 import { createToaster, Toaster, ToastRoot, toaster } from './toast'
 import { Tooltip } from './tooltip'
 
@@ -904,6 +905,33 @@ it('file upload: on the server, and in a field', async () => {
     true,
     'other',
   ])
+  expect(error).not.toHaveBeenCalled()
+})
+
+it('texts: a provider gives its words and language; an inner one and a prop win', async () => {
+  stubResizeObserver()
+  const tree = (
+    <ShapeonProvider texts={uz}>
+      <DatePicker label="Sana" name="day" defaultValue="2026-12-18" />
+      <FileUpload label="Hujjat" name="doc" />
+      <ShapeonProvider texts={{ pagination: { next: 'Oldinga' } }}>
+        <Pagination pageCount={3} previousLabel="Ortga" />
+      </ShapeonProvider>
+    </ShapeonProvider>
+  )
+  // The same words on the server.
+  const html = renderToString(tree)
+  expect(html).toContain('value="18.12.2026"')
+  expect(html).toContain('placeholder="kk.oo.yyyy"')
+  expect(html).toContain('Faylni shu yerga tashlang yoki')
+  await render(tree)
+  const name = (text: string) => document.querySelector(`[aria-label="${text}"]`)
+  expect(name('Kalendarni ochish')).not.toBeNull()
+  expect(name('Oldinga')).not.toBeNull()
+  expect(name('Ortga')).not.toBeNull()
+  expect(name('2-sahifa')).not.toBeNull()
+  expect(find('[data-shapeon~="pagination-root"]').getAttribute('aria-label')).toBe('Sahifalar')
+  expect(find('[data-shapeon~="file-upload-trigger"]').textContent).toBe('faylni tanlang')
   expect(error).not.toHaveBeenCalled()
 })
 

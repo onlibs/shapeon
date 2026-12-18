@@ -38,6 +38,7 @@ import { useControlled } from './internal/controlled'
 import { FieldContext } from './internal/field-context'
 import { isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
+import { useTexts } from './internal/texts'
 
 export type { NumberInputApi, NumberInputOptions }
 
@@ -52,6 +53,8 @@ export type UseNumberInputReturn = NumberInputApi<HTMLAttributes<HTMLElement>>
 /** The number input without components: spread the attributes on your own elements. */
 export function useNumberInput(options: UseNumberInputOptions = {}): UseNumberInputReturn {
   const { onValueChange, ...rest } = options
+  const texts = useTexts()
+  rest.locale ??= texts.locale
   const controlled = useControlled(rest.value, null)
   const [own, setOwn] = useState(() => toNumber(rest.defaultValue))
   const value = controlled === undefined ? own : toNumber(controlled)
@@ -76,6 +79,7 @@ export function useNumberInput(options: UseNumberInputOptions = {}): UseNumberIn
         onValueChange?.(next.value)
       },
       field,
+      texts.numberInput,
     ),
   )
   // The app refused a change, or gave another number: what was typed for the old one is gone.

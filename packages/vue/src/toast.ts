@@ -48,6 +48,7 @@ import {
   renderPart,
 } from './internal/part'
 import { type PortalTarget, renderPortal, useMounted } from './internal/popup'
+import { useTexts } from './internal/texts'
 
 export type { PortalTarget, ToastClickEvent, ToasterOptions, ToasterPlacement, ToastType }
 
@@ -124,6 +125,7 @@ export function useToaster(options: MaybeRefOrGetter<UseToasterOptions> = {}): U
       store().attach(id, { duration, max, hotkey })
     })
   })
+  const texts = useTexts()
   return computed(() =>
     connectToaster<ToastContent, HTMLAttributes>(
       store(),
@@ -131,6 +133,7 @@ export function useToaster(options: MaybeRefOrGetter<UseToasterOptions> = {}): U
       state.value,
       toValue(options),
       normalizeProps,
+      texts.value.toast,
     ),
   )
 }

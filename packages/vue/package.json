@@ -144,6 +144,11 @@
       "types": "./dist/tabs.d.ts",
       "import": "./dist/tabs.js"
     },
+    "./texts": {
+      "@shapeon/source": "./src/texts.ts",
+      "types": "./dist/texts.d.ts",
+      "import": "./dist/texts.js"
+    },
     "./textarea": {
       "@shapeon/source": "./src/textarea.ts",
       "types": "./dist/textarea.d.ts",
@@ -277,6 +282,10 @@
       "./tabs": {
         "types": "./dist/tabs.d.ts",
         "import": "./dist/tabs.js"
+      },
+      "./texts": {
+        "types": "./dist/texts.d.ts",
+        "import": "./dist/texts.js"
       },
       "./textarea": {
         "types": "./dist/textarea.d.ts",

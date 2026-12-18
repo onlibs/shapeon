@@ -35,6 +35,7 @@ import {
   type PartProps,
   renderPart,
 } from './internal/part'
+import { useTexts } from './internal/texts'
 
 export type { BreadcrumbsApi, BreadcrumbsItemData, BreadcrumbsLinkOptions, BreadcrumbsOptions }
 
@@ -45,7 +46,10 @@ export type UseBreadcrumbsReturn = ComputedRef<BreadcrumbsApi<HTMLAttributes>>
 export function useBreadcrumbs(
   options: MaybeRefOrGetter<BreadcrumbsOptions>,
 ): UseBreadcrumbsReturn {
-  return computed(() => connectBreadcrumbs<HTMLAttributes>(toValue(options), normalizeProps))
+  const texts = useTexts()
+  return computed(() =>
+    connectBreadcrumbs<HTMLAttributes>(toValue(options), normalizeProps, texts.value.breadcrumbs),
+  )
 }
 
 const breadcrumbsKey: InjectionKey<{
