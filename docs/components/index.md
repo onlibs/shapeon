@@ -13,16 +13,16 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 | [Button](./button) | `button` | An action, with a loading state. |
 | [Field](./field) | `field` | A label, a hint and an error around a control. |
 | [Input](./input) | `input` | One line of text. |
-| Textarea | `textarea` | Several lines of text, growing with it. |
-| Checkbox | `checkbox` | Yes or no. |
-| CheckboxGroup | `checkbox-group` | Several choices under one name. |
-| RadioGroup | `radio-group` | One choice, all of them visible. |
-| Switch | `switch` | On or off, taking effect at once. |
+| [Textarea](./textarea) | `textarea` | Several lines of text, growing with it. |
+| [Checkbox](./checkbox) | `checkbox` | Yes or no. |
+| [CheckboxGroup](./checkbox-group) | `checkbox-group` | Several choices under one name. |
+| [RadioGroup](./radio-group) | `radio-group` | One choice, all of them visible. |
+| [Switch](./switch) | `switch` | On or off, taking effect at once. |
 | [Select](./select) | `select` | One choice from a list. |
-| Combobox | `combobox` | One choice from a long list, found by typing. |
-| NumberInput | `number-input` | A number, with limits and formatting. |
-| MaskInput | `mask-input` | Text in a fixed shape: a phone, a card. |
-| PinInput | `pin-input` | A code in boxes, such as one from an SMS. |
+| [Combobox](./combobox) | `combobox` | One choice from a long list, found by typing. |
+| [NumberInput](./number-input) | `number-input` | A number, with limits and formatting. |
+| [MaskInput](./mask-input) | `mask-input` | Text in a fixed shape: a phone, a card. |
+| [PinInput](./pin-input) | `pin-input` | A code in boxes, such as one from an SMS. |
 
 ## Overlays
 

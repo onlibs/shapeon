@@ -33,6 +33,7 @@ import { definePart, type PartComponent, type PartProps, renderPart } from './in
 export type { SwitchApi, SwitchOptions }
 
 export interface UseSwitchOptions extends SwitchOptions {
+  /** Called with `true` or `false` on every change. */
   onCheckedChange?: ((checked: boolean) => void) | undefined
 }
 
@@ -70,7 +71,9 @@ const rootKeys: Record<keyof UseSwitchOptions, true> = {
 }
 
 export interface SwitchRootOptions extends UseSwitchOptions {
+  /** The hidden input inside takes the focus; this is called when it does. */
   onFocus?: FocusEventHandler<HTMLInputElement> | undefined
+  /** Called when the hidden input inside loses the focus. */
   onBlur?: FocusEventHandler<HTMLInputElement> | undefined
 }
 

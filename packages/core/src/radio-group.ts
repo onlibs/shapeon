@@ -12,6 +12,7 @@ import { checkItems, findItem, type ItemData, keyOf, toKey } from './items'
 import { afterClick, around, overLabel } from './toggle'
 
 export interface RadioGroupOptions<Item extends ItemData = ItemData> extends ControlOptions {
+  /** What to choose from: `value`, `label`, and `disabled` for one that cannot be chosen. */
   items: readonly Item[]
   /** The selected value, `null` for none. Set it together with the change handler to control it. */
   value?: Item['value'] | null | undefined
@@ -77,8 +78,11 @@ export function radioGroupMachineProps<Item extends ItemData>(
 }
 
 export interface RadioGroupApi<Item extends ItemData = ItemData, Props = Attrs> {
+  /** The selected value, `null` for none. */
   value: Item['value'] | null
+  /** The selected item, with your extra fields. */
   item: Item | null
+  /** Selects a value, `null` for none: the change handler is called. */
   setValue(value: Item['value'] | null): void
   /** Moves the focus to the selected item, or to the first one. */
   focus(): void

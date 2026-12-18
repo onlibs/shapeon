@@ -67,6 +67,7 @@ export type { ComboboxApi, ComboboxPlacement, ItemData, ItemValue, PortalTarget 
 /** Attributes are spelled the HTML way, as everywhere in Vue. */
 export interface ComboboxOptions<Item extends ItemData = ItemData>
   extends Omit<CoreComboboxOptions<Item>, 'readOnly'> {
+  /** The value is shown and sent, but cannot be changed. */
   readonly?: boolean | undefined
 }
 
@@ -478,6 +479,7 @@ export type ComboboxProps<Item extends ItemData = ItemData> = PartProps<
   ComboboxRootOptions<Item> & {
     /** Leave it out inside a `Field`, which has its own. */
     label?: string | undefined
+    /** Focuses the input when the page opens. */
     autofocus?: boolean | undefined
   }
 >

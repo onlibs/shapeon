@@ -12,7 +12,7 @@
 // package.json), as scripts/api-report.mjs does.
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { join, resolve, sep } from 'node:path'
+import { join, relative, resolve, sep } from 'node:path'
 
 const docs = resolve(import.meta.dirname, '..')
 const repo = resolve(docs, '..')
@@ -121,7 +121,12 @@ function table(type, at, heading) {
   for (const member of checker.getPropertiesOfType(type)) {
     if (!own(member)) continue
     const text = describe(member)
-    if (!text) missing.push(member.name)
+    if (!text) {
+      const node = member.declarations?.[0]
+      const file = node?.getSourceFile()
+      const line = file ? file.getLineAndCharacterOfPosition(node.getStart()).line + 1 : 0
+      missing.push(`${member.name} (${file ? relative(repo, file.fileName) : '?'}:${line})`)
+    }
     const optional = (member.flags & ts.SymbolFlags.Optional) !== 0
     const kind = typeText(member, at)
     const badge = optional ? '' : ' <Badge type="info" text="required" />'
@@ -232,6 +237,6 @@ for (const name of names) {
 }
 console.log(`props: ${names.length} components`)
 if (missing.length > 0) {
-  console.error(`Props without a comment in the sources: ${[...new Set(missing)].join(', ')}`)
+  console.error(`Props without a comment in the sources:\n  ${[...new Set(missing)].join('\n  ')}`)
   process.exit(1)
 }

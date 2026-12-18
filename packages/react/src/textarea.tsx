@@ -13,6 +13,7 @@ import { useMergedRef } from './internal/popup'
 export interface TextareaOptions {
   /** Set it together with `onValueChange` to control the text. `null` is an empty text. */
   value?: string | number | null | undefined
+  /** The text at first, when `value` is not set. A form reset returns to it. */
   defaultValue?: string | number | undefined
   /** Called with the text on every change. `onChange` works as on a plain `<textarea>`. */
   onValueChange?: ((value: string, event: ChangeEvent<HTMLTextAreaElement>) => void) | undefined
