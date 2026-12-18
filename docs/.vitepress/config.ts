@@ -75,6 +75,7 @@ export default defineConfig({
             { text: 'Switch', link: '/components/switch' },
             { text: 'Select', link: '/components/select' },
             { text: 'Combobox', link: '/components/combobox' },
+            { text: 'DatePicker', link: '/components/date-picker' },
             { text: 'NumberInput', link: '/components/number-input' },
             { text: 'MaskInput', link: '/components/mask-input' },
             { text: 'PinInput', link: '/components/pin-input' },
