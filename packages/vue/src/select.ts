@@ -195,7 +195,12 @@ export const SelectRoot: <Item extends ItemData>(
     provide(selectKey, { select, items: () => props.items as ItemData[] })
     return () => {
       // The choice stands on the options: a form reset does not look at the <select> itself.
-      const { value: _, ...native } = raw(select.value.getHiddenSelectProps())
+      // `defaultValue` is no property of <select>: Vue would write it as an attribute.
+      const {
+        value: _,
+        defaultValue: _default,
+        ...native
+      } = raw(select.value.getHiddenSelectProps())
       return renderPart('div', props.as, attrs, raw(select.value.getRootProps()), () => [
         slots.default?.(),
         h(

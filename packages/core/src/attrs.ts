@@ -33,13 +33,16 @@ export function joinIds(...ids: unknown[]): string | undefined {
 
 /**
  * The attributes of a part, ready to go over the user's: ours win, except where both
- * count. Event handlers, classes and styles are merged by the adapter.
+ * count, and a name (`aria-label`) that the user gives wins over the one we would give.
+ * Event handlers, classes and styles are merged by the adapter.
  */
 export function attrsOver(user: Attrs, own: Attrs): Attrs {
   const attrs: Attrs = {}
   for (const [key, value] of Object.entries(own)) {
     if (key === 'data-shapeon') attrs[key] = partName(value as string, user[key])
     else if (key === 'aria-describedby') attrs[key] = joinIds(user[key], value)
+    // Ours is a default, such as `Pagination`; the user's names this one.
+    else if (key === 'aria-label' && String(user[key] ?? '').trim()) continue
     else if (key === 'id' && value !== undefined) {
       if (user.id !== undefined && user.id !== value) warnIgnoredId(user.id)
       attrs.id = value

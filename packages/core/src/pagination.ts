@@ -87,9 +87,11 @@ export function pageItems(
 export interface PaginationApi<Props = Attrs> {
   /** The current page, always one that exists. */
   page: number
+  /** How many pages there are, at least 1. */
   pageCount: number
   /** The pages to show and the gaps between them. */
   items: PaginationItem[]
+  /** Goes to a page: the change handler is called. */
   setPage(page: number): void
   getRootProps(): Props
   getPreviousProps(): Props

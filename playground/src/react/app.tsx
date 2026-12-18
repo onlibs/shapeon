@@ -39,6 +39,7 @@ import { Searches } from './combobox-controls'
 import { Files } from './file-controls'
 import { Masks } from './mask-controls'
 import { Messages } from './message-controls'
+import { Picks } from './multi-controls'
 import { Navigation } from './navigation-controls'
 import { Numbers } from './number-controls'
 import { Codes } from './pin-controls'
@@ -256,6 +257,7 @@ export function App() {
       <Masks />
       <Codes />
       <Searches />
+      <Picks />
       <Files />
       <Selects />
       <Dialogs />

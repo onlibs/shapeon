@@ -13,6 +13,7 @@ import { FileUpload } from '@shapeon/vue/file-upload'
 import { Input } from '@shapeon/vue/input'
 import { MaskInput } from '@shapeon/vue/mask-input'
 import { Menu } from '@shapeon/vue/menu'
+import { MultiSelect } from '@shapeon/vue/multi-select'
 import { NumberInput } from '@shapeon/vue/number-input'
 import { Pagination } from '@shapeon/vue/pagination'
 import { PinInput } from '@shapeon/vue/pin-input'
@@ -58,6 +59,7 @@ const cities = [
     <MaskInput aria-label="Phone" mask="+998 (##) ###-##-##" name="phone" default-value="901234567" />
     <PinInput label="Server code" name="pin" default-value="12" />
     <Combobox label="Server town" name="town" :items="cities" :default-value="2" />
+    <MultiSelect label="Server places" name="towns" :items="cities" :default-value="[2, 1]" />
     <FileUpload label="Server file" name="file" accept=".pdf" />
     <Field label="Note"><Textarea default-value="From the server" auto-resize /></Field>
     <Menu :items="cities">Actions</Menu>

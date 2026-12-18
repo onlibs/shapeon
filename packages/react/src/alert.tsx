@@ -39,7 +39,9 @@ export const AlertDescription: PartComponent<'div'> = /* @__PURE__ */ definePart
 )
 
 export interface AlertSimpleOptions extends AlertOptions {
+  /** The first line, in bold in most styles. */
   title?: ReactNode
+  /** The text under the title. */
   description?: ReactNode
 }
 

@@ -52,6 +52,7 @@ export type { ItemData, ItemValue, RadioGroupApi }
 /** Attributes are spelled the HTML way, as everywhere in Vue. */
 export interface RadioGroupOptions<Item extends ItemData = ItemData>
   extends Omit<CoreRadioGroupOptions<Item>, 'readOnly'> {
+  /** The value is shown and sent, but cannot be changed. */
   readonly?: boolean | undefined
 }
 

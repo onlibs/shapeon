@@ -45,6 +45,7 @@ output {
 }
 
 [data-shapeon~="button"],
+[data-shapeon~="multi-select-trigger"],
 [data-shapeon~="select-trigger"],
 [data-shapeon~="input"],
 [data-shapeon~="combobox-control"],
@@ -78,11 +79,13 @@ output {
   background: #f3f4f6;
 }
 [data-shapeon~="input"][data-invalid],
+[data-shapeon~="multi-select-trigger"][data-invalid],
 [data-shapeon~="select-trigger"][data-invalid],
 [data-shapeon~="combobox-control"][data-invalid] {
   border-color: var(--danger);
 }
 [data-shapeon="field"],
+[data-shapeon~="multi-select-root"],
 [data-shapeon~="select-root"],
 [data-shapeon~="combobox-root"] {
   display: grid;
@@ -98,10 +101,12 @@ output {
   font-size: 13px;
 }
 
+[data-shapeon~="multi-select-trigger"],
 [data-shapeon~="select-trigger"] {
   width: 100%;
   text-align: start;
 }
+[data-shapeon~="multi-select-content"],
 [data-shapeon~="select-content"],
 [data-shapeon~="combobox-content"] {
   box-sizing: border-box;
@@ -115,20 +120,24 @@ output {
   box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
   outline: none;
 }
+[data-shapeon~="multi-select-item"],
 [data-shapeon~="select-item"],
 [data-shapeon~="combobox-item"] {
   padding: 6px 8px;
   border-radius: 6px;
   cursor: pointer;
 }
+[data-shapeon~="multi-select-item"][data-highlighted],
 [data-shapeon~="select-item"][data-highlighted],
 [data-shapeon~="combobox-item"][data-highlighted] {
   background: #e6edff;
 }
+[data-shapeon~="multi-select-item"][data-state="checked"],
 [data-shapeon~="select-item"][data-state="checked"],
 [data-shapeon~="combobox-item"][data-state="checked"] {
   font-weight: 600;
 }
+[data-shapeon~="multi-select-item"][data-disabled],
 [data-shapeon~="select-item"][data-disabled],
 [data-shapeon~="combobox-item"][data-disabled] {
   color: #6b7280;

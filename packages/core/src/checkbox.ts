@@ -47,8 +47,11 @@ export function checkboxMachineProps(
 }
 
 export interface CheckboxApi<Props = Attrs> {
+  /** Whether the box is checked. */
   checked: boolean
+  /** Drawn as partly checked (`data-state="indeterminate"`); `checked` keeps its own value. */
   indeterminate: boolean
+  /** Checks or unchecks the box, as a click would: the change handler is called. */
   setChecked(checked: boolean): void
   /** The `<label>` around everything. */
   getRootProps(): Props

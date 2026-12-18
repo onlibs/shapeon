@@ -12,6 +12,7 @@ import type { FieldControl } from './field'
 export interface NumberInputOptions extends ControlOptions {
   /** The number; `null` is empty. Set it together with the change handler to control it. */
   value?: number | null | undefined
+  /** The number at first, when `value` is not set. A form reset returns to it. */
   defaultValue?: number | null | undefined
   /** The value is never below it. The text is brought back into range when the input loses focus. */
   min?: number | undefined
@@ -198,10 +199,13 @@ export interface NumberInputApi<Props = Attrs> {
   value: number | null
   /** The text in the input. */
   text: string
+  /** Sets the number, `null` to empty it: the change handler is called. */
   setValue(value: number | null): void
   /** Adds a step, unless the input is disabled or read only. */
   increment(): void
+  /** Takes a step away, unless the input is disabled or read only. */
   decrement(): void
+  /** Moves the focus to the input. */
   focus(): void
   getRootProps(): Props
   getLabelProps(): Props

@@ -16,6 +16,7 @@ import { FileUpload } from './file-upload'
 import { Input } from './input'
 import { MaskInput } from './mask-input'
 import { Menu } from './menu'
+import { MultiSelect } from './multi-select'
 import { NumberInput } from './number-input'
 import { Pagination } from './pagination'
 import { PinInput } from './pin-input'
@@ -360,6 +361,13 @@ it('pagination: follows the app, and keeps its page when there are fewer', async
   await act(async () => find('[aria-label="Next page"]').click())
   expect(current()).toBe('1')
   expect(onPageChange.mock.calls).toEqual([[3], [2]])
+})
+
+it('pagination: a name that the app gives wins over the default', async () => {
+  await render(<Pagination pageCount={3} aria-label="Search results" />)
+  expect(find('nav').getAttribute('aria-label')).toBe('Search results')
+  await render(<Pagination pageCount={3} />)
+  expect(find('nav').getAttribute('aria-label')).toBe('Pagination')
 })
 
 it('progress: a name of its own wins, and the value is said', async () => {
@@ -754,6 +762,72 @@ it('combobox: a refused change keeps the label, and a reset goes back to the fir
     await new Promise((done) => setTimeout(done))
   })
   await vi.waitFor(() => expect([own?.value, sent()]).toEqual(['', [['kept', '1']]]))
+  expect(error).not.toHaveBeenCalled()
+})
+
+it('multi-select: every value in the form, in the order of the items; refused, reset, required', async () => {
+  stubResizeObserver()
+  // jsdom cannot scroll; the engine scrolls the highlighted option into view.
+  Element.prototype.scrollTo ??= () => {}
+  const three = [...items, { value: 3, label: 'Three' }]
+  const change = vi.fn()
+  const tree = (
+    <form>
+      <MultiSelect label="Own" name="own" items={three} defaultValue={[3, 1]} />
+      <MultiSelect label="Kept" name="kept" items={three} value={[2]} onValueChange={change} />
+      <MultiSelect label="Needed" items={three} required />
+    </form>
+  )
+  // On the server: the labels in the order of the items.
+  expect(renderToString(tree)).toContain('One, Three')
+  await render(tree)
+  const form = find('form') as HTMLFormElement
+  const sent = () => [...new FormData(form)]
+  expect(sent()).toEqual([
+    ['own', '1'],
+    ['own', '3'],
+    ['kept', '2'],
+  ])
+  const [own, kept, needed] = document.querySelectorAll<HTMLElement>('[role="combobox"]')
+  const pick = async (trigger: HTMLElement | undefined, label: string) => {
+    await act(async () => trigger?.click())
+    const option = await vi.waitFor(() => {
+      const list = document.getElementById(trigger?.getAttribute('aria-controls') ?? '')
+      const found = [...(list?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])].find(
+        (el) => el.textContent === label,
+      )
+      if (!found) throw new Error(`no option ${label}`)
+      return found
+    })
+    await act(async () => option.click())
+    // The list stays open after a pick: closed by its trigger, as a second click does.
+    expect(trigger?.getAttribute('aria-expanded')).toBe('true')
+    await act(async () => trigger?.click())
+    await vi.waitFor(() => expect(trigger?.getAttribute('aria-expanded')).toBe('false'))
+  }
+  // Numbers stay numbers, in the order of the items.
+  await pick(own, 'Two')
+  await vi.waitFor(() => expect(own?.textContent).toBe('One, Two, Three'))
+  // The app refuses: the values stay.
+  await pick(kept, 'One')
+  expect(change).toHaveBeenCalledWith([1, 2], { items: [three[0], three[1]] })
+  await vi.waitFor(() => expect(kept?.textContent).toBe('Two'))
+  expect(sent()).toEqual([
+    ['own', '1'],
+    ['own', '2'],
+    ['own', '3'],
+    ['kept', '2'],
+  ])
+  // Required: at least one value.
+  const native = form.querySelectorAll('select')[2] as HTMLSelectElement
+  expect(native.checkValidity()).toBe(false)
+  await pick(needed, 'Three')
+  await vi.waitFor(() => expect(native.checkValidity()).toBe(true))
+  await act(async () => {
+    form.reset()
+    await new Promise((done) => setTimeout(done))
+  })
+  await vi.waitFor(() => expect(own?.textContent).toBe('One, Three'))
   expect(error).not.toHaveBeenCalled()
 })
 

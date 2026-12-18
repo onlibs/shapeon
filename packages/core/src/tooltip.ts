@@ -78,7 +78,9 @@ export function tooltipMachineProps(
 }
 
 export interface TooltipApi<Props = Attrs> {
+  /** Whether the tooltip shows. */
   open: boolean
+  /** Shows or hides the tooltip. */
   setOpen(open: boolean): void
   getTriggerProps(): Props
   getPositionerProps(): Props

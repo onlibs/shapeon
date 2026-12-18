@@ -105,6 +105,7 @@ export interface TabsRootOptions<Value extends ItemValue = ItemValue>
   extends Omit<TabsOptions<Value>, 'value'> {
   /** The open tab, for `v-model`. `null` for none. */
   modelValue?: Value | null | undefined
+  /** Called with the value of the tab that opens. */
   'onUpdate:modelValue'?: ((value: Value) => void) | undefined
 }
 
@@ -215,6 +216,7 @@ export interface TabItem<Value extends ItemValue = ItemValue> extends ItemData<V
 export type TabsProps<Item extends TabItem = TabItem> = PartProps<
   'div',
   TabsRootOptions<Item['value']> & {
+    /** The tabs: `value`, `label` and `disabled`; their panels come from slots. */
     items: readonly Item[]
     /** Keeps every panel on the page, hidden while another one is open. Default false. */
     keepMounted?: boolean | undefined

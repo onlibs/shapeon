@@ -795,6 +795,112 @@ interface UseMenuOptions extends MenuOptions {
 
 type UseMenuReturn = MenuApi<HTMLAttributes<HTMLElement>>;
 
+// @shapeon/react/multi-select
+
+interface ItemData<Value extends ItemValue = ItemValue> {
+    value: Value;
+    label: string;
+    disabled?: boolean | undefined;
+}
+
+type ItemValue = string | number;
+
+function MultiSelect<Item extends ItemData>({ label, placeholder, renderItem, ...root }: MultiSelectProps<Item>): ReactNode;
+
+interface MultiSelectApi<Item extends ItemData = ItemData, Props = Attrs> {
+    open: boolean;
+    setOpen(open: boolean): void;
+    value: Item["value"][];
+    items: Item[];
+    setValue(value: readonly Item["value"][]): void;
+    removeValue(value: Item["value"]): void;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getTriggerProps(): Props;
+    getValueProps(): Props;
+    getPositionerProps(): Props;
+    getContentProps(): Props;
+    getItemProps(item: Item): Props;
+    getItemIndicatorProps(item: Item): Props;
+    getHiddenSelectProps(): Props;
+    hiddenOptions: {
+        value: string;
+        label: string;
+        selected: boolean;
+    }[];
+}
+
+const MultiSelectContent: PartComponent<"div", MultiSelectContentOptions>
+
+type MultiSelectContentOptions = PopupContentOptions;
+
+type MultiSelectContentProps = PartProps<"div", MultiSelectContentOptions>;
+
+const MultiSelectItem: PartComponent<"div", MultiSelectItemOptions>
+
+const MultiSelectItemIndicator: PartComponent<"span">
+
+type MultiSelectItemIndicatorProps = PartProps<"span">;
+
+interface MultiSelectItemOptions {
+    item: ItemData;
+}
+
+type MultiSelectItemProps = PartProps<"div", MultiSelectItemOptions>;
+
+const MultiSelectLabel: PartComponent<"label">
+
+type MultiSelectLabelProps = PartProps<"label">;
+
+interface MultiSelectOptions<Item extends ItemData = ItemData> extends ControlOptions {
+    items: readonly Item[];
+    value?: readonly Item["value"][] | undefined;
+    defaultValue?: readonly Item["value"][] | undefined;
+    open?: boolean | undefined;
+    defaultOpen?: boolean | undefined;
+    name?: string | undefined;
+    autoComplete?: string | undefined;
+    placement?: MultiSelectPlacement | undefined;
+    offset?: number | undefined;
+}
+
+type MultiSelectPlacement = SelectPlacement;
+
+type MultiSelectProps<Item extends ItemData = ItemData> = MultiSelectRootProps<Item> & {
+    label?: ReactNode;
+    placeholder?: ReactNode;
+    renderItem?: ((item: Item) => ReactNode) | undefined;
+};
+
+const MultiSelectRoot: <Item extends ItemData>(props: MultiSelectRootProps<Item>) => ReactNode
+
+type MultiSelectRootProps<Item extends ItemData = ItemData> = UseMultiSelectOptions<Item> & Omit<ComponentPropsWithRef<"div">, keyof UseMultiSelectOptions>;
+
+const MultiSelectTrigger: PartComponent<"button">
+
+type MultiSelectTriggerProps = PartProps<"button">;
+
+const MultiSelectValue: PartComponent<"span", MultiSelectValueOptions>
+
+interface MultiSelectValueOptions {
+    placeholder?: ReactNode;
+}
+
+type MultiSelectValueProps = PartProps<"span", MultiSelectValueOptions>;
+
+type PortalTarget = boolean | HTMLElement | (() => HTMLElement | null);
+
+function useMultiSelect<Item extends ItemData>(options: UseMultiSelectOptions<Item>): UseMultiSelectReturn<Item>;
+
+interface UseMultiSelectOptions<Item extends ItemData = ItemData> extends MultiSelectOptions<Item> {
+    onValueChange?: ((value: Item["value"][], details: {
+        items: Item[];
+    }) => void) | undefined;
+    onOpenChange?: ((open: boolean) => void) | undefined;
+}
+
+type UseMultiSelectReturn<Item extends ItemData = ItemData> = MultiSelectApi<Item, HTMLAttributes<HTMLElement>>;
+
 // @shapeon/react/number-input
 
 const NumberInput: PartComponent<"div", UseNumberInputOptions & {

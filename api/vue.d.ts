@@ -849,6 +849,120 @@ interface UseMenuOptions extends MenuOptions {
 
 type UseMenuReturn = ComputedRef<MenuApi<HTMLAttributes>>;
 
+// @shapeon/vue/multi-select
+
+interface ItemData<Value extends ItemValue = ItemValue> {
+    value: Value;
+    label: string;
+    disabled?: boolean | undefined;
+}
+
+type ItemValue = string | number;
+
+const MultiSelect: <Item extends ItemData>(props: MultiSelectProps<Item>) => GenericResult<MultiSelectProps<Item>, MultiSelectSlots<Item>>
+
+interface MultiSelectApi<Item extends ItemData = ItemData, Props = Attrs> {
+    open: boolean;
+    setOpen(open: boolean): void;
+    value: Item["value"][];
+    items: Item[];
+    setValue(value: readonly Item["value"][]): void;
+    removeValue(value: Item["value"]): void;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getTriggerProps(): Props;
+    getValueProps(): Props;
+    getPositionerProps(): Props;
+    getContentProps(): Props;
+    getItemProps(item: Item): Props;
+    getItemIndicatorProps(item: Item): Props;
+    getHiddenSelectProps(): Props;
+    hiddenOptions: {
+        value: string;
+        label: string;
+        selected: boolean;
+    }[];
+}
+
+const MultiSelectContent: PartComponent<"div", MultiSelectContentOptions>
+
+type MultiSelectContentOptions = PopupContentOptions;
+
+type MultiSelectContentProps = PartProps<"div", MultiSelectContentOptions>;
+
+const MultiSelectItem: PartComponent<"div", MultiSelectItemOptions>
+
+const MultiSelectItemIndicator: PartComponent<"span">
+
+type MultiSelectItemIndicatorProps = PartProps<"span">;
+
+interface MultiSelectItemOptions {
+    item: ItemData;
+}
+
+type MultiSelectItemProps = PartProps<"div", MultiSelectItemOptions>;
+
+const MultiSelectLabel: PartComponent<"label">
+
+type MultiSelectLabelProps = PartProps<"label">;
+
+interface MultiSelectOptions<Item extends ItemData = ItemData> extends Omit<MultiSelectOptions<Item>, "readOnly" | "autoComplete"> {
+    readonly?: boolean | undefined;
+    autocomplete?: string | undefined;
+}
+
+type MultiSelectPlacement = SelectPlacement;
+
+type MultiSelectProps<Item extends ItemData = ItemData> = PartProps<"div", MultiSelectRootOptions<Item> & {
+    label?: string | undefined;
+    placeholder?: string | undefined;
+    autofocus?: boolean | undefined;
+}>;
+
+const MultiSelectRoot: <Item extends ItemData>(props: MultiSelectRootProps<Item>) => GenericResult<MultiSelectRootProps<Item>, DefaultSlot>
+
+interface MultiSelectRootOptions<Item extends ItemData> extends Omit<MultiSelectOptions<Item>, "value"> {
+    modelValue?: readonly Item["value"][] | undefined;
+    "onUpdate:modelValue"?: ((value: Item["value"][], details: {
+        items: Item[];
+    }) => void) | undefined;
+    "onUpdate:open"?: ((open: boolean) => void) | undefined;
+}
+
+type MultiSelectRootProps<Item extends ItemData = ItemData> = PartProps<"div", MultiSelectRootOptions<Item>>;
+
+interface MultiSelectSlots<Item extends ItemData = ItemData> {
+    label?: (() => VNodeChild) | undefined;
+    item?: ((props: {
+        item: Item;
+    }) => VNodeChild) | undefined;
+}
+
+const MultiSelectTrigger: PartComponent<"button">
+
+type MultiSelectTriggerProps = PartProps<"button">;
+
+const MultiSelectValue: PartComponent<"span", MultiSelectValueOptions>
+
+interface MultiSelectValueOptions {
+    placeholder?: string | undefined;
+}
+
+type MultiSelectValueProps = PartProps<"span", MultiSelectValueOptions>;
+
+type PortalTarget = boolean | string | HTMLElement | (() => HTMLElement | null);
+
+function useMultiSelect<Item extends ItemData>(options: MaybeRefOrGetter<UseMultiSelectOptions<Item>>): UseMultiSelectReturn<Item>;
+
+interface UseMultiSelectOptions<Item extends ItemData = ItemData> extends MultiSelectOptions<Item> {
+    onValueChange?: ((value: Item["value"][], details: {
+        items: Item[];
+    }) => void) | undefined;
+    onOpenChange?: ((open: boolean) => void) | undefined;
+}
+
+type UseMultiSelectReturn<Item extends ItemData = ItemData> = ComputedRef<MultiSelectApi<Item, HTMLAttributes>>;
+
 // @shapeon/vue/number-input
 
 const NumberInput: PartComponent<"div", NumberInputRootOptions & {
