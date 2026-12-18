@@ -41,6 +41,7 @@ export function Files() {
           label="Notes"
           name="notes"
           maxFiles={2}
+          maxFileSize={100}
           value={notes}
           onValueChange={(files) => {
             if (!files.some((file) => file.name.startsWith('secret'))) setNotes(files)

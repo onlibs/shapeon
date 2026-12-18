@@ -92,6 +92,33 @@ const rejectionsOf = (list: readonly { file: File; errors: string[] }[]): FileRe
   list.map(({ file, errors }) => ({ file, problems: errors as FileProblem[] }))
 
 /** Options for the engine. The names of the engine stay in this file. */
+interface PendingPick {
+  accepted?: File[]
+  rejected?: never[]
+  details?: { acceptedFiles: File[]; rejectedFiles: never[] }
+  handlers: FileUploadHandlers
+}
+
+const picks = /* @__PURE__ */ new Map<string, PendingPick>()
+
+/** The calls of one pick, told to the app once, after the engine is done with it. */
+function picked(id: string, handlers: FileUploadHandlers): PendingPick {
+  const known = picks.get(id)
+  if (known) return known
+  const pick: PendingPick = { handlers }
+  picks.set(id, pick)
+  queueMicrotask(() => {
+    picks.delete(id)
+    const { accepted, rejected, details } = pick
+    if (!details) return
+    pick.handlers.onFilesChange(
+      accepted ?? details.acceptedFiles,
+      rejectionsOf(rejected ?? details.rejectedFiles),
+    )
+  })
+  return pick
+}
+
 export function fileUploadMachineProps(
   id: string,
   options: FileUploadOptions,
@@ -115,8 +142,17 @@ export function fileUploadMachineProps(
       deleteFile: (file: File) => `Remove ${file.name}`,
       itemPreview: (file: File) => file.name,
     },
-    onFileChange: (details: { acceptedFiles: File[]; rejectedFiles: never[] }) =>
-      handlers.onFilesChange(details.acceptedFiles, rejectionsOf(details.rejectedFiles)),
+    // The engine tells a pick in two calls, one per list; in the second the taken files are
+    // still those of the app's value, which has not changed yet. They are joined into one.
+    onFileAccept: ({ files }: { files: File[] }) => {
+      picked(id, handlers).accepted = files
+    },
+    onFileReject: ({ files }: { files: never[] }) => {
+      picked(id, handlers).rejected = files
+    },
+    onFileChange: (details: { acceptedFiles: File[]; rejectedFiles: never[] }) => {
+      picked(id, handlers).details = details
+    },
     // The engine takes `undefined` as "not set"; its types do not say so.
   } as unknown as Defined<EngineProps>
 }

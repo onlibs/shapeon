@@ -76,6 +76,24 @@ test('picked files go with the form; limits reject with a reason; a refused pick
   await expect(section(page).locator('[data-shapeon~="file-upload-item"]')).toHaveCount(0)
 })
 
+test('a controlled upload takes the good files of a pick that has a bad one too', async ({
+  page,
+}) => {
+  // Notes: controlled, two files at most, 100 bytes each.
+  await input(page, 2).setInputFiles([file('n0.txt', 5, 'text/plain')])
+  await expect(state(page)).toContainText('"notes":["n0.txt"]')
+  await input(page, 2).setInputFiles([
+    file('n1.txt', 5, 'text/plain'),
+    file('big.txt', 500, 'text/plain'),
+  ])
+  await expect(state(page)).toContainText('"notes":["n0.txt","n1.txt"]')
+  await expect(section(page).getByText('big.txt: Larger than 100 B.')).toBeVisible()
+  // Full: a third is refused, the two stay.
+  await input(page, 2).setInputFiles([file('n2.txt', 5, 'text/plain')])
+  await expect(section(page).getByText('n2.txt: No more than 2 files.')).toBeVisible()
+  await expect(state(page)).toContainText('"notes":["n0.txt","n1.txt"]')
+})
+
 test('the button opens the picker from the keyboard, and dropped files are taken', async ({
   page,
   browserName,

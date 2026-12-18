@@ -35,6 +35,7 @@ function noSecrets(files: File[]) {
         label="Notes"
         name="notes"
         :max-files="2"
+        :max-file-size="100"
         :model-value="notes"
         @update:model-value="noSecrets"
       />
