@@ -44,6 +44,7 @@ export interface ProgressApi<Props = Attrs> {
   value: number | null
   /** From 0 to 100; `null` when the value is not known. */
   percent: number | null
+  /** `indeterminate` when the value is not known, `complete` at `max`, `loading` between. */
   state: ProgressState
   /** `valueText` with the numbers in it; empty when the value is not known. */
   valueText: string

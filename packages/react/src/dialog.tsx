@@ -38,6 +38,7 @@ import {
 export type { DialogApi, DialogOptions, PortalTarget }
 
 export interface UseDialogOptions extends DialogOptions {
+  /** Called when it opens or closes. */
   onOpenChange?: ((open: boolean) => void) | undefined
 }
 
@@ -64,6 +65,7 @@ function useDialogContext(part: string): UseDialogReturn {
 }
 
 export interface DialogRootProps extends UseDialogOptions {
+  /** The parts: the trigger, the content and the rest. */
   children?: ReactNode
 }
 
@@ -147,7 +149,9 @@ export const DialogClose: PartComponent<'button'> = /* @__PURE__ */ definePart<'
 interface DialogTexts {
   /** Content of the button that opens the dialog. Leave it out to open with `open`. */
   trigger?: ReactNode
+  /** The heading of the dialog; it names the dialog for screen readers. */
   title: ReactNode
+  /** The text under the title; screen readers read it when the dialog opens. */
   description?: ReactNode
 }
 

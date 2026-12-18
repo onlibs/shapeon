@@ -29,6 +29,7 @@ export interface DialogOptions {
   initialFocus?: (() => HTMLElement | null) | undefined
   /** The element that gets focus on closing. Default: the one that had it before. */
   finalFocus?: (() => HTMLElement | null) | undefined
+  /** Direction of the text and of the arrow keys. Default: that of the page. */
   dir?: 'ltr' | 'rtl' | undefined
 }
 
@@ -66,7 +67,9 @@ export function dialogMachineProps(
 }
 
 export interface DialogApi<Props = Attrs> {
+  /** Whether the dialog is open. */
   open: boolean
+  /** Opens or closes the dialog. */
   setOpen(open: boolean): void
   getTriggerProps(): Props
   getBackdropProps(): Props

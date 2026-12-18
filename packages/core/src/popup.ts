@@ -17,11 +17,13 @@ export type Placement =
 
 /** Options of every popup that stands next to a trigger. */
 export interface PopupOptions {
+  /** Whether it is open. Set it together with `onOpenChange` to control it. */
   open?: boolean | undefined
   /** Open at first, when `open` is not set. */
   defaultOpen?: boolean | undefined
   /** Space between the trigger and the popup, in pixels. Default 8. */
   offset?: number | undefined
+  /** Direction of the text and of the arrow keys. Default: that of the page. */
   dir?: 'ltr' | 'rtl' | undefined
 }
 
