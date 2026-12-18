@@ -6,6 +6,7 @@ import { Checkbox } from '@shapeon/react/checkbox'
 import { CheckboxGroup } from '@shapeon/react/checkbox-group'
 import { Combobox } from '@shapeon/react/combobox'
 import { ConfirmDialog } from '@shapeon/react/confirm-dialog'
+import { DatePicker } from '@shapeon/react/date-picker'
 import { Dialog, DialogClose } from '@shapeon/react/dialog'
 import { Field } from '@shapeon/react/field'
 import { Input } from '@shapeon/react/input'
@@ -54,6 +55,7 @@ export default function Page() {
       />
       <PinInput label="Server code" name="pin" defaultValue="12" />
       <Combobox label="Server town" name="town" items={cities} defaultValue={2} />
+      <DatePicker label="Server day" name="day" defaultValue="2026-12-18" />
       <Field label="Note">
         <Textarea defaultValue="From the server" autoResize />
       </Field>

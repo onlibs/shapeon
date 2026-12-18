@@ -222,6 +222,8 @@ function connectCheckboxGroup<Item extends ItemData, Props = Attrs>(id: string, 
 
 function connectCombobox<Item extends ItemData, Props = Attrs>(service: Service, options: Pick<ComboboxOptions<Item>, "name" | "form" | "disabled" | "emptyLabel">, state: ComboboxState<Item>, handlers: Pick<ComboboxHandlers<Item>, "onValueChange" | "onType" | "onLeave">, normalize: Normalize, field: FieldControl | undefined): ComboboxApi<Item, Props>;
 
+function connectDatePicker<Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined, form: DatePickerForm): DatePickerApi<Props>;
+
 function connectDialog<Props = Attrs>(service: Service, normalize: Normalize): DialogApi<Props>;
 
 function connectField(id: string, options: FieldOptions, rendered: Record<FieldPart, boolean>, normalize: Normalize): FieldApi;
@@ -264,6 +266,117 @@ interface ControlOptions {
 }
 
 function createToastStore<Content>(): ToastStore<Content>;
+
+interface DatePickerApi<Props = Attrs> {
+    open: boolean;
+    setOpen(open: boolean): void;
+    days: IsoDate[];
+    setDays(days: readonly IsoDate[]): void;
+    focus(): void;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getControlProps(): Props;
+    getInputProps(index?: number): Props;
+    getTriggerProps(): Props;
+    getClearTriggerProps(): Props;
+    getPositionerProps(): Props;
+    getContentProps(): Props;
+    calendar(): DatePickerView<Props>;
+    hiddenInputs: {
+        name: string;
+        value: IsoDate;
+    }[];
+}
+
+interface DatePickerBaseOptions extends Omit<ControlOptions, "name"> {
+    open?: boolean | undefined;
+    defaultOpen?: boolean | undefined;
+    min?: IsoDate | undefined;
+    max?: IsoDate | undefined;
+    isDateUnavailable?: ((date: IsoDate) => boolean) | undefined;
+    locale?: string | undefined;
+    startOfWeek?: number | undefined;
+    closeOnSelect?: boolean | undefined;
+    placeholder?: string | undefined;
+    placement?: Placement | undefined;
+    offset?: number | undefined;
+    triggerLabel?: string | undefined;
+    prevLabel?: string | undefined;
+    nextLabel?: string | undefined;
+    clearLabel?: string | undefined;
+}
+
+interface DatePickerCell<Props = Attrs> {
+    key: string;
+    label: string;
+    getProps(): Props;
+    getTriggerProps(): Props;
+}
+
+function datePickerDays(value: IsoDate | DateRange | null | undefined): CalendarDate[] | undefined;
+
+interface DatePickerForm {
+    names: readonly (string | undefined)[];
+    days: readonly IsoDate[];
+    labels?: readonly (string | undefined)[] | undefined;
+}
+
+interface DatePickerHandlers {
+    onDaysChange(days: IsoDate[]): void;
+    onOpenChange(open: boolean): void;
+}
+
+const datePickerMachine: Machine
+
+function datePickerMachineProps(id: string, range: boolean, options: DatePickerBaseOptions, days: CalendarDate[] | undefined, handlers: DatePickerHandlers, field: FieldControl | undefined): Defined<Props>;
+
+const datePickerOptionKeys: Record<keyof DatePickerOptions, true>
+
+interface DatePickerOptions extends DatePickerBaseOptions {
+    value?: IsoDate | null | undefined;
+    defaultValue?: IsoDate | null | undefined;
+    name?: string | undefined;
+}
+
+interface DatePickerView<Props = Attrs> {
+    view: "day" | "month" | "year";
+    getViewProps(): Props;
+    getControlProps(): Props;
+    getPrevProps(): Props;
+    getNextProps(): Props;
+    getViewTriggerProps(): Props;
+    title: string;
+    getTableProps(): Props;
+    getHeadProps(): Props;
+    getHeadRowProps(): Props;
+    head: {
+        key: string;
+        label: string;
+        getProps(): Props;
+    }[];
+    getBodyProps(): Props;
+    rows: {
+        key: string;
+        getProps(): Props;
+        cells: DatePickerCell<Props>[];
+    }[];
+}
+
+interface DateRange {
+    start: IsoDate;
+    end: IsoDate;
+}
+
+const dateRangePickerOptionKeys: Record<keyof DateRangePickerOptions, true>
+
+interface DateRangePickerOptions extends DatePickerBaseOptions {
+    value?: DateRange | null | undefined;
+    defaultValue?: DateRange | null | undefined;
+    startName?: string | undefined;
+    endName?: string | undefined;
+    startLabel?: string | undefined;
+    endLabel?: string | undefined;
+}
 
 type Defined<T> = {
     [Key in keyof T]?: Exclude<T[Key], undefined>;
@@ -338,6 +451,8 @@ function findItem<Item extends {
 
 const flag: (on: unknown) => "" | undefined
 
+function formatIsoDate(day: IsoDate, locale: string): string;
+
 function formatMask(mask: Mask, value: string): string;
 
 function formatNumber(value: number | null, options: Pick<NumberInputOptions, "locale" | "formatOptions">): string;
@@ -371,6 +486,8 @@ interface InputState {
 const isComplete: (mask: Mask, value: string) => boolean
 
 function isHotkey(hotkey: string, event: KeyboardEvent): boolean;
+
+type IsoDate = string;
 
 interface ItemData<Value extends ItemValue = ItemValue> {
     value: Value;
@@ -571,6 +688,8 @@ interface PaginationOptions {
     pageLabel?: string | undefined;
 }
 
+function parseTypedDate(text: string, locale: string): IsoDate | undefined;
+
 function partName(own: string, other?: unknown): string;
 
 function partsOf<Props>(component: string, normalize: Normalize): (part: string, attrs: unknown, extra?: Attrs) => Props;
@@ -687,6 +806,8 @@ function resetComboboxText(service: Service, text: string): void;
 function resetNumberInput(service: Service, value: number | null, options: NumberInputOptions): void;
 
 function resetPinInput(service: Service, value: unknown): void;
+
+function restoreDateText(service: Service): void;
 
 function restoreMaskCaret(id: string, caret: {
     current: number | null;
@@ -897,6 +1018,10 @@ interface ToastStore<Content = unknown> {
 }
 
 type ToastType = MessageType | "loading";
+
+function toCalendarDate(value: unknown): CalendarDate | undefined;
+
+const toIsoDate: (date: DateValue) => IsoDate
 
 const toKey: (value: ItemValue | null | undefined) => string | null | undefined
 

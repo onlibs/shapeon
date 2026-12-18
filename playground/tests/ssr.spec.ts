@@ -20,6 +20,7 @@ test('the server sends the content', async ({ request, baseURL }) => {
     'value="+998 (90) 123-45-67"',
     'aria-label="4 of 4"',
     'value="Samarqand"',
+    'value="12/18/2026"',
   ])
     expect(html).toContain(text)
   // Next also sends the props of client components; only one panel is drawn.
@@ -90,6 +91,11 @@ test('hydrates without a mismatch and works', async ({ page }) => {
   )
   await page.keyboard.press('Enter')
   await expect(town).toHaveValue('Toshkent')
+  const day = page.getByLabel('Server day')
+  await expect(day).toHaveValue('12/18/2026')
+  await day.fill('12/20/2026')
+  await day.press('Enter')
+  await expect(page.locator('input[type="hidden"][name="day"]')).toHaveValue('2026-12-20')
   await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Server page')
   await expect(page.getByRole('progressbar', { name: 'Server progress' })).toHaveAttribute(
     'aria-valuetext',

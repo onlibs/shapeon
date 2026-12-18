@@ -10,6 +10,7 @@ import { Checkbox } from './checkbox'
 import { CheckboxGroup } from './checkbox-group'
 import { Combobox } from './combobox'
 import { ConfirmDialog } from './confirm-dialog'
+import { DatePicker, DateRangePicker } from './date-picker'
 import { Dialog, DialogTrigger } from './dialog'
 import { Field } from './field'
 import { Input } from './input'
@@ -753,6 +754,52 @@ it('combobox: a refused change keeps the label, and a reset goes back to the fir
     await new Promise((done) => setTimeout(done))
   })
   await vi.waitFor(() => expect([own?.value, sent()]).toEqual(['', [['kept', '1']]]))
+  expect(error).not.toHaveBeenCalled()
+})
+
+it('date picker: text on the server, ISO in the form, a refused day goes back', async () => {
+  stubResizeObserver()
+  const change = vi.fn()
+  const tree = (
+    <form>
+      <Field label="Delivery" description="Any">
+        <DatePicker name="delivery" defaultValue="2026-12-18" />
+      </Field>
+      <DatePicker label="Kept" name="kept" value="2026-12-15" onValueChange={change} />
+      <DateRangePicker
+        label="Stay"
+        startName="from"
+        endName="to"
+        defaultValue={{ start: '2026-12-10', end: '2026-12-03' }}
+      />
+    </form>
+  )
+  const html = renderToString(tree)
+  expect(html).toContain('value="12/18/2026"')
+  expect(html).toContain('type="hidden" name="delivery" value="2026-12-18"')
+  await render(tree)
+  const inputs = document.querySelectorAll<HTMLInputElement>('[data-shapeon~="date-picker-input"]')
+  const [delivery, kept, from, to] = inputs
+  expect(find('[data-shapeon~="field-label"]').getAttribute('for')).toBe(delivery?.id)
+  expect(delivery?.getAttribute('aria-describedby')).toBe(
+    find('[data-shapeon~="field-description"]').id,
+  )
+  // A range in its order; the form gets ISO dates, never the text of the inputs.
+  expect([from?.value, to?.value]).toEqual(['12/03/2026', '12/10/2026'])
+  expect([...new FormData(find('form') as HTMLFormElement)]).toEqual([
+    ['delivery', '2026-12-18'],
+    ['kept', '2026-12-15'],
+    ['from', '2026-12-03'],
+    ['to', '2026-12-10'],
+  ])
+  // Refused: the text goes back.
+  await act(async () => {
+    kept?.focus()
+    if (kept) typeInto(kept, '12/20/2026')
+    kept?.blur()
+  })
+  expect(change).toHaveBeenCalledWith('2026-12-20')
+  await vi.waitFor(() => expect(kept?.value).toBe('12/15/2026'))
   expect(error).not.toHaveBeenCalled()
 })
 

@@ -19,7 +19,10 @@ const snapshot = async (page: Page) => {
         .map((word) => (ids.includes(word) ? `#${ids.indexOf(word)}` : word))
         // The id of a popup that is not on the page now.
         .map((word) =>
-          word.replace(/^(select|combobox|dialog|menu|tooltip|tabs):(:\w+:|[^:]+)/, '$1'),
+          word.replace(
+            /^(select|combobox|datepicker|dialog|menu|tooltip|tabs):(:\w+:|[^:]+)/,
+            '$1',
+          ),
         )
         // The name of a radio group that has none.
         .map((word) => word.replace(/^shapeon-(:r\w+:|_r_\w+_|v-\d+)$/, 'name'))
@@ -33,6 +36,9 @@ const snapshot = async (page: Page) => {
         if (text) lines.push(`${'  '.repeat(depth)}${text}`)
       }
       if (!(node instanceof Element) || node instanceof HTMLScriptElement) return
+      // The engine's hidden announcers for screen readers, one per date picker. React's
+      // StrictMode (development only) leaves a second one each, so their number differs.
+      if (node.hasAttribute('data-live-announcer')) return
       const attrs = [...node.attributes]
         // `selected`: Vue moves it with the choice, React leaves it. The form tests cover resets.
         .filter(({ name }) => !['style', 'data-v-app', 'id', 'selected'].includes(name))
