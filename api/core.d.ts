@@ -226,6 +226,8 @@ function connectDialog<Props = Attrs>(service: Service, normalize: Normalize): D
 
 function connectField(id: string, options: FieldOptions, rendered: Record<FieldPart, boolean>, normalize: Normalize): FieldApi;
 
+function connectFileUpload<Props = Attrs>(service: Service, options: Pick<FileUploadOptions, "maxFiles" | "maxFileSize" | "minFileSize" | "locale" | "form">, normalize: Normalize, field: FieldControl | undefined): FileUploadApi<Props>;
+
 function connectMaskInput<Props = Attrs>(mask: Mask, options: MaskInputOptions, value: string, onValueChange: (value: string) => void, normalize: Normalize, field: FieldControl | undefined, keeper: MaskKeeper): MaskInputApi<Props>;
 
 function connectMenu<Props = Attrs>(service: Service, normalize: Normalize, parent?: Service | undefined): MenuApi<Props>;
@@ -331,6 +333,65 @@ interface FieldOptions {
 }
 
 type FieldPart = "description" | "error";
+
+type FileProblem = "FILE_INVALID_TYPE" | "FILE_TOO_LARGE" | "FILE_TOO_SMALL" | "TOO_MANY_FILES" | "FILE_EXISTS" | "FILE_INVALID";
+
+interface FileRejection {
+    file: File;
+    problems: FileProblem[];
+}
+
+function fileSizeText(bytes: number, locale?: string): string;
+
+interface FileUploadApi<Props = Attrs> {
+    files: File[];
+    rejected: FileRejection[];
+    dragging: boolean;
+    full: boolean;
+    open(): void;
+    remove(file: File): void;
+    setFiles(files: readonly File[]): void;
+    clear(): void;
+    sizeText(file: File): string;
+    rejectionText(rejection: FileRejection): string;
+    createFileUrl(file: File, done: (url: string) => void): () => void;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getDropzoneProps(): Props;
+    getTriggerProps(): Props;
+    getHiddenInputProps(): Props;
+    getItemGroupProps(): Props;
+    getItemProps(file: File): Props;
+    getItemNameProps(file: File): Props;
+    getItemSizeTextProps(file: File): Props;
+    getItemPreviewProps(file: File): Props;
+    getItemPreviewImageProps(file: File, url: string): Props;
+    getItemDeleteTriggerProps(file: File): Props;
+    getClearTriggerProps(): Props;
+}
+
+interface FileUploadHandlers {
+    onFilesChange(files: File[], rejected: FileRejection[]): void;
+}
+
+const fileUploadMachine: Machine
+
+function fileUploadMachineProps(id: string, options: FileUploadOptions, handlers: FileUploadHandlers, field: FieldControl | undefined): Defined<Props>;
+
+const fileUploadOptionKeys: Record<keyof FileUploadOptions, true>
+
+interface FileUploadOptions extends ControlOptions {
+    value?: readonly File[] | undefined;
+    defaultValue?: readonly File[] | undefined;
+    accept?: string | readonly string[] | undefined;
+    maxFiles?: number | undefined;
+    maxFileSize?: number | undefined;
+    minFileSize?: number | undefined;
+    capture?: "user" | "environment" | undefined;
+    directory?: boolean | undefined;
+    allowDrop?: boolean | undefined;
+    locale?: string | undefined;
+}
 
 function findItem<Item extends {
     value: ItemValue;
@@ -682,11 +743,15 @@ interface RadioGroupOptions<Item extends ItemData = ItemData> extends ControlOpt
 
 function readMask(mask: string): Mask;
 
+function rejectionText(rejection: FileRejection, options: Pick<FileUploadOptions, "maxFiles" | "maxFileSize" | "minFileSize" | "locale">): string;
+
 function resetComboboxText(service: Service, text: string): void;
 
 function resetNumberInput(service: Service, value: number | null, options: NumberInputOptions): void;
 
 function resetPinInput(service: Service, value: unknown): void;
+
+function restoreFileInput(service: Service): void;
 
 function restoreMaskCaret(id: string, caret: {
     current: number | null;

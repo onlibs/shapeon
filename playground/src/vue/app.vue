@@ -37,6 +37,7 @@ import { ref } from 'vue'
 import { cities, langs, photo, years } from '../data'
 import Choices from './choice-controls.vue'
 import Searches from './combobox-controls.vue'
+import Files from './file-controls.vue'
 import Masks from './mask-controls.vue'
 import Messages from './message-controls.vue'
 import Navigation from './navigation-controls.vue'
@@ -114,6 +115,7 @@ const mount = () => {
     <Masks />
     <Codes />
     <Searches />
+    <Files />
 
     <section aria-label="Select">
       <h2>Select</h2>

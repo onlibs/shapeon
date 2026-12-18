@@ -128,6 +128,11 @@ const select = useSelect({ items: cities })
 59. Server qidiruvi: `filter={false}`, matn `onSearchChange`ga keladi, qidiruv tugaganda `''`. `loading` paytida ekran o'quvchiga yuklanayotgani aytiladi. Tanlangan element keyingi natijalarda bo'lmasa ham, uning nomi input'da qoladi.
 60. Mos element tanlanmasa (Escape, fokus chiqdi), input tanlangan qiymat nomiga qaytadi. Input bo'shatilsa, qiymat `null` bo'ladi. Ilova rad etsa, eski nom qoladi. Forma reset `defaultValue`'ga, u bo'lmasa birinchi qiymatga qaytaradi.
 61. Natijalar soni va "topilmadi" ekran o'quvchiga yozish to'xtaganda aytiladi (`resultsLabel`, `emptyLabel`). Ko'rinadigan "topilmadi" matni ekran o'quvchidan yashirin, ikki marta o'qilmaydi.
+73. `FileUpload` qiymati qabul qilingan fayllar (`File[]`). `onValueChange(files, { rejected })` rad etilganlarni ham beradi: fayl va sabablar (`FILE_INVALID_TYPE`, `FILE_TOO_LARGE`, `FILE_TOO_SMALL`, `TOO_MANY_FILES`, `FILE_EXISTS`).
+74. Forma fayllarni yashirin `<input type="file">` orqali oladi: oddiy forma va `FormData` ularni yuboradi, `required` HTML'ning o'zida ishlaydi. Forma reset fayllarni `defaultValue`'ga, u bo'lmasa bo'sh ro'yxatga qaytaradi.
+75. Cheklovlar: `accept` (MIME yoki kengaytma: `image/*`, `.pdf`), `maxFiles` (default 1), `maxFileSize`, `minFileSize` (baytda). Cheklovdan o'tmagan fayl qiymatga kirmaydi, sababi bilan rad etilganlar ro'yxatiga tushadi; sodda ko'rinish sababni matn bilan ko'rsatadi (`rejectionText` bilan o'zgaradi).
+76. Fayl tashlash (drag and drop) zonasi fayllarni va sichqoncha bosishini qabul qiladi, lekin tugma emas: klaviatura uchun yo'l uning ichidagi "Choose" tugmasi (Enter, Space). Tugma ichida tugma bo'lsa, ekran o'quvchi ikkalasini ham to'g'ri aytmaydi. Field'ning label'i fayl tanlash oynasini ochadi, tavsifi esa tugmani tasvirlaydi. Sahifaning boshqa joyiga tashlangan fayl brauzerda ochilib ketmaydi.
+77. Rasm ko'rinishi uchun yaratilgan manzil (`URL.createObjectURL`) fayl olib tashlanganda yoki komponent yo'qolganda bo'shatiladi.
 
 ## 5. Stil shartnomasi
 

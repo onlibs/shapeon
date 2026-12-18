@@ -8,6 +8,7 @@ import {
   connectMenu,
   connectRadioGroup,
   connectSelect,
+  fileSizeText,
   findItem,
   growWithText,
   type ItemData,
@@ -20,6 +21,7 @@ import {
   partName,
   radioGroupMachine,
   radioGroupMachineProps,
+  rejectionText,
   selectCollection,
   selectMachine,
   selectMachineProps,
@@ -251,6 +253,25 @@ describe('waiting for the closing animation', () => {
     expect(paused.done).toHaveBeenCalledOnce()
     expect(endless.done).toHaveBeenCalledOnce()
   })
+})
+
+it('file sizes and the reasons for a file not taken, as text', () => {
+  expect(fileSizeText(512)).toBe('512 B')
+  expect(fileSizeText(1500)).toBe('1.5 kB')
+  expect(fileSizeText(2_000_000)).toBe('2 MB')
+  expect(fileSizeText(1500, 'de-DE')).toBe('1,5 kB')
+  const file = new File(['x'], 'a.exe')
+  const limits = { maxFiles: 3, maxFileSize: 1_000_000 }
+  expect(rejectionText({ file, problems: ['FILE_INVALID_TYPE'] }, limits)).toBe(
+    'This kind of file is not taken.',
+  )
+  expect(rejectionText({ file, problems: ['FILE_TOO_LARGE', 'TOO_MANY_FILES'] }, limits)).toBe(
+    'Larger than 1 MB. No more than 3 files.',
+  )
+  expect(rejectionText({ file, problems: ['TOO_MANY_FILES'] }, {})).toBe('Only one file.')
+  expect(
+    rejectionText({ file, problems: ['TOO_MANY_FILES'] }, { maxFiles: '1' as unknown as number }),
+  ).toBe('Only one file.')
 })
 
 describe('select without a framework', () => {

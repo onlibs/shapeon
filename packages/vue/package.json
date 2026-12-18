@@ -74,6 +74,11 @@
       "types": "./dist/field.d.ts",
       "import": "./dist/field.js"
     },
+    "./file-upload": {
+      "@shapeon/source": "./src/file-upload.ts",
+      "types": "./dist/file-upload.d.ts",
+      "import": "./dist/file-upload.js"
+    },
     "./input": {
       "@shapeon/source": "./src/input.ts",
       "types": "./dist/input.d.ts",
@@ -206,6 +211,10 @@
       "./field": {
         "types": "./dist/field.d.ts",
         "import": "./dist/field.js"
+      },
+      "./file-upload": {
+        "types": "./dist/file-upload.d.ts",
+        "import": "./dist/file-upload.js"
       },
       "./input": {
         "types": "./dist/input.d.ts",

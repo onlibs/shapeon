@@ -22,6 +22,7 @@ import { Combobox } from './combobox'
 import { ConfirmDialog } from './confirm-dialog'
 import { Dialog, DialogTrigger } from './dialog'
 import { Field } from './field'
+import { FileUpload } from './file-upload'
 import { Input } from './input'
 import { MaskInput } from './mask-input'
 import { Menu, MenuContent, MenuItem, MenuRoot } from './menu'
@@ -968,6 +969,39 @@ it('combobox: a refused change keeps the label, and a reset goes back to the fir
   ])
   ;(find('form') as HTMLFormElement).reset()
   await vi.waitFor(() => expect([own?.value, sent()]).toEqual(['', [['kept', '1']]]))
+  expect(warn).not.toHaveBeenCalled()
+})
+
+it('file upload: on the server, and in a field', async () => {
+  const tree = () =>
+    h('form', [
+      h(Field, { label: 'Photo', description: 'Any' }, () =>
+        h(FileUpload, { name: 'photo', accept: 'image/*' }),
+      ),
+      h(FileUpload, {
+        label: 'Docs',
+        name: 'docs',
+        maxFiles: 2,
+        accept: ['.pdf', '.txt'],
+        form: 'other',
+      }),
+    ])
+  const html = await renderToString(createSSRApp(tree))
+  expect(html).toContain('type="file"')
+  expect(html).toContain('Choose a file')
+  expect(html).toContain('Choose files')
+  await render(tree)
+  const [photo, docs] = document.querySelectorAll<HTMLInputElement>('input[type="file"]')
+  expect(find('[data-shapeon~="field-label"]').getAttribute('for')).toBe(photo?.id)
+  expect(find('[data-shapeon~="file-upload-trigger"]').getAttribute('aria-describedby')).toBe(
+    find('[data-shapeon~="field-description"]').id,
+  )
+  expect([photo?.accept, photo?.multiple, photo?.name]).toEqual(['image/*', false, 'photo'])
+  expect([docs?.accept, docs?.multiple, docs?.getAttribute('form')]).toEqual([
+    '.pdf,.txt',
+    true,
+    'other',
+  ])
   expect(warn).not.toHaveBeenCalled()
 })
 
