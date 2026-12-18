@@ -4,6 +4,8 @@ import { expect, test } from './fixtures'
 test('axe finds nothing, closed and open', async ({ page, browserName }) => {
   // Playwright's Firefox crashes on a role query after a scan, on static HTML too.
   test.skip(browserName === 'firefox', 'The rules do not depend on the browser.')
+  // Several scans of the whole playground: WebKit in CI needs more than the usual 30 s.
+  test.slow()
   const scan = async () =>
     // `region`: a popup at the end of <body> is outside of the landmarks by design.
     (await new AxeBuilder({ page }).disableRules('region').analyze()).violations.map(
