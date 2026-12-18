@@ -18,7 +18,14 @@ export function FirstForm() {
       <Field label="Name" description="As on your passport.">
         <Input name="name" required />
       </Field>
-      <Select label="City" name="city" items={cities} value={city} onValueChange={setCity} />
+      <Select
+        label="City"
+        name="city"
+        placeholder="Choose a city"
+        items={cities}
+        value={city}
+        onValueChange={setCity}
+      />
       <Button type="submit">Send</Button>
       <output>{sent}</output>
     </form>
