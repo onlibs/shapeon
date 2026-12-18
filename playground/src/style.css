@@ -577,3 +577,33 @@ fieldset {
 [data-shapeon~="date-picker-table-cell-trigger"][data-outside-range] {
   color: #9ca3af;
 }
+
+[data-shapeon~="file-upload-root"] {
+  display: grid;
+  gap: 6px;
+}
+[data-shapeon~="file-upload-dropzone"] {
+  padding: 16px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  text-align: center;
+}
+[data-shapeon~="file-upload-dropzone"][data-dragging] {
+  border-color: var(--accent);
+  background: #eef3ff;
+}
+[data-shapeon~="file-upload-item-group"],
+[data-shapeon~="file-upload-rejected"] ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-shapeon~="file-upload-item"] {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+[data-shapeon~="file-upload-rejected"] {
+  color: var(--danger);
+  font-size: 13px;
+}

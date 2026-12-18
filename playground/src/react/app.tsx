@@ -37,6 +37,7 @@ import { cities, langs, photo, years } from '../data'
 import { Choices } from './choice-controls'
 import { Searches } from './combobox-controls'
 import { Dates } from './date-controls'
+import { Files } from './file-controls'
 import { Masks } from './mask-controls'
 import { Messages } from './message-controls'
 import { Picks } from './multi-controls'
@@ -259,6 +260,7 @@ export function App() {
       <Searches />
       <Picks />
       <Dates />
+      <Files />
       <Selects />
       <Dialogs />
       <Popups />

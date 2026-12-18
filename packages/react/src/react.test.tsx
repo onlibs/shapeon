@@ -13,6 +13,7 @@ import { ConfirmDialog } from './confirm-dialog'
 import { DatePicker, DateRangePicker } from './date-picker'
 import { Dialog, DialogTrigger } from './dialog'
 import { Field } from './field'
+import { FileUpload } from './file-upload'
 import { Input } from './input'
 import { MaskInput } from './mask-input'
 import { Menu } from './menu'
@@ -874,6 +875,35 @@ it('date picker: text on the server, ISO in the form, a refused day goes back', 
   })
   expect(change).toHaveBeenCalledWith('2026-12-20')
   await vi.waitFor(() => expect(kept?.value).toBe('12/15/2026'))
+  expect(error).not.toHaveBeenCalled()
+})
+
+it('file upload: on the server, and in a field', async () => {
+  const tree = (
+    <form>
+      <Field label="Photo" description="Any">
+        <FileUpload name="photo" accept="image/*" />
+      </Field>
+      <FileUpload label="Docs" name="docs" maxFiles={2} accept={['.pdf', '.txt']} form="other" />
+    </form>
+  )
+  const html = renderToString(tree)
+  expect(html).toContain('type="file"')
+  expect(html).toContain('Choose a file')
+  expect(html).toContain('Choose files')
+  await render(tree)
+  const [photo, docs] = document.querySelectorAll<HTMLInputElement>('input[type="file"]')
+  expect(find('[data-shapeon~="field-label"]').getAttribute('for')).toBe(photo?.id)
+  expect(find('[data-shapeon~="file-upload-trigger"]').getAttribute('aria-describedby')).toBe(
+    find('[data-shapeon~="field-description"]').id,
+  )
+  expect([photo?.accept, photo?.multiple, photo?.name]).toEqual(['image/*', false, 'photo'])
+  // The browser checks the kinds of file too; the picker shows only them.
+  expect([docs?.accept, docs?.multiple, docs?.getAttribute('form')]).toEqual([
+    '.pdf,.txt',
+    true,
+    'other',
+  ])
   expect(error).not.toHaveBeenCalled()
 })
 

@@ -139,6 +139,11 @@ const select = useSelect({ items: cities })
 69. Kalendar kun, oy va yil ko'rinishida; sarlavhadagi tugma ko'rinishni almashtiradi. Tanlangandan keyin yopiladi (`closeOnSelect`), oraliqda ikkinchi sana tanlangach.
 70. Oraliqda birinchi bosish boshlanish, ikkinchisi tugash; tugash oldinroq bo'lsa, joylari almashadi. Faqat boshlanish tanlanib yopilsa, qiymat o'zgarmaydi: yarim oraliq yuborilmaydi.
 71. Forma reset, rad etilgan o'zgarish, Field va `required` boshqa inputlardagidek.
+73. `FileUpload` qiymati qabul qilingan fayllar (`File[]`). `onValueChange(files, { rejected })` rad etilganlarni ham beradi: fayl va sabablar (`FILE_INVALID_TYPE`, `FILE_TOO_LARGE`, `FILE_TOO_SMALL`, `TOO_MANY_FILES`, `FILE_EXISTS`).
+74. Forma fayllarni yashirin `<input type="file">` orqali oladi: oddiy forma va `FormData` ularni yuboradi, `required` HTML'ning o'zida ishlaydi. Forma reset fayllarni `defaultValue`'ga, u bo'lmasa boshqariladigan komponentning birinchi qiymatiga qaytaradi.
+75. Cheklovlar: `accept` (MIME yoki kengaytma: `image/*`, `.pdf`), `maxFiles` (default 1), `maxFileSize`, `minFileSize` (baytda). Cheklovdan o'tmagan fayl qiymatga kirmaydi, sababi bilan rad etilganlar ro'yxatiga tushadi; sodda ko'rinish sababni matn bilan ko'rsatadi (`rejectionText` bilan o'zgaradi).
+76. Fayl tashlash (drag and drop) zonasi fayllarni va sichqoncha bosishini qabul qiladi, lekin tugma emas: klaviatura uchun yo'l uning ichidagi "Choose" tugmasi (Enter, Space). Tugma ichida tugma bo'lsa, ekran o'quvchi ikkalasini ham to'g'ri aytmaydi. Field'ning label'i fayl tanlash oynasini ochadi, tavsifi esa tugmani tasvirlaydi. Sahifaning boshqa joyiga tashlangan fayl brauzerda ochilib ketmaydi.
+77. Rasm ko'rinishi uchun yaratilgan manzil (`URL.createObjectURL`) fayl olib tashlanganda yoki komponent yo'qolganda bo'shatiladi.
 
 ## 5. Stil shartnomasi
 

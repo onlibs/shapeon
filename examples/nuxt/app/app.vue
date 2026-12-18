@@ -10,6 +10,7 @@ import { ConfirmDialog } from '@shapeon/vue/confirm-dialog'
 import { DatePicker } from '@shapeon/vue/date-picker'
 import { Dialog, DialogClose } from '@shapeon/vue/dialog'
 import { Field } from '@shapeon/vue/field'
+import { FileUpload } from '@shapeon/vue/file-upload'
 import { Input } from '@shapeon/vue/input'
 import { MaskInput } from '@shapeon/vue/mask-input'
 import { Menu } from '@shapeon/vue/menu'
@@ -61,6 +62,7 @@ const cities = [
     <Combobox label="Server town" name="town" :items="cities" :default-value="2" />
     <MultiSelect label="Server places" name="towns" :items="cities" :default-value="[2, 1]" />
     <DatePicker label="Server day" name="day" default-value="2026-12-18" />
+    <FileUpload label="Server file" name="file" accept=".pdf" />
     <Field label="Note"><Textarea default-value="From the server" auto-resize /></Field>
     <Menu :items="cities">Actions</Menu>
     <Tooltip :as="Button" content="Saves it">Save</Tooltip>

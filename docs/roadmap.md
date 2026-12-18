@@ -27,7 +27,7 @@ For apps with many forms.
 | Combobox | Done |
 | MultiSelect | Done |
 | DatePicker, with ranges | Done |
-| FileUpload | Next |
+| FileUpload | Done |
 
 ## Later
 

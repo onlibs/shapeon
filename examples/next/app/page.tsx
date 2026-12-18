@@ -9,6 +9,7 @@ import { ConfirmDialog } from '@shapeon/react/confirm-dialog'
 import { DatePicker } from '@shapeon/react/date-picker'
 import { Dialog, DialogClose } from '@shapeon/react/dialog'
 import { Field } from '@shapeon/react/field'
+import { FileUpload } from '@shapeon/react/file-upload'
 import { Input } from '@shapeon/react/input'
 import { MaskInput } from '@shapeon/react/mask-input'
 import { Menu } from '@shapeon/react/menu'
@@ -58,6 +59,7 @@ export default function Page() {
       <Combobox label="Server town" name="town" items={cities} defaultValue={2} />
       <MultiSelect label="Server places" name="towns" items={cities} defaultValue={[2, 1]} />
       <DatePicker label="Server day" name="day" defaultValue="2026-12-18" />
+      <FileUpload label="Server file" name="file" accept=".pdf" />
       <Field label="Note">
         <Textarea defaultValue="From the server" autoResize />
       </Field>

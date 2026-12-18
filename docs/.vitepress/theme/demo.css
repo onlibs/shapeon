@@ -261,6 +261,71 @@
   cursor: not-allowed;
 }
 
+/* FileUpload. */
+[data-shapeon~="file-upload-root"] {
+  display: grid;
+  gap: 8px;
+  min-width: 220px;
+}
+[data-shapeon~="file-upload-label"] {
+  font-weight: 500;
+}
+[data-shapeon~="file-upload-dropzone"] {
+  padding: 20px;
+  border: 1px dashed var(--demo-line);
+  border-radius: 8px;
+  color: var(--demo-muted);
+  text-align: center;
+}
+[data-shapeon~="file-upload-dropzone"][data-dragging] {
+  border-color: var(--demo-accent);
+  background: var(--demo-soft);
+}
+[data-shapeon~="file-upload-trigger"],
+[data-shapeon~="file-upload-item-delete-trigger"] {
+  padding: 2px 10px;
+  border: 1px solid var(--demo-line);
+  border-radius: 8px;
+  background: var(--demo-bg);
+  color: var(--demo-fg);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.demo [data-shapeon~="file-upload-item-group"],
+.demo [data-shapeon~="file-upload-rejected"] ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.demo [data-shapeon~="file-upload-item-group"].photos {
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+}
+.demo [data-shapeon~="file-upload-item"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+}
+[data-shapeon~="file-upload-item-size-text"] {
+  color: var(--demo-muted);
+  font-size: 13px;
+}
+[data-shapeon~="file-upload-item-preview-image"] {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 6px;
+  object-fit: cover;
+}
+.demo [data-shapeon~="file-upload-rejected"] li {
+  margin: 0;
+  color: var(--demo-danger);
+  font-size: 13px;
+}
+
 /* Checkbox, radio, switch. */
 [data-shapeon~="checkbox-root"],
 [data-shapeon~="switch-root"],

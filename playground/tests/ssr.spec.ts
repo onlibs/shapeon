@@ -22,6 +22,7 @@ test('the server sends the content', async ({ request, baseURL }) => {
     'value="Samarqand"',
     'Toshkent, Samarqand',
     'value="12/18/2026"',
+    'Drop a file here, or',
   ])
     expect(html).toContain(text)
   // Next also sends the props of client components; only one panel is drawn.
@@ -103,6 +104,13 @@ test('hydrates without a mismatch and works', async ({ page }) => {
   await day.fill('12/20/2026')
   await day.press('Enter')
   await expect(page.locator('input[type="hidden"][name="day"]')).toHaveValue('2026-12-20')
+  const upload = page.locator('input[type="file"][name="file"]')
+  await upload.setInputFiles({
+    name: 'a.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('x'),
+  })
+  await expect(page.getByText('a.pdf', { exact: true })).toBeVisible()
   await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Server page')
   await expect(page.getByRole('progressbar', { name: 'Server progress' })).toHaveAttribute(
     'aria-valuetext',

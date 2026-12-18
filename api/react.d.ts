@@ -608,6 +608,125 @@ interface FieldTexts {
     error?: ReactNode;
 }
 
+// @shapeon/react/file-upload
+
+type FileProblem = "FILE_INVALID_TYPE" | "FILE_TOO_LARGE" | "FILE_TOO_SMALL" | "TOO_MANY_FILES" | "FILE_EXISTS" | "FILE_INVALID";
+
+interface FileRejection {
+    file: File;
+    problems: FileProblem[];
+}
+
+function FileUpload({ label, dropText, chooseText, ...root }: FileUploadProps): ReactNode;
+
+interface FileUploadApi<Props = Attrs> {
+    files: File[];
+    rejected: FileRejection[];
+    dragging: boolean;
+    full: boolean;
+    open(): void;
+    remove(file: File): void;
+    setFiles(files: readonly File[]): void;
+    clear(): void;
+    sizeText(file: File): string;
+    rejectionText(rejection: FileRejection): string;
+    createFileUrl(file: File, done: (url: string) => void): () => void;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getDropzoneProps(): Props;
+    getTriggerProps(): Props;
+    getHiddenInputProps(): Props;
+    getItemGroupProps(): Props;
+    getItemProps(file: File): Props;
+    getItemNameProps(file: File): Props;
+    getItemSizeTextProps(file: File): Props;
+    getItemPreviewProps(file: File): Props;
+    getItemPreviewImageProps(file: File, url: string): Props;
+    getItemDeleteTriggerProps(file: File): Props;
+    getClearTriggerProps(): Props;
+}
+
+const FileUploadClearTrigger: PartComponent<"button">
+
+type FileUploadClearTriggerProps = PartProps<"button">;
+
+const FileUploadDropzone: PartComponent<"div">
+
+type FileUploadDropzoneProps = PartProps<"div">;
+
+const FileUploadItem: PartComponent<"li", FileUploadItemOptions>
+
+const FileUploadItemDeleteTrigger: PartComponent<"button">
+
+type FileUploadItemDeleteTriggerProps = PartProps<"button">;
+
+const FileUploadItemGroup: PartComponent<"ul">
+
+type FileUploadItemGroupProps = PartProps<"ul">;
+
+const FileUploadItemName: PartComponent<"span">
+
+type FileUploadItemNameProps = PartProps<"span">;
+
+interface FileUploadItemOptions {
+    file: File;
+}
+
+const FileUploadItemPreviewImage: PartComponent<"img">
+
+type FileUploadItemPreviewImageProps = PartProps<"img">;
+
+type FileUploadItemProps = PartProps<"li", FileUploadItemOptions>;
+
+const FileUploadItemSizeText: PartComponent<"span">
+
+type FileUploadItemSizeTextProps = PartProps<"span">;
+
+const FileUploadLabel: PartComponent<"label">
+
+type FileUploadLabelProps = PartProps<"label">;
+
+interface FileUploadOptions extends ControlOptions {
+    value?: readonly File[] | undefined;
+    defaultValue?: readonly File[] | undefined;
+    accept?: string | readonly string[] | undefined;
+    maxFiles?: number | undefined;
+    maxFileSize?: number | undefined;
+    minFileSize?: number | undefined;
+    capture?: "user" | "environment" | undefined;
+    directory?: boolean | undefined;
+    allowDrop?: boolean | undefined;
+    locale?: string | undefined;
+}
+
+type FileUploadProps = FileUploadRootProps & {
+    label?: ReactNode;
+    dropText?: ReactNode;
+    chooseText?: ReactNode;
+};
+
+const FileUploadRejected: PartComponent<"div">
+
+type FileUploadRejectedProps = PartProps<"div">;
+
+const FileUploadRoot: PartComponent<"div", UseFileUploadOptions>
+
+type FileUploadRootProps = UseFileUploadOptions & Omit<ComponentPropsWithRef<"div">, keyof UseFileUploadOptions>;
+
+const FileUploadTrigger: PartComponent<"button">
+
+type FileUploadTriggerProps = PartProps<"button">;
+
+function useFileUpload(options: UseFileUploadOptions): UseFileUploadReturn;
+
+interface UseFileUploadOptions extends FileUploadOptions {
+    onValueChange?: ((files: File[], details: {
+        rejected: FileRejection[];
+    }) => void) | undefined;
+}
+
+type UseFileUploadReturn = FileUploadApi<HTMLAttributes<HTMLElement>>;
+
 // @shapeon/react/input
 
 const Input: PartComponent<"input", InputOptions>
