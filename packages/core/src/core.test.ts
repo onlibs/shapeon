@@ -283,6 +283,8 @@ it('a multi-select gives its values in the order of the items, numbers as number
   // Unknown to the app as well: nothing to keep.
   expect(multiSelectChosen(items, ['3', '9'])).toEqual({ value: [3], items: [items[2]] })
   expect(multiSelectChosen(items, [])).toEqual({ value: [], items: [] })
+})
+
 it('a date picker takes real ISO days only, and a range in its order', () => {
   expect(toCalendarDate('2026-12-18')?.toString()).toBe('2026-12-18')
   // Not a day of the calendar, not ISO, not text.

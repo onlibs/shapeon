@@ -828,6 +828,9 @@ it('multi-select: every value in the form, in the order of the items; refused, r
     await new Promise((done) => setTimeout(done))
   })
   await vi.waitFor(() => expect(own?.textContent).toBe('One, Three'))
+  expect(error).not.toHaveBeenCalled()
+})
+
 it('date picker: text on the server, ISO in the form, a refused day goes back', async () => {
   stubResizeObserver()
   const change = vi.fn()

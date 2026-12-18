@@ -1040,6 +1040,9 @@ it('multi-select: every value in the form, in the order of the items; refused, r
   await vi.waitFor(() => expect(native.checkValidity()).toBe(true))
   form.reset()
   await vi.waitFor(() => expect(own?.textContent).toBe('One, Three'))
+  expect(warn).not.toHaveBeenCalled()
+})
+
 it('date picker: text on the server, ISO in the form, a refused day goes back', async () => {
   stubResizeObserver()
   const change = vi.fn()
