@@ -8,7 +8,9 @@ import {
   connectMenu,
   connectRadioGroup,
   connectSelect,
+  datePickerDays,
   findItem,
+  formatIsoDate,
   growWithText,
   type ItemData,
   idOf,
@@ -18,6 +20,7 @@ import {
   menuMachineProps,
   multiSelectChosen,
   nestMenu,
+  parseTypedDate,
   partName,
   radioGroupMachine,
   radioGroupMachineProps,
@@ -25,6 +28,7 @@ import {
   selectMachine,
   selectMachineProps,
   splitFocusAttrs,
+  toCalendarDate,
 } from './index'
 
 afterEach(() => vi.restoreAllMocks())
@@ -279,6 +283,54 @@ it('a multi-select gives its values in the order of the items, numbers as number
   // Unknown to the app as well: nothing to keep.
   expect(multiSelectChosen(items, ['3', '9'])).toEqual({ value: [3], items: [items[2]] })
   expect(multiSelectChosen(items, [])).toEqual({ value: [], items: [] })
+})
+
+it('a date picker takes real ISO days only, and a range in its order', () => {
+  expect(toCalendarDate('2026-12-18')?.toString()).toBe('2026-12-18')
+  // Not a day of the calendar, not ISO, not text.
+  for (const wrong of ['2026-02-31', '18.12.2026', '2026-12-1', '', 42, null])
+    expect(toCalendarDate(wrong)).toBeUndefined()
+  expect(datePickerDays(undefined)).toBeUndefined()
+  expect(datePickerDays(null)).toEqual([])
+  expect(datePickerDays('nope')).toEqual([])
+  expect(datePickerDays({ start: '2026-12-10', end: '2026-12-03' })?.map(String)).toEqual([
+    '2026-12-03',
+    '2026-12-10',
+  ])
+  // Half a range is no range.
+  expect(datePickerDays({ start: '2026-12-10', end: '' })).toEqual([])
+})
+
+it('typed dates are read strictly, in the order of the locale', () => {
+  // Days that do not exist, parts of a date, and other text are no day: nothing is guessed.
+  for (const wrong of [
+    '02/31/2026',
+    '02/29/2025',
+    '04/31/2026',
+    '12/0/2026',
+    '00/00/0000',
+    '12/18/12026',
+    '12/18/26',
+    '2026-02-31',
+    'foo 5',
+    '-1',
+    '5',
+    '12/18',
+    '',
+  ])
+    expect(parseTypedDate(wrong, 'en-US')).toBeUndefined()
+  expect(parseTypedDate(' 2/9/2028 ', 'en-US')).toBe('2028-02-09')
+  expect(parseTypedDate('02/29/2028', 'en-US')).toBe('2028-02-29')
+  expect(parseTypedDate('18.12.2026', 'de-DE')).toBe('2026-12-18')
+  expect(parseTypedDate('18/12/2026', 'en-GB')).toBe('2026-12-18')
+  expect(parseTypedDate('2026/12/18', 'ja-JP')).toBe('2026-12-18')
+  // ISO text in any locale, the same day in any time zone.
+  expect(parseTypedDate('2026-12-18', 'de-DE')).toBe('2026-12-18')
+  // Written in the Gregorian calendar with Latin digits, also where the locale has others.
+  expect(formatIsoDate('2026-12-18', 'en-US')).toBe('12/18/2026')
+  expect(formatIsoDate('2026-12-18', 'de-DE')).toBe('18.12.2026')
+  expect(formatIsoDate('2026-12-18', 'fa-IR')).toBe('2026/12/18')
+  expect(parseTypedDate(formatIsoDate('2026-12-18', 'fa-IR'), 'fa-IR')).toBe('2026-12-18')
 })
 
 describe('select without a framework', () => {

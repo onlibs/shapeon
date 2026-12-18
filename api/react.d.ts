@@ -383,6 +383,119 @@ interface ConfirmDialogOptions {
 
 type ConfirmDialogProps = ConfirmDialogOptions & Omit<DialogProps, keyof ConfirmDialogOptions | "role">;
 
+// @shapeon/react/date-picker
+
+function DatePicker({ label, ...root }: DatePickerProps): ReactNode;
+
+interface DatePickerApi<Props = Attrs> {
+    open: boolean;
+    setOpen(open: boolean): void;
+    days: IsoDate[];
+    setDays(days: readonly IsoDate[]): void;
+    focus(): void;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getControlProps(): Props;
+    getInputProps(index?: number): Props;
+    getTriggerProps(): Props;
+    getClearTriggerProps(): Props;
+    getPositionerProps(): Props;
+    getContentProps(): Props;
+    calendar(): DatePickerView<Props>;
+    hiddenInputs: {
+        name: string;
+        value: IsoDate;
+    }[];
+}
+
+const DatePickerCalendar: PartComponent<"div">
+
+type DatePickerCalendarProps = PartProps<"div">;
+
+const DatePickerClearTrigger: PartComponent<"button">
+
+type DatePickerClearTriggerProps = PartProps<"button">;
+
+const DatePickerContent: PartComponent<"div", DatePickerContentOptions>
+
+type DatePickerContentOptions = PopupContentOptions;
+
+type DatePickerContentProps = PartProps<"div", DatePickerContentOptions>;
+
+const DatePickerControl: PartComponent<"div">
+
+type DatePickerControlProps = PartProps<"div">;
+
+const DatePickerInput: PartComponent<"input", DatePickerInputOptions>
+
+interface DatePickerInputOptions {
+    index?: number | undefined;
+}
+
+type DatePickerInputProps = PartProps<"input", DatePickerInputOptions>;
+
+const DatePickerLabel: PartComponent<"label">
+
+type DatePickerLabelProps = PartProps<"label">;
+
+interface DatePickerOptions extends DatePickerBaseOptions {
+    value?: IsoDate | null | undefined;
+    defaultValue?: IsoDate | null | undefined;
+    name?: string | undefined;
+}
+
+type DatePickerProps = DatePickerRootProps & SimpleTexts;
+
+const DatePickerRoot: PartComponent<"div", UseDatePickerOptions>
+
+type DatePickerRootProps = UseDatePickerOptions & Omit<ComponentPropsWithRef<"div">, keyof UseDatePickerOptions>;
+
+const DatePickerTrigger: PartComponent<"button">
+
+type DatePickerTriggerProps = PartProps<"button">;
+
+interface DateRange {
+    start: IsoDate;
+    end: IsoDate;
+}
+
+function DateRangePicker({ label, ...root }: DateRangePickerProps): ReactNode;
+
+interface DateRangePickerOptions extends DatePickerBaseOptions {
+    value?: DateRange | null | undefined;
+    defaultValue?: DateRange | null | undefined;
+    startName?: string | undefined;
+    endName?: string | undefined;
+    startLabel?: string | undefined;
+    endLabel?: string | undefined;
+}
+
+type DateRangePickerProps = DateRangePickerRootProps & SimpleTexts;
+
+const DateRangePickerRoot: PartComponent<"div", UseDateRangePickerOptions>
+
+type DateRangePickerRootProps = UseDateRangePickerOptions & Omit<ComponentPropsWithRef<"div">, keyof UseDateRangePickerOptions>;
+
+type IsoDate = string;
+
+type PortalTarget = boolean | HTMLElement | (() => HTMLElement | null);
+
+function useDatePicker(options: UseDatePickerOptions): UseDatePickerReturn;
+
+interface UseDatePickerOptions extends DatePickerOptions {
+    onValueChange?: ((value: IsoDate | null) => void) | undefined;
+    onOpenChange?: ((open: boolean) => void) | undefined;
+}
+
+type UseDatePickerReturn = DatePickerApi<HTMLAttributes<HTMLElement>>;
+
+function useDateRangePicker(options: UseDateRangePickerOptions): UseDatePickerReturn;
+
+interface UseDateRangePickerOptions extends DateRangePickerOptions {
+    onValueChange?: ((value: DateRange | null) => void) | undefined;
+    onOpenChange?: ((open: boolean) => void) | undefined;
+}
+
 // @shapeon/react/dialog
 
 const Dialog: (props: DialogProps) => ReactNode

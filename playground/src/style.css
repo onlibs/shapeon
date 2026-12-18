@@ -517,3 +517,63 @@ fieldset {
     translate: 250%;
   }
 }
+
+[data-shapeon~="date-picker-root"] {
+  display: grid;
+  gap: 4px;
+  min-width: 220px;
+}
+[data-shapeon~="date-picker-control"] {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+[data-shapeon~="date-picker-input"] {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+}
+[data-shapeon~="date-picker-trigger"] {
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+[data-shapeon~="date-picker-trigger"]::before {
+  content: "📅" / "";
+}
+[data-shapeon~="date-picker-content"] {
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
+}
+[data-shapeon~="date-picker-view-control"] {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+[data-shapeon~="date-picker-table-cell-trigger"] {
+  padding: 4px 6px;
+  border-radius: 6px;
+  text-align: center;
+  cursor: pointer;
+}
+[data-shapeon~="date-picker-table-cell-trigger"][data-selected],
+[data-shapeon~="date-picker-table-cell-trigger"][data-in-range] {
+  background: #e6edff;
+}
+[data-shapeon~="date-picker-table-cell-trigger"][data-unavailable],
+[data-shapeon~="date-picker-table-cell-trigger"][data-disabled] {
+  color: #9ca3af;
+  cursor: not-allowed;
+}
+[data-shapeon~="date-picker-table-cell-trigger"][data-outside-range] {
+  color: #9ca3af;
+}

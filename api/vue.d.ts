@@ -411,6 +411,128 @@ interface ConfirmDialogOptions {
 
 type ConfirmDialogProps = ConfirmDialogOptions & Omit<DialogProps, keyof ConfirmDialogOptions | "role">;
 
+// @shapeon/vue/date-picker
+
+const DatePicker: PartComponent<"div", DatePickerRootOptions & SimpleTexts, DatePickerSlots>
+
+interface DatePickerApi<Props = Attrs> {
+    open: boolean;
+    setOpen(open: boolean): void;
+    days: IsoDate[];
+    setDays(days: readonly IsoDate[]): void;
+    focus(): void;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getControlProps(): Props;
+    getInputProps(index?: number): Props;
+    getTriggerProps(): Props;
+    getClearTriggerProps(): Props;
+    getPositionerProps(): Props;
+    getContentProps(): Props;
+    calendar(): DatePickerView<Props>;
+    hiddenInputs: {
+        name: string;
+        value: IsoDate;
+    }[];
+}
+
+const DatePickerCalendar: PartComponent<"div">
+
+type DatePickerCalendarProps = PartProps<"div">;
+
+const DatePickerClearTrigger: PartComponent<"button">
+
+type DatePickerClearTriggerProps = PartProps<"button">;
+
+const DatePickerContent: PartComponent<"div", DatePickerContentOptions>
+
+type DatePickerContentOptions = PopupContentOptions;
+
+type DatePickerContentProps = PartProps<"div", DatePickerContentOptions>;
+
+const DatePickerControl: PartComponent<"div">
+
+type DatePickerControlProps = PartProps<"div">;
+
+const DatePickerInput: PartComponent<"input", DatePickerInputOptions>
+
+interface DatePickerInputOptions {
+    index?: number | undefined;
+}
+
+type DatePickerInputProps = PartProps<"input", DatePickerInputOptions>;
+
+const DatePickerLabel: PartComponent<"label">
+
+type DatePickerLabelProps = PartProps<"label">;
+
+interface DatePickerOptions extends Omit<DatePickerOptions, "readOnly"> {
+    readonly?: boolean | undefined;
+}
+
+type DatePickerProps = PartProps<"div", DatePickerRootOptions & SimpleTexts>;
+
+const DatePickerRoot: PartComponent<"div", DatePickerRootOptions>
+
+interface DatePickerRootOptions extends Omit<DatePickerOptions, "value"> {
+    modelValue?: IsoDate | null | undefined;
+    "onUpdate:modelValue"?: ((value: IsoDate | null) => void) | undefined;
+    "onUpdate:open"?: ((open: boolean) => void) | undefined;
+}
+
+type DatePickerRootProps = PartProps<"div", DatePickerRootOptions>;
+
+interface DatePickerSlots {
+    label?: (() => VNodeChild) | undefined;
+}
+
+const DatePickerTrigger: PartComponent<"button">
+
+type DatePickerTriggerProps = PartProps<"button">;
+
+interface DateRange {
+    start: IsoDate;
+    end: IsoDate;
+}
+
+const DateRangePicker: PartComponent<"div", DateRangePickerRootOptions & SimpleTexts, DatePickerSlots>
+
+interface DateRangePickerOptions extends Omit<DateRangePickerOptions, "readOnly"> {
+    readonly?: boolean | undefined;
+}
+
+type DateRangePickerProps = PartProps<"div", DateRangePickerRootOptions & SimpleTexts>;
+
+const DateRangePickerRoot: PartComponent<"div", DateRangePickerRootOptions>
+
+interface DateRangePickerRootOptions extends Omit<DateRangePickerOptions, "value"> {
+    modelValue?: DateRange | null | undefined;
+    "onUpdate:modelValue"?: ((value: DateRange | null) => void) | undefined;
+    "onUpdate:open"?: ((open: boolean) => void) | undefined;
+}
+
+type DateRangePickerRootProps = PartProps<"div", DateRangePickerRootOptions>;
+
+type IsoDate = string;
+
+type PortalTarget = boolean | string | HTMLElement | (() => HTMLElement | null);
+
+function useDatePicker(options: MaybeRefOrGetter<UseDatePickerOptions>): UseDatePickerReturn;
+
+interface UseDatePickerOptions extends DatePickerOptions {
+    onValueChange?: ((value: IsoDate | null) => void) | undefined;
+    onOpenChange?: ((open: boolean) => void) | undefined;
+}
+
+type UseDatePickerReturn = ComputedRef<DatePickerApi<HTMLAttributes>>;
+
+function useDateRangePicker(options: MaybeRefOrGetter<UseDateRangePickerOptions>): UseDatePickerReturn;
+
+interface UseDateRangePickerOptions extends DateRangePickerOptions {
+    onValueChange?: ((value: DateRange | null) => void) | undefined;
+    onOpenChange?: ((open: boolean) => void) | undefined;
+}
+
 // @shapeon/vue/dialog
 
 const Dialog: Constructor<{

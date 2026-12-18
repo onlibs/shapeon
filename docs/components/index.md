@@ -21,6 +21,7 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 | [Select](./select) | `select` | One choice from a list. |
 | [Combobox](./combobox) | `combobox` | One choice from a long list, found by typing. |
 | [MultiSelect](./multi-select) | `multi-select` | Several choices from a list. |
+| [DatePicker](./date-picker) | `date-picker` | A day or a range of days, typed or from a calendar. |
 | [NumberInput](./number-input) | `number-input` | A number, with limits and formatting. |
 | [MaskInput](./mask-input) | `mask-input` | Text in a fixed shape: a phone, a card. |
 | [PinInput](./pin-input) | `pin-input` | A code in boxes, such as one from an SMS. |
@@ -51,4 +52,4 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 | [Avatar](./avatar) | `avatar` | A photo, or initials when there is none. |
 | [Progress](./progress) | `progress` | How much of a task is done. |
 
-Coming next: DatePicker and FileUpload. See the [roadmap](/roadmap).
+Coming next: FileUpload. See the [roadmap](/roadmap).

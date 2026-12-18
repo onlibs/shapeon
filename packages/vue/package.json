@@ -64,6 +64,11 @@
       "types": "./dist/confirm-dialog.d.ts",
       "import": "./dist/confirm-dialog.js"
     },
+    "./date-picker": {
+      "@shapeon/source": "./src/date-picker.ts",
+      "types": "./dist/date-picker.d.ts",
+      "import": "./dist/date-picker.js"
+    },
     "./dialog": {
       "@shapeon/source": "./src/dialog.ts",
       "types": "./dist/dialog.d.ts",
@@ -203,6 +208,10 @@
       "./confirm-dialog": {
         "types": "./dist/confirm-dialog.d.ts",
         "import": "./dist/confirm-dialog.js"
+      },
+      "./date-picker": {
+        "types": "./dist/date-picker.d.ts",
+        "import": "./dist/date-picker.js"
       },
       "./dialog": {
         "types": "./dist/dialog.d.ts",

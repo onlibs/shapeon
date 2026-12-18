@@ -132,6 +132,13 @@ const select = useSelect({ items: cities })
 63. Ro'yxat har tanlovdan keyin ochiq qoladi: bir nechtasini birdan belgilash uchun. Esc, Tab yoki tashqariga bosish yopadi. Trigger tanlanganlarning nomini vergul bilan ko'rsatadi, hech narsa bo'lmasa placeholder'ni.
 64. Forma har qiymatni bitta `name` bilan yuboradi (`days=1&days=4`) yashirin `<select multiple>` orqali. CheckboxGroup'dan farqi: `required` HTML'ning o'zida ishlaydi, kamida bittasi tanlanmaguncha forma yuborilmaydi. Forma reset `defaultValue`'ga, u bo'lmasa birinchi qiymatga qaytaradi. Ilova rad etsa, eski tanlov qoladi.
 65. Yopiq trigger'da strelkalar, Home/End va harflar qiymatni o'zgartirmaydi (Select'dan farqi): bir nechta qiymatda "keyingisi" degan narsa yo'q. Ochiq ro'yxatda Space va Enter belgilangan elementni qo'shadi yoki olib tashlaydi.
+66. `DatePicker` qiymati ISO sana satri (`'2026-12-18'`) yoki `null`, `DateRangePicker` qiymati `{ start, end }` yoki `null`. Vaqt va vaqt zonasi yo'q: sana qaysi mamlakatda ochilsa ham o'sha sana. Forma yashirin input orqali ISO sanani yuboradi (`name`, oraliqda `startName` va `endName`), ekrandagi matnni emas.
+67. Ekrandagi matn `locale` formatida (default `en-US`: server va brauzer bir xil yozadi), Grigorian kalendarda va lotin raqamlarida. Yozilgan matn fokus chiqqanda yoki Enter'da qat'iy o'qiladi: `locale` tartibida kun, oy va 4 xonali yil, yoki ISO. To'g'ri sana qiymat bo'ladi (`min`/`max` ichiga olinadi), bo'sh matn `null`. Mavjud bo'lmagan kun (`02/31/2026`), sananing bir qismi (`12/18`) yoki boshqa matn eski qiymatning matniga qaytadi: hech narsa taxmin qilinmaydi, Zag'dagidek bugungi sana qo'yilmaydi, vaqt zonasi ta'sir qilmaydi.
+72. Oraliqning ikki input'i guruh, label uni nomlaydi; input'lar `Start date` va `End date` (`startLabel`, `endLabel`). Tugmalar nomi `triggerLabel`, `prevLabel`, `nextLabel`, `clearLabel` bilan o'zgaradi. Ochiq kalendar faqat brauzerda chiziladi: "bugun" foydalanuvchining kuni.
+68. `min`, `max` ISO satr, `isDateUnavailable(date)` ISO satr oladi. Bunday kunlar kalendarda `data-unavailable` bo'ladi va tanlanmaydi.
+69. Kalendar kun, oy va yil ko'rinishida; sarlavhadagi tugma ko'rinishni almashtiradi. Tanlangandan keyin yopiladi (`closeOnSelect`), oraliqda ikkinchi sana tanlangach.
+70. Oraliqda birinchi bosish boshlanish, ikkinchisi tugash; tugash oldinroq bo'lsa, joylari almashadi. Faqat boshlanish tanlanib yopilsa, qiymat o'zgarmaydi: yarim oraliq yuborilmaydi.
+71. Forma reset, rad etilgan o'zgarish, Field va `required` boshqa inputlardagidek.
 
 ## 5. Stil shartnomasi
 

@@ -7,6 +7,7 @@ import { Checkbox } from '@shapeon/vue/checkbox'
 import { CheckboxGroup } from '@shapeon/vue/checkbox-group'
 import { Combobox } from '@shapeon/vue/combobox'
 import { ConfirmDialog } from '@shapeon/vue/confirm-dialog'
+import { DatePicker } from '@shapeon/vue/date-picker'
 import { Dialog, DialogClose } from '@shapeon/vue/dialog'
 import { Field } from '@shapeon/vue/field'
 import { Input } from '@shapeon/vue/input'
@@ -59,6 +60,7 @@ const cities = [
     <PinInput label="Server code" name="pin" default-value="12" />
     <Combobox label="Server town" name="town" :items="cities" :default-value="2" />
     <MultiSelect label="Server places" name="towns" :items="cities" :default-value="[2, 1]" />
+    <DatePicker label="Server day" name="day" default-value="2026-12-18" />
     <Field label="Note"><Textarea default-value="From the server" auto-resize /></Field>
     <Menu :items="cities">Actions</Menu>
     <Tooltip :as="Button" content="Saves it">Save</Tooltip>
