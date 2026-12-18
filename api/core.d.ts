@@ -250,7 +250,7 @@ function connectDialog<Props = Attrs>(service: Service, normalize: Normalize): D
 
 function connectField(id: string, options: FieldOptions, rendered: Record<FieldPart, boolean>, normalize: Normalize): FieldApi;
 
-function connectFileUpload<Props = Attrs>(service: Service, options: Pick<FileUploadOptions, "maxFiles" | "maxFileSize" | "minFileSize" | "locale" | "form">, normalize: Normalize, field: FieldControl | undefined, texts?: Texts["fileUpload"]): FileUploadApi<Props>;
+function connectFileUpload<Props = Attrs>(service: Service, options: Pick<FileUploadOptions, "maxFiles" | "maxFileSize" | "minFileSize" | "locale" | "form">, normalize: Normalize, field: FieldControl | undefined, texts?: Texts["fileUpload"], numbers?: NumberWords): FileUploadApi<Props>;
 
 function connectMaskInput<Props = Attrs>(mask: Mask, options: MaskInputOptions, value: string, onValueChange: (value: string) => void, normalize: Normalize, field: FieldControl | undefined, keeper: MaskKeeper): MaskInputApi<Props>;
 
@@ -258,7 +258,7 @@ function connectMenu<Props = Attrs>(service: Service, normalize: Normalize, pare
 
 function connectMultiSelect<Item extends ItemData, Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined): MultiSelectApi<Item, Props>;
 
-function connectNumberInput<Props = Attrs>(service: Service, options: NumberInputOptions, value: number | null, normalize: Normalize, field: FieldControl | undefined): NumberInputApi<Props>;
+function connectNumberInput<Props = Attrs>(id: string, options: NumberInputOptions, state: NumberInputState, handlers: NumberInputHandlers, normalize: Normalize, field: FieldControl | undefined, spinner: NumberSpinner, texts?: Texts["numberInput"], words?: NumberWords): NumberInputApi<Props>;
 
 function connectPagination<Props = Attrs>(options: PaginationOptions, current: number | undefined, onPageChange: (page: number) => void, normalize: Normalize, texts?: Texts["pagination"]): PaginationApi<Props>;
 
@@ -290,6 +290,8 @@ interface ControlOptions {
     form?: string | undefined;
     dir?: "ltr" | "rtl" | undefined;
 }
+
+function createNumberSpinner(): NumberSpinner;
 
 function createToastStore<Content>(): ToastStore<Content>;
 
@@ -480,7 +482,7 @@ interface FileRejection {
     problems: FileProblem[];
 }
 
-function fileSizeText(bytes: number, locale?: string): string;
+function fileSizeText(bytes: number, locale?: string, words?: NumberWords): string;
 
 interface FileUploadApi<Props = Attrs> {
     files: File[];
@@ -542,7 +544,7 @@ function formatIsoDate(day: IsoDate, locale: string, format?: string): string;
 
 function formatMask(mask: Mask, value: string): string;
 
-function formatNumber(value: number | null, options: Pick<NumberInputOptions, "locale" | "formatOptions">): string;
+function formatNumber(value: number | null, options: Pick<NumberInputOptions, "locale" | "formatOptions">, words?: NumberWords): string;
 
 interface GroupReset {
     rootId: string;
@@ -766,9 +768,11 @@ interface NumberInputApi<Props = Attrs> {
     getHiddenInputProps(): Props;
 }
 
-const numberInputMachine: Machine
-
-function numberInputMachineProps(id: string, options: NumberInputOptions, text: string, onTextChange: (next: NumberText) => void, field: FieldControl | undefined, texts?: Texts["numberInput"]): Defined<Props>;
+interface NumberInputHandlers {
+    onTextChange(next: NumberText): void;
+    onFocusChange(focused: boolean): void;
+    onDraft(text: string | undefined): void;
+}
 
 const numberInputOptionKeys: Record<keyof NumberInputOptions, true>
 
@@ -785,14 +789,48 @@ interface NumberInputOptions extends ControlOptions {
     decrementLabel?: string | undefined;
 }
 
-function numberOf(text: string, parsed: number, options: Pick<NumberInputOptions, "min" | "max" | "locale" | "formatOptions">): number | null;
+function numberInputShape(options: Pick<NumberInputOptions, "locale" | "formatOptions">, words?: NumberWords): NumberShape;
 
-function numberText(value: number | null, last: NumberText | undefined, options: Pick<NumberInputOptions, "locale" | "formatOptions">): string;
+interface NumberInputState {
+    text: string;
+    value: number | null;
+    focused: boolean;
+}
+
+function numberOf(text: string, options: Pick<NumberInputOptions, "min" | "max" | "locale" | "formatOptions">, words?: NumberWords): number | null;
+
+function numberShape(locale: string, options: Intl.NumberFormatOptions | undefined, words?: NumberWords): NumberShape;
+
+interface NumberShape {
+    format(value: number): string;
+    parse(text: string): number;
+    partial(text: string): boolean;
+}
+
+interface NumberSpinner {
+    start(direction: 1 | -1): void;
+    stop(): void;
+    step: (direction: 1 | -1) => boolean;
+    from?: number | null | undefined;
+}
+
+function numberText(value: number | null, last: NumberText | undefined, options: Pick<NumberInputOptions, "locale" | "formatOptions">, words?: NumberWords): string;
 
 interface NumberText {
     text: string;
     value: number | null;
 }
+
+interface NumberWords {
+    language: string;
+    decimal: string;
+    group: string;
+    percent: (number: string) => string;
+    currency: (number: string, code: string) => string;
+    units?: Readonly<Record<string, string>> | undefined;
+}
+
+function numberWordsFor(texts: Pick<Texts, "locale" | "number">, locale: string | undefined): NumberWords | undefined;
 
 function openTab<Item extends ItemData>(items: readonly Item[], value: ItemValue | null | undefined): ItemValue | null;
 
@@ -941,11 +979,9 @@ interface RadioGroupOptions<Item extends ItemData = ItemData> extends ControlOpt
 
 function readMask(mask: string): Mask;
 
-function rejectionText(rejection: FileRejection, options: Pick<FileUploadOptions, "maxFiles" | "maxFileSize" | "minFileSize" | "locale">, texts?: Texts["fileUpload"]): string;
+function rejectionText(rejection: FileRejection, options: Pick<FileUploadOptions, "maxFiles" | "maxFileSize" | "minFileSize" | "locale">, texts?: Texts["fileUpload"], numbers?: NumberWords): string;
 
 function resetComboboxText(service: Service, text: string): void;
-
-function resetNumberInput(service: Service, value: number | null, options: NumberInputOptions): void;
 
 function resetPinInput(service: Service, value: unknown): void;
 
@@ -956,8 +992,6 @@ function restoreFileInput(service: Service): void;
 function restoreMaskCaret(id: string, caret: {
     current: number | null;
 }): void;
-
-function restoreNumberText(service: Service): void;
 
 function restorePinCells(service: Service): void;
 
@@ -1081,6 +1115,7 @@ interface TabsOptions<Value extends ItemValue = ItemValue> {
 
 interface Texts {
     locale: string;
+    number?: NumberWords | undefined;
     breadcrumbs: {
         label: string;
     };
@@ -1142,8 +1177,9 @@ interface Texts {
 
 type TextsOverride = {
     locale?: string;
+    number?: NumberWords | undefined;
 } & {
-    [Group in Exclude<keyof Texts, "locale">]?: Partial<Texts[Group]>;
+    [Group in Exclude<keyof Texts, "locale" | "number">]?: Partial<Texts[Group]>;
 };
 
 interface ToastAction<Content = unknown> {
@@ -1274,3 +1310,5 @@ function weekStartOf(locale: string): number;
 function withTexts(base: Texts, over: TextsOverride | undefined): Texts;
 
 function writeMaskText(id: string, mask: Mask, value: string): void;
+
+function writeNumberText(id: string, text: string): void;

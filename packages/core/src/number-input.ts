@@ -1,13 +1,7 @@
-import {
-  connect,
-  type Props as EngineProps,
-  type Machine,
-  machine,
-  type Service,
-} from '@zag-js/number-input'
-import { type Attrs, type Defined, joinIds, keysOf, type Normalize, partsOf, plain } from './attrs'
+import { type Attrs, flag, joinIds, keysOf, type Normalize, partsOf } from './attrs'
 import { type ControlOptions, controlOptionKeys } from './control'
 import type { FieldControl } from './field'
+import { type NumberShape, type NumberWords, numberShape } from './numbers'
 import { en, type Texts } from './texts'
 
 export interface NumberInputOptions extends ControlOptions {
@@ -26,7 +20,10 @@ export interface NumberInputOptions extends ControlOptions {
    * the point. The form still gets the plain number.
    */
   formatOptions?: Intl.NumberFormatOptions | undefined
-  /** The language of the number, as for `Intl.NumberFormat`. Default `en-US`: the server and the browser write the same. */
+  /**
+   * The language of the number, as for `Intl.NumberFormat`. Default: the provider's, else `en-US`.
+   * Uzbek and Russian are written and read by Shapeon itself, the same in every browser.
+   */
   locale?: string | undefined
   /** Shown while the input is empty. */
   placeholder?: string | undefined
@@ -51,8 +48,6 @@ export const numberInputOptionKeys: Record<keyof NumberInputOptions, true> =
     decrementLabel: true,
   }))
 
-export const numberInputMachine: Machine = machine
-
 /** What the input shows, and the number that it stands for. */
 export interface NumberText {
   text: string
@@ -70,16 +65,24 @@ export function toNumber(value: unknown): number | null {
   return Number.isFinite(number) ? number : null
 }
 
-/** The number written for the input. Without `formatOptions` as JavaScript writes it, as it is sent. */
+/** How the input writes and reads numbers: in its language, with its `formatOptions`. */
+export function numberInputShape(
+  options: Pick<NumberInputOptions, 'locale' | 'formatOptions'>,
+  words?: NumberWords,
+): NumberShape {
+  return numberShape(options.locale ?? 'en-US', options.formatOptions, words)
+}
+
+/**
+ * The number written for the input. Without `formatOptions`, as JavaScript writes it, the way it is
+ * sent (`1234.5`), with the decimal sign of the language's words (`1234,5`).
+ */
 export function formatNumber(
   value: number | null,
   options: Pick<NumberInputOptions, 'locale' | 'formatOptions'>,
+  words?: NumberWords,
 ): string {
-  if (value === null) return ''
-  const { formatOptions } = options
-  return formatOptions
-    ? new Intl.NumberFormat(options.locale ?? 'en-US', formatOptions).format(value)
-    : String(value)
+  return value === null ? '' : numberInputShape(options, words).format(value)
 }
 
 /**
@@ -91,8 +94,9 @@ export function numberText(
   value: number | null,
   last: NumberText | undefined,
   options: Pick<NumberInputOptions, 'locale' | 'formatOptions'>,
+  words?: NumberWords,
 ): string {
-  return last && last.value === value ? last.text : formatNumber(value, options)
+  return last && last.value === value ? last.text : formatNumber(value, options, words)
 }
 
 /**
@@ -103,9 +107,6 @@ function rangeOf(options: Pick<NumberInputOptions, 'min' | 'max'>): [min: number
   const min = toNumber(options.min) ?? Number.MIN_SAFE_INTEGER
   return [min, Math.max(toNumber(options.max) ?? Number.MAX_SAFE_INTEGER, min)]
 }
-
-/** A whole plain number. `parseFloat` alone reads a pasted `12abc` as 12 and `1,000` as 1. */
-const plainNumber = /^\s*[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?\s*$/i
 
 /** Rounded to the digits that the input shows: the form sends the number that is seen. */
 function roundAsShown(
@@ -138,62 +139,74 @@ function roundAsShown(
  */
 export function numberOf(
   text: string,
-  parsed: number,
   options: Pick<NumberInputOptions, 'min' | 'max' | 'locale' | 'formatOptions'>,
+  words?: NumberWords,
 ): number | null {
-  if (Number.isNaN(parsed) || (!options.formatOptions && !plainNumber.test(text))) return null
+  const parsed = numberInputShape(options, words).parse(text)
+  if (Number.isNaN(parsed)) return null
   const [min, max] = rangeOf(options)
   const inRange = (number: number) => Math.min(Math.max(number, min), max)
   return inRange(roundAsShown(inRange(parsed), options))
 }
 
-/** Options for the engine. The names of the engine stay in this file. */
-export function numberInputMachineProps(
-  id: string,
-  options: NumberInputOptions,
-  /** The text that the input shows now. */
-  text: string,
-  onTextChange: (next: NumberText) => void,
-  field: FieldControl | undefined,
-  texts: Texts['numberInput'] = en.numberInput,
-): Defined<EngineProps> {
-  const {
-    id: ownId,
-    value: _value,
-    defaultValue: _defaultValue,
-    // The hidden input sends the plain number.
-    name: _name,
-    placeholder: _placeholder,
-    incrementLabel,
-    decrementLabel,
-    min: _min,
-    max: _max,
-    step,
-    ...rest
-  } = options
-  const [min, max] = rangeOf(options)
-  const by = toNumber(step)
-  return {
-    ...rest,
-    id,
-    ids: { input: field?.controlId ?? ownId },
-    min,
-    max,
-    step: by !== null && by > 0 ? by : undefined,
-    // `false` from a field would hide a number out of range.
-    invalid: rest.invalid || undefined,
-    value: text,
-    translations: {
-      incrementLabel: incrementLabel ?? texts.increase,
-      decrementLabel: decrementLabel ?? texts.decrease,
+/** The digits after the point of a number: 2 for `0.25`, 7 for `1e-7`. */
+function decimalsOf(number: number): number {
+  const [digits = '', exponent = '0'] = String(number).toLowerCase().split('e')
+  return Math.max(0, (digits.split('.')[1]?.length ?? 0) - Number(exponent))
+}
+
+/** Steps while a button is held down: one at once, then on and on, until it is let go. */
+export interface NumberSpinner {
+  /** Steps once and goes on stepping while `step` says it moved. */
+  start(direction: 1 | -1): void
+  stop(): void
+  /** The step of the newest render: a held button steps from the newest number. */
+  step: (direction: 1 | -1) => boolean
+  /** The number before the last step of this press. */
+  from?: number | null | undefined
+}
+
+/** One per input, kept across renders. */
+export function createNumberSpinner(): NumberSpinner {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const spinner: NumberSpinner = {
+    step: () => false,
+    start: (direction) => {
+      spinner.stop()
+      spinner.from = undefined
+      if (!spinner.step(direction)) return
+      const next = (delay: number) => {
+        timer = setTimeout(() => {
+          if (spinner.step(direction)) next(60)
+          else timer = undefined
+        }, delay)
+      }
+      next(400)
     },
-    onValueChange: (details) =>
-      onTextChange({
-        text: details.value,
-        value: numberOf(details.value, details.valueAsNumber, options),
-      }),
-    // The engine takes `undefined` as "not set"; its types do not say so.
-  } as Defined<EngineProps>
+    stop: () => {
+      clearTimeout(timer)
+      timer = undefined
+    },
+  }
+  return spinner
+}
+
+/** What the adapter keeps. */
+export interface NumberInputState {
+  /** The text in the input. */
+  text: string
+  /** The number. A number from the app can be out of range: it is not changed, but marked. */
+  value: number | null
+  focused: boolean
+}
+
+/** Told about every change. */
+export interface NumberInputHandlers {
+  /** A new text, and the number it stands for, always in range. */
+  onTextChange(next: NumberText): void
+  onFocusChange(focused: boolean): void
+  /** The text of an unfinished composition (IME), or `undefined` once it ends. */
+  onDraft(text: string | undefined): void
 }
 
 export interface NumberInputApi<Props = Attrs> {
@@ -220,128 +233,248 @@ export interface NumberInputApi<Props = Attrs> {
   getHiddenInputProps(): Props
 }
 
-/** A click from the keyboard or a screen reader, which the engine does not hear. */
-const fromKeyboard = (run: () => void) => (event: { detail: number }) => {
-  if (event.detail === 0) run()
-}
-
-interface KeyEvent {
-  key: string
+interface InputEvent {
+  key?: string
+  shiftKey?: boolean
+  altKey?: boolean
+  metaKey?: boolean
+  ctrlKey?: boolean
   keyCode?: number
+  button?: number
+  detail?: number
+  data?: string | null
   isComposing?: boolean
-  nativeEvent?: { isComposing?: boolean }
+  nativeEvent?: { data?: string | null; isComposing?: boolean }
+  currentTarget: unknown
+  preventDefault(): void
 }
 
 /** Safari ends a composition with an Enter whose `isComposing` is false, but its code is 229. */
-const composing = (event: KeyEvent) =>
+const composing = (event: InputEvent) =>
   !!(event.nativeEvent ?? event).isComposing || event.keyCode === 229
 
-const inputOf = (service: Service) =>
-  service.scope.getById<HTMLInputElement>(
-    service.prop('ids')?.input ?? `number-input:${service.prop('id')}:input`,
-  )
-
-/** Puts a number into the engine and, at once, into the input: the engine writes it a frame later. */
-function putNumber(service: Service, value: number | null, options: NumberInputOptions): void {
-  const input = inputOf(service)
-  if (input) input.value = formatNumber(value, options)
-  const api = connect(service, plain)
-  if (value === null) api.clearValue()
-  else api.setValue(value)
+/** Writes the text into the input at once, before the framework does: for a form sent now. */
+export function writeNumberText(id: string, text: string): void {
+  const input = document.getElementById(id) as HTMLInputElement | null
+  if (input && input.value !== text) input.value = text
 }
 
 export function connectNumberInput<Props = Attrs>(
-  service: Service,
+  id: string,
   options: NumberInputOptions,
-  value: number | null,
+  state: NumberInputState,
+  handlers: NumberInputHandlers,
   normalize: Normalize,
   field: FieldControl | undefined,
+  spinner: NumberSpinner,
+  texts: Texts['numberInput'] = en.numberInput,
+  words?: NumberWords,
 ): NumberInputApi<Props> {
-  const api = connect(service, plain)
   const part = partsOf<Props>('number-input', normalize)
-  const text = service.prop('value') ?? ''
-  const blocked = service.computed('isDisabled') || !!service.prop('readOnly')
-  const step = (run: () => void) => () => {
-    if (!blocked) run()
-  }
-  const increment = step(api.increment)
-  const decrement = step(api.decrement)
+  const shape = numberInputShape(options, words)
+  const { text, value, focused } = state
+  const [min, max] = rangeOf(options)
   const noMin = toNumber(options.min) === null
   const noMax = toNumber(options.max) === null
+  const disabled = !!(options.disabled || field?.disabled)
+  const readOnly = !!(options.readOnly || field?.readOnly)
+  const blocked = disabled || readOnly
+  // A number from the app out of range stays as it is, marked.
+  const invalid =
+    !!(options.invalid || field?.invalid) || (value !== null && (value < min || value > max))
+  const inputId = field?.controlId ?? options.id ?? `${id}-input`
+  const labelId = field?.labelId ?? `${id}-label`
+  const step = toNumber(options.step)
+  const size =
+    step !== null && step > 0 ? step : options.formatOptions?.style === 'percent' ? 0.01 : 1
+
+  /** A number from a step or from the app's code: rounded as it is shown, and in range. */
+  const put = (next: number | null) => {
+    const number = next === null ? null : Math.min(Math.max(roundAsShown(next, options), min), max)
+    handlers.onTextChange({ text: number === null ? '' : shape.format(number), value: number })
+  }
+  const setValue = (next: number | null) => {
+    put(toNumber(next))
+  }
+  /** One step; false when it cannot move, at a bound or blocked. */
+  const stepBy = (direction: 1 | -1, by = size): boolean => {
+    if (blocked) return false
+    const from = value === null ? null : Math.min(Math.max(value, min), max)
+    const raw =
+      from === null
+        ? Math.min(Math.max(0, min), max)
+        : Number(
+            (from + direction * by).toFixed(
+              Math.min(100, Math.max(decimalsOf(by), decimalsOf(from))),
+            ),
+          )
+    const next = Math.min(Math.max(raw, min), max)
+    if (next === value) return false
+    put(next)
+    return true
+  }
+  spinner.step = (direction) => {
+    // The app kept its number after the last step: a held button stops asking.
+    if (spinner.from === value) return false
+    spinner.from = value
+    return stepBy(direction)
+  }
+  const canUp = !blocked && (value === null || value < max)
+  const canDown = !blocked && (value === null || value > min)
+
+  const accept = (input: HTMLInputElement) => {
+    handlers.onDraft(undefined)
+    handlers.onTextChange({ text: input.value, value: numberOf(input.value, options, words) })
+  }
+  /** The text of the number, in range: on blur and on Enter, written at once for a form sent now. */
+  const commit = (input: HTMLInputElement) => {
+    const shown = value === null ? '' : shape.format(value)
+    if (input.value === shown) return
+    input.value = shown
+    handlers.onTextChange({ text: shown, value })
+  }
+  const trigger = (direction: 1 | -1, can: boolean) => ({
+    type: 'button',
+    id: `${id}-${direction > 0 ? 'increment' : 'decrement'}`,
+    tabIndex: -1,
+    'aria-label':
+      direction > 0
+        ? (options.incrementLabel ?? texts.increase)
+        : (options.decrementLabel ?? texts.decrease),
+    'aria-controls': inputId,
+    disabled: !can,
+    'data-disabled': flag(!can),
+    onPointerDown: (event: InputEvent) => {
+      if ((event.button ?? 0) !== 0 || !can) return
+      // The focus stays in the input, and no text gets selected.
+      event.preventDefault()
+      document.getElementById(inputId)?.focus()
+      spinner.start(direction)
+    },
+    onPointerUp: () => spinner.stop(),
+    onPointerLeave: () => spinner.stop(),
+    onPointerCancel: () => spinner.stop(),
+    // A long press on a touch screen would open a menu.
+    onContextMenu: (event: InputEvent) => event.preventDefault(),
+    // A click from the keyboard or a screen reader, which no pointer pressed.
+    onClick: (event: InputEvent) => {
+      if (event.detail === 0) stepBy(direction)
+    },
+  })
+
   return {
     value,
     text,
-    setValue: (next) => {
-      const number = toNumber(next)
-      if (number === null) api.clearValue()
-      else api.setValue(number)
+    setValue,
+    increment: () => {
+      stepBy(1)
     },
-    increment,
-    decrement,
-    focus: api.focus,
-    getRootProps: () => part('root', api.getRootProps()),
-    getLabelProps: () => part('label', api.getLabelProps()),
-    getControlProps: () => part('control', api.getControlProps()),
-    getInputProps: () => {
-      const input = api.getInputProps() as Attrs & { onKeyDown?: (event: KeyEvent) => void }
-      return part('input', input, {
-        // Not the engine's own text, which drops what does not change the number, like `1.`. Vue
-        // binds it as the value; React leaves the input to the engine (see `restoreNumberText()`).
-        defaultValue: text,
+    decrement: () => {
+      stepBy(-1)
+    },
+    focus: () => document.getElementById(inputId)?.focus(),
+    getRootProps: () =>
+      part('root', {
+        id: `${id}-root`,
+        dir: options.dir,
+        'data-disabled': flag(disabled),
+        'data-invalid': flag(invalid),
+        'data-focus': flag(focused),
+      }),
+    getLabelProps: () =>
+      part('label', {
+        id: labelId,
+        htmlFor: inputId,
+        'data-disabled': flag(disabled),
+        'data-invalid': flag(invalid),
+        'data-required': flag(options.required || field?.required),
+        'data-focus': flag(focused),
+      }),
+    getControlProps: () =>
+      part('control', {
+        'data-disabled': flag(disabled),
+        'data-invalid': flag(invalid),
+        'data-focus': flag(focused),
+      }),
+    getInputProps: () =>
+      part('input', {
+        id: inputId,
+        type: 'text',
+        role: 'spinbutton',
+        inputMode: 'decimal',
+        autoComplete: 'off',
+        autoCorrect: 'off',
+        spellCheck: 'false',
+        dir: options.dir,
+        value: text,
         placeholder: options.placeholder,
+        disabled: disabled || undefined,
+        readOnly: readOnly || undefined,
+        required: options.required || field?.required || undefined,
+        'aria-invalid': invalid || undefined,
         'aria-describedby': joinIds(field?.describedBy),
+        'aria-valuenow': value ?? undefined,
+        'aria-valuetext': value === null ? undefined : shape.format(value),
         // The safe integers are no range to tell.
-        'aria-valuemin': noMin ? undefined : input['aria-valuemin'],
-        'aria-valuemax': noMax ? undefined : input['aria-valuemax'],
-        onKeyDown: (event: KeyEvent) => {
-          // Without a bound, Home and End move the caret, as in any input.
-          if ((event.key === 'Home' && noMin) || (event.key === 'End' && noMax)) return
-          input.onKeyDown?.(event)
-          // Before the form is sent: `abc` and `-` leave the input empty, so `required` counts,
-          // and the text shows the number that goes, in range.
-          if (event.key === 'Enter' && !blocked && !composing(event))
-            putNumber(service, value, options)
+        'aria-valuemin': noMin ? undefined : min,
+        'aria-valuemax': noMax ? undefined : max,
+        'data-disabled': flag(disabled),
+        'data-invalid': flag(invalid),
+        onFocus: () => handlers.onFocusChange(true),
+        onBlur: (event: InputEvent) => {
+          handlers.onFocusChange(false)
+          if (!readOnly) commit(event.currentTarget as HTMLInputElement)
         },
-      })
-    },
-    getIncrementTriggerProps: () =>
-      part('increment-trigger', api.getIncrementTriggerProps(), {
-        onClick: fromKeyboard(increment),
+        onBeforeInput: (event: InputEvent) => {
+          const native = event.nativeEvent ?? event
+          // React 18 in Firefox makes it of a keypress, which has no data of its own.
+          const data = event.data ?? native.data
+          // A composition and a paste are judged when they are in: they may need their whole text.
+          if (native.isComposing || data == null) return
+          const input = event.currentTarget as HTMLInputElement
+          const at = input.selectionStart ?? input.value.length
+          const to = input.selectionEnd ?? at
+          const next = input.value.slice(0, at) + data + input.value.slice(to)
+          if (!shape.partial(next)) event.preventDefault()
+        },
+        onChange: (event: InputEvent) => {
+          const input = event.currentTarget as HTMLInputElement
+          // The text of a composition is the keyboard's: writing it would end the composition.
+          if ((event.nativeEvent ?? event).isComposing) handlers.onDraft(input.value)
+          else accept(input)
+        },
+        onCompositionEnd: (event: InputEvent) => accept(event.currentTarget as HTMLInputElement),
+        onKeyDown: (event: InputEvent) => {
+          if (composing(event) || blocked) return
+          const input = event.currentTarget as HTMLInputElement
+          const key = event.key
+          const by = event.shiftKey ? size * 10 : event.altKey ? size / 10 : size
+          if (key === 'ArrowUp' || key === 'ArrowDown') {
+            event.preventDefault()
+            stepBy(key === 'ArrowUp' ? 1 : -1, by)
+          } else if (key === 'PageUp' || key === 'PageDown') {
+            event.preventDefault()
+            stepBy(key === 'PageUp' ? 1 : -1, size * 10)
+          } else if ((key === 'Home' && !noMin) || (key === 'End' && !noMax)) {
+            // Without a bound, Home and End move the caret, as in any input.
+            event.preventDefault()
+            setValue(key === 'Home' ? min : max)
+          } else if (key === 'Enter') {
+            // Before the form is sent: `abc` and `-` leave the input empty, so `required` counts,
+            // and the text shows the number that goes, in range.
+            commit(input)
+          }
+        },
       }),
-    getDecrementTriggerProps: () =>
-      part('decrement-trigger', api.getDecrementTriggerProps(), {
-        onClick: fromKeyboard(decrement),
-      }),
+    getIncrementTriggerProps: () => part('increment-trigger', trigger(1, canUp)),
+    getDecrementTriggerProps: () => part('decrement-trigger', trigger(-1, canDown)),
     getHiddenInputProps: () =>
       normalize.input({
         type: 'hidden',
         name: options.name,
         form: options.form,
         value: value === null ? '' : String(value),
-        disabled: options.disabled,
+        disabled: disabled || undefined,
       }) as Props,
   }
-}
-
-/**
- * Writes the text into the input. The engine does it only when its text changes, which it does
- * not when the app refuses a change: then the input keeps what was typed. Vue writes the value on
- * every render; React, which leaves the input to the engine, calls this after a refusal.
- */
-export function restoreNumberText(service: Service): void {
-  const input = inputOf(service)
-  const text = service.prop('value') ?? ''
-  if (input && input.value !== text) input.value = text
-}
-
-/**
- * After a form reset: the first number back. The engine would go back to its text at mount, and
- * in Vue the browser empties an input that was not touched.
- */
-export function resetNumberInput(
-  service: Service,
-  value: number | null,
-  options: NumberInputOptions,
-): void {
-  putNumber(service, value, options)
 }

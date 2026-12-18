@@ -32,7 +32,7 @@
   {
     "name": "react/number-input",
     "path": "packages/react/dist/number-input.js",
-    "limit": "15.1 kB",
+    "limit": "5 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -92,7 +92,7 @@
   {
     "name": "react/file-upload",
     "path": "packages/react/dist/file-upload.js",
-    "limit": "13.6 kB",
+    "limit": "14.4 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -152,7 +152,7 @@
   {
     "name": "react: everything",
     "path": "packages/react/dist/*.js",
-    "limit": "121.2 kB",
+    "limit": "117.1 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -182,7 +182,7 @@
   {
     "name": "vue/file-upload",
     "path": "packages/vue/dist/file-upload.js",
-    "limit": "14.1 kB",
+    "limit": "14.9 kB",
     "ignore": ["vue"]
   },
   {
@@ -206,7 +206,7 @@
   {
     "name": "vue: everything",
     "path": "packages/vue/dist/*.js",
-    "limit": "125.3 kB",
+    "limit": "121.5 kB",
     "ignore": ["vue"]
   }
 ]

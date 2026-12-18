@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { DatePicker } from '@shapeon/vue/date-picker'
 import { FileUpload } from '@shapeon/vue/file-upload'
+import { NumberInput } from '@shapeon/vue/number-input'
 import { ru, ShapeonProvider, uz } from '@shapeon/vue/texts'
 </script>
 
@@ -10,6 +11,7 @@ import { ru, ShapeonProvider, uz } from '@shapeon/vue/texts'
     <ShapeonProvider :texts="uz">
       <DatePicker label="Sana" name="sana" />
       <FileUpload label="Hujjat" name="hujjat" :max-file-size="1000" />
+      <NumberInput label="Summa" name="summa" :format-options="{ style: 'currency', currency: 'UZS' }" />
     </ShapeonProvider>
     <ShapeonProvider :texts="ru">
       <DatePicker label="Дата" name="data" />

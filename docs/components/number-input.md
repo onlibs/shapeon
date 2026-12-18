@@ -30,11 +30,15 @@ Text that is not finished yet (`1.`, `-`, `007`) is not rewritten while it means
 
 ### Formatting
 
-`formatOptions` takes the options of `Intl.NumberFormat`: a currency, a percent, the digits after the point. `locale` is `en-US` by default, so the server and the browser write the same.
+`formatOptions` takes the options of `Intl.NumberFormat`: a currency, a percent, the digits after the point. `locale` comes from [`ShapeonProvider`](/guide/texts), else `en-US`, so the server and the browser write the same. Typed text is read strictly: the signs between thousands count only where they belong, so `1,5` in English is not read as 15, and a text that is no whole number gives no value.
 
 ```tsx
 <NumberInput label="Price" formatOptions={{ style: 'currency', currency: 'USD' }} defaultValue={1234.5} />
 ```
+
+### In Uzbek and Russian
+
+With `uz` or `ru` texts, Shapeon writes and reads the number itself, the same in every browser: `1 234 567,50 so‘m`, `12,5%`. People can type `1234,5` or `1234.5`, with spaces between thousands or without. A text that could mean two numbers, such as `1,234.5`, is not read at all, rather than read wrong. See [Texts and languages](/guide/texts#numbers-in-every-browser).
 
 ### In a form
 

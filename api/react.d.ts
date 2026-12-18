@@ -1601,6 +1601,7 @@ interface ShapeonProviderProps {
 
 interface Texts {
     locale: string;
+    number?: NumberWords | undefined;
     breadcrumbs: {
         label: string;
     };
@@ -1662,8 +1663,9 @@ interface Texts {
 
 type TextsOverride = {
     locale?: string;
+    number?: NumberWords | undefined;
 } & {
-    [Group in Exclude<keyof Texts, "locale">]?: Partial<Texts[Group]>;
+    [Group in Exclude<keyof Texts, "locale" | "number">]?: Partial<Texts[Group]>;
 };
 
 const useTexts: () => Texts

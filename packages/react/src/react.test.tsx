@@ -515,8 +515,7 @@ it('number input: the form gets the plain number, and a refused change is undone
   ])
   await act(async () => {
     zero?.focus()
-    if (zero) zero.value = '7'
-    zero?.dispatchEvent(new Event('input', { bubbles: true }))
+    if (zero) typeInto(zero, '7')
   })
   await vi.waitFor(() => expect(change).toHaveBeenCalledWith(7))
   // The app kept 0.
@@ -530,8 +529,7 @@ it('number input: after a refusal, the number from the app is written anew', asy
   const input = find('input[role="spinbutton"]') as HTMLInputElement
   await act(async () => {
     input.focus()
-    input.value = '7.'
-    input.dispatchEvent(new Event('input', { bubbles: true }))
+    typeInto(input, '7.')
   })
   await vi.waitFor(() => expect(change).toHaveBeenCalledWith(7))
   await vi.waitFor(() => expect(input.value).toBe('3'))
@@ -555,8 +553,7 @@ it('number input: a reset goes back to the first value, also to null', async () 
   const sent = () => new FormData(find('form') as HTMLFormElement).get('k')
   await act(async () => {
     input.focus()
-    input.value = '5'
-    input.dispatchEvent(new Event('input', { bubbles: true }))
+    typeInto(input, '5')
   })
   await vi.waitFor(() => expect(sent()).toBe('5'))
   await act(async () => {
