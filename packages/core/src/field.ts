@@ -44,6 +44,32 @@ export interface FieldApi {
   getErrorProps(): Attrs
 }
 
+/**
+ * A click on the label of a group (RadioGroup, CheckboxGroup): the label points at the group's
+ * element, which a label cannot focus. Focus goes to the chosen radio, the group's tab stop, or
+ * else to the first item.
+ */
+function focusGroup(event: {
+  currentTarget: HTMLLabelElement
+  defaultPrevented: boolean
+  preventDefault(): void
+}): void {
+  const label = event.currentTarget
+  // In a shadow root too.
+  const control = (label.getRootNode() as Document).getElementById(label.htmlFor)
+  // An element that a label focuses by itself has `labels` (input, select, textarea, button).
+  if (event.defaultPrevented || !control || 'labels' in control) return
+  // The group's own items, not those of a group inside an item.
+  const items = [...control.querySelectorAll<HTMLInputElement>('input:not([disabled])')].filter(
+    (input) => input.parentElement?.closest('[role=radiogroup],[role=group]') === control,
+  )
+  const item = items.find((input) => input.type === 'radio' && input.checked) ?? items[0]
+  if (item) {
+    event.preventDefault()
+    item.focus()
+  }
+}
+
 export function connectField(
   id: string,
   options: FieldOptions,
@@ -82,6 +108,7 @@ export function connectField(
         id: labelId,
         htmlFor: controlId,
         ...state,
+        onClick: focusGroup,
       }) as Attrs,
     getDescriptionProps: () => ({
       'data-shapeon': 'field-description',

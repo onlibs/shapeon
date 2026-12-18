@@ -545,6 +545,15 @@ it('avatar: initials when the picture fails, and a new picture starts again', as
   expect(find('img').dataset.state).toBe('loaded')
 })
 
+it('pagination: a name that the app gives wins over the default', async () => {
+  const name = shallowRef<string | undefined>('Search results')
+  await render(() => h(Pagination, { pageCount: 3, 'aria-label': name.value }))
+  expect(find('nav').getAttribute('aria-label')).toBe('Search results')
+  name.value = undefined
+  await nextTick()
+  expect(find('nav').getAttribute('aria-label')).toBe('Pagination')
+})
+
 it('pagination: follows the app, and keeps its page when there are fewer', async () => {
   const change = vi.fn()
   const props = shallowRef<{ pageCount: number; page?: number }>({ pageCount: 9 })

@@ -36,6 +36,17 @@ describe('attributes', () => {
     expect(joinIds(undefined)).toBeUndefined()
   })
 
+  it('a name that the user gives wins over ours', () => {
+    expect(attrsOver({ 'aria-label': 'Results' }, { 'aria-label': 'Pagination' })).toEqual({})
+    expect(attrsOver({ 'aria-label': '' }, { 'aria-label': 'Pagination' })).toEqual({
+      'aria-label': 'Pagination',
+    })
+    expect(attrsOver({ 'aria-label': '  ' }, { 'aria-label': 'Pagination' })).toEqual({
+      'aria-label': 'Pagination',
+    })
+    expect(attrsOver({}, { 'aria-label': 'Pagination' })).toEqual({ 'aria-label': 'Pagination' })
+  })
+
   it('"not set" does not remove what the user set', () => {
     expect(attrsOver({ title: 'x', 'aria-describedby': 'a' }, { title: undefined })).toEqual({})
     expect(attrsOver({ 'aria-describedby': 'a' }, { 'aria-describedby': 'b' })).toEqual({
