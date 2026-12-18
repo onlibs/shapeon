@@ -102,6 +102,11 @@
   font-size: 13px;
 }
 
+/* Popups over the code blocks that follow an example, and under the site's navigation (30). */
+[data-shapeon*="positioner"] {
+  z-index: 25;
+}
+
 [data-shapeon~="select-trigger"] {
   width: 100%;
   text-align: start;
