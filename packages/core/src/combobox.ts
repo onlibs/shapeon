@@ -1,0 +1,383 @@
+import {
+  collection,
+  connect,
+  type Props as EngineProps,
+  type Machine,
+  machine,
+  type Service,
+} from '@zag-js/combobox'
+import { type Attrs, type Defined, joinIds, keysOf, type Normalize, partsOf, plain } from './attrs'
+import { type ControlOptions, controlOptionKeys, idOf } from './control'
+import type { FieldControl } from './field'
+import { checkItems, findItem, type ItemData, type ItemValue, keyOf } from './items'
+import { keepOpenForToasts } from './outside'
+import { positionerStyle } from './popup'
+import type { SelectPlacement } from './select'
+
+/** The list is placed on this side of the input, and flips when there is no room. */
+export type ComboboxPlacement = SelectPlacement
+
+export interface ComboboxOptions<Item extends ItemData = ItemData> extends ControlOptions {
+  items: readonly Item[]
+  /** The selected value, `null` for none. Set it together with the change handler to control it. */
+  value?: Item['value'] | null | undefined
+  /** Selected at first, when `value` is not set. A form reset returns to it. */
+  defaultValue?: Item['value'] | null | undefined
+  open?: boolean | undefined
+  defaultOpen?: boolean | undefined
+  /**
+   * Sends the value of the selected item with the form under this name, not the text of the
+   * input. Nothing is sent while nothing is selected.
+   */
+  name?: string | undefined
+  /** Shown while the input is empty. */
+  placeholder?: string | undefined
+  /**
+   * Which items the typed text finds. Default: those whose label has it, with no difference
+   * between capital and small letters, letters with and without marks, or `'` and `ʻ`.
+   * `false` shows every item, for results that the app looks up itself (on a server).
+   */
+  filter?: ((item: Item, search: string) => boolean) | false | undefined
+  /** Results are on their way: the list tells screen readers, and the empty part stays hidden. */
+  loading?: boolean | undefined
+  /** Opens the list on a click in the input. Default true. */
+  openOnClick?: boolean | undefined
+  /** Default `bottom-start`. */
+  placement?: ComboboxPlacement | undefined
+  /** Space between the input and the list, in pixels. Default 8. */
+  offset?: number | undefined
+  /** The name of the button that opens the list. Default `Show suggestions`. */
+  triggerLabel?: string | undefined
+  /** The name of the button that clears the value. Default `Clear`. */
+  clearLabel?: string | undefined
+  /** Shown and said to screen readers when no item matches. Default `No results`. */
+  emptyLabel?: string | undefined
+  /** Said to screen readers while results load. Default `Loading results`. */
+  loadingLabel?: string | undefined
+  /** Said to screen readers once typing stops; `{count}` is the number of items. Default `{count} results`. */
+  resultsLabel?: string | undefined
+}
+
+export const comboboxOptionKeys: Record<keyof ComboboxOptions, true> =
+  /* @__PURE__ */ keysOf<ComboboxOptions>(() => ({
+    ...controlOptionKeys,
+    items: true,
+    value: true,
+    defaultValue: true,
+    open: true,
+    defaultOpen: true,
+    placeholder: true,
+    filter: true,
+    loading: true,
+    openOnClick: true,
+    placement: true,
+    offset: true,
+    triggerLabel: true,
+    clearLabel: true,
+    emptyLabel: true,
+    loadingLabel: true,
+    resultsLabel: true,
+  }))
+
+/** What the adapter tells the engine and the parts on every render. */
+export interface ComboboxState<Item extends ItemData = ItemData> {
+  /** Every item. */
+  items: readonly Item[]
+  /** The items that match the typed text, from `comboboxMatches()`. */
+  matches: readonly Item[]
+  /** The matches, from `comboboxCollection()`. */
+  collection: ComboboxCollection
+  value: ItemValue | null
+  /** The selected item, from `comboboxItem()`. */
+  item: Item | null
+  /** The text of the input. */
+  text: string
+}
+
+/** Told about every change. */
+export interface ComboboxHandlers<Item extends ItemData = ItemData> {
+  /** `item` is the whole selected item, `null` when the value was cleared. */
+  onValueChange(value: Item['value'] | null, details: { item: Item | null }): void
+  onOpenChange(open: boolean): void
+  /** The user typed into the input. */
+  onType(text: string): void
+  /** Typing is over: focus left the input, or Escape was pressed. */
+  onLeave(): void
+}
+
+export const comboboxMachine: Machine = machine as Machine
+
+export type ComboboxCollection = EngineProps['collection']
+
+/** Create once per list of matches: it indexes every item. */
+export function comboboxCollection(items: readonly ItemData[]): ComboboxCollection {
+  return collection({
+    items: items as ItemData[],
+    itemToValue: keyOf,
+    itemToString: (item) => item.label,
+    isItemDisabled: (item) => Boolean(item.disabled),
+  }) as ComboboxCollection
+}
+
+/** Text to compare: no case, no marks over letters, and one apostrophe (`oʻ`, `o‘`, `o'`). */
+const plainText = (text: string) =>
+  text
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[ʻʼ‘’`´]/g, "'")
+    .toLowerCase()
+
+/**
+ * The items that `search` finds. While nothing is typed (`null`, or only spaces), every item:
+ * after a choice the input shows its label, and the list opens with all the items again.
+ */
+export function comboboxMatches<Item extends ItemData>(
+  items: readonly Item[],
+  search: string | null,
+  filter: ComboboxOptions<Item>['filter'],
+): readonly Item[] {
+  checkItems('Combobox', items)
+  const text = search?.trim()
+  if (!text || filter === false) return items
+  if (typeof filter === 'function') return items.filter((item) => filter(item, text))
+  const wanted = plainText(text)
+  return items.filter((item) => plainText(item.label).includes(wanted))
+}
+
+/**
+ * The item of a value: from `items`, or one known from before (the one picked last, the one shown
+ * last). A search on the server can take it out of the items while the value stays.
+ */
+export function comboboxItem<Item extends ItemData>(
+  items: readonly Item[],
+  value: ItemValue | null | undefined,
+  known: ReadonlyArray<Item | null | undefined>,
+): Item | null {
+  if (value == null) return null
+  const key = String(value)
+  return findItem(items, key) ?? known.find((item) => item != null && keyOf(item) === key) ?? null
+}
+
+const fill = (template: string, count: number) => template.replace('{count}', String(count))
+
+/** Options for the engine. The names of the engine stay in this file. */
+export function comboboxMachineProps<Item extends ItemData>(
+  id: string,
+  options: Omit<ComboboxOptions<Item>, 'items'>,
+  state: ComboboxState<Item>,
+  handlers: ComboboxHandlers<Item>,
+  field: FieldControl | undefined,
+): Defined<EngineProps> {
+  const {
+    id: ownId,
+    value: _value,
+    defaultValue: _defaultValue,
+    // The hidden input sends the value; the text of the input stays out of the form.
+    name: _name,
+    filter: _filter,
+    placement,
+    offset,
+    openOnClick,
+    triggerLabel,
+    clearLabel,
+    emptyLabel,
+    loadingLabel,
+    resultsLabel,
+    ...rest
+  } = options
+  return {
+    ...rest,
+    id,
+    // A label points at the input.
+    ids: {
+      item: (key) => idOf(id, 'item', String(key)),
+      ...(ownId !== undefined && { input: ownId }),
+      ...(field && { label: field.labelId, input: field.controlId }),
+    },
+    collection: state.collection,
+    value: state.value === null ? [] : [String(state.value)],
+    inputValue: state.text,
+    openOnClick: openOnClick ?? true,
+    // Enter picks the first match, as in a search box.
+    inputBehavior: 'autohighlight',
+    // The width comes from CSS, with `--shapeon-anchor-width`: an inline one would win over it.
+    positioning: { placement: placement ?? 'bottom-start', gutter: offset ?? 8, sameWidth: false },
+    translations: {
+      triggerLabel: triggerLabel ?? 'Show suggestions',
+      clearTriggerLabel: clearLabel ?? 'Clear',
+      noResults: emptyLabel ?? 'No results',
+      loading: loadingLabel ?? 'Loading results',
+      resultsCount: (count) =>
+        resultsLabel !== undefined
+          ? fill(resultsLabel, count)
+          : count === 1
+            ? '1 result'
+            : `${count} results`,
+    },
+    onValueChange: (details) => {
+      const key = details.value[0] ?? null
+      // The engine finds the item among the matches; ours knows all of them.
+      const item = ((details.items[0] as Item | undefined) ?? findItem(state.items, key)) || null
+      handlers.onValueChange(item ? item.value : key, { item })
+    },
+    onOpenChange: (details) => handlers.onOpenChange(details.open),
+    onInteractOutside: keepOpenForToasts,
+    // The engine takes `undefined` as "not set"; its types do not say so.
+  } as Defined<EngineProps>
+}
+
+export interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
+  open: boolean
+  setOpen(open: boolean): void
+  /** The selected value, `null` for none. */
+  value: Item['value'] | null
+  item: Item | null
+  setValue(value: Item['value'] | null): void
+  /** The text in the input: what is typed, or the label of the selected item. */
+  text: string
+  /** The items that match the typed text, to render in the list. All of them before typing. */
+  matches: readonly Item[]
+  /** Whether no item matches, and none is loading: the empty part shows. */
+  empty: boolean
+  loading: boolean
+  /** The default text of the empty part. */
+  emptyLabel: string
+  focus(): void
+  getRootProps(): Props
+  getLabelProps(): Props
+  /** Around the input and its buttons. The list lines up with it. */
+  getControlProps(): Props
+  getInputProps(): Props
+  getTriggerProps(): Props
+  getClearTriggerProps(): Props
+  getPositionerProps(): Props
+  getContentProps(): Props
+  getItemProps(item: Item): Props
+  getItemIndicatorProps(item: Item): Props
+  getEmptyProps(): Props
+  /** Sends the value with a form. Render it inside the root. */
+  getHiddenInputProps(): Props
+}
+
+interface InputEvent {
+  currentTarget: { value: string }
+}
+
+interface BlurEvent {
+  relatedTarget: unknown
+}
+
+interface KeyEvent {
+  key: string
+  keyCode?: number
+  defaultPrevented: boolean
+  isComposing?: boolean
+  nativeEvent?: { isComposing?: boolean }
+}
+
+/**
+ * Closes the list when focus leaves for good. The engine sees that only a frame after the list
+ * opens, so a Tab right after typing would leave it open over the page.
+ */
+function closeOnLeave(service: Service, event: BlurEvent): void {
+  if (!service.state.hasTag('open')) return
+  const next = event.relatedTarget
+  const own = [`combobox:${service.prop('id')}`, `combobox:${service.prop('id')}:content`]
+  if (next instanceof Node && own.some((id) => service.scope.getById(id)?.contains(next))) return
+  // What the engine sends for a click outside: the typed text goes, focus stays where it went.
+  service.send({ type: 'LAYER.INTERACT_OUTSIDE', src: 'interact-outside', restoreFocus: false })
+}
+
+export function connectCombobox<Item extends ItemData, Props = Attrs>(
+  service: Service,
+  options: Pick<ComboboxOptions<Item>, 'name' | 'form' | 'disabled' | 'emptyLabel'>,
+  state: ComboboxState<Item>,
+  handlers: Pick<ComboboxHandlers<Item>, 'onValueChange' | 'onType' | 'onLeave'>,
+  normalize: Normalize,
+  field: FieldControl | undefined,
+): ComboboxApi<Item, Props> {
+  const api = connect(service, plain)
+  const part = partsOf<Props>('combobox', normalize)
+  const { value, item } = state
+  const loading = Boolean(service.prop('loading'))
+  const empty = state.matches.length === 0 && !loading
+  return {
+    open: api.open,
+    setOpen: api.setOpen,
+    value,
+    item,
+    setValue: (next) => {
+      const nextItem = findItem(state.items, next == null ? null : String(next))
+      handlers.onValueChange(nextItem ? nextItem.value : (next ?? null), { item: nextItem })
+    },
+    text: state.text,
+    matches: state.matches,
+    empty,
+    loading,
+    emptyLabel: options.emptyLabel ?? 'No results',
+    focus: api.focus,
+    getRootProps: () => part('root', api.getRootProps()),
+    getLabelProps: () => part('label', api.getLabelProps()),
+    getControlProps: () => part('control', api.getControlProps()),
+    getInputProps: () => {
+      const input = api.getInputProps() as Attrs & {
+        onChange: (event: InputEvent) => void
+        onBlur: () => void
+        onKeyDown: (event: KeyEvent) => void
+      }
+      return part('input', input, {
+        'aria-describedby': joinIds(field?.describedBy),
+        // The list is on the page only while it is open.
+        'aria-controls': api.open ? input['aria-controls'] : undefined,
+        onChange: (event: InputEvent) => {
+          input.onChange(event)
+          handlers.onType(event.currentTarget.value)
+        },
+        onBlur: (event: BlurEvent) => {
+          input.onBlur()
+          closeOnLeave(service, event)
+          handlers.onLeave()
+        },
+        onKeyDown: (event: KeyEvent) => {
+          // Not the Escape that ends a composition (IME), nor one that the app took.
+          const composing = !!(event.nativeEvent ?? event).isComposing || event.keyCode === 229
+          const cancel = event.key === 'Escape' && !event.defaultPrevented && !composing
+          input.onKeyDown(event)
+          // Also with the list closed, where the engine tells nothing: the label comes back.
+          if (cancel) handlers.onLeave()
+        },
+      })
+    },
+    getTriggerProps: () => part('trigger', api.getTriggerProps()),
+    getClearTriggerProps: () => part('clear-trigger', api.getClearTriggerProps()),
+    getPositionerProps: () => {
+      const attrs = api.getPositionerProps() as Attrs
+      return part('positioner', attrs, positionerStyle(attrs))
+    },
+    getContentProps: () => part('content', api.getContentProps()),
+    getItemProps: (it) => part('item', api.getItemProps({ item: it })),
+    getItemIndicatorProps: (it) => part('item-indicator', api.getItemIndicatorProps({ item: it })),
+    // Screen readers hear the same from the engine, which says it once typing stops.
+    getEmptyProps: () => part('empty', { 'aria-hidden': true }),
+    getHiddenInputProps: () =>
+      normalize.input({
+        type: 'hidden',
+        // Without a name a form skips the element: nothing selected sends nothing.
+        name: value === null ? undefined : options.name,
+        form: options.form,
+        value: value === null ? '' : String(value),
+        disabled: options.disabled,
+      }) as Props,
+  }
+}
+
+/**
+ * After a form reset: the text of the first value back in the input. The browser puts back the
+ * text that the input had at first, and in Vue it empties an input that was not touched.
+ */
+export function resetComboboxText(service: Service, text: string): void {
+  const input = service.scope.getById<HTMLInputElement>(
+    service.prop('ids')?.input ?? `combobox:${service.prop('id')}:input`,
+  )
+  if (input) input.value = text
+}

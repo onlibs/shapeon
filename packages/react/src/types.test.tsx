@@ -5,6 +5,7 @@ import { Breadcrumbs } from './breadcrumbs'
 import { Button, type ButtonProps } from './button'
 import { Checkbox } from './checkbox'
 import { CheckboxGroup } from './checkbox-group'
+import { Combobox } from './combobox'
 import { DialogTrigger } from './dialog'
 import { MaskInput } from './mask-input'
 import { Menu, MenuItem, MenuRadioGroup } from './menu'
@@ -157,6 +158,21 @@ test('types', () => {
     />,
     // @ts-expect-error: one of the three kinds.
     <PinInput key="36" type="hex" />,
+    <Combobox
+      key="37"
+      items={items}
+      filter={(item, search) => item.extra && search !== ''}
+      onValueChange={(value, { item }) => {
+        expectTypeOf(value).toEqualTypeOf<number | null>()
+        expectTypeOf(item?.extra).toEqualTypeOf<boolean | undefined>()
+      }}
+      onSearchChange={(search) => expectTypeOf(search).toEqualTypeOf<string>()}
+      renderItem={(item) => String(item.extra)}
+    />,
+    // @ts-expect-error: the value must be one of the items' values.
+    <Combobox key="38" items={items} value="one" />,
+    // @ts-expect-error: a filter or false, not true.
+    <Combobox key="39" items={items} filter={true} />,
   ]
   expectTypeOf(samples).toBeFunction()
   const work = () =>

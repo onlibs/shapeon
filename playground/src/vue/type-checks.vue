@@ -1,5 +1,6 @@
 <!-- Never rendered: `pnpm typecheck` proves that templates infer the types of the items. -->
 <script setup lang="ts">
+import { Combobox } from '@shapeon/vue/combobox'
 import { Menu, MenuRadioGroup } from '@shapeon/vue/menu'
 import { RadioGroup } from '@shapeon/vue/radio-group'
 import { Select } from '@shapeon/vue/select'
@@ -34,4 +35,9 @@ const isString = (_: string | null) => {}
   <Select :items="items" @update:model-value="(value) => isString(value)" />
   <!-- @vue-expect-error The value must be one of the items' values. -->
   <Select :items="items" model-value="one" />
+  <Combobox :items="items" :filter="(item, search) => item.extra && search !== ''" @update:model-value="(value, details) => { isNumber(value); details.item?.extra }">
+    <template #item="{ item }">{{ isBoolean(item.extra) }}</template>
+  </Combobox>
+  <!-- @vue-expect-error The value must be one of the items' values. -->
+  <Combobox :items="items" model-value="one" />
 </template>

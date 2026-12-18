@@ -1,9 +1,16 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 
+/** Two frames: the engines set some attributes a frame after a render (a tab panel's tabindex). */
+const settle = (page: Page) =>
+  page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  )
+
 /** The DOM of the page without what may differ: ids, the order of attributes, positions. */
-const snapshot = (page: Page) =>
-  page.evaluate(() => {
+const snapshot = async (page: Page) => {
+  await settle(page)
+  return page.evaluate(() => {
     const ids: string[] = []
     for (const el of document.querySelectorAll('body [id]')) ids.push(el.id)
     const clean = (value: string) =>
@@ -11,7 +18,9 @@ const snapshot = (page: Page) =>
         .split(' ')
         .map((word) => (ids.includes(word) ? `#${ids.indexOf(word)}` : word))
         // The id of a popup that is not on the page now.
-        .map((word) => word.replace(/^(select|dialog|menu|tooltip|tabs):(:\w+:|[^:]+)/, '$1'))
+        .map((word) =>
+          word.replace(/^(select|combobox|dialog|menu|tooltip|tabs):(:\w+:|[^:]+)/, '$1'),
+        )
         // The name of a radio group that has none.
         .map((word) => word.replace(/^shapeon-(:r\w+:|_r_\w+_|v-\d+)$/, 'name'))
         // The id itself, as each framework makes it.
@@ -41,6 +50,13 @@ const snapshot = (page: Page) =>
     walk(document.body, 0)
     return lines.join('\n')
   })
+}
+
+const photoLoaded = async (page: Page) => {
+  const photo = page.getByRole('img', { name: 'Good Photo' })
+  await photo.scrollIntoViewIfNeeded()
+  await expect(photo).toHaveAttribute('data-state', 'loaded')
+}
 
 const states: Record<string, (page: Page) => Promise<void>> = {
   'at first': async () => {},
@@ -51,6 +67,24 @@ const states: Record<string, (page: Page) => Promise<void>> = {
   'item chosen': async (page) => {
     await page.getByRole('combobox', { name: 'Controlled city' }).click()
     await page.getByRole('option', { name: 'Nukus' }).click()
+    await expect(page.getByRole('listbox')).toHaveCount(0)
+  },
+  // The page scrolls down to the comboboxes: a lazy photo there loads first, in both runs.
+  'combobox searching': async (page) => {
+    await photoLoaded(page)
+    await page.getByRole('combobox', { name: 'Town' }).click()
+    await page.keyboard.type('a')
+    await expect(page.getByRole('option', { name: 'Samarqand' })).toHaveAttribute(
+      'data-highlighted',
+      '',
+    )
+  },
+  'combobox chosen': async (page) => {
+    await photoLoaded(page)
+    const region = page.getByRole('combobox', { name: 'Region' })
+    await region.click()
+    await page.getByRole('option', { name: 'Namangan' }).click()
+    await expect(region).toHaveValue('Namangan')
     await expect(page.getByRole('listbox')).toHaveCount(0)
   },
   'dialog open': async (page) => {

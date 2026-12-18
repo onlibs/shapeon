@@ -1,6 +1,6 @@
 # Shapeon: dizayn hujjati
 
-Holat: 2026-12-17. Prototip qabul qilindi, 0.1 ning hamma komponenti yozildi: forma elementlari, ochiladiganlar (Menu, Tooltip, ConfirmDialog), xabarlar (Toast, Alert), Tabs, Avatar va Pagination. 0.2 da Progress, Breadcrumbs, CheckboxGroup, NumberInput, MaskInput va PinInput tayyor.
+Holat: 2026-12-17. Prototip qabul qilindi, 0.1 ning hamma komponenti yozildi: forma elementlari, ochiladiganlar (Menu, Tooltip, ConfirmDialog), xabarlar (Toast, Alert), Tabs, Avatar va Pagination. 0.2 da Progress, Breadcrumbs, CheckboxGroup, NumberInput, MaskInput, PinInput va Combobox tayyor.
 
 **Shapeon** har qanday frameworkda ishlaydigan UI kutubxona. Komponentlar stilsiz keladi, ko'rinishni
 tayyor kit yoki dasturchining o'z CSS'i beradi. Writeon bilan bitta oila, lekin alohida repo va versiya.
@@ -123,6 +123,11 @@ const select = useSelect({ items: cities })
 54. O'rtadagi katak o'chirilsa, keyingilari chapga suriladi. Ilova o'zgarishni rad etsa, kataklar o'zgarishdan oldingi holatiga qaytadi. `autoSubmit` formani faqat kod yozib yoki paste qilib to'ldirilganda yuboradi, reset'dan keyin emas.
 55. Har katakning ekran o'quvchi uchun nomi bor (`1 of 4`, `inputLabel` bilan o'zgaradi). Guruhni label yoki Field nomlaydi, Field label'i bosilsa yoziladigan katakka fokus o'tadi.
 56. Bo'sh katakda default belgi yo'q (Zag'niki `○`, ekran o'quvchi uni "oq doira" deb o'qiydi). `otp` SMS'dagi kodni telefon taklif qiladigan qiladi.
+57. `Combobox` qiymati Select'dagidek: `items`dan bittasining `value`si yoki `null`. Forma yashirin input orqali shu `value`ni yuboradi, input'dagi matnni emas. Hech narsa tanlanmagan bo'lsa, hech narsa yuborilmaydi.
+58. Yozilgan matn ro'yxatni qisqartiradi: katta-kichik harf, harf ustidagi belgi va apostrof turi (`'`, `ʻ`, `‘`) farq qilmaydi. Enter birinchi mos elementni tanlaydi. Tanlangandan keyin input element nomini ko'rsatadi, ro'yxat yana hamma element bilan ochiladi. Boshqa qoida `filter` bilan beriladi.
+59. Server qidiruvi: `filter={false}`, matn `onSearchChange`ga keladi, qidiruv tugaganda `''`. `loading` paytida ekran o'quvchiga yuklanayotgani aytiladi. Tanlangan element keyingi natijalarda bo'lmasa ham, uning nomi input'da qoladi.
+60. Mos element tanlanmasa (Escape, fokus chiqdi), input tanlangan qiymat nomiga qaytadi. Input bo'shatilsa, qiymat `null` bo'ladi. Ilova rad etsa, eski nom qoladi. Forma reset `defaultValue`'ga, u bo'lmasa birinchi qiymatga qaytaradi.
+61. Natijalar soni va "topilmadi" ekran o'quvchiga yozish to'xtaganda aytiladi (`resultsLabel`, `emptyLabel`). Ko'rinadigan "topilmadi" matni ekran o'quvchidan yashirin, ikki marta o'qilmaydi.
 
 ## 5. Stil shartnomasi
 

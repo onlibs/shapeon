@@ -14,6 +14,15 @@ export const cities: City[] = [
   { value: 5, label: 'Nukus', region: 'Qoraqalpogʻiston' },
 ]
 
+/** Uzbek names, written with the different apostrophes that people type. */
+export const regions = [
+  { value: 'an', label: 'Andijon' },
+  { value: 'fg', label: 'Fargʻona' },
+  { value: 'nm', label: 'Namangan' },
+  { value: 'qq', label: "Qoraqalpog'iston" },
+  { value: 'sx', label: 'Surxondaryo' },
+]
+
 export const langs = [
   { value: 'uz', label: 'Oʻzbekcha' },
   { value: 'en', label: 'English' },

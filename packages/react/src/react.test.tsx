@@ -8,6 +8,7 @@ import { Breadcrumbs } from './breadcrumbs'
 import { Button } from './button'
 import { Checkbox } from './checkbox'
 import { CheckboxGroup } from './checkbox-group'
+import { Combobox } from './combobox'
 import { ConfirmDialog } from './confirm-dialog'
 import { Dialog, DialogTrigger } from './dialog'
 import { Field } from './field'
@@ -655,4 +656,135 @@ it('pin input: autoSubmit sends a typed code, not one that a reset puts back; a 
       ),
     ).toEqual(['1 of 3', '2 of 3', '3 of 3']),
   )
+})
+
+/** The list is placed by a library that watches its size, which jsdom cannot. */
+function stubResizeObserver() {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  )
+}
+
+it('combobox: the label on the server, the value in the form, and a field names it', async () => {
+  stubResizeObserver()
+  const tree = (
+    <form>
+      <Field label="Town" description="Any">
+        <Combobox name="town" items={items} defaultValue={2} />
+      </Field>
+      <Combobox label="Plain" items={items} />
+    </form>
+  )
+  const html = renderToString(tree)
+  expect(html).toContain('value="Two"')
+  expect(html).toContain('type="hidden" name="town" value="2"')
+  await render(tree)
+  const [town, plain] = document.querySelectorAll<HTMLInputElement>('[role="combobox"]')
+  expect(find('[data-shapeon~="field-label"]').getAttribute('for')).toBe(town?.id)
+  expect(town?.getAttribute('aria-describedby')).toBe(
+    find('[data-shapeon~="field-description"]').id,
+  )
+  // Without a name, nothing; the text of the input never goes.
+  expect([...new FormData(find('form') as HTMLFormElement)]).toEqual([['town', '2']])
+  await act(async () => {
+    plain?.focus()
+    if (plain) typeInto(plain, 'on')
+  })
+  await vi.waitFor(() =>
+    expect([...document.querySelectorAll('[role="option"]')].map((el) => el.textContent)).toEqual([
+      'One',
+    ]),
+  )
+  // An emptied input is no value.
+  await act(async () => {
+    town?.focus()
+    if (town) typeInto(town, '')
+  })
+  await vi.waitFor(() => expect([...new FormData(find('form') as HTMLFormElement)]).toEqual([]))
+  expect(error).not.toHaveBeenCalled()
+})
+
+it('combobox: a refused change keeps the label, and a reset goes back to the first value', async () => {
+  stubResizeObserver()
+  const change = vi.fn()
+  await render(
+    <form>
+      <Combobox label="Kept" name="kept" items={items} value={1} onValueChange={change} />
+      <Combobox label="Own" name="own" items={items} />
+    </form>,
+  )
+  const [kept, own] = document.querySelectorAll<HTMLInputElement>('[role="combobox"]')
+  const pick = async (input: HTMLInputElement | undefined, label: string) => {
+    await act(async () => {
+      input?.focus()
+      input?.click()
+    })
+    const option = await vi.waitFor(() => {
+      const list = document.getElementById(input?.getAttribute('aria-controls') ?? '')
+      const found = [...(list?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])].find(
+        (el) => el.textContent === label,
+      )
+      if (!found) throw new Error(`no option ${label}`)
+      return found
+    })
+    await act(async () => {
+      option.click()
+      // The engine gives focus back to the input a frame later.
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+    })
+  }
+  await pick(kept, 'Two')
+  expect(change).toHaveBeenCalledWith(2, { item: items[1] })
+  await vi.waitFor(() => expect(kept?.value).toBe('One'))
+  await pick(own, 'Two')
+  await vi.waitFor(() => expect(own?.value).toBe('Two'))
+  const sent = () => [...new FormData(find('form') as HTMLFormElement)]
+  expect(sent()).toEqual([
+    ['kept', '1'],
+    ['own', '2'],
+  ])
+  await act(async () => {
+    ;(find('form') as HTMLFormElement).reset()
+    await new Promise((done) => setTimeout(done))
+  })
+  await vi.waitFor(() => expect([own?.value, sent()]).toEqual(['', [['kept', '1']]]))
+  expect(error).not.toHaveBeenCalled()
+})
+
+it('combobox: the label stays when results leave its item out, and Escape gives up typing', async () => {
+  stubResizeObserver()
+  const change = vi.fn()
+  const view = (shown: typeof items) => (
+    <Combobox
+      label="Kept"
+      items={shown}
+      filter={false}
+      value={1}
+      onValueChange={change}
+      open={false}
+    />
+  )
+  await render(view(items))
+  const input = find('[role="combobox"]') as HTMLInputElement
+  expect(input.value).toBe('One')
+  // Results from a server without the selected item.
+  await render(view(items.slice(1)))
+  expect(input.value).toBe('One')
+  await act(async () => {
+    input.focus()
+    typeInto(input, 'Tw')
+  })
+  expect(input.value).toBe('Tw')
+  // The list is closed: the engine says nothing about Escape there.
+  await act(async () => {
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  })
+  await vi.waitFor(() => expect(input.value).toBe('One'))
+  expect(change).not.toHaveBeenCalled()
+  expect(error).not.toHaveBeenCalled()
 })

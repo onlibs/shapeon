@@ -19,6 +19,7 @@ test('the server sends the content', async ({ request, baseURL }) => {
     'role="spinbutton"',
     'value="+998 (90) 123-45-67"',
     'aria-label="4 of 4"',
+    'value="Samarqand"',
   ])
     expect(html).toContain(text)
   // Next also sends the props of client components; only one panel is drawn.
@@ -80,6 +81,15 @@ test('hydrates without a mismatch and works', async ({ page }) => {
   await page.getByText('Server code').click()
   await page.keyboard.type('34')
   await expect(pin.nth(3)).toHaveValue('4')
+  const town = page.getByRole('combobox', { name: 'Server town' })
+  await expect(town).toHaveValue('Samarqand')
+  await town.fill('tosh')
+  await expect(page.getByRole('option', { name: 'Toshkent' })).toHaveAttribute(
+    'data-highlighted',
+    '',
+  )
+  await page.keyboard.press('Enter')
+  await expect(town).toHaveValue('Toshkent')
   await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Server page')
   await expect(page.getByRole('progressbar', { name: 'Server progress' })).toHaveAttribute(
     'aria-valuetext',
