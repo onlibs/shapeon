@@ -4,6 +4,7 @@ import { Breadcrumbs } from '@shapeon/react/breadcrumbs'
 import { Button } from '@shapeon/react/button'
 import { Checkbox } from '@shapeon/react/checkbox'
 import { CheckboxGroup } from '@shapeon/react/checkbox-group'
+import { Combobox } from '@shapeon/react/combobox'
 import { ConfirmDialog } from '@shapeon/react/confirm-dialog'
 import { Dialog, DialogClose } from '@shapeon/react/dialog'
 import { Field } from '@shapeon/react/field'
@@ -52,6 +53,7 @@ export default function Page() {
         defaultValue="901234567"
       />
       <PinInput label="Server code" name="pin" defaultValue="12" />
+      <Combobox label="Server town" name="town" items={cities} defaultValue={2} />
       <Field label="Note">
         <Textarea defaultValue="From the server" autoResize />
       </Field>

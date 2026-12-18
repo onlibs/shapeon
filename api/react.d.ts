@@ -242,6 +242,131 @@ interface UseCheckboxGroupOptions<Item extends ItemData = ItemData> extends Chec
 
 type UseCheckboxGroupReturn<Item extends ItemData = ItemData> = CheckboxGroupApi<Item, HTMLAttributes<HTMLElement>>;
 
+// @shapeon/react/combobox
+
+function Combobox<Item extends ItemData>({ label, renderItem, ...root }: ComboboxProps<Item>): ReactNode;
+
+interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
+    open: boolean;
+    setOpen(open: boolean): void;
+    value: Item["value"] | null;
+    item: Item | null;
+    setValue(value: Item["value"] | null): void;
+    text: string;
+    matches: readonly Item[];
+    empty: boolean;
+    loading: boolean;
+    emptyLabel: string;
+    focus(): void;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getControlProps(): Props;
+    getInputProps(): Props;
+    getTriggerProps(): Props;
+    getClearTriggerProps(): Props;
+    getPositionerProps(): Props;
+    getContentProps(): Props;
+    getItemProps(item: Item): Props;
+    getItemIndicatorProps(item: Item): Props;
+    getEmptyProps(): Props;
+    getHiddenInputProps(): Props;
+}
+
+const ComboboxClearTrigger: PartComponent<"button">
+
+type ComboboxClearTriggerProps = PartProps<"button">;
+
+const ComboboxContent: PartComponent<"div", ComboboxContentOptions>
+
+type ComboboxContentOptions = PopupContentOptions;
+
+type ComboboxContentProps = PartProps<"div", ComboboxContentOptions>;
+
+const ComboboxControl: PartComponent<"div">
+
+type ComboboxControlProps = PartProps<"div">;
+
+const ComboboxEmpty: PartComponent<"div">
+
+type ComboboxEmptyProps = PartProps<"div">;
+
+const ComboboxInput: PartComponent<"input">
+
+type ComboboxInputProps = PartProps<"input">;
+
+const ComboboxItem: PartComponent<"div", ComboboxItemOptions>
+
+const ComboboxItemIndicator: PartComponent<"span">
+
+type ComboboxItemIndicatorProps = PartProps<"span">;
+
+interface ComboboxItemOptions {
+    item: ItemData;
+}
+
+type ComboboxItemProps = PartProps<"div", ComboboxItemOptions>;
+
+const ComboboxLabel: PartComponent<"label">
+
+type ComboboxLabelProps = PartProps<"label">;
+
+interface ComboboxOptions<Item extends ItemData = ItemData> extends ControlOptions {
+    items: readonly Item[];
+    value?: Item["value"] | null | undefined;
+    defaultValue?: Item["value"] | null | undefined;
+    open?: boolean | undefined;
+    defaultOpen?: boolean | undefined;
+    name?: string | undefined;
+    placeholder?: string | undefined;
+    filter?: ((item: Item, search: string) => boolean) | false | undefined;
+    loading?: boolean | undefined;
+    openOnClick?: boolean | undefined;
+    placement?: ComboboxPlacement | undefined;
+    offset?: number | undefined;
+    triggerLabel?: string | undefined;
+    clearLabel?: string | undefined;
+    emptyLabel?: string | undefined;
+    loadingLabel?: string | undefined;
+    resultsLabel?: string | undefined;
+}
+
+type ComboboxPlacement = SelectPlacement;
+
+type ComboboxProps<Item extends ItemData = ItemData> = ComboboxRootProps<Item> & {
+    label?: ReactNode;
+    renderItem?: ((item: Item) => ReactNode) | undefined;
+};
+
+const ComboboxRoot: <Item extends ItemData>(props: ComboboxRootProps<Item>) => ReactNode
+
+type ComboboxRootProps<Item extends ItemData = ItemData> = PartProps<"div", UseComboboxOptions<Item>>;
+
+const ComboboxTrigger: PartComponent<"button">
+
+type ComboboxTriggerProps = PartProps<"button">;
+
+interface ItemData<Value extends ItemValue = ItemValue> {
+    value: Value;
+    label: string;
+    disabled?: boolean | undefined;
+}
+
+type ItemValue = string | number;
+
+type PortalTarget = boolean | HTMLElement | (() => HTMLElement | null);
+
+function useCombobox<Item extends ItemData>(options: UseComboboxOptions<Item>): UseComboboxReturn<Item>;
+
+interface UseComboboxOptions<Item extends ItemData = ItemData> extends ComboboxOptions<Item> {
+    onValueChange?: ((value: Item["value"] | null, details: {
+        item: Item | null;
+    }) => void) | undefined;
+    onOpenChange?: ((open: boolean) => void) | undefined;
+    onSearchChange?: ((search: string) => void) | undefined;
+}
+
+type UseComboboxReturn<Item extends ItemData = ItemData> = ComboboxApi<Item, HTMLAttributes<HTMLElement>>;
+
 // @shapeon/react/confirm-dialog
 
 type ButtonProps = PartProps<"button", ButtonOptions>;

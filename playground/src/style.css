@@ -47,6 +47,7 @@ output {
 [data-shapeon~="button"],
 [data-shapeon~="select-trigger"],
 [data-shapeon~="input"],
+[data-shapeon~="combobox-control"],
 [data-shapeon="dialog-trigger"],
 [data-shapeon="dialog-close"] {
   box-sizing: border-box;
@@ -77,11 +78,13 @@ output {
   background: #f3f4f6;
 }
 [data-shapeon~="input"][data-invalid],
-[data-shapeon~="select-trigger"][data-invalid] {
+[data-shapeon~="select-trigger"][data-invalid],
+[data-shapeon~="combobox-control"][data-invalid] {
   border-color: var(--danger);
 }
 [data-shapeon="field"],
-[data-shapeon~="select-root"] {
+[data-shapeon~="select-root"],
+[data-shapeon~="combobox-root"] {
   display: grid;
   gap: 4px;
   min-width: 220px;
@@ -99,7 +102,8 @@ output {
   width: 100%;
   text-align: start;
 }
-[data-shapeon~="select-content"] {
+[data-shapeon~="select-content"],
+[data-shapeon~="combobox-content"] {
   box-sizing: border-box;
   min-width: var(--shapeon-anchor-width);
   max-height: min(260px, var(--shapeon-available-height));
@@ -111,20 +115,56 @@ output {
   box-shadow: 0 8px 24px rgb(0 0 0 / 14%);
   outline: none;
 }
-[data-shapeon~="select-item"] {
+[data-shapeon~="select-item"],
+[data-shapeon~="combobox-item"] {
   padding: 6px 8px;
   border-radius: 6px;
   cursor: pointer;
 }
-[data-shapeon~="select-item"][data-highlighted] {
+[data-shapeon~="select-item"][data-highlighted],
+[data-shapeon~="combobox-item"][data-highlighted] {
   background: #e6edff;
 }
-[data-shapeon~="select-item"][data-state="checked"] {
+[data-shapeon~="select-item"][data-state="checked"],
+[data-shapeon~="combobox-item"][data-state="checked"] {
   font-weight: 600;
 }
-[data-shapeon~="select-item"][data-disabled] {
+[data-shapeon~="select-item"][data-disabled],
+[data-shapeon~="combobox-item"][data-disabled] {
   color: #6b7280;
   cursor: not-allowed;
+}
+[data-shapeon~="combobox-control"] {
+  display: flex;
+  padding: 0;
+  cursor: text;
+}
+[data-shapeon~="combobox-control"]:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+[data-shapeon~="combobox-input"] {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  outline: none;
+}
+[data-shapeon~="combobox-trigger"] {
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+[data-shapeon~="combobox-trigger"]::before {
+  content: "▾";
+}
+[data-shapeon~="combobox-empty"] {
+  padding: 6px 8px;
+  color: #4b5563;
 }
 
 [data-shapeon~="dialog-backdrop"] {

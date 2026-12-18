@@ -130,6 +130,86 @@ function checkItems(component: string, items: readonly {
 
 function checkPicture(image: HTMLImageElement, done: (loaded: boolean) => void): void;
 
+interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
+    open: boolean;
+    setOpen(open: boolean): void;
+    value: Item["value"] | null;
+    item: Item | null;
+    setValue(value: Item["value"] | null): void;
+    text: string;
+    matches: readonly Item[];
+    empty: boolean;
+    loading: boolean;
+    emptyLabel: string;
+    focus(): void;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getControlProps(): Props;
+    getInputProps(): Props;
+    getTriggerProps(): Props;
+    getClearTriggerProps(): Props;
+    getPositionerProps(): Props;
+    getContentProps(): Props;
+    getItemProps(item: Item): Props;
+    getItemIndicatorProps(item: Item): Props;
+    getEmptyProps(): Props;
+    getHiddenInputProps(): Props;
+}
+
+function comboboxCollection(items: readonly ItemData[]): ComboboxCollection;
+
+type ComboboxCollection = Props["collection"];
+
+interface ComboboxHandlers<Item extends ItemData = ItemData> {
+    onValueChange(value: Item["value"] | null, details: {
+        item: Item | null;
+    }): void;
+    onOpenChange(open: boolean): void;
+    onType(text: string): void;
+    onLeave(): void;
+}
+
+function comboboxItem<Item extends ItemData>(items: readonly Item[], value: ItemValue | null | undefined, known: ReadonlyArray<Item | null | undefined>): Item | null;
+
+const comboboxMachine: Machine
+
+function comboboxMachineProps<Item extends ItemData>(id: string, options: Omit<ComboboxOptions<Item>, "items">, state: ComboboxState<Item>, handlers: ComboboxHandlers<Item>, field: FieldControl | undefined): Defined<Props>;
+
+function comboboxMatches<Item extends ItemData>(items: readonly Item[], search: string | null, filter: ComboboxOptions<Item>["filter"]): readonly Item[];
+
+const comboboxOptionKeys: Record<keyof ComboboxOptions, true>
+
+interface ComboboxOptions<Item extends ItemData = ItemData> extends ControlOptions {
+    items: readonly Item[];
+    value?: Item["value"] | null | undefined;
+    defaultValue?: Item["value"] | null | undefined;
+    open?: boolean | undefined;
+    defaultOpen?: boolean | undefined;
+    name?: string | undefined;
+    placeholder?: string | undefined;
+    filter?: ((item: Item, search: string) => boolean) | false | undefined;
+    loading?: boolean | undefined;
+    openOnClick?: boolean | undefined;
+    placement?: ComboboxPlacement | undefined;
+    offset?: number | undefined;
+    triggerLabel?: string | undefined;
+    clearLabel?: string | undefined;
+    emptyLabel?: string | undefined;
+    loadingLabel?: string | undefined;
+    resultsLabel?: string | undefined;
+}
+
+type ComboboxPlacement = SelectPlacement;
+
+interface ComboboxState<Item extends ItemData = ItemData> {
+    items: readonly Item[];
+    matches: readonly Item[];
+    collection: ComboboxCollection;
+    value: ItemValue | null;
+    item: Item | null;
+    text: string;
+}
+
 function connectAvatar<Props = Attrs>(options: AvatarOptions, status: AvatarStatus, onResult: (result: AvatarResult) => void, normalize: Normalize): AvatarApi<Props>;
 
 function connectBreadcrumbs<Props = Attrs>(options: BreadcrumbsOptions, normalize: Normalize): BreadcrumbsApi<Props>;
@@ -139,6 +219,8 @@ function connectCheckbox<Props = Attrs>(service: Service, normalize: Normalize, 
 function connectCheckboxGroup<Item extends ItemData, Props = Attrs>(id: string, options: CheckboxGroupOptions<Item>, current: readonly Item["value"][] | undefined, onValueChange: (value: Item["value"][]) => void, normalize: Normalize, field: FieldControl | undefined, resetting?: {
     readonly current: boolean;
 } | undefined): CheckboxGroupApi<Item, Props>;
+
+function connectCombobox<Item extends ItemData, Props = Attrs>(service: Service, options: Pick<ComboboxOptions<Item>, "name" | "form" | "disabled" | "emptyLabel">, state: ComboboxState<Item>, handlers: Pick<ComboboxHandlers<Item>, "onValueChange" | "onType" | "onLeave">, normalize: Normalize, field: FieldControl | undefined): ComboboxApi<Item, Props>;
 
 function connectDialog<Props = Attrs>(service: Service, normalize: Normalize): DialogApi<Props>;
 
@@ -599,6 +681,8 @@ interface RadioGroupOptions<Item extends ItemData = ItemData> extends ControlOpt
 }
 
 function readMask(mask: string): Mask;
+
+function resetComboboxText(service: Service, text: string): void;
 
 function resetNumberInput(service: Service, value: number | null, options: NumberInputOptions): void;
 

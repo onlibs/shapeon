@@ -5,6 +5,7 @@ import { Breadcrumbs } from '@shapeon/vue/breadcrumbs'
 import { Button } from '@shapeon/vue/button'
 import { Checkbox } from '@shapeon/vue/checkbox'
 import { CheckboxGroup } from '@shapeon/vue/checkbox-group'
+import { Combobox } from '@shapeon/vue/combobox'
 import { ConfirmDialog } from '@shapeon/vue/confirm-dialog'
 import { Dialog, DialogClose } from '@shapeon/vue/dialog'
 import { Field } from '@shapeon/vue/field'
@@ -55,6 +56,7 @@ const cities = [
     <NumberInput label="Guests" name="guests" :min="1" :default-value="2" />
     <MaskInput aria-label="Phone" mask="+998 (##) ###-##-##" name="phone" default-value="901234567" />
     <PinInput label="Server code" name="pin" default-value="12" />
+    <Combobox label="Server town" name="town" :items="cities" :default-value="2" />
     <Field label="Note"><Textarea default-value="From the server" auto-resize /></Field>
     <Menu :items="cities">Actions</Menu>
     <Tooltip :as="Button" content="Saves it">Save</Tooltip>
