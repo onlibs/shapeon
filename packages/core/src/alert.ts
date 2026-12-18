@@ -2,6 +2,7 @@ import type { Attrs } from './attrs'
 import { liveRole, type MessageType } from './live'
 
 export interface AlertOptions {
+  /** What the message is about: `info`, `success`, `warning` or `error`. Errors and warnings are said at once. */
   type?: MessageType | undefined
 }
 

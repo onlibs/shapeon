@@ -154,6 +154,7 @@ export function PaginationPages({ children }: PaginationPagesProps): ReactNode {
 const PaginationItemScope = (props: { children: ReactNode }): ReactNode => props.children
 
 export interface PaginationPageOptions {
+  /** The number of the page that this element leads to. */
   page: number
 }
 

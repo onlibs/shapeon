@@ -20,12 +20,14 @@ export const breadcrumbsOptionKeys: Record<keyof BreadcrumbsOptions, true> = {
 }
 
 export interface BreadcrumbsLinkOptions {
+  /** Where it leads. Without it the step is plain text. */
   href?: string | undefined
   /** The page that is open now. With `items` it is the last of them. */
   current?: boolean | undefined
 }
 
 export interface BreadcrumbsApi<Props = Attrs> {
+  /** The steps, from the top of the site to the open page. */
   items: readonly BreadcrumbsItemData[]
   getRootProps(): Props
   getListProps(): Props

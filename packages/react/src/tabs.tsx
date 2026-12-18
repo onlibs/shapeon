@@ -36,6 +36,7 @@ import { definePart, type PartComponent, type PartProps, renderPart } from './in
 export type { ItemValue, TabsApi, TabsOptions }
 
 export interface UseTabsOptions<Value extends ItemValue = ItemValue> extends TabsOptions<Value> {
+  /** Called with the value of the tab that opens. */
   onValueChange?: ((value: Value) => void) | undefined
 }
 
@@ -95,6 +96,7 @@ export const TabsList: PartComponent<'div'> = /* @__PURE__ */ definePart<'div'>(
 export interface TabsTriggerOptions {
   /** Which panel it opens. */
   value: ItemValue
+  /** The tab cannot be opened; the keyboard skips it. */
   disabled?: boolean | undefined
 }
 
@@ -139,6 +141,7 @@ export interface TabItem<Value extends ItemValue = ItemValue> extends ItemData<V
 }
 
 export type TabsProps<Item extends TabItem = TabItem> = UseTabsOptions<Item['value']> & {
+  /** The tabs: `value`, `label`, `disabled`, and the `content` of their panel. */
   items: readonly Item[]
   /** Content of a tab. Default: its `label`. */
   renderItem?: ((item: Item) => ReactNode) | undefined

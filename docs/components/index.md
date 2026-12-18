@@ -4,7 +4,7 @@ description: Every Shapeon component, grouped by what it is for, with the entry 
 
 # Components
 
-Import each component from its own entry point: `@shapeon/react/<entry>` or `@shapeon/vue/<entry>`. The pages of the components without a link are being written.
+Import each component from its own entry point: `@shapeon/react/<entry>` or `@shapeon/vue/<entry>`.
 
 ## Forms
 
@@ -28,26 +28,26 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 
 | Component | Entry | For |
 |---|---|---|
-| Dialog | `dialog` | A window over the page. |
-| ConfirmDialog | `confirm-dialog` | A question before an action, waiting for its work. |
-| Menu | `menu` | A list of actions, with nested menus. |
-| Tooltip | `tooltip` | A short hint on hover and focus. |
+| [Dialog](./dialog) | `dialog` | A window over the page. |
+| [ConfirmDialog](./confirm-dialog) | `confirm-dialog` | A question before an action, waiting for its work. |
+| [Menu](./menu) | `menu` | A list of actions, with nested menus. |
+| [Tooltip](./tooltip) | `tooltip` | A short hint on hover and focus. |
 
 ## Messages
 
 | Component | Entry | For |
 |---|---|---|
-| Toast | `toast` | A short message from anywhere in the app. |
-| Alert | `alert` | A message that stays on the page. |
+| [Toast](./toast) | `toast` | A short message from anywhere in the app. |
+| [Alert](./alert) | `alert` | A message that stays on the page. |
 
 ## Navigation and display
 
 | Component | Entry | For |
 |---|---|---|
-| Tabs | `tabs` | Panels of one page, one at a time. |
-| Pagination | `pagination` | Pages of a long list, with links for search engines. |
-| Breadcrumbs | `breadcrumbs` | Where the page is in the site. |
-| Avatar | `avatar` | A photo, or initials when there is none. |
-| Progress | `progress` | How much of a task is done. |
+| [Tabs](./tabs) | `tabs` | Panels of one page, one at a time. |
+| [Pagination](./pagination) | `pagination` | Pages of a long list, with links for search engines. |
+| [Breadcrumbs](./breadcrumbs) | `breadcrumbs` | Where the page is in the site. |
+| [Avatar](./avatar) | `avatar` | A photo, or initials when there is none. |
+| [Progress](./progress) | `progress` | How much of a task is done. |
 
 Coming next: MultiSelect, DatePicker and FileUpload. See the [roadmap](/roadmap).

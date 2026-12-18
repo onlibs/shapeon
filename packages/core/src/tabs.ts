@@ -21,6 +21,7 @@ export interface TabsOptions<Value extends ItemValue = ItemValue> {
    * Enter or Space opens it; better when a panel loads slowly. Default `automatic`.
    */
   activation?: 'automatic' | 'manual' | undefined
+  /** Direction of the text and of the arrow keys. Default: that of the page. */
   dir?: 'ltr' | 'rtl' | undefined
 }
 
@@ -78,7 +79,9 @@ export function tabsMachineProps(
 }
 
 export interface TabsApi<Props = Attrs> {
+  /** The open tab; `null` for none. */
   value: ItemValue | null
+  /** Opens a tab: the change handler is called. */
   setValue(value: ItemValue): void
   getRootProps(): Props
   /** The element around the tabs. Give it an `aria-label`. */

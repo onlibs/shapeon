@@ -354,6 +354,7 @@ const radioKey: InjectionKey<RadioGroup> = /* @__PURE__ */ Symbol('shapeon-menu-
 export interface MenuRadioGroupOptions<Value extends ItemValue = ItemValue> {
   /** The chosen value, for `v-model`. `null` for none. */
   modelValue?: Value | null | undefined
+  /** Called with the value of the item that is chosen. */
   'onUpdate:modelValue'?: ((value: Value) => void) | undefined
 }
 
@@ -442,6 +443,7 @@ export const MenuSeparator: PartComponent<'div'> = /* @__PURE__ */ define(
 )
 
 export interface MenuSimpleOptions<Item extends MenuItemData = MenuItemData> extends MenuRootProps {
+  /** The actions: `value`, `label`, `disabled`, and an `onSelect` of their own. */
   items: readonly Item[]
   /** Called with the chosen value, after the `onSelect` of the item itself. */
   onSelect?: ((value: Item['value'], details: { item: Item }) => void) | undefined
