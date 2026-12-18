@@ -57,7 +57,9 @@ export type { ItemData, ItemValue, PortalTarget, SelectApi, SelectPlacement }
 /** Attributes are spelled the HTML way, as everywhere in Vue. */
 export interface SelectOptions<Item extends ItemData = ItemData>
   extends Omit<CoreSelectOptions<Item>, 'readOnly' | 'autoComplete'> {
+  /** The value is shown and sent, but cannot be changed. */
   readonly?: boolean | undefined
+  /** A hint for the browser's autofill, as on `<select>`: `country`, `address-level2`… */
   autocomplete?: string | undefined
 }
 
@@ -293,6 +295,7 @@ export const SelectContent: PartComponent<'div', SelectContentOptions> = /* @__P
 )
 
 export interface SelectItemOptions {
+  /** The item from `items` that this element shows. */
   item: ItemData
 }
 
@@ -346,7 +349,9 @@ export type SelectProps<Item extends ItemData = ItemData> = PartProps<
   SelectRootOptions<Item> & {
     /** Leave it out inside a `Field`, which has its own. */
     label?: string | undefined
+    /** Shown while nothing is selected. */
     placeholder?: string | undefined
+    /** Focuses the trigger when the page opens. */
     autofocus?: boolean | undefined
   }
 >

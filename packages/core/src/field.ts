@@ -3,8 +3,11 @@ import { type Attrs, flag, joinIds, type Normalize } from './attrs'
 export interface FieldOptions {
   /** Id of the control (input, select). Default: generated. */
   controlId?: string | undefined
+  /** Disables the control inside, unless it sets `disabled` itself. */
   disabled?: boolean | undefined
+  /** Makes the control inside read-only, unless it sets that itself. */
   readOnly?: boolean | undefined
+  /** Makes the control inside required, unless it sets that itself; the label gets `data-required`. */
   required?: boolean | undefined
   /** The value has an error: `FieldError` shows and the control is marked invalid. */
   invalid?: boolean | undefined

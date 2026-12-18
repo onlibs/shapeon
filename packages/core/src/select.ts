@@ -23,15 +23,19 @@ export type SelectPlacement =
   | 'bottom-end'
 
 export interface SelectOptions<Item extends ItemData = ItemData> extends ControlOptions {
+  /** What to choose from: `value`, `label`, and `disabled` for one that cannot be chosen. */
   items: readonly Item[]
   /** The selected value, `null` for none. Set it together with the change handler to control it. */
   value?: Item['value'] | null | undefined
   /** Selected at first, when `value` is not set. A form reset returns to it. */
   defaultValue?: Item['value'] | null | undefined
+  /** Whether the list is open. Set it together with `onOpenChange` to control it. */
   open?: boolean | undefined
+  /** Open at first, when `open` is not set. */
   defaultOpen?: boolean | undefined
   /** Sends the value with the form under this name. Nothing is sent while nothing is selected. */
   name?: string | undefined
+  /** A hint for the browser's autofill, as on `<select>`: `country`, `address-level2`… */
   autoComplete?: string | undefined
   /** Default `bottom-start`. */
   placement?: SelectPlacement | undefined
@@ -110,11 +114,15 @@ export function selectMachineProps<Item extends ItemData>(
 }
 
 export interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
+  /** Whether the list is open. */
   open: boolean
+  /** Opens or closes the list. */
   setOpen(open: boolean): void
   /** The selected value; `null` also while its item is not in `items` yet. */
   value: Item['value'] | null
+  /** The selected item, with your extra fields. */
   item: Item | null
+  /** Selects a value, as a click on its item would: the change handler is called. */
   setValue(value: Item['value'] | null): void
   getRootProps(): Props
   getLabelProps(): Props

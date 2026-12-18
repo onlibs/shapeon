@@ -142,7 +142,9 @@ export const FieldError: PartComponent<'div'> = /* @__PURE__ */ define(
 )
 
 export interface FieldTexts {
+  /** Names the control inside. */
   label?: string | undefined
+  /** A hint under the label; screen readers read it with the control. */
   description?: string | undefined
   /** The message. Any non-empty text makes the field `invalid`. */
   error?: string | undefined

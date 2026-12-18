@@ -1,0 +1,34 @@
+---
+description: What each Shapeon version brings, and how to update from the one before.
+---
+
+# Releases
+
+Nothing is on npm yet. The versions below are stages in the repository. From the first published version on, each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks.
+
+## 0.2 (in progress)
+
+Complex inputs, for apps with many forms.
+
+- **Progress**: how much of a task is done, or an unknown amount. The length comes from CSS, through `--shapeon-progress`.
+- **Breadcrumbs**: where the page is in the site, with the current page marked.
+- **CheckboxGroup**: several values under one `name`, in the order of the items.
+- **NumberInput**: a number or `null`. The form gets the plain number (`1234.5`), whatever the screen shows (`$1,234.50`).
+- **MaskInput**: text in a fixed shape, such as `+998 (##) ###-##-##`. The form gets only the typed characters.
+- **PinInput**: a code in boxes, with SMS autofill (`otp`) and `autoSubmit`.
+- **Combobox**: one choice found by typing. The search ignores case, marks and the kind of apostrophe (`fargona` finds Fargʻona), or the app searches on a server.
+
+Coming in 0.2: MultiSelect, DatePicker and FileUpload.
+
+## 0.1
+
+The basics that almost every app needs.
+
+- Forms: **Checkbox**, **RadioGroup**, **Switch**, **Textarea**.
+- Overlays: **Menu** (with nested menus), **Tooltip**, **ConfirmDialog** (waits for its work).
+- Messages: **Toast** (`toaster.success('Saved')` from anywhere), **Alert**.
+- **Tabs**, **Avatar**, **Pagination** (links for search engines with `href`).
+
+## Prototype
+
+The architecture, tested on the simplest and the hardest cases: **Button**, **Input** with **Field**, **Dialog**, **Select**. One core drives React and Vue with the same DOM, and everything renders on the server.

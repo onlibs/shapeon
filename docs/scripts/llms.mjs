@@ -1,0 +1,125 @@
+// Docs for AI coding assistants, written into the built site after `vitepress build`:
+//
+//   /llms.txt         every page with its one-line summary (llmstxt.org)
+//   /llms-full.txt    every page as plain Markdown, with its examples and props tables
+//
+// Plain means: example files (`<<< @/snippets/…`) and generated tables (`<!--@include: …-->`)
+// put in, VitePress containers and Vue components taken out, links made absolute. The build
+// fails if anything VitePress-specific is left over.
+//
+//   node scripts/llms.mjs    after `vitepress build` (and scripts/props.mjs)
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { extname, join, posix, resolve } from 'node:path'
+
+const docs = resolve(import.meta.dirname, '..')
+const dist = join(docs, '.vitepress', 'dist')
+const site = 'https://shapeon.onlibs.dev'
+
+if (!existsSync(dist)) {
+  console.error('docs/.vitepress/dist is missing: run `vitepress build` first')
+  process.exit(1)
+}
+
+/** The sidebar's groups and pages, in its order, from the config. */
+function sidebar() {
+  const config = readFileSync(join(docs, '.vitepress', 'config.ts'), 'utf8')
+  const block = config.slice(config.indexOf('sidebar:'), config.indexOf('outline:'))
+  const groups = []
+  for (const line of block.split('\n')) {
+    const group = line.match(/^\s*text: '([^']+)',\s*$/)
+    if (group) groups.push({ title: group[1], pages: [] })
+    const page = line.match(/\{ text: '([^']+)', link: '([^']+)' \}/)
+    if (page && groups.length > 0) groups.at(-1).pages.push({ title: page[1], link: page[2] })
+  }
+  return groups
+}
+
+const fileOf = (link) => join(docs, link.endsWith('/') ? `${link}index.md` : `${link}.md`)
+
+function frontmatter(text) {
+  const match = text.match(/^---\n([\s\S]*?)\n---\n+/)
+  const description = match?.[1].match(/^description: *(.+)$/m)?.[1] ?? ''
+  return {
+    description: description.replace(/^"(.*)"$/, '$1'),
+    body: text.slice(match?.[0].length ?? 0),
+  }
+}
+
+/** Links on the site made absolute, as an assistant reads the file away from it. */
+function absolute(link, text) {
+  return text.replace(/\]\((?!https?:|#)([^)\s]+)\)/g, (_, target) => {
+    const [path, hash] = target.split('#')
+    const base = link.endsWith('/') ? link : posix.dirname(link)
+    const full = path.startsWith('/') ? path : posix.normalize(posix.join(base, path))
+    return `](${site}${full}${hash ? `#${hash}` : ''})`
+  })
+}
+
+/** A page as plain Markdown. */
+function plain(link) {
+  const { body } = frontmatter(readFileSync(fileOf(link), 'utf8'))
+  const out = []
+  for (const line of body.split('\n')) {
+    const example = line.match(/^<<< @\/(\S+?)(?:\s+\[(.+)\])?\s*$/)
+    if (example) {
+      const [, file, label] = example
+      const code = readFileSync(join(docs, file), 'utf8').trimEnd()
+      if (label) out.push(`${label}:`, '')
+      out.push(`\`\`\`${extname(file).slice(1)}`, code, '```', '')
+      continue
+    }
+    const include = line.match(/^<!--@include: \.\.\/\.generated\/([\w-]+)\.md-->$/)
+    if (include) {
+      out.push(readFileSync(join(docs, '.generated', `${include[1]}.plain.md`), 'utf8').trimEnd())
+      continue
+    }
+    const container = line.match(/^:::\s*(\w[\w-]*)?\s*(.*)$/)
+    if (container) {
+      const [, kind, title] = container
+      if (kind && kind !== 'code-group') out.push(`**${title || kind}:**`)
+      continue
+    }
+    // The live examples: the code next to them says the same.
+    if (/^<Demo\b[^>]*\/>\s*$/.test(line)) continue
+    out.push(line.replace(/<kbd>(.*?)<\/kbd>/g, '$1'))
+  }
+  return absolute(link, out.join('\n'))
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
+const groups = sidebar()
+const index = [
+  '# Shapeon',
+  '',
+  '> Headless, accessible UI components for React and Vue, with one core. Not on npm yet: the API may change before 1.0.',
+  '',
+  `Everything below in one file: ${site}/llms-full.txt`,
+  '',
+]
+const full = [
+  '# Shapeon',
+  '',
+  'Headless, accessible UI components for React and Vue, with one core. Import each component from its own entry point: `@shapeon/react/<name>` or `@shapeon/vue/<name>`.',
+  '',
+]
+for (const group of groups) {
+  index.push(`## ${group.title}`, '')
+  for (const page of group.pages) {
+    const { description } = frontmatter(readFileSync(fileOf(page.link), 'utf8'))
+    index.push(`- [${page.title}](${site}${page.link}): ${description}`)
+    full.push('---', '', `Source: ${site}${page.link}`, '', plain(page.link), '')
+  }
+  index.push('')
+}
+
+const text = full.join('\n')
+const left = text.match(/^(<<<|:::).*|<!--@include|<Demo\b|<Fw\b|<Badge\b/m)
+if (left) {
+  console.error(`llms-full.txt still has VitePress syntax: ${left[0]}`)
+  process.exit(1)
+}
+writeFileSync(join(dist, 'llms.txt'), `${index.join('\n').trim()}\n`)
+writeFileSync(join(dist, 'llms-full.txt'), `${text.trim()}\n`)
+const pages = groups.reduce((sum, group) => sum + group.pages.length, 0)
+console.log(`llms: ${pages} pages, llms-full.txt ${Math.round(text.length / 1024)} KB`)

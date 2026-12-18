@@ -1,0 +1,70 @@
+name: Docs
+
+# Builds the docs from `dev` and publishes them at https://shapeon.onlibs.dev.
+#
+# This repository is private, and GitHub Pages on a free organization serves only public
+# repositories. So the built site (HTML, CSS, JS) goes to the public repository
+# onlibs/shapeon-docs, whose Pages serve the domain. The sources stay here.
+#
+# DOCS_DEPLOY_KEY: the private half of a deploy key with write access on onlibs/shapeon-docs.
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+concurrency:
+  group: docs
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    # Only what is merged goes public, also when the workflow is started by hand.
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm --filter docs build
+
+      - name: Publish to onlibs/shapeon-docs
+        env:
+          DEPLOY_KEY: ${{ secrets.DOCS_DEPLOY_KEY }}
+          SOURCE: ${{ github.sha }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/docs_key
+          chmod 600 ~/.ssh/docs_key
+          # GitHub's published host key (api.github.com/meta), not whatever answers a scan.
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" >> ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/docs_key -o IdentitiesOnly=yes"
+          # A build without its home page would empty the public site.
+          test -f docs/.vitepress/dist/index.html
+          git clone --depth 1 git@github.com:onlibs/shapeon-docs.git site
+          # Everything is replaced, so pages that were removed go too.
+          find site -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -R docs/.vitepress/dist/. site/
+          cd site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The site has not changed."
+            exit 0
+          fi
+          git commit -q -m "Docs from onlibs/shapeon@${SOURCE::7}"
+          git push -q origin HEAD:main
