@@ -31,6 +31,9 @@ jobs:
       - name: Lint, types, unit tests, build, API report, sizes
         run: pnpm check
 
+      - name: Docs (props tables, links, anchors, llms.txt)
+        run: pnpm --filter docs build
+
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 45

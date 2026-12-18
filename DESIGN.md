@@ -194,9 +194,22 @@ Asboblar Writeon'dagidek: pnpm, Biome, tsdown, Vitest, Playwright, Changesets, s
 
 ## 9. Docs va AI
 
-- Har komponentga bitta manba: tiplar va qisqa meta fayl. Undan docs jadvali, `llms.txt`, skill va MCP javoblari chiqadi.
-- Har sahifa: jonli misol, React va Vue kodi, qismlar, tokenlar, klaviatura jadvali.
-- MCP: `list_components`, `get_component`, `get_tokens`, `search_docs`. Avval `llms.txt` va skill, keyin MCP.
+Docs 1.0 ni kutmaydi: `shapeon.onlibs.dev`da 0.x davomida chiqib turadi (VitePress, `docs/`). Hozircha faqat inglizcha, o'zbekcha va ruscha 1.0 da qo'shiladi: 0.x'da API o'zgarsa, uch tilni qayta yozish kerak bo'lardi.
+
+Repo private, bepul GitHub Pages esa faqat public repo'dan ishlaydi. Shuning uchun `dev`ga har push'da `.github/workflows/docs.yml` docs'ni build qilib, tayyor saytni public `onlibs/shapeon-docs` repo'siga yuboradi, domen o'sha repo'dan ochiladi. Manba kodi private qoladi.
+
+Docs yozish qoidalari:
+
+1. To'liq misol (importlari bilan) `docs/snippets/` dagi fayldan olinadi, fayllar typecheck'dan o'tadi. Jonli misol o'sha `.vue` faylning o'zi, React yorlig'ida esa xuddi shu `.tsx`. DOM ikki frameworkda bir xil, buni parity testi tekshiradi. Sahifa ichida faqat bir-ikki qatorlik parcha yoki boshqa kutubxona (router, Next) bilan misol yoziladi, ular ham to'g'ri bo'lishi kerak.
+2. Props jadvali qo'lda yozilmaydi: `docs/scripts/props.mjs` uni tiplardan va ulardagi izohlardan chiqaradi. Izohsiz prop bo'lsa, build yiqiladi. Izoh IDE hover'ida ham chiqadi.
+3. Har komponent sahifasi bir xil tartibda: bir gapda nima, jonli misol, qachon ishlatiladi (qachon boshqasi), ko'p kerak bo'ladigan holatlar, accessibility (klaviatura jadvali), stil (qismlar va holatlar), API.
+4. Qisqa gaplar, "siz", hozirgi zamon. "Shunchaki", "oson" yo'q. Misol to'liq bo'ladi: importi bilan, ko'chirib qo'yilsa ishlaydi.
+5. React va Vue yonma-yon turadi. Tanlov butun saytda bitta va eslab qolinadi.
+6. Sahifada faqat bor narsa yoziladi. Hali yo'q narsa faqat roadmap'da turadi.
+7. Yangi komponent o'z sahifasi bilan, o'sha PR'da keladi. API o'zgarsa, sahifa ham o'sha PR'da yangilanadi. Relizlar sahifasi har versiyada nima chiqqanini yozadi.
+8. Siniq havola yoki yo'q anchor bo'lsa, build yiqiladi. `llms.txt` va `llms-full.txt` har build'da sahifalardan qayta yig'iladi.
+
+MCP (`list_components`, `get_component`, `get_tokens`, `search_docs`) 1.0 dan oldin, `llms.txt`dan keyin.
 
 ## 10. Prototip nimani hal qildi
 
@@ -213,4 +226,3 @@ Asboblar Writeon'dagidek: pnpm, Biome, tsdown, Vitest, Playwright, Changesets, s
 - Qat'iy CSP'da Zag yozadigan inline stillar sinalmagan.
 - VoiceOver va NVDA bilan qo'lda tekshirilmagan.
 - Minglab elementli ro'yxat (virtual ro'yxat) sinalmagan.
-- 0.1 dan oldin: docs sahifasi formati va `api/` hisobotidan jadval chiqarish.

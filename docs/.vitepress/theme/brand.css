@@ -1,0 +1,29 @@
+/* Shapeon's indigo as the docs accent. Both shades keep at least 4.5:1 contrast for links and
+   buttons on the page background. */
+:root {
+  --vp-c-brand-1: #4338ca;
+  --vp-c-brand-2: #4f46e5;
+  --vp-c-brand-3: #4338ca;
+  --vp-c-brand-soft: rgb(79 70 229 / 0.14);
+  --vp-home-hero-name-color: #4338ca;
+}
+
+.dark {
+  --vp-c-brand-1: #a5b4fc;
+  --vp-c-brand-2: #818cf8;
+  --vp-c-brand-3: #4f46e5;
+  --vp-c-brand-soft: rgb(165 180 252 / 0.16);
+  --vp-home-hero-name-color: #a5b4fc;
+}
+
+/* Blocks for the framework that is not chosen (`<Fw only>`), React by default. */
+html:not([data-framework="vue"]) .fw[data-fw="vue"],
+html[data-framework="vue"] .fw[data-fw="react"] {
+  display: none;
+}
+
+/* Generated prop tables: the type column stays readable. */
+.vp-doc .props td:nth-child(2) code {
+  white-space: pre-wrap;
+  word-break: break-word;
+}

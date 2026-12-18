@@ -1,0 +1,154 @@
+/* Plain looks for the live examples on this site. Shapeon has no styles of its own yet (the kit
+   comes later); this file only shows how CSS reaches the parts. Popups go to <body>, so the rules
+   are on the parts, not under `.demo`. */
+:root {
+  --demo-line: var(--vp-c-border);
+  --demo-bg: var(--vp-c-bg);
+  --demo-fg: var(--vp-c-text-1);
+  --demo-muted: var(--vp-c-text-2);
+  --demo-accent: var(--vp-c-brand-1);
+  --demo-soft: var(--vp-c-brand-soft);
+  --demo-danger: var(--vp-c-danger-1);
+}
+
+.demo form {
+  display: grid;
+  gap: 12px;
+  max-width: 320px;
+}
+.demo .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.demo output {
+  display: block;
+  color: var(--demo-muted);
+  font: 13px var(--vp-font-family-mono);
+}
+.demo p {
+  margin: 0;
+}
+
+[data-shapeon~="button"],
+[data-shapeon~="select-trigger"],
+[data-shapeon~="input"] {
+  box-sizing: border-box;
+  padding: 6px 12px;
+  border: 1px solid var(--demo-line);
+  border-radius: 8px;
+  background: var(--demo-bg);
+  color: var(--demo-fg);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  text-decoration: none;
+  cursor: pointer;
+}
+[data-shapeon~="button"][data-variant="primary"] {
+  border-color: var(--demo-accent);
+  background: var(--demo-accent);
+  color: var(--vp-c-bg);
+}
+[data-shapeon~="button"][data-variant="danger"] {
+  border-color: var(--demo-danger);
+  color: var(--demo-danger);
+}
+[data-shapeon~="button"][data-size="sm"] {
+  padding: 2px 8px;
+  font-size: 13px;
+}
+[data-shapeon~="button"][data-size="lg"] {
+  padding: 10px 16px;
+}
+[data-shapeon~="button"][data-loading] {
+  cursor: progress;
+  opacity: 0.7;
+}
+[data-shapeon~="button"][data-disabled] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+[data-shapeon~="input"] {
+  width: 100%;
+  cursor: text;
+}
+[data-shapeon]:focus-visible {
+  outline: 2px solid var(--demo-accent);
+  outline-offset: 1px;
+}
+[data-shapeon~="input"][data-invalid],
+[data-shapeon~="select-trigger"][data-invalid] {
+  border-color: var(--demo-danger);
+}
+
+[data-shapeon="field"],
+[data-shapeon~="select-root"] {
+  display: grid;
+  gap: 4px;
+  min-width: 220px;
+}
+[data-shapeon~="field-label"],
+[data-shapeon~="select-label"] {
+  font-weight: 500;
+}
+[data-shapeon~="field-description"] {
+  color: var(--demo-muted);
+  font-size: 13px;
+}
+[data-shapeon~="field-error"] {
+  color: var(--demo-danger);
+  font-size: 13px;
+}
+
+/* Popups over the code blocks that follow an example, and under the site's navigation (30). */
+[data-shapeon*="positioner"] {
+  z-index: 25;
+}
+
+[data-shapeon~="select-trigger"] {
+  width: 100%;
+  text-align: start;
+}
+[data-shapeon~="select-trigger"]::after {
+  float: inline-end;
+  content: "▾" / "";
+  color: var(--demo-muted);
+}
+[data-shapeon~="select-content"] {
+  box-sizing: border-box;
+  min-width: var(--shapeon-anchor-width);
+  max-height: min(260px, var(--shapeon-available-height));
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--demo-line);
+  border-radius: 8px;
+  background: var(--demo-bg);
+  color: var(--demo-fg);
+  box-shadow: var(--vp-shadow-3);
+  outline: none;
+  font-size: 15px;
+}
+[data-shapeon~="select-item"] {
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+[data-shapeon~="select-item"][data-highlighted] {
+  background: var(--demo-soft);
+}
+[data-shapeon~="select-item"][data-state="checked"] {
+  font-weight: 600;
+}
+[data-shapeon~="select-item"][data-disabled] {
+  color: var(--demo-muted);
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-shapeon] {
+    animation: none;
+    transition: none;
+  }
+}

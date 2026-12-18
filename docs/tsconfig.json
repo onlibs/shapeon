@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "isolatedDeclarations": false,
+    "declaration": false,
+    "types": ["node", "vitepress/client"]
+  },
+  "include": ["snippets", ".vitepress/**/*.ts", ".vitepress/**/*.vue"]
+}

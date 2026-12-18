@@ -1,0 +1,23 @@
+import type { Theme } from 'vitepress'
+import DefaultTheme from 'vitepress/theme'
+import { h, nextTick } from 'vue'
+import FrameworkBlock from './FrameworkBlock.vue'
+import FrameworkSwitch from './FrameworkSwitch.vue'
+import { startFramework, syncCodeGroups } from './framework'
+import LiveDemo from './LiveDemo.vue'
+import './brand.css'
+import './demo.css'
+
+export default {
+  extends: DefaultTheme,
+  Layout: () => h(DefaultTheme.Layout, null, { 'nav-bar-content-after': () => h(FrameworkSwitch) }),
+  enhanceApp({ app, router }) {
+    // Short names: pages use them often.
+    app.component('Demo', LiveDemo)
+    app.component('Fw', FrameworkBlock)
+    if (typeof window === 'undefined') return
+    startFramework()
+    // After the new page is in place: VitePress swaps it only after onAfterPageLoad.
+    router.onAfterRouteChange = () => nextTick(syncCodeGroups)
+  },
+} satisfies Theme

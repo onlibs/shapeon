@@ -46,6 +46,7 @@ export interface UseSelectOptions<Item extends ItemData = ItemData> extends Sele
   onValueChange?:
     | ((value: Item['value'] | null, details: { item: Item | null }) => void)
     | undefined
+  /** Called when the list opens or closes. */
   onOpenChange?: ((open: boolean) => void) | undefined
 }
 
@@ -194,6 +195,7 @@ export const SelectContent: PartComponent<'div', SelectContentOptions> = /* @__P
 })
 
 export interface SelectItemOptions {
+  /** The item from `items` that this element shows. */
   item: ItemData
 }
 
@@ -229,6 +231,7 @@ export const SelectItemIndicator: PartComponent<'span'> = /* @__PURE__ */ define
 export type SelectProps<Item extends ItemData = ItemData> = SelectRootProps<Item> & {
   /** Leave it out inside a `Field`, which has its own. */
   label?: ReactNode
+  /** Shown while nothing is selected. */
   placeholder?: ReactNode
   /** Content of an item. Default: its label. */
   renderItem?: ((item: Item) => ReactNode) | undefined

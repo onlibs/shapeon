@@ -109,7 +109,9 @@ export const FieldError: PartComponent<'div'> = /* @__PURE__ */ definePart<'div'
 )
 
 export interface FieldTexts {
+  /** Names the control inside. */
   label?: ReactNode
+  /** A hint under the label; screen readers read it with the control. */
   description?: ReactNode
   /** The message. Any non-empty value makes the field `invalid`. */
   error?: ReactNode

@@ -5,15 +5,19 @@ import type { FieldControl } from './field'
 export interface ControlOptions {
   /** Id of the control, for a `<label for>` somewhere else. Inside a `Field` the field sets it. */
   id?: string | undefined
+  /** Takes no focus and no input, and the form does not send the value. */
   disabled?: boolean | undefined
   /** The value is shown and sent, but cannot be changed. */
   readOnly?: boolean | undefined
+  /** The browser does not send the form while there is no value. */
   required?: boolean | undefined
+  /** Marks the value as wrong, for screen readers and for your CSS (`data-invalid`). Inside a `Field`, an error sets it. */
   invalid?: boolean | undefined
   /** Sends the value with the form under this name. */
   name?: string | undefined
   /** Id of the form, when the control is outside of it. */
   form?: string | undefined
+  /** Direction of the text and of the arrow keys. Default: that of the page. */
   dir?: 'ltr' | 'rtl' | undefined
 }
 
