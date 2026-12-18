@@ -1,0 +1,93 @@
+---
+description: Choose one item by typing a part of its label. Search that ignores case, marks and the kind of apostrophe, results from a server, and the item's value in the form.
+---
+
+# Combobox
+
+Choose one item by typing a part of its label.
+
+<Demo name="combobox-basic" />
+
+::: code-group
+
+<<< @/snippets/combobox-basic.tsx [React]
+
+<<< @/snippets/combobox-basic.vue [Vue]
+
+:::
+
+## When to use
+
+Use `Combobox` when the list is long, or comes from a server, and people know what they look for: a city, a customer, a product. For a short list to look through, use [Select](./select).
+
+## Examples
+
+### The value
+
+The value works as in Select: the `value` of one of the `items`, or `null`. The change handler gives the whole item as its second argument. The input shows the text being typed, and the selected item's label otherwise.
+
+### Search
+
+Typed text narrows the list to the items whose label has it. Capital and small letters, letters with and without marks, and the kinds of apostrophe (`'`, `ʻ`, `‘`) make no difference, so `fargona` finds Fargʻona. <kbd>Enter</kbd> picks the first match. After a pick the input shows its label, and the list opens with every item again.
+
+`filter` sets your own rule: `(item, search) => boolean`.
+
+### Results from a server
+
+Give `filter={false}`, so the items are shown as they come, and look them up in `onSearchChange` (`@search-change` in Vue). It gets the typed text, and `''` once the search is over. While `loading` is on, screen readers hear that results are loading.
+
+<Demo name="combobox-server" />
+
+::: code-group
+
+<<< @/snippets/combobox-server.tsx [React]
+
+<<< @/snippets/combobox-server.vue [Vue]
+
+:::
+
+The selected item's label stays in the input even when the next results leave that item out.
+
+### Leaving without a pick
+
+<kbd>Esc</kbd>, or focus leaving the input, puts the selected item's label back. Emptying the input clears the value (`null`). If your change handler refuses a pick, the old label stays.
+
+### In a form
+
+Give `name`, and the form sends the selected item's `value` through a hidden input, not the text of the input. Nothing is sent while nothing is selected. A form reset returns to `defaultValue`, or to the first value of a controlled combobox.
+
+## Accessibility
+
+| Key | Does |
+|---|---|
+| Typing | Opens the list with the matches. |
+| <kbd>↓</kbd>, <kbd>↑</kbd> | Opens the list, and moves the highlight. |
+| <kbd>Alt</kbd> + <kbd>↓</kbd> | Opens the list without moving the highlight. |
+| <kbd>Home</kbd>, <kbd>End</kbd> | In an open list, moves the highlight to the first or last item. |
+| <kbd>Enter</kbd> | Picks the highlighted item. |
+| <kbd>Esc</kbd> | Closes the list; the input shows the selected label again. |
+| <kbd>Tab</kbd> | Closes the list and moves on. |
+
+The input is a `combobox`, and the list a `listbox`. Screen readers hear how many results there are, or that there are none, once typing stops (`resultsLabel`, `emptyLabel`). The visible "no results" text is hidden from them, so it is not read twice. The button next to the input opens the list and is not a tab stop.
+
+## Styling
+
+| Part | Element | States |
+|---|---|---|
+| `combobox-root` | `<div>` | `data-invalid`, `data-readonly` |
+| `combobox-label` | `<label>` | `data-disabled`, `data-invalid`, `data-readonly`, `data-required`, `data-focus` |
+| `combobox-control` | `<div>`, around the input and buttons | `data-state="open"` / `"closed"`, `data-focus`, `data-disabled`, `data-invalid` |
+| `combobox-input` | `<input>` | `data-state`, `data-invalid` |
+| `combobox-trigger` | `<button>` | `data-state`, `data-disabled`, `data-readonly`, `data-invalid` |
+| `combobox-clear-trigger` | `<button>` | `data-invalid` |
+| `combobox-positioner` | `<div>` | |
+| `combobox-content` | `<div>`, the list | `data-state`, `data-empty`, `data-loading` |
+| `combobox-item` | `<div>` | `data-highlighted`, `data-state="checked"` / `"unchecked"`, `data-disabled` |
+| `combobox-item-indicator` | `<span>` | `data-state` |
+| `combobox-empty` | `<div>` | |
+
+The list follows the input's width through `--shapeon-anchor-width`, as in [Select](./select#position-of-the-list).
+
+## API
+
+<!--@include: ../.generated/combobox.md-->

@@ -10,6 +10,7 @@ export interface MaskInputOptions extends ControlOptions {
   mask: string
   /** What was typed into the places of the mask, without its signs: `901234567`. `null` is empty. */
   value?: string | null | undefined
+  /** Typed at first, when `value` is not set. A form reset returns to it. */
   defaultValue?: string | null | undefined
   /** Shown while the input is empty. */
   placeholder?: string | undefined

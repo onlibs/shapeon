@@ -18,12 +18,15 @@ import type { SelectPlacement } from './select'
 export type ComboboxPlacement = SelectPlacement
 
 export interface ComboboxOptions<Item extends ItemData = ItemData> extends ControlOptions {
+  /** What to choose from: `value`, `label`, and `disabled` for one that cannot be chosen. */
   items: readonly Item[]
   /** The selected value, `null` for none. Set it together with the change handler to control it. */
   value?: Item['value'] | null | undefined
   /** Selected at first, when `value` is not set. A form reset returns to it. */
   defaultValue?: Item['value'] | null | undefined
+  /** Whether the list is open. Set it together with `onOpenChange` to control it. */
   open?: boolean | undefined
+  /** Open at first, when `open` is not set. */
   defaultOpen?: boolean | undefined
   /**
    * Sends the value of the selected item with the form under this name, not the text of the
@@ -227,11 +230,15 @@ export function comboboxMachineProps<Item extends ItemData>(
 }
 
 export interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
+  /** Whether the list is open. */
   open: boolean
+  /** Opens or closes the list. */
   setOpen(open: boolean): void
   /** The selected value, `null` for none. */
   value: Item['value'] | null
+  /** The selected item, with your extra fields. */
   item: Item | null
+  /** Selects a value, as a pick in the list would: the change handler is called. */
   setValue(value: Item['value'] | null): void
   /** The text in the input: what is typed, or the label of the selected item. */
   text: string
@@ -239,9 +246,11 @@ export interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
   matches: readonly Item[]
   /** Whether no item matches, and none is loading: the empty part shows. */
   empty: boolean
+  /** Whether results are on their way (`loading`). */
   loading: boolean
   /** The default text of the empty part. */
   emptyLabel: string
+  /** Moves the focus to the input. */
   focus(): void
   getRootProps(): Props
   getLabelProps(): Props

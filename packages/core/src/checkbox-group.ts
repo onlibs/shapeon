@@ -104,9 +104,11 @@ export function inGroup<Options extends GroupedOptions>(
 }
 
 export interface CheckboxGroupApi<Item extends ItemData = ItemData, Props = Attrs> {
+  /** The ticked values, in the order of `items`. */
   value: Item['value'][]
   /** The ticked items, with your extra fields. Empty without `items`. */
   items: Item[]
+  /** Ticks these values and no others: the change handler is called. */
   setValue(value: Item['value'][]): void
   /** What a `Checkbox` in the group takes over. */
   state: CheckboxGroupState

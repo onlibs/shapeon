@@ -35,7 +35,9 @@ export function switchMachineProps(
 }
 
 export interface SwitchApi<Props = Attrs> {
+  /** Whether the switch is on. */
   checked: boolean
+  /** Turns the switch on or off, as a click would: the change handler is called. */
   setChecked(checked: boolean): void
   /** The `<label>` around everything. */
   getRootProps(): Props

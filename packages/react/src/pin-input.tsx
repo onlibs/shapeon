@@ -212,28 +212,33 @@ export interface PinInputProps extends PinInputRootProps {
  * <PinInput label="Code" count={6} otp name="code" value={code} onValueChange={setCode} />
  * ```
  */
-export const PinInput: PartComponent<'div', UsePinInputOptions & { label?: ReactNode }> =
-  /* @__PURE__ */ definePart<'div', UsePinInputOptions & { label?: ReactNode }>(
-    'PinInput',
-    ({ label, ...props }, ref) => {
-      // ARIA names the group of boxes, not the element around it.
-      const [focus, rest] = splitFocusAttrs(props)
-      const aria = Object.entries(focus).filter(([key]) => key.startsWith('aria-'))
-      const others = Object.entries(focus).filter(([key]) => !key.startsWith('aria-'))
-      return (
-        <PinInputRoot
-          {...(rest as PinInputRootProps)}
-          {...Object.fromEntries(others)}
-          ref={ref as never}
-        >
-          {isShown(label as ReactNode) && <PinInputLabel>{label as ReactNode}</PinInputLabel>}
-          <PinInputControl {...Object.fromEntries(aria)}>
-            {Array.from({ length: pinCount(props.count) }, (_, index) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: the boxes are their places.
-              <PinInputInput key={index} index={index} />
-            ))}
-          </PinInputControl>
-        </PinInputRoot>
-      )
-    },
-  )
+export const PinInput: PartComponent<
+  'div',
+  UsePinInputOptions & {
+    /** Leave it out inside a `Field`, which has its own. */
+    label?: ReactNode
+  }
+> = /* @__PURE__ */ definePart<'div', UsePinInputOptions & { label?: ReactNode }>(
+  'PinInput',
+  ({ label, ...props }, ref) => {
+    // ARIA names the group of boxes, not the element around it.
+    const [focus, rest] = splitFocusAttrs(props)
+    const aria = Object.entries(focus).filter(([key]) => key.startsWith('aria-'))
+    const others = Object.entries(focus).filter(([key]) => !key.startsWith('aria-'))
+    return (
+      <PinInputRoot
+        {...(rest as PinInputRootProps)}
+        {...Object.fromEntries(others)}
+        ref={ref as never}
+      >
+        {isShown(label as ReactNode) && <PinInputLabel>{label as ReactNode}</PinInputLabel>}
+        <PinInputControl {...Object.fromEntries(aria)}>
+          {Array.from({ length: pinCount(props.count) }, (_, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: the boxes are their places.
+            <PinInputInput key={index} index={index} />
+          ))}
+        </PinInputControl>
+      </PinInputRoot>
+    )
+  },
+)
