@@ -58,7 +58,7 @@ Give `name`, and the form sends the selected item's `value`. Nothing is sent whi
 
 ### Inside a Field
 
-Leave out `label` inside a `Field`: the field's label names the select, and a click on it opens the list.
+Leave out `label` inside a `Field`: the field's label names the select, and a click on it moves focus to the trigger.
 
 ```tsx
 <Field label="City" description="Where we deliver.">

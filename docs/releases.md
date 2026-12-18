@@ -17,8 +17,9 @@ Complex inputs, for apps with many forms.
 - **MaskInput**: text in a fixed shape, such as `+998 (##) ###-##-##`. The form gets only the typed characters.
 - **PinInput**: a code in boxes, with SMS autofill (`otp`) and `autoSubmit`.
 - **Combobox**: one choice found by typing. The search ignores case, marks and the kind of apostrophe (`fargona` finds Fargʻona), or the app searches on a server.
+- **MultiSelect**: several choices from a list, sent under one `name` in the order of the items. The list stays open while you pick.
 
-Coming in 0.2: MultiSelect, DatePicker and FileUpload.
+Coming in 0.2: DatePicker and FileUpload.
 
 ## 0.1
 
