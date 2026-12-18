@@ -16,12 +16,6 @@
   --vp-home-hero-name-color: #a5b4fc;
 }
 
-/* Blocks for the framework that is not chosen (`<Fw only>`), React by default. */
-html:not([data-framework="vue"]) .fw[data-fw="vue"],
-html[data-framework="vue"] .fw[data-fw="react"] {
-  display: none;
-}
-
 /* Generated prop tables: the type column stays readable. */
 .vp-doc .props td:nth-child(2) code {
   white-space: pre-wrap;

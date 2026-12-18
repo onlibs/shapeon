@@ -1,6 +1,6 @@
 # Shapeon
 
-Headless, accessible UI components for React and Vue. One core, the same behaviour and the same DOM in both.
+Headless, accessible UI components on one framework-free core. Adapters for React and Vue today render the same behaviour and the same DOM; more frameworks can follow on the same core.
 
 > 0.x. Nothing is on npm yet, and everything may change before 1.0.
 

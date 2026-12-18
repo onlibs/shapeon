@@ -19,10 +19,8 @@ const repo = resolve(docs, '..')
 const ts = createRequire(join(repo, 'package.json'))('typescript-api')
 const out = join(docs, '.generated')
 
-const frameworks = [
-  { key: 'react', label: 'React', ext: 'tsx' },
-  { key: 'vue', label: 'Vue', ext: 'ts' },
-]
+// Every framework with an adapter: packages/<key>/src/<name>.<source>.
+const frameworks = JSON.parse(readFileSync(join(docs, 'frameworks.json'), 'utf8'))
 
 /** The components that pages include: `<!--@include: ../.generated/select.md-->`. */
 function wanted() {
@@ -39,7 +37,7 @@ function wanted() {
 
 const names = wanted()
 const files = names.flatMap((name) =>
-  frameworks.map(({ key, ext }) => join(repo, 'packages', key, 'src', `${name}.${ext}`)),
+  frameworks.map(({ key, source }) => join(repo, 'packages', key, 'src', `${name}.${source}`)),
 )
 const program = ts.createProgram(files, {
   target: ts.ScriptTarget.ES2019,
@@ -179,7 +177,7 @@ function parts(file) {
 }
 
 function section(name, framework) {
-  const file = join(repo, 'packages', framework.key, 'src', `${name}.${framework.ext}`)
+  const file = join(repo, 'packages', framework.key, 'src', `${name}.${framework.source}`)
   const found = new Map()
   for (const { symbol, declaration, signature, kind } of parts(file)) {
     const props = signature.getParameters()[0]

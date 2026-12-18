@@ -1,0 +1,4 @@
+[
+  { "key": "react", "label": "React", "package": "@shapeon/react", "source": "tsx" },
+  { "key": "vue", "label": "Vue", "package": "@shapeon/vue", "source": "ts" }
+]

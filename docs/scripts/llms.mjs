@@ -14,6 +14,7 @@ import { extname, join, posix, resolve } from 'node:path'
 const docs = resolve(import.meta.dirname, '..')
 const dist = join(docs, '.vitepress', 'dist')
 const site = 'https://shapeon.onlibs.dev'
+const frameworks = JSON.parse(readFileSync(join(docs, 'frameworks.json'), 'utf8'))
 
 if (!existsSync(dist)) {
   console.error('docs/.vitepress/dist is missing: run `vitepress build` first')
@@ -92,7 +93,7 @@ const groups = sidebar()
 const index = [
   '# Shapeon',
   '',
-  '> Headless, accessible UI components for React and Vue, with one core. Not on npm yet: the API may change before 1.0.',
+  '> Headless, accessible UI components on one framework-free core, with adapters for React and Vue today. Not on npm yet: the API may change before 1.0.',
   '',
   `Everything below in one file: ${site}/llms-full.txt`,
   '',
@@ -100,7 +101,7 @@ const index = [
 const full = [
   '# Shapeon',
   '',
-  'Headless, accessible UI components for React and Vue, with one core. Import each component from its own entry point: `@shapeon/react/<name>` or `@shapeon/vue/<name>`.',
+  `Headless, accessible UI components on one framework-free core. Import each component from its own entry point of your framework's adapter: ${frameworks.map((item) => `\`${item.package}/<name>\``).join(', ')}.`,
   '',
 ]
 for (const group of groups) {

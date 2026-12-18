@@ -38,7 +38,7 @@ The same select, built from its parts. The order, the markup and the content of 
 
 :::
 
-Parts have the same names in React and Vue: `SelectRoot`, `SelectTrigger`, `SelectItem`. They are separate exports, not `Select.Root`, because dotted names do not work in React server components.
+Parts have the same names in every framework: `SelectRoot`, `SelectTrigger`, `SelectItem`. They are separate exports, not `Select.Root`, because dotted names do not work in React server components.
 
 ### 3. The hook
 

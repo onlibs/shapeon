@@ -1,5 +1,5 @@
 ---
-description: Install Shapeon, import one component, and build a first form in React or Vue.
+description: Install Shapeon for your framework, import one component, and build a first form.
 ---
 
 # Getting started
@@ -26,7 +26,9 @@ pnpm add @shapeon/vue
 
 :::
 
-React 18 and newer, and Vue 3.5 and newer, are supported.
+React 18 and newer, and Vue 3.5 and newer, are supported. The behaviour lives in `@shapeon/core`, which needs no framework: adapters for others can follow on it (see the [roadmap](/roadmap)).
+
+Pick your framework in the bar at the top: every example on the site follows it.
 
 ## Import a component
 

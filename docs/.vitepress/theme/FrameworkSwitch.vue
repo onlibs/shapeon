@@ -1,12 +1,8 @@
 <script setup lang="ts">
-// React or Vue for the whole site, in the navigation bar.
+// The framework for the whole site, in the navigation bar: one button for each in
+// docs/frameworks.json.
 import { nextTick, onMounted } from 'vue'
-import { type Framework, framework, readFramework, setFramework } from './framework'
-
-const options: { value: Framework; label: string }[] = [
-  { value: 'react', label: 'React' },
-  { value: 'vue', label: 'Vue' },
-]
+import { FRAMEWORKS, framework, readFramework, setFramework } from './framework'
 
 // The first page: its code groups are on the page once the layout is.
 onMounted(() => nextTick(readFramework))
@@ -15,11 +11,11 @@ onMounted(() => nextTick(readFramework))
 <template>
   <div class="framework-switch" role="group" aria-label="Framework">
     <button
-      v-for="option in options"
-      :key="option.value"
+      v-for="option in FRAMEWORKS"
+      :key="option.key"
       type="button"
-      :aria-pressed="framework === option.value"
-      @click="setFramework(option.value)"
+      :aria-pressed="framework === option.key"
+      @click="setFramework(option.key)"
     >
       {{ option.label }}
     </button>
