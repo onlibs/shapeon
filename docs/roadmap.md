@@ -25,7 +25,7 @@ For apps with many forms.
 | MaskInput (phone, card) | Done |
 | PinInput (codes from an SMS) | Done |
 | Combobox | Done |
-| MultiSelect | Next |
+| MultiSelect | Done |
 | DatePicker, with ranges | Done |
 | FileUpload | Next |
 

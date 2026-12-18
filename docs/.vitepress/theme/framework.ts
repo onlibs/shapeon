@@ -21,14 +21,24 @@ function stored(): Framework {
   }
 }
 
-/** Turn every code group on the page to the chosen tab, through VitePress's own click. */
+/**
+ * Turn every code group on the page to the chosen tab, as VitePress does on a click: the tab's
+ * input is checked and the block at its place is shown. Not with a click, which also scrolls the
+ * tab into view: the page would jump to the last group.
+ */
 export function syncCodeGroups(): void {
   const label = FRAMEWORKS.find((item) => item.key === framework.value)?.label
   if (!label) return
   for (const tab of document.querySelectorAll<HTMLLabelElement>('.vp-code-group .tabs label')) {
     if (tab.getAttribute('data-title') !== label) continue
     const input = document.getElementById(tab.htmlFor)
-    if (input instanceof HTMLInputElement && !input.checked) input.click()
+    const group = tab.closest('.vp-code-group')
+    if (!(input instanceof HTMLInputElement) || input.checked || !group) continue
+    const blocks = Array.from(group.querySelector('.blocks')?.children ?? [])
+    const shown = blocks[Array.from(group.querySelectorAll('.tabs input')).indexOf(input)]
+    if (!shown) continue
+    input.checked = true
+    for (const block of blocks) block.classList.toggle('active', block === shown)
   }
 }
 
