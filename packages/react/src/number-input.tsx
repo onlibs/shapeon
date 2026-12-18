@@ -227,21 +227,26 @@ export interface NumberInputProps extends NumberInputRootProps {
  * <NumberInput label="Guests" name="guests" min={1} max={10} value={guests} onValueChange={setGuests} />
  * ```
  */
-export const NumberInput: PartComponent<'div', UseNumberInputOptions & { label?: ReactNode }> =
-  /* @__PURE__ */ definePart<'div', UseNumberInputOptions & { label?: ReactNode }>(
-    'NumberInput',
-    ({ label, ...props }, ref) => {
-      const [options, attrs] = splitProps<UseNumberInputOptions>(props, rootKeys)
-      const [focus, rest] = splitFocusAttrs(attrs)
-      return (
-        <NumberInputRoot {...options} {...rest} ref={ref as never}>
-          {isShown(label as ReactNode) && <NumberInputLabel>{label as ReactNode}</NumberInputLabel>}
-          <NumberInputControl>
-            <NumberInputDecrement />
-            <NumberInputInput {...focus} />
-            <NumberInputIncrement />
-          </NumberInputControl>
-        </NumberInputRoot>
-      )
-    },
-  )
+export const NumberInput: PartComponent<
+  'div',
+  UseNumberInputOptions & {
+    /** Leave it out inside a `Field`, which has its own. */
+    label?: ReactNode
+  }
+> = /* @__PURE__ */ definePart<'div', UseNumberInputOptions & { label?: ReactNode }>(
+  'NumberInput',
+  ({ label, ...props }, ref) => {
+    const [options, attrs] = splitProps<UseNumberInputOptions>(props, rootKeys)
+    const [focus, rest] = splitFocusAttrs(attrs)
+    return (
+      <NumberInputRoot {...options} {...rest} ref={ref as never}>
+        {isShown(label as ReactNode) && <NumberInputLabel>{label as ReactNode}</NumberInputLabel>}
+        <NumberInputControl>
+          <NumberInputDecrement />
+          <NumberInputInput {...focus} />
+          <NumberInputIncrement />
+        </NumberInputControl>
+      </NumberInputRoot>
+    )
+  },
+)

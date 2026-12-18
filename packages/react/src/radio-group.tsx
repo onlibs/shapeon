@@ -139,6 +139,7 @@ export const RadioGroupLabel: PartComponent<'div'> = /* @__PURE__ */ definePart<
 )
 
 export interface RadioGroupItemOptions {
+  /** The item from `items` that this element shows. */
   item: ItemData
 }
 

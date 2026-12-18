@@ -20,6 +20,7 @@ test('the server sends the content', async ({ request, baseURL }) => {
     'value="+998 (90) 123-45-67"',
     'aria-label="4 of 4"',
     'value="Samarqand"',
+    'Toshkent, Samarqand',
     'value="12/18/2026"',
   ])
     expect(html).toContain(text)
@@ -91,6 +92,12 @@ test('hydrates without a mismatch and works', async ({ page }) => {
   )
   await page.keyboard.press('Enter')
   await expect(town).toHaveValue('Toshkent')
+  const towns = page.getByRole('combobox', { name: 'Server places' })
+  await expect(towns).toHaveText('Toshkent, Samarqand')
+  await towns.click()
+  await page.getByRole('option', { name: 'Toshkent' }).click()
+  await page.keyboard.press('Escape')
+  await expect(towns).toHaveText('Samarqand')
   const day = page.getByLabel('Server day')
   await expect(day).toHaveValue('12/18/2026')
   await day.fill('12/20/2026')

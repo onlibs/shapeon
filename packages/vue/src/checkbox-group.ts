@@ -52,6 +52,7 @@ export type { CheckboxGroupApi, ItemData, ItemValue }
 /** Attributes are spelled the HTML way, as everywhere in Vue. */
 export interface CheckboxGroupOptions<Item extends ItemData = ItemData>
   extends Omit<CoreCheckboxGroupOptions<Item>, 'readOnly'> {
+  /** The value is shown and sent, but cannot be changed. */
   readonly?: boolean | undefined
 }
 

@@ -26,6 +26,7 @@ import { Field } from './field'
 import { Input } from './input'
 import { MaskInput } from './mask-input'
 import { Menu, MenuContent, MenuItem, MenuRoot } from './menu'
+import { MultiSelect } from './multi-select'
 import { NumberInput } from './number-input'
 import { Pagination } from './pagination'
 import { PinInput } from './pin-input'
@@ -546,6 +547,15 @@ it('avatar: initials when the picture fails, and a new picture starts again', as
   expect(find('img').dataset.state).toBe('loaded')
 })
 
+it('pagination: a name that the app gives wins over the default', async () => {
+  const name = shallowRef<string | undefined>('Search results')
+  await render(() => h(Pagination, { pageCount: 3, 'aria-label': name.value }))
+  expect(find('nav').getAttribute('aria-label')).toBe('Search results')
+  name.value = undefined
+  await nextTick()
+  expect(find('nav').getAttribute('aria-label')).toBe('Pagination')
+})
+
 it('pagination: follows the app, and keeps its page when there are fewer', async () => {
   const change = vi.fn()
   const props = shallowRef<{ pageCount: number; page?: number }>({ pageCount: 9 })
@@ -972,6 +982,64 @@ it('combobox: a refused change keeps the label, and a reset goes back to the fir
   expect(warn).not.toHaveBeenCalled()
 })
 
+it('multi-select: every value in the form, in the order of the items; refused, reset, required', async () => {
+  stubResizeObserver()
+  // jsdom cannot scroll; the engine scrolls the highlighted option into view.
+  Element.prototype.scrollTo ??= () => {}
+  const three = [...items, { value: 3, label: 'Three' }]
+  const change = vi.fn()
+  const tree = () =>
+    h('form', [
+      h(MultiSelect, { label: 'Own', name: 'own', items: three, defaultValue: [3, 1] }),
+      h(MultiSelect, {
+        label: 'Kept',
+        name: 'kept',
+        items: three,
+        modelValue: [2],
+        'onUpdate:modelValue': change,
+      }),
+      h(MultiSelect, { label: 'Needed', items: three, required: true }),
+    ])
+  // On the server: the labels in the order of the items.
+  expect(await renderToString(createSSRApp(tree))).toContain('One, Three')
+  await render(tree)
+  const form = find('form') as HTMLFormElement
+  const sent = () => [...new FormData(form)]
+  expect(sent()).toEqual([
+    ['own', '1'],
+    ['own', '3'],
+    ['kept', '2'],
+  ])
+  const [own, kept, needed] = document.querySelectorAll<HTMLInputElement>('[role="combobox"]')
+  // The list stays open after a pick: closed by its trigger, as a second click does.
+  const choose = async (trigger: HTMLInputElement | undefined, label: string) => {
+    await pick(trigger, label)
+    expect(trigger?.getAttribute('aria-expanded')).toBe('true')
+    trigger?.click()
+    await vi.waitFor(() => expect(trigger?.getAttribute('aria-expanded')).toBe('false'))
+  }
+  // Numbers stay numbers, in the order of the items.
+  await choose(own, 'Two')
+  await vi.waitFor(() => expect(own?.textContent).toBe('One, Two, Three'))
+  // The app refuses: the values stay.
+  await choose(kept, 'One')
+  await vi.waitFor(() =>
+    expect(change).toHaveBeenCalledWith([1, 2], { items: [three[0], three[1]] }),
+  )
+  await vi.waitFor(() => expect(kept?.textContent).toBe('Two'))
+  expect(sent()).toEqual([
+    ['own', '1'],
+    ['own', '2'],
+    ['own', '3'],
+    ['kept', '2'],
+  ])
+  // Required: at least one value.
+  const native = form.querySelectorAll('select')[2] as HTMLSelectElement
+  expect(native.checkValidity()).toBe(false)
+  await choose(needed, 'Three')
+  await vi.waitFor(() => expect(native.checkValidity()).toBe(true))
+  form.reset()
+  await vi.waitFor(() => expect(own?.textContent).toBe('One, Three'))
 it('date picker: text on the server, ISO in the form, a refused day goes back', async () => {
   stubResizeObserver()
   const change = vi.fn()

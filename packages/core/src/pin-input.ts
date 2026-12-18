@@ -12,6 +12,7 @@ import type { FieldControl } from './field'
 export interface PinInputOptions extends ControlOptions {
   /** The code; `null` is empty. Set it together with the change handler to control it. */
   value?: string | null | undefined
+  /** The code at first, when `value` is not set. A form reset returns to it. */
   defaultValue?: string | null | undefined
   /** How many boxes. Default 4. */
   count?: number | undefined
@@ -121,8 +122,11 @@ export interface PinInputApi<Props = Attrs> {
   complete: boolean
   /** The index of each box, to render one input for each. */
   items: number[]
+  /** Puts a code into the boxes: the change handler is called. */
   setValue(value: string): void
+  /** Empties every box. */
   clearValue(): void
+  /** Moves the focus to the first box. */
   focus(): void
   getRootProps(): Props
   getLabelProps(): Props

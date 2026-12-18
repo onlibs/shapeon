@@ -18,6 +18,7 @@ import {
   keepUserName,
   menuMachine,
   menuMachineProps,
+  multiSelectChosen,
   nestMenu,
   parseTypedDate,
   partName,
@@ -38,6 +39,17 @@ describe('attributes', () => {
     expect(partName('button', '')).toBe('button')
     expect(joinIds(undefined, '', false, 'a', 'b')).toBe('a b')
     expect(joinIds(undefined)).toBeUndefined()
+  })
+
+  it('a name that the user gives wins over ours', () => {
+    expect(attrsOver({ 'aria-label': 'Results' }, { 'aria-label': 'Pagination' })).toEqual({})
+    expect(attrsOver({ 'aria-label': '' }, { 'aria-label': 'Pagination' })).toEqual({
+      'aria-label': 'Pagination',
+    })
+    expect(attrsOver({ 'aria-label': '  ' }, { 'aria-label': 'Pagination' })).toEqual({
+      'aria-label': 'Pagination',
+    })
+    expect(attrsOver({}, { 'aria-label': 'Pagination' })).toEqual({ 'aria-label': 'Pagination' })
   })
 
   it('"not set" does not remove what the user set', () => {
@@ -257,6 +269,20 @@ describe('waiting for the closing animation', () => {
   })
 })
 
+it('a multi-select gives its values in the order of the items, numbers as numbers', () => {
+  const items = [
+    { value: 1, label: 'One' },
+    { value: 2, label: 'Two' },
+    { value: 3, label: 'Three' },
+  ]
+  // Picked in another order; a value whose item is not there yet stays, as the app gave it.
+  expect(multiSelectChosen(items, ['3', '1', '9'], [9])).toEqual({
+    value: [1, 3, 9],
+    items: [items[0], items[2]],
+  })
+  // Unknown to the app as well: nothing to keep.
+  expect(multiSelectChosen(items, ['3', '9'])).toEqual({ value: [3], items: [items[2]] })
+  expect(multiSelectChosen(items, [])).toEqual({ value: [], items: [] })
 it('a date picker takes real ISO days only, and a range in its order', () => {
   expect(toCalendarDate('2026-12-18')?.toString()).toBe('2026-12-18')
   // Not a day of the calendar, not ISO, not text.

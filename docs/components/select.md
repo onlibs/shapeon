@@ -18,7 +18,7 @@ Choose one item from a short list.
 
 ## When to use
 
-Use `Select` when there are a few to a few dozen choices and only one is picked. With many choices, or when people know what they look for, a list they can type into is faster: `Combobox`. With two to five choices that should all be visible, use `RadioGroup`.
+Use `Select` when there are a few to a few dozen choices and only one is picked. With many choices, or when people know what they look for, a list they can type into is faster: [Combobox](./combobox). With two to five choices that should all be visible, use [RadioGroup](./radio-group).
 
 ## Examples
 

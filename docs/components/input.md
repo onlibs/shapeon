@@ -18,7 +18,7 @@ A text input. It is a plain `<input>`, with a change handler that gives you the 
 
 ## When to use
 
-Use `Input` for one line of free text: a name, an email, a search. For several lines, use `Textarea`. For numbers, a phone number or a code, use `NumberInput`, `MaskInput` or `PinInput`: they keep the value clean and send it without the formatting.
+Use `Input` for one line of free text: a name, an email, a search. For several lines, use [Textarea](./textarea). For numbers, a phone number or a code, use [NumberInput](./number-input), [MaskInput](./mask-input) or [PinInput](./pin-input): they keep the value clean and send it without the formatting.
 
 ## Examples
 

@@ -56,6 +56,7 @@ export interface UseComboboxOptions<Item extends ItemData = ItemData>
   onValueChange?:
     | ((value: Item['value'] | null, details: { item: Item | null }) => void)
     | undefined
+  /** Called when the list opens or closes. */
   onOpenChange?: ((open: boolean) => void) | undefined
   /**
    * Called with the text that the user types, and with `''` once typing is over: an item is
@@ -299,6 +300,7 @@ export const ComboboxContent: PartComponent<'div', ComboboxContentOptions> =
   })
 
 export interface ComboboxItemOptions {
+  /** The item from `matches` that this element shows. */
   item: ItemData
 }
 
