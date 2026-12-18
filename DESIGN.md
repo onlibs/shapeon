@@ -204,7 +204,7 @@ Docs yozish qoidalari:
 2. Props jadvali qo'lda yozilmaydi: `docs/scripts/props.mjs` uni tiplardan va ulardagi izohlardan chiqaradi. Izohsiz prop bo'lsa, build yiqiladi. Izoh IDE hover'ida ham chiqadi.
 3. Har komponent sahifasi bir xil tartibda: bir gapda nima, jonli misol, qachon ishlatiladi (qachon boshqasi), ko'p kerak bo'ladigan holatlar, accessibility (klaviatura jadvali), stil (qismlar va holatlar), API.
 4. Qisqa gaplar, "siz", hozirgi zamon. "Shunchaki", "oson" yo'q. Misol to'liq bo'ladi: importi bilan, ko'chirib qo'yilsa ishlaydi.
-5. React va Vue yonma-yon turadi. Tanlov butun saytda bitta va eslab qolinadi.
+5. Kutubxona faqat React va Vue uchun emas: matn "hamma framework uchun bitta yadro, hozircha React va Vue adapterlari" deb yoziladi. Frameworklar ro'yxati bitta joyda (`docs/frameworks.json`): almashtirgich, kod tablari, props jadvallari va `llms.txt` shundan o'qiydi, yangi adapter bitta qator bilan qo'shiladi. Tanlov butun saytda bitta va eslab qolinadi.
 6. Sahifada faqat bor narsa yoziladi. Hali yo'q narsa faqat roadmap'da turadi.
 7. Yangi komponent o'z sahifasi bilan, o'sha PR'da keladi. API o'zgarsa, sahifa ham o'sha PR'da yangilanadi. Relizlar sahifasi har versiyada nima chiqqanini yozadi.
 8. Siniq havola yoki yo'q anchor bo'lsa, build yiqiladi. `llms.txt` va `llms-full.txt` har build'da sahifalardan qayta yig'iladi.

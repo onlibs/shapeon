@@ -35,6 +35,7 @@ For apps with many forms.
 |---|---|
 | 0.3 Table | DataTable: sorting, selection, pages. The largest piece: Zag has no table, TanStack Table will be tried. |
 | Kit | A finished, good-looking style for every component, and the components that are only looks: Card, Tag, Skeleton, EmptyState. |
+| More frameworks | Adapters on the same core, such as plain JavaScript and Angular. The core already runs without a framework, so a new adapter does not change it. |
 | 1.0 | No new components. The API is frozen, and these docs come in Uzbek and Russian too. |
 
 Also planned before 1.0: an MCP server for AI assistants (`@shapeon/mcp`), and checks with VoiceOver and NVDA by hand.

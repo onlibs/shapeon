@@ -1,29 +1,33 @@
-// The framework that a reader chose: React or Vue. Code tabs labelled with it switch together
-// on every page, blocks for the other one hide (`<Fw only="vue">`), and the choice is kept.
+// The framework that a reader chose. Code tabs labelled with its name switch together on every
+// page, blocks for the others hide (`<Fw only="vue">`), and the choice is kept. The frameworks
+// are listed once, in docs/frameworks.json: a new adapter is one more line there.
 import { ref } from 'vue'
+import frameworks from '../../frameworks.json'
 
-export type Framework = 'react' | 'vue'
+export type Framework = string
 
+export const FRAMEWORKS: readonly { key: Framework; label: string }[] = frameworks
 const KEY = 'shapeon-framework'
-const TITLES: Record<Framework, string> = { react: 'React', vue: 'Vue' }
+const first = FRAMEWORKS[0]?.key ?? 'react'
 
-export const framework = ref<Framework>('react')
+export const framework = ref<Framework>(first)
 
 function stored(): Framework {
   try {
-    return localStorage.getItem(KEY) === 'vue' ? 'vue' : 'react'
+    const value = localStorage.getItem(KEY)
+    return FRAMEWORKS.some((item) => item.key === value) ? (value as Framework) : first
   } catch {
-    return 'react'
+    return first
   }
 }
 
 /** Turn every code group on the page to the chosen tab, through VitePress's own click. */
 export function syncCodeGroups(): void {
-  const title = TITLES[framework.value]
-  for (const label of document.querySelectorAll<HTMLLabelElement>(
-    `.vp-code-group .tabs label[data-title="${title}"]`,
-  )) {
-    const input = document.getElementById(label.htmlFor)
+  const label = FRAMEWORKS.find((item) => item.key === framework.value)?.label
+  if (!label) return
+  for (const tab of document.querySelectorAll<HTMLLabelElement>('.vp-code-group .tabs label')) {
+    if (tab.getAttribute('data-title') !== label) continue
+    const input = document.getElementById(tab.htmlFor)
     if (input instanceof HTMLInputElement && !input.checked) input.click()
   }
 }
@@ -41,7 +45,7 @@ export function setFramework(next: Framework): void {
 
 /**
  * In the browser, after hydration: read the choice. Before it the page must match the server's
- * HTML, which has React; CSS has shown the chosen blocks since the first paint.
+ * HTML, which has the first framework; CSS has shown the chosen blocks since the first paint.
  */
 export function readFramework(): void {
   framework.value = stored()
@@ -52,9 +56,9 @@ export function readFramework(): void {
 /** In the browser, once: follow clicks on the code tabs. */
 export function startFramework(): void {
   document.addEventListener('click', (event) => {
-    const label = (event.target as Element | null)?.closest?.('.vp-code-group .tabs label')
-    const title = label?.getAttribute('data-title')
-    const next = (Object.keys(TITLES) as Framework[]).find((key) => TITLES[key] === title)
+    const tab = (event.target as Element | null)?.closest?.('.vp-code-group .tabs label')
+    const title = tab?.getAttribute('data-title')
+    const next = FRAMEWORKS.find((item) => item.label === title)?.key
     // After VitePress has switched the clicked group.
     if (next && next !== framework.value) requestAnimationFrame(() => setFramework(next))
   })

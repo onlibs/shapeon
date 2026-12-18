@@ -1,18 +1,35 @@
 import { defineConfig } from 'vitepress'
+import frameworks from '../frameworks.json'
 
 const site = 'https://shapeon.onlibs.dev'
+const keys = frameworks.map((item) => item.key)
+// Keys go into a <script> and CSS selectors as they are.
+for (const key of keys) {
+  if (!/^[a-z][a-z0-9-]*$/.test(key)) throw new Error(`[docs] frameworks.json: bad key "${key}"`)
+}
 
-/** The chosen framework, before the page paints: the other one's blocks never flash. */
-const frameworkScript = `try{var f=localStorage.getItem('shapeon-framework');if(f==='vue')document.documentElement.dataset.framework='vue'}catch(e){}`
+/** The chosen framework, before the page paints: the others' blocks never flash. */
+const frameworkScript = `try{var f=localStorage.getItem('shapeon-framework');if(${JSON.stringify(keys)}.indexOf(f)>0)document.documentElement.dataset.framework=f}catch(e){}`
+
+/** Blocks for the frameworks that are not chosen (`<Fw only>`); the first one without a choice. */
+const frameworkStyle = keys
+  .map((key, index) => {
+    const chosen = [`html[data-framework="${key}"]`]
+    if (index === 0) chosen.push('html:not([data-framework])')
+    return `${chosen.map((html) => `${html} .fw:not([data-fw="${key}"])`).join(',')}{display:none}`
+  })
+  .join('')
 
 export default defineConfig({
   title: 'Shapeon',
-  description: 'Headless, accessible UI components for React and Vue, with one core.',
+  description:
+    'Headless, accessible UI components on one framework-free core. Adapters for React and Vue today.',
   lang: 'en-US',
   cleanUrls: true,
   sitemap: { hostname: site },
   head: [
     ['script', {}, frameworkScript],
+    ['style', {}, frameworkStyle],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:site_name', content: 'Shapeon' }],
   ],

@@ -4,7 +4,7 @@ description: Style Shapeon parts with data attributes, classes or Tailwind. The 
 
 # Styling
 
-Shapeon ships no styles. Every part tells your CSS what it is and what state it is in, the same way in React and Vue, so one stylesheet works for both.
+Shapeon ships no styles. Every part tells your CSS what it is and what state it is in, the same way in every adapter, so one stylesheet works for React and for Vue alike.
 
 ::: tip A ready-made look is coming
 A default kit with finished styles is planned once all the components are done. See the [roadmap](/roadmap).
