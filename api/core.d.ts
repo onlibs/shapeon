@@ -230,6 +230,8 @@ function connectMaskInput<Props = Attrs>(mask: Mask, options: MaskInputOptions, 
 
 function connectMenu<Props = Attrs>(service: Service, normalize: Normalize, parent?: Service | undefined): MenuApi<Props>;
 
+function connectMultiSelect<Item extends ItemData, Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined): MultiSelectApi<Item, Props>;
+
 function connectNumberInput<Props = Attrs>(service: Service, options: NumberInputOptions, value: number | null, normalize: Normalize, field: FieldControl | undefined): NumberInputApi<Props>;
 
 function connectPagination<Props = Attrs>(options: PaginationOptions, current: number | undefined, onPageChange: (page: number) => void, normalize: Normalize): PaginationApi<Props>;
@@ -485,6 +487,59 @@ type MessageType = "info" | "success" | "warning" | "error";
 
 function missingRoot(part: string, root: string): Error;
 
+interface MultiSelectApi<Item extends ItemData = ItemData, Props = Attrs> {
+    open: boolean;
+    setOpen(open: boolean): void;
+    value: Item["value"][];
+    items: Item[];
+    setValue(value: readonly Item["value"][]): void;
+    removeValue(value: Item["value"]): void;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getTriggerProps(): Props;
+    getValueProps(): Props;
+    getPositionerProps(): Props;
+    getContentProps(): Props;
+    getItemProps(item: Item): Props;
+    getItemIndicatorProps(item: Item): Props;
+    getHiddenSelectProps(): Props;
+    hiddenOptions: {
+        value: string;
+        label: string;
+        selected: boolean;
+    }[];
+}
+
+function multiSelectChosen<Item extends ItemData>(items: readonly Item[], keys: readonly string[], known?: readonly ItemValue[]): {
+    value: Item["value"][];
+    items: Item[];
+};
+
+interface MultiSelectHandlers<Item extends ItemData = ItemData> {
+    onValueChange(value: Item["value"][], details: {
+        items: Item[];
+    }): void;
+    onOpenChange(open: boolean): void;
+}
+
+function multiSelectMachineProps<Item extends ItemData>(id: string, options: Omit<MultiSelectOptions<Item>, "items">, items: SelectCollection, handlers: MultiSelectHandlers<Item>, field: FieldControl | undefined): Defined<Props>;
+
+const multiSelectOptionKeys: Record<keyof MultiSelectOptions, true>
+
+interface MultiSelectOptions<Item extends ItemData = ItemData> extends ControlOptions {
+    items: readonly Item[];
+    value?: readonly Item["value"][] | undefined;
+    defaultValue?: readonly Item["value"][] | undefined;
+    open?: boolean | undefined;
+    defaultOpen?: boolean | undefined;
+    name?: string | undefined;
+    autoComplete?: string | undefined;
+    placement?: MultiSelectPlacement | undefined;
+    offset?: number | undefined;
+}
+
+type MultiSelectPlacement = SelectPlacement;
+
 function nestMenu(child: Service, parent: Service): () => void;
 
 const nextResult: (old: AvatarResult | undefined, next: AvatarResult) => AvatarResult
@@ -718,7 +773,7 @@ interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     }[];
 }
 
-function selectCollection(items: readonly ItemData[]): SelectCollection;
+function selectCollection(items: readonly ItemData[], component?: string): SelectCollection;
 
 type SelectCollection = Props["collection"];
 

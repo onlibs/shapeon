@@ -11,6 +11,7 @@ import { Field } from '@shapeon/react/field'
 import { Input } from '@shapeon/react/input'
 import { MaskInput } from '@shapeon/react/mask-input'
 import { Menu } from '@shapeon/react/menu'
+import { MultiSelect } from '@shapeon/react/multi-select'
 import { NumberInput } from '@shapeon/react/number-input'
 import { Pagination } from '@shapeon/react/pagination'
 import { PinInput } from '@shapeon/react/pin-input'
@@ -54,6 +55,7 @@ export default function Page() {
       />
       <PinInput label="Server code" name="pin" defaultValue="12" />
       <Combobox label="Server town" name="town" items={cities} defaultValue={2} />
+      <MultiSelect label="Server towns" name="towns" items={cities} defaultValue={[2, 1]} />
       <Field label="Note">
         <Textarea defaultValue="From the server" autoResize />
       </Field>

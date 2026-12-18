@@ -12,6 +12,7 @@ import { Field } from '@shapeon/vue/field'
 import { Input } from '@shapeon/vue/input'
 import { MaskInput } from '@shapeon/vue/mask-input'
 import { Menu } from '@shapeon/vue/menu'
+import { MultiSelect } from '@shapeon/vue/multi-select'
 import { NumberInput } from '@shapeon/vue/number-input'
 import { Pagination } from '@shapeon/vue/pagination'
 import { PinInput } from '@shapeon/vue/pin-input'
@@ -57,6 +58,7 @@ const cities = [
     <MaskInput aria-label="Phone" mask="+998 (##) ###-##-##" name="phone" default-value="901234567" />
     <PinInput label="Server code" name="pin" default-value="12" />
     <Combobox label="Server town" name="town" :items="cities" :default-value="2" />
+    <MultiSelect label="Server towns" name="towns" :items="cities" :default-value="[2, 1]" />
     <Field label="Note"><Textarea default-value="From the server" auto-resize /></Field>
     <Menu :items="cities">Actions</Menu>
     <Tooltip :as="Button" content="Saves it">Save</Tooltip>

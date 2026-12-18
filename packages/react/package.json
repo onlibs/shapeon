@@ -89,6 +89,11 @@
       "types": "./dist/menu.d.ts",
       "import": "./dist/menu.js"
     },
+    "./multi-select": {
+      "@shapeon/source": "./src/multi-select.tsx",
+      "types": "./dist/multi-select.d.ts",
+      "import": "./dist/multi-select.js"
+    },
     "./number-input": {
       "@shapeon/source": "./src/number-input.tsx",
       "types": "./dist/number-input.d.ts",
@@ -222,6 +227,10 @@
       "./menu": {
         "types": "./dist/menu.d.ts",
         "import": "./dist/menu.js"
+      },
+      "./multi-select": {
+        "types": "./dist/multi-select.d.ts",
+        "import": "./dist/multi-select.js"
       },
       "./number-input": {
         "types": "./dist/number-input.d.ts",

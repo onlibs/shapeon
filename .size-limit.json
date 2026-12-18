@@ -78,6 +78,12 @@
     "ignore": ["react", "react-dom"]
   },
   {
+    "name": "react/multi-select",
+    "path": "packages/react/dist/multi-select.js",
+    "limit": "30 kB",
+    "ignore": ["react", "react-dom"]
+  },
+  {
     "name": "react/combobox",
     "path": "packages/react/dist/combobox.js",
     "limit": "31.5 kB",
@@ -134,7 +140,7 @@
   {
     "name": "react: everything",
     "path": "packages/react/dist/*.js",
-    "limit": "90.5 kB",
+    "limit": "91.5 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -146,6 +152,12 @@
   {
     "name": "vue/select",
     "path": "packages/vue/dist/select.js",
+    "limit": "30 kB",
+    "ignore": ["vue"]
+  },
+  {
+    "name": "vue/multi-select",
+    "path": "packages/vue/dist/multi-select.js",
     "limit": "30 kB",
     "ignore": ["vue"]
   },
@@ -170,7 +182,7 @@
   {
     "name": "vue: everything",
     "path": "packages/vue/dist/*.js",
-    "limit": "93.5 kB",
+    "limit": "95 kB",
     "ignore": ["vue"]
   }
 ]

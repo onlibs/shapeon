@@ -39,6 +39,7 @@ import Choices from './choice-controls.vue'
 import Searches from './combobox-controls.vue'
 import Masks from './mask-controls.vue'
 import Messages from './message-controls.vue'
+import Picks from './multi-controls.vue'
 import Navigation from './navigation-controls.vue'
 import Numbers from './number-controls.vue'
 import Codes from './pin-controls.vue'
@@ -114,6 +115,7 @@ const mount = () => {
     <Masks />
     <Codes />
     <Searches />
+    <Picks />
 
     <section aria-label="Select">
       <h2>Select</h2>

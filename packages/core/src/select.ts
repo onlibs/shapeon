@@ -68,8 +68,11 @@ export const selectMachine: Machine = machine as Machine
 export type SelectCollection = EngineProps['collection']
 
 /** Create once per `items` array: it indexes every item. */
-export function selectCollection(items: readonly ItemData[]): SelectCollection {
-  checkItems('Select', items)
+export function selectCollection(
+  items: readonly ItemData[],
+  component = 'Select',
+): SelectCollection {
+  checkItems(component, items)
   return collection({
     items: items as ItemData[],
     itemToValue: keyOf,
@@ -144,8 +147,10 @@ const waiting = /* @__PURE__ */ new WeakSet<HTMLElement>()
  * Firefox shows its "fill in this field" bubble until the element loses focus. Ours passes
  * focus to the trigger before the bubble exists, so it would stay for good, over the list.
  * The next key or click of the user tells Firefox that focus is gone.
+ *
+ * @internal
  */
-function closeBubbleLater(element: HTMLElement): void {
+export function closeBubbleLater(element: HTMLElement): void {
   // Every attempt to send the form comes here: one pair of listeners is enough.
   if (waiting.has(element)) return
   waiting.add(element)
