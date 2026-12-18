@@ -39,6 +39,7 @@ import {
 export type { Placement, PortalTarget, TooltipApi, TooltipOptions }
 
 export interface UseTooltipOptions extends TooltipOptions {
+  /** Called when it opens or closes. */
   onOpenChange?: ((open: boolean) => void) | undefined
 }
 
@@ -96,6 +97,7 @@ function useTooltipContext(part: string): TooltipContextValue {
 }
 
 export interface TooltipRootProps extends UseTooltipOptions {
+  /** The parts: the trigger, the content and the rest. */
   children?: ReactNode
 }
 

@@ -30,6 +30,7 @@ export interface MenuItemData extends ItemData {
 
 /** What an item of a menu can be told. */
 export interface MenuItemOptions {
+  /** The item cannot be chosen; the keyboard skips it. */
   disabled?: boolean | undefined
   /** Whether the menu closes after a choice. Default true; false for checkboxes and radios. */
   closeOnSelect?: boolean | undefined
@@ -71,7 +72,9 @@ export function menuMachineProps(
 }
 
 export interface MenuApi<Props = Attrs> {
+  /** Whether the menu is open. */
   open: boolean
+  /** Opens or closes the menu. */
   setOpen(open: boolean): void
   /** `disabled` is for a menu inside a menu: its trigger is an item, not a `<button>`. */
   getTriggerProps(options?: { disabled?: boolean | undefined }): Props

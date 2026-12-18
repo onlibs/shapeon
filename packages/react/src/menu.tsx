@@ -51,6 +51,7 @@ export type {
 }
 
 export interface UseMenuOptions extends MenuOptions {
+  /** Called when it opens or closes. */
   onOpenChange?: ((open: boolean) => void) | undefined
 }
 
@@ -93,6 +94,7 @@ function useMenuContext(part: string): MenuContextValue {
 }
 
 export interface MenuRootProps extends UseMenuOptions {
+  /** The parts: the trigger, the content and the rest. */
   children?: ReactNode
 }
 
@@ -193,7 +195,9 @@ export const MenuItem: PartComponent<'div', MenuItemPartOptions> = /* @__PURE__ 
 )
 
 export interface MenuCheckboxItemOptions extends MenuItemOptions {
+  /** Whether the item is checked. */
   checked: boolean
+  /** Called with the new state when the item is chosen. */
   onCheckedChange?: ((checked: boolean) => void) | undefined
 }
 
@@ -249,7 +253,9 @@ interface RadioGroupValue {
 const RadioContext = /* @__PURE__ */ createContext<RadioGroupValue | null>(null)
 
 export interface MenuRadioGroupOptions<Value extends ItemValue = ItemValue> {
+  /** The chosen value; `null` for none. */
   value: Value | null | undefined
+  /** Called with the value of the item that is chosen. */
   onValueChange?: ((value: Value) => void) | undefined
 }
 
@@ -276,6 +282,7 @@ export const MenuRadioGroup: <Value extends ItemValue>(
 ) as never
 
 export interface MenuRadioItemOptions extends MenuItemOptions {
+  /** The value that choosing this item gives the group. */
   value: ItemValue
 }
 
@@ -322,6 +329,7 @@ export const MenuSeparator: PartComponent<'div'> = /* @__PURE__ */ definePart<'d
 
 export interface MenuSimpleOptions<Item extends MenuItemData = MenuItemData>
   extends UseMenuOptions {
+  /** The actions: `value`, `label`, `disabled`, and an `onSelect` of their own. */
   items: readonly Item[]
   /** Called with the chosen value, after the `onSelect` of the item itself. */
   onSelect?: ((value: Item['value'], details: { item: Item }) => void) | undefined

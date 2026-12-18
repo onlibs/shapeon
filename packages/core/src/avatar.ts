@@ -71,7 +71,9 @@ export function checkPicture(image: HTMLImageElement, done: (loaded: boolean) =>
 }
 
 export interface AvatarApi<Props = Attrs> {
+  /** Where the image is: `loading`, `loaded` or `error`. */
   status: AvatarStatus
+  /** The first letters of the first and last word of `name`. */
   initials: string
   getRootProps(): Props
   getImageProps(): Props
