@@ -56,6 +56,7 @@ export default defineConfig({
             { text: 'Core concepts', link: '/guide/concepts' },
             { text: 'Forms', link: '/guide/forms' },
             { text: 'Styling', link: '/guide/styling' },
+            { text: 'Texts and languages', link: '/guide/texts' },
             { text: 'Server rendering', link: '/guide/ssr' },
             { text: 'Accessibility', link: '/guide/accessibility' },
             { text: 'Working with AI', link: '/guide/ai' },

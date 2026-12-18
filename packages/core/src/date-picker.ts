@@ -20,6 +20,7 @@ import { type ControlOptions, controlOptionKeys } from './control'
 import type { FieldControl } from './field'
 import { keepOpenForToasts } from './outside'
 import { type Placement, positionerStyle } from './popup'
+import { type CalendarView, en, type Texts, weekStartOf } from './texts'
 
 declare const process: { env: { NODE_ENV?: string } }
 
@@ -45,10 +46,10 @@ export interface DatePickerBaseOptions extends Omit<ControlOptions, 'name'> {
   isDateUnavailable?: ((date: IsoDate) => boolean) | undefined
   /**
    * The language of the text in the input and the calendar, as for `Intl.DateTimeFormat`.
-   * Default `en-US`: the server and the browser write the same.
+   * Default: the provider's, else `en-US`. Not the browser's: the server and the browser write the same.
    */
   locale?: string | undefined
-  /** The first day of a week in the calendar: 0 for Sunday, 1 for Monday. Default: Sunday. */
+  /** The first day of a week: 0 for Sunday, 1 for Monday. Default: from `locale`, Monday in `uz` and `ru`. */
   startOfWeek?: number | undefined
   /** Closes the calendar once a day (or a range) is chosen. Default true. */
   closeOnSelect?: boolean | undefined
@@ -58,13 +59,13 @@ export interface DatePickerBaseOptions extends Omit<ControlOptions, 'name'> {
   placement?: Placement | undefined
   /** Space between the input and the calendar, in pixels. Default 8. */
   offset?: number | undefined
-  /** The name of the button that opens the calendar. Default `Open calendar`. */
+  /** The name of the button that opens the calendar. Default: the provider's texts, else `Open calendar`. */
   triggerLabel?: string | undefined
-  /** The name of the button to the month (or year, or decade) before. Default `Previous month`… */
+  /** One name of the button to the month, year or decade before. Default: the provider's texts, by view. */
   prevLabel?: string | undefined
-  /** The name of the button to the month (or year, or decade) after. Default `Next month`… */
+  /** One name of the button to the month, year or decade after. Default: the provider's texts, by view. */
   nextLabel?: string | undefined
-  /** The name of the button that empties the value. Default `Clear`. */
+  /** The name of the button that empties the value. Default: the provider's texts, else `Clear`. */
   clearLabel?: string | undefined
 }
 
@@ -86,9 +87,9 @@ export interface DateRangePickerOptions extends DatePickerBaseOptions {
   startName?: string | undefined
   /** Sends the last day with the form under this name. */
   endName?: string | undefined
-  /** The name of the input of the first day. Default `Start date`. */
+  /** The name of the input of the first day. Default: the provider's texts, else `Start date`. */
   startLabel?: string | undefined
-  /** The name of the input of the last day. Default `End date`. */
+  /** The name of the input of the last day. Default: the provider's texts, else `End date`. */
   endLabel?: string | undefined
 }
 
@@ -178,26 +179,81 @@ const utc = (day: IsoDate) => {
   return at
 }
 
-/** The text of a day in `locale`: `12/18/2026` in en-US, `18.12.2026` in de-DE. */
-export function formatIsoDate(day: IsoDate, locale: string): string {
-  return formatterOf(locale).format(utc(day))
+type ShapePart = { type: 'day' | 'month' | 'year' | 'literal'; value: string }
+
+/**
+ * The shape of a day: from `format` (`dd.mm.yyyy`) when there is one, else from `locale`, as the
+ * browser writes it.
+ */
+function shapeOf(locale: string, format: string | undefined): ShapePart[] {
+  if (format)
+    return format
+      .split(/(dd|mm|yyyy)/)
+      .filter(Boolean)
+      .map((piece) =>
+        piece === 'dd'
+          ? { type: 'day', value: piece }
+          : piece === 'mm'
+            ? { type: 'month', value: piece }
+            : piece === 'yyyy'
+              ? { type: 'year', value: piece }
+              : { type: 'literal', value: piece },
+      )
+  return formatterOf(locale)
+    .formatToParts(utc('2026-12-18'))
+    .map((part) =>
+      part.type === 'day' || part.type === 'month' || part.type === 'year'
+        ? { type: part.type, value: part.value }
+        : { type: 'literal', value: part.value },
+    )
+}
+
+/** The shape of a day in letters: `mm/dd/yyyy`, `kk.oo.yyyy` in Uzbek. */
+function placeholderOf(
+  locale: string,
+  format: string | undefined,
+  letters: Texts['datePicker']['placeholder'],
+): string {
+  return shapeOf(locale, format)
+    .map((part) => (part.type === 'literal' ? part.value : letters[part.type]))
+    .join('')
+}
+
+/**
+ * The text of a day: `12/18/2026` in en-US, `18.12.2026` in de-DE, or in the shape of `format`
+ * (`dd.mm.yyyy`) when it is given.
+ */
+export function formatIsoDate(day: IsoDate, locale: string, format?: string): string {
+  if (!format) return formatterOf(locale).format(utc(day))
+  const [year = '', month = '', date = ''] = day.split('-')
+  return shapeOf(locale, format)
+    .map((part) =>
+      part.type === 'day'
+        ? date
+        : part.type === 'month'
+          ? month
+          : part.type === 'year'
+            ? year
+            : part.value,
+    )
+    .join('')
 }
 
 /**
  * The day that typed text names, read strictly: the day, month and year in the order of
- * `locale`, with a year of four digits, or ISO text. A day that does not exist (`02/31/2026`),
- * a part of a date (`12/18`) or any other text is no day. No guessing, no clock, no time zone.
+ * `format`, or of `locale`, with a year of four digits, or ISO text. A day that does not exist
+ * (`02/31/2026`), a part of a date (`12/18`) or any other text is no day. No guessing, no clock,
+ * no time zone.
  */
-export function parseTypedDate(text: string, locale: string): IsoDate | undefined {
+export function parseTypedDate(text: string, locale: string, format?: string): IsoDate | undefined {
   const typed = text.trim()
   if (isoShape.test(typed)) return toCalendarDate(typed) ? typed : undefined
   if (/[^\d\s./-]/.test(typed)) return undefined
   const numbers = typed.match(/\d+/g)
   if (!numbers || numbers.length !== 3) return undefined
-  const order = formatterOf(locale)
-    .formatToParts(utc('2026-12-18'))
+  const order = shapeOf(locale, format)
     .map((part) => part.type)
-    .filter((type) => type === 'day' || type === 'month' || type === 'year')
+    .filter((type) => type !== 'literal')
   const parts: Record<string, string> = {}
   order.forEach((type, index) => {
     parts[type] = numbers[index] ?? ''
@@ -206,6 +262,38 @@ export function parseTypedDate(text: string, locale: string): IsoDate | undefine
   if (year.length !== 4 || month.length > 2 || day.length > 2) return undefined
   const iso = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
   return toCalendarDate(iso) ? iso : undefined
+}
+
+/**
+ * The words of a date picker in `locale`: the calendar's own words only when they are of the
+ * same language, so that `locale="de"` inside Uzbek texts still gets German from the browser.
+ *
+ * @internal
+ */
+export function datePickerTexts(texts: Texts, locale: string | undefined): Texts['datePicker'] {
+  const { words } = texts.datePicker
+  const language = (tag: string) => tag.split('-')[0]?.toLowerCase()
+  if (!words || language(locale ?? texts.locale) === language(words.language))
+    return texts.datePicker
+  // Another language: its dates come from the browser, with the letters of its shape in English.
+  return { ...texts.datePicker, words: undefined, placeholder: en.datePicker.placeholder }
+}
+
+/** What may be typed in a date: digits and the signs between them. */
+const typedSigns = /^[\d\s./-]*$/
+
+interface TypedEvent {
+  data?: string | null
+  nativeEvent?: { data?: string | null }
+  currentTarget: { value: string }
+  preventDefault(): void
+}
+
+/** The weekday of a day, from Sunday as 0. */
+const weekdayOf = (year: number, month: number, day: number) => {
+  const at = new Date(Date.UTC(2000, month - 1, day))
+  at.setUTCFullYear(year)
+  return at.getUTCDay()
 }
 
 /** Days in the engine's terms: one for a single date, two for a range, none for nothing. */
@@ -221,6 +309,17 @@ export function datePickerDays(
   const start = toCalendarDate(value.start)
   const end = toCalendarDate(value.end)
   return start && end ? (start.compare(end) <= 0 ? [start, end] : [end, start]) : []
+}
+
+/** What the engine knows of one day of the calendar. */
+interface DayCell {
+  value: { year: number; month: number; day: number }
+  valueText: string
+  selected: boolean
+  unavailable: boolean
+  inRange: boolean
+  firstInRange: boolean
+  lastInRange: boolean
 }
 
 /** Told about every change. `days` are ISO texts: one, two for a range, or none. */
@@ -248,6 +347,7 @@ export function datePickerMachineProps(
   days: CalendarDate[] | undefined,
   handlers: DatePickerHandlers,
   field: FieldControl | undefined,
+  texts: Texts['datePicker'] = en.datePicker,
 ): Defined<EngineProps> {
   const {
     id: ownId,
@@ -271,6 +371,7 @@ export function datePickerMachineProps(
     ...rest
   } = options as DatePickerBaseOptions & Partial<DateRangePickerOptions> & { name?: string }
   const locale = rest.locale ?? 'en-US'
+  const { words } = texts
   if (process.env.NODE_ENV !== 'production')
     for (const [key, day] of [
       ['min', min],
@@ -296,13 +397,35 @@ export function datePickerMachineProps(
     locale,
     timeZone: localZone(),
     // Read and written the same way as the inputs: strictly, in the Gregorian calendar.
-    format: (date: DateValue) => formatIsoDate(toIsoDate(date), locale),
-    parse: (text: string) => toCalendarDate(parseTypedDate(text, locale)),
+    format: (date: DateValue) => formatIsoDate(toIsoDate(date), locale, words?.format),
+    parse: (text: string) => toCalendarDate(parseTypedDate(text, locale, words?.format)),
+    startOfWeek: rest.startOfWeek ?? weekStartOf(locale),
+    // The shape of the text that the input writes and reads, not the engine's own.
+    placeholder: rest.placeholder ?? placeholderOf(locale, words?.format, texts.placeholder),
     translations: {
-      ...(triggerLabel !== undefined && { trigger: () => triggerLabel }),
-      ...(prevLabel !== undefined && { prevTrigger: () => prevLabel }),
-      ...(nextLabel !== undefined && { nextTrigger: () => nextLabel }),
-      ...(clearLabel !== undefined && { clearTrigger: clearLabel }),
+      trigger: (open: boolean) => triggerLabel ?? texts.trigger(open),
+      prevTrigger: (view: CalendarView) => prevLabel ?? texts.prev(view),
+      nextTrigger: (view: CalendarView) => nextLabel ?? texts.next(view),
+      viewTrigger: (view: CalendarView, next?: CalendarView) => texts.view(next ?? view),
+      dayCell: (day: DayCell) =>
+        texts.day({
+          date: words
+            ? words.date(
+                day.value.day,
+                day.value.month,
+                day.value.year,
+                weekdayOf(day.value.year, day.value.month, day.value.day),
+              )
+            : day.valueText,
+          selected: day.selected,
+          unavailable: day.unavailable,
+          inRange: day.inRange,
+          rangeStart: day.firstInRange,
+          rangeEnd: day.lastInRange,
+        }),
+      content: texts.calendar,
+      clearTrigger: clearLabel ?? texts.clear,
+      placeholder: () => texts.placeholder,
     },
     min: toCalendarDate(min),
     max: toCalendarDate(max),
@@ -394,8 +517,10 @@ export function connectDatePicker<Props = Attrs>(
   normalize: Normalize,
   field: FieldControl | undefined,
   form: DatePickerForm,
+  texts: Texts['datePicker'] = en.datePicker,
 ): DatePickerApi<Props> {
   const api = connect(service, plain)
+  const { words } = texts
   const part = partsOf<Props>('date-picker', normalize)
   const days = api.value.map(toIsoDate)
   const range = api.selectionMode === 'range'
@@ -412,7 +537,7 @@ export function connectDatePicker<Props = Attrs>(
   /** The day that a text names: ISO text, `''` for an empty text, `undefined` for neither. */
   const dayOf = (text: string): IsoDate | '' | undefined => {
     if (text.trim() === '') return ''
-    const parsed = parseTypedDate(text, service.prop('locale'))
+    const parsed = parseTypedDate(text, service.prop('locale'), texts.words?.format)
     if (!parsed) return undefined
     // Into the range first: the engine counts a day outside it as unavailable.
     const min = service.prop('min')
@@ -481,13 +606,21 @@ export function connectDatePicker<Props = Attrs>(
     if (view === 'day') {
       return {
         ...common,
-        title: api.visibleRangeText.start,
-        head: api.weekDays.map((day, index) => ({
-          key: String(index),
-          label: day.narrow,
-          getProps: () =>
-            part('table-header', { ...api.getTableHeaderProps(at), 'aria-label': day.long }),
-        })),
+        title: words
+          ? words.title(api.visibleRange.start.month, api.visibleRange.start.year)
+          : api.visibleRangeText.start,
+        head: api.weekDays.map((day, index) => {
+          const weekday = (Number(service.prop('startOfWeek') ?? 0) + index) % 7
+          return {
+            key: String(index),
+            label: words ? (words.weekdaysShort[weekday] ?? day.narrow) : day.narrow,
+            getProps: () =>
+              part('table-header', {
+                ...api.getTableHeaderProps(at),
+                'aria-label': words ? (words.weekdays[weekday] ?? day.long) : day.long,
+              }),
+          }
+        }),
         rows: api.weeks.map((week, index) => ({
           key: String(index),
           getProps: () => part('table-row', api.getTableRowProps(at)),
@@ -514,9 +647,14 @@ export function connectDatePicker<Props = Attrs>(
           cells: months.map((month) =>
             cell(
               String(month.value),
-              month.label,
+              words ? (words.monthsShort[month.value - 1] ?? month.label) : month.label,
               () => api.getMonthTableCellProps({ ...month, columns }),
-              () => api.getMonthTableCellTriggerProps({ ...month, columns }),
+              () => ({
+                ...api.getMonthTableCellTriggerProps({ ...month, columns }),
+                ...(words && {
+                  'aria-label': words.title(month.value, api.visibleRange.start.year),
+                }),
+              }),
             ),
           ),
         })),
@@ -568,7 +706,7 @@ export function connectDatePicker<Props = Attrs>(
       return part('input', input, {
         'aria-describedby': joinIds(field?.describedBy),
         'aria-label': range
-          ? (form.labels?.[index] ?? (index ? 'End date' : 'Start date'))
+          ? (form.labels?.[index] ?? (index ? texts.end : texts.start))
           : undefined,
         onBlur: (event: TextEvent) => {
           input.onBlur(event)
@@ -585,6 +723,20 @@ export function connectDatePicker<Props = Attrs>(
           }
           input.onKeyDown(event)
         },
+        // The engine lets through only the signs that the browser writes in this language,
+        // and some browsers do not know it: with the calendar's own words, these signs go.
+        ...(words && {
+          onBeforeInput: (event: TypedEvent) => {
+            const { data } = event.nativeEvent ?? event
+            if (data && !typedSigns.test(data)) event.preventDefault()
+          },
+          onInput: (event: TypedEvent) =>
+            service.send({
+              type: 'INPUT.CHANGE',
+              value: event.currentTarget.value.replace(/[^\d\s./-]/g, ''),
+              index,
+            }),
+        }),
       })
     },
     getTriggerProps: () => part('trigger', api.getTriggerProps()),

@@ -1,4 +1,5 @@
 import { type Attrs, type Normalize, partsOf } from './attrs'
+import { en, type Texts } from './texts'
 
 /** One step of the way. The last one is the current page. */
 export interface BreadcrumbsItemData {
@@ -10,7 +11,7 @@ export interface BreadcrumbsItemData {
 export interface BreadcrumbsOptions {
   /** The way to the current page, from the start. */
   items?: readonly BreadcrumbsItemData[] | undefined
-  /** The name of the whole for screen readers. Default `Breadcrumb`. */
+  /** The name of the whole for screen readers. Default: the provider's texts, else `Breadcrumb`. */
   label?: string | undefined
 }
 
@@ -41,11 +42,12 @@ export interface BreadcrumbsApi<Props = Attrs> {
 export function connectBreadcrumbs<Props = Attrs>(
   options: BreadcrumbsOptions,
   normalize: Normalize,
+  texts: Texts['breadcrumbs'] = en.breadcrumbs,
 ): BreadcrumbsApi<Props> {
   const part = partsOf<Props>('breadcrumbs', normalize)
   return {
     items: options.items ?? [],
-    getRootProps: () => part('root', { 'aria-label': options.label ?? 'Breadcrumb' }),
+    getRootProps: () => part('root', { 'aria-label': options.label ?? texts.label }),
     getListProps: () => part('list', {}),
     getItemProps: () => part('item', {}),
     getLinkProps: ({ href, current }) =>

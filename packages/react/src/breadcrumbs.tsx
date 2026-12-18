@@ -24,6 +24,7 @@ import {
   useContext,
 } from 'react'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
+import { useTexts } from './internal/texts'
 
 export type { BreadcrumbsApi, BreadcrumbsItemData, BreadcrumbsLinkOptions, BreadcrumbsOptions }
 
@@ -32,7 +33,7 @@ export type UseBreadcrumbsReturn = BreadcrumbsApi<HTMLAttributes<HTMLElement>>
 
 /** Breadcrumbs without components: spread the attributes on your own elements. */
 export function useBreadcrumbs(options: BreadcrumbsOptions): UseBreadcrumbsReturn {
-  return connectBreadcrumbs(options, normalizeProps)
+  return connectBreadcrumbs(options, normalizeProps, useTexts().breadcrumbs)
 }
 
 const BreadcrumbsContext = /* @__PURE__ */ createContext<{

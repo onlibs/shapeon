@@ -45,6 +45,7 @@ import { Navigation } from './navigation-controls'
 import { Numbers } from './number-controls'
 import { Codes } from './pin-controls'
 import { Popups } from './popup-controls'
+import { Languages } from './text-controls'
 
 function Buttons() {
   const [clicks, setClicks] = useState(0)
@@ -261,6 +262,7 @@ export function App() {
       <Picks />
       <Dates />
       <Files />
+      <Languages />
       <Selects />
       <Dialogs />
       <Popups />

@@ -13,6 +13,7 @@ import { checkItems, findItem, type ItemData, type ItemValue, keyOf } from './it
 import { keepOpenForToasts } from './outside'
 import { positionerStyle } from './popup'
 import type { SelectPlacement } from './select'
+import { en, type Texts } from './texts'
 
 /** The list is placed on this side of the input, and flips when there is no room. */
 export type ComboboxPlacement = SelectPlacement
@@ -49,15 +50,15 @@ export interface ComboboxOptions<Item extends ItemData = ItemData> extends Contr
   placement?: ComboboxPlacement | undefined
   /** Space between the input and the list, in pixels. Default 8. */
   offset?: number | undefined
-  /** The name of the button that opens the list. Default `Show suggestions`. */
+  /** The name of the button that opens the list. Default: the provider's texts, else `Show suggestions`. */
   triggerLabel?: string | undefined
-  /** The name of the button that clears the value. Default `Clear`. */
+  /** The name of the button that clears the value. Default: the provider's texts, else `Clear`. */
   clearLabel?: string | undefined
-  /** Shown and said to screen readers when no item matches. Default `No results`. */
+  /** Shown and said to screen readers when no item matches. Default: the provider's texts, else `No results`. */
   emptyLabel?: string | undefined
-  /** Said to screen readers while results load. Default `Loading results`. */
+  /** Said to screen readers while results load. Default: the provider's texts, else `Loading results`. */
   loadingLabel?: string | undefined
-  /** Said to screen readers once typing stops; `{count}` is the number of items. Default `{count} results`. */
+  /** Said to screen readers once typing stops; `{count}` is the number of items. Default: the provider's texts, else `{count} results`. */
   resultsLabel?: string | undefined
 }
 
@@ -170,6 +171,7 @@ export function comboboxMachineProps<Item extends ItemData>(
   state: ComboboxState<Item>,
   handlers: ComboboxHandlers<Item>,
   field: FieldControl | undefined,
+  texts: Texts['combobox'] = en.combobox,
 ): Defined<EngineProps> {
   const {
     id: ownId,
@@ -206,16 +208,12 @@ export function comboboxMachineProps<Item extends ItemData>(
     // The width comes from CSS, with `--shapeon-anchor-width`: an inline one would win over it.
     positioning: { placement: placement ?? 'bottom-start', gutter: offset ?? 8, sameWidth: false },
     translations: {
-      triggerLabel: triggerLabel ?? 'Show suggestions',
-      clearTriggerLabel: clearLabel ?? 'Clear',
-      noResults: emptyLabel ?? 'No results',
-      loading: loadingLabel ?? 'Loading results',
+      triggerLabel: triggerLabel ?? texts.trigger,
+      clearTriggerLabel: clearLabel ?? texts.clear,
+      noResults: emptyLabel ?? texts.empty,
+      loading: loadingLabel ?? texts.loading,
       resultsCount: (count) =>
-        resultsLabel !== undefined
-          ? fill(resultsLabel, count)
-          : count === 1
-            ? '1 result'
-            : `${count} results`,
+        resultsLabel !== undefined ? fill(resultsLabel, count) : texts.results(count),
     },
     onValueChange: (details) => {
       const key = details.value[0] ?? null
@@ -304,6 +302,7 @@ export function connectCombobox<Item extends ItemData, Props = Attrs>(
   handlers: Pick<ComboboxHandlers<Item>, 'onValueChange' | 'onType' | 'onLeave'>,
   normalize: Normalize,
   field: FieldControl | undefined,
+  texts: Texts['combobox'] = en.combobox,
 ): ComboboxApi<Item, Props> {
   const api = connect(service, plain)
   const part = partsOf<Props>('combobox', normalize)
@@ -323,7 +322,7 @@ export function connectCombobox<Item extends ItemData, Props = Attrs>(
     matches: state.matches,
     empty,
     loading,
-    emptyLabel: options.emptyLabel ?? 'No results',
+    emptyLabel: options.emptyLabel ?? texts.empty,
     focus: api.focus,
     getRootProps: () => part('root', api.getRootProps()),
     getLabelProps: () => part('label', api.getLabelProps()),

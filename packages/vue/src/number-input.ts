@@ -41,6 +41,7 @@ import { useControlled } from './internal/controlled'
 import { fieldKey } from './internal/field-context'
 import { controlProps, shownSlot } from './internal/input'
 import { anyProp, define, type PartComponent, type PartProps, renderPart } from './internal/part'
+import { useTexts } from './internal/texts'
 
 export type { NumberInputApi }
 
@@ -87,9 +88,13 @@ export function useNumberInput(
     },
   )
   const resetting = { current: false }
+  const texts = useTexts()
   const settings = () => {
     const { onValueChange: _, readonly, ...rest } = toValue(options)
-    return inField({ ...rest, readOnly: readonly }, control())
+    return inField(
+      { ...rest, locale: rest.locale ?? texts.value.locale, readOnly: readonly },
+      control(),
+    )
   }
   const service = useMachine(
     numberInputMachine,
@@ -97,7 +102,7 @@ export function useNumberInput(
       numberInputMachineProps(
         id,
         settings(),
-        numberText(value.value, last.value, toValue(options)),
+        numberText(value.value, last.value, settings()),
         (next) => {
           if (resetting.current) return
           last.value = next
@@ -106,6 +111,7 @@ export function useNumberInput(
           toValue(options).onValueChange?.(next.value)
         },
         control(),
+        texts.value.numberInput,
       ),
     ),
   )

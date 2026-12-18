@@ -38,6 +38,7 @@ import { useControlled } from './internal/controlled'
 import { FieldContext } from './internal/field-context'
 import { isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
+import { useTexts } from './internal/texts'
 
 export type { FileProblem, FileRejection, FileUploadApi, FileUploadOptions }
 
@@ -54,6 +55,8 @@ const none: readonly File[] = []
 /** The file upload without components: spread the attributes on your own elements. */
 export function useFileUpload(options: UseFileUploadOptions): UseFileUploadReturn {
   const { onValueChange, ...rest } = options
+  const texts = useTexts()
+  rest.locale ??= texts.locale
   rest.value = useControlled(rest.value, none)
   // The first files that the app gave: a form reset returns to them, as to defaultValue.
   const [first, setFirst] = useState(rest.value)
@@ -73,6 +76,7 @@ export function useFileUpload(options: UseFileUploadOptions): UseFileUploadRetur
         },
       },
       field,
+      texts.fileUpload,
     ),
   )
   const latest = useRef(service)
@@ -80,7 +84,13 @@ export function useFileUpload(options: UseFileUploadOptions): UseFileUploadRetur
   useEffect(() => {
     if (changed) restoreFileInput(latest.current)
   }, [changed])
-  const api = connectFileUpload<HTMLAttributes<HTMLElement>>(service, rest, normalizeProps, field)
+  const api = connectFileUpload<HTMLAttributes<HTMLElement>>(
+    service,
+    rest,
+    normalizeProps,
+    field,
+    texts.fileUpload,
+  )
   const reset: GroupReset = {
     rootId: String(api.getRootProps().id),
     form: rest.form,
@@ -179,6 +189,7 @@ export const FileUploadItemGroup: PartComponent<'ul'> = /* @__PURE__ */ definePa
   'FileUploadItemGroup',
   (props, ref) => {
     const upload = useUpload('FileUploadItemGroup')
+    const { remove } = useTexts().fileUpload
     return renderPart(
       'ul',
       props,
@@ -188,7 +199,7 @@ export const FileUploadItemGroup: PartComponent<'ul'> = /* @__PURE__ */ definePa
         <FileUploadItem key={`${file.name}:${file.size}:${file.lastModified}`} file={file}>
           <FileUploadItemName />
           <FileUploadItemSizeText />
-          <FileUploadItemDeleteTrigger>Remove</FileUploadItemDeleteTrigger>
+          <FileUploadItemDeleteTrigger>{remove}</FileUploadItemDeleteTrigger>
         </FileUploadItem>
       )),
     )
@@ -354,14 +365,13 @@ export type FileUploadProps = FileUploadRootProps & {
 export function FileUpload({ label, dropText, chooseText, ...root }: FileUploadProps): ReactNode {
   const [focus, rest] = splitFocusAttrs(root)
   const many = (root.maxFiles ?? 1) > 1
+  const texts = useTexts().fileUpload
   return (
     <FileUploadRoot {...(rest as FileUploadRootProps)}>
       {isShown(label) && <FileUploadLabel>{label}</FileUploadLabel>}
       <FileUploadDropzone {...focus}>
-        {dropText ?? (many ? 'Drop files here, or' : 'Drop a file here, or')}{' '}
-        <FileUploadTrigger>
-          {chooseText ?? (many ? 'Choose files' : 'Choose a file')}
-        </FileUploadTrigger>
+        {dropText ?? texts.drop(many)}{' '}
+        <FileUploadTrigger>{chooseText ?? texts.choose(many)}</FileUploadTrigger>
       </FileUploadDropzone>
       <FileUploadItemGroup />
       <FileUploadRejected />

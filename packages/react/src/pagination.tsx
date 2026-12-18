@@ -24,6 +24,7 @@ import {
 } from 'react'
 import { useControlled } from './internal/controlled'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
+import { useTexts } from './internal/texts'
 
 export type { PaginationApi, PaginationItem, PaginationOptions }
 
@@ -39,6 +40,7 @@ export type UsePaginationReturn = PaginationApi<HTMLAttributes<HTMLElement>>
 export function usePagination(options: UsePaginationOptions): UsePaginationReturn {
   const controlled = useControlled(options.page, 1)
   const [own, setOwn] = useState(options.defaultPage)
+  const texts = useTexts()
   return connectPagination(
     options,
     controlled ?? own,
@@ -47,6 +49,7 @@ export function usePagination(options: UsePaginationOptions): UsePaginationRetur
       options.onPageChange?.(page)
     },
     normalizeProps,
+    texts.pagination,
   )
 }
 

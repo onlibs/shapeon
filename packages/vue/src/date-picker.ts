@@ -13,6 +13,7 @@ import {
   datePickerDays,
   datePickerMachine,
   datePickerMachineProps,
+  datePickerTexts,
   type IsoDate,
   inField,
   missingRoot,
@@ -57,6 +58,7 @@ import {
   popupContentProps,
   usePopup,
 } from './internal/popup'
+import { useTexts } from './internal/texts'
 
 export type { DatePickerApi, DateRange, IsoDate, PortalTarget }
 
@@ -148,6 +150,7 @@ function useEngine(range: boolean, options: MaybeRefOrGetter<EngineOptions>): Us
     ;(toValue(options).onValueChange as ((value: Value) => void) | undefined)?.(next)
     refused.value++
   }
+  const texts = useTexts()
   const settings = () => {
     const {
       onValueChange: _change,
@@ -157,7 +160,10 @@ function useEngine(range: boolean, options: MaybeRefOrGetter<EngineOptions>): Us
       defaultValue: _default,
       ...rest
     } = toValue(options)
-    return inField({ ...rest, readOnly: readonly, open: open.value }, control())
+    return inField(
+      { ...rest, locale: rest.locale ?? texts.value.locale, readOnly: readonly, open: open.value },
+      control(),
+    )
   }
   const service = useMachine(
     datePickerMachine,
@@ -186,6 +192,7 @@ function useEngine(range: boolean, options: MaybeRefOrGetter<EngineOptions>): Us
           },
         },
         control(),
+        datePickerTexts(texts.value, settings().locale),
       ),
     ),
   )
@@ -199,11 +206,17 @@ function useEngine(range: boolean, options: MaybeRefOrGetter<EngineOptions>): Us
   )
   const api = computed(() => {
     const given = toValue(options)
-    return connectDatePicker<HTMLAttributes>(service, normalizeProps, control(), {
-      names: range ? [given.startName, given.endName] : [given.name],
-      days: (datePickerDays(value.value) ?? []).map(String),
-      labels: range ? [given.startLabel, given.endLabel] : undefined,
-    })
+    return connectDatePicker<HTMLAttributes>(
+      service,
+      normalizeProps,
+      control(),
+      {
+        names: range ? [given.startName, given.endName] : [given.name],
+        days: (datePickerDays(value.value) ?? []).map(String),
+        labels: range ? [given.startLabel, given.endLabel] : undefined,
+      },
+      datePickerTexts(texts.value, settings().locale),
+    )
   })
   let stop: (() => void) | undefined
   onMounted(() => {

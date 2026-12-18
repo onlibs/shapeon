@@ -44,6 +44,7 @@ import { FieldContext } from './internal/field-context'
 import { isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 import { type PopupContentOptions, type PortalTarget, usePopup } from './internal/popup'
+import { useTexts } from './internal/texts'
 
 export type { ComboboxApi, ComboboxOptions, ComboboxPlacement, ItemData, ItemValue, PortalTarget }
 
@@ -136,9 +137,10 @@ export function useCombobox<Item extends ItemData>(
     },
     onLeave: endSearch,
   }
+  const texts = useTexts()
   const service = useMachine(
     comboboxMachine,
-    comboboxMachineProps<Item>(useId(), control, state, handlers, field),
+    comboboxMachineProps<Item>(useId(), control, state, handlers, field, texts.combobox),
   )
   const api = connectCombobox<Item, HTMLAttributes<HTMLElement>>(
     service,
@@ -147,6 +149,7 @@ export function useCombobox<Item extends ItemData>(
     handlers,
     normalizeProps,
     field,
+    texts.combobox,
   )
   const reset: GroupReset = {
     rootId: String(api.getRootProps().id),

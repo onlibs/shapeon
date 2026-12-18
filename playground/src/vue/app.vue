@@ -46,6 +46,7 @@ import Navigation from './navigation-controls.vue'
 import Numbers from './number-controls.vue'
 import Codes from './pin-controls.vue'
 import Popups from './popup-controls.vue'
+import Languages from './text-controls.vue'
 
 const clicks = ref(0)
 const loading = ref(false)
@@ -120,6 +121,7 @@ const mount = () => {
     <Picks />
     <Dates />
     <Files />
+    <Languages />
 
     <section aria-label="Select">
       <h2>Select</h2>

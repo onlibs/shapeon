@@ -1,4 +1,5 @@
 import { type Attrs, flag, type Normalize, partsOf } from './attrs'
+import { en, type Texts } from './texts'
 
 export interface PaginationOptions {
   /** How many pages there are: `Math.ceil(total / pageSize)`. Without any, one is shown. */
@@ -18,13 +19,13 @@ export interface PaginationOptions {
   href?: string | ((page: number) => string) | undefined
   /** Nothing can be pressed, for example while a page loads. The focus stays. */
   disabled?: boolean | undefined
-  /** The name of the whole for screen readers. Default `Pagination`. */
+  /** The name of the whole for screen readers. Default: the provider's texts, else `Pagination`. */
   label?: string | undefined
-  /** Default `Previous page`. */
+  /** Default: the provider's texts, else `Previous page`. */
   previousLabel?: string | undefined
-  /** Default `Next page`. */
+  /** Default: the provider's texts, else `Next page`. */
   nextLabel?: string | undefined
-  /** The name of one page. Default `Page {page}`. */
+  /** The name of one page. Default: the provider's texts, else `Page {page}`. */
   pageLabel?: string | undefined
 }
 
@@ -106,8 +107,9 @@ export function connectPagination<Props = Attrs>(
   current: number | undefined,
   onPageChange: (page: number) => void,
   normalize: Normalize,
+  texts: Texts['pagination'] = en.pagination,
 ): PaginationApi<Props> {
-  const { href, disabled: off, pageLabel = 'Page {page}' } = options
+  const { href, disabled: off, pageLabel } = options
   const pageCount = whole(options.pageCount, 1, 1)
   const clamp = (value: number | undefined) => Math.min(whole(value, 1, 1), pageCount)
   const page = clamp(current)
@@ -144,12 +146,12 @@ export function connectPagination<Props = Attrs>(
       whole(options.boundaries, 0, 1),
     ),
     setPage,
-    getRootProps: () => part('root', { 'aria-label': options.label ?? 'Pagination' }),
+    getRootProps: () => part('root', { 'aria-label': options.label ?? texts.label }),
     getPreviousProps: () =>
       part(
         'previous',
         control(page - 1, off || page === 1, {
-          'aria-label': options.previousLabel ?? 'Previous page',
+          'aria-label': options.previousLabel ?? texts.previous,
           rel: href !== undefined ? 'prev' : undefined,
         }),
       ),
@@ -157,7 +159,7 @@ export function connectPagination<Props = Attrs>(
       part(
         'next',
         control(page + 1, off || page === pageCount, {
-          'aria-label': options.nextLabel ?? 'Next page',
+          'aria-label': options.nextLabel ?? texts.next,
           rel: href !== undefined ? 'next' : undefined,
         }),
       ),
@@ -165,7 +167,7 @@ export function connectPagination<Props = Attrs>(
       part(
         'page',
         control(target, off, {
-          'aria-label': withPage(pageLabel, target),
+          'aria-label': pageLabel !== undefined ? withPage(pageLabel, target) : texts.page(target),
           'aria-current': target === page ? 'page' : undefined,
           'data-state': target === page ? 'active' : 'inactive',
         }),

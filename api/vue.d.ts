@@ -1687,6 +1687,110 @@ interface UseTabsOptions<Value extends ItemValue = ItemValue> extends TabsOption
 
 type UseTabsReturn = ComputedRef<TabsApi<HTMLAttributes>>;
 
+// @shapeon/vue/texts
+
+interface CalendarDayState {
+    date: string;
+    selected: boolean;
+    unavailable: boolean;
+    inRange: boolean;
+    rangeStart: boolean;
+    rangeEnd: boolean;
+}
+
+type CalendarView = "day" | "month" | "year";
+
+const en: Texts
+
+const ru: Texts
+
+const ShapeonProvider: Constructor<{
+    $props: ShapeonProviderProps;
+    $slots: {
+        default?: () => VNodeChild;
+    };
+}>
+
+interface ShapeonProviderProps {
+    texts?: TextsOverride | undefined;
+    locale?: string | undefined;
+}
+
+interface Texts {
+    locale: string;
+    breadcrumbs: {
+        label: string;
+    };
+    combobox: {
+        trigger: string;
+        clear: string;
+        empty: string;
+        loading: string;
+        results: (count: number) => string;
+    };
+    confirmDialog: {
+        confirm: string;
+        cancel: string;
+    };
+    datePicker: {
+        trigger: (open: boolean) => string;
+        prev: (view: CalendarView) => string;
+        next: (view: CalendarView) => string;
+        view: (next: CalendarView) => string;
+        day: (state: CalendarDayState) => string;
+        calendar: string;
+        clear: string;
+        start: string;
+        end: string;
+        placeholder: {
+            day: string;
+            month: string;
+            year: string;
+        };
+        words?: CalendarWords | undefined;
+    };
+    fileUpload: {
+        drop: (many: boolean) => string;
+        choose: (many: boolean) => string;
+        remove: string;
+        removeFile: (name: string) => string;
+        invalidType: string;
+        tooLarge: (size: string) => string;
+        tooSmall: (size: string) => string;
+        tooMany: (max: number) => string;
+        exists: string;
+        notTaken: string;
+    };
+    numberInput: {
+        increase: string;
+        decrease: string;
+    };
+    pagination: {
+        label: string;
+        previous: string;
+        next: string;
+        page: (page: number) => string;
+    };
+    toast: {
+        region: string;
+        close: string;
+    };
+}
+
+type TextsOverride = {
+    locale?: string;
+} & {
+    [Group in Exclude<keyof Texts, "locale">]?: Partial<Texts[Group]>;
+};
+
+interface TextsRef {
+    readonly value: Texts;
+}
+
+const useTexts: () => TextsRef
+
+const uz: Texts
+
 // @shapeon/vue/textarea
 
 const Textarea: PartComponent<"textarea", TextareaOptions>

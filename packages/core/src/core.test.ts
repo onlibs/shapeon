@@ -9,6 +9,8 @@ import {
   connectRadioGroup,
   connectSelect,
   datePickerDays,
+  datePickerTexts,
+  en,
   fileSizeText,
   findItem,
   formatIsoDate,
@@ -26,11 +28,15 @@ import {
   radioGroupMachine,
   radioGroupMachineProps,
   rejectionText,
+  ru,
   selectCollection,
   selectMachine,
   selectMachineProps,
   splitFocusAttrs,
   toCalendarDate,
+  uz,
+  weekStartOf,
+  withTexts,
 } from './index'
 
 afterEach(() => vi.restoreAllMocks())
@@ -352,6 +358,86 @@ it('file sizes and the reasons for a file not taken, as text', () => {
   expect(
     rejectionText({ file, problems: ['TOO_MANY_FILES'] }, { maxFiles: '1' as unknown as number }),
   ).toBe('Only one file.')
+})
+
+it('texts: a whole language, some words over it, and the language of dates and sizes', () => {
+  const words = withTexts(uz, { combobox: { empty: 'Topilmadi' }, locale: 'uz-Latn-UZ' })
+  expect(words.combobox.empty).toBe('Topilmadi')
+  // The other words of the group and of the other groups stay.
+  expect(words.combobox.clear).toBe(uz.combobox.clear)
+  expect(words.pagination).toBe(uz.pagination)
+  expect(words.locale).toBe('uz-Latn-UZ')
+  expect(withTexts(en, undefined)).toBe(en)
+  // Russian counts.
+  expect([1, 2, 5, 21].map(ru.combobox.results)).toEqual([
+    '1 результат',
+    '2 результата',
+    '5 результатов',
+    '21 результат',
+  ])
+  expect(ru.fileUpload.tooMany(3)).toBe('Не больше 3 файлов.')
+  expect(ru.fileUpload.tooMany(21)).toBe('Не больше 21 файла.')
+  // Sizes and dates in the language.
+  expect(fileSizeText(10)).toBe('10 B')
+  expect(fileSizeText(10, 'ru')).toBe('10 Б')
+  expect(fileSizeText(10, 'uz')).toBe('10 bayt')
+  expect(fileSizeText(1500, 'ru')).toBe('1,5 кБ')
+  expect(formatIsoDate('2026-12-18', 'uz')).toBe('18/12/2026')
+  expect(formatIsoDate('2026-12-18', 'ru')).toBe('18.12.2026')
+  // A shape of its own: the same in every browser, also where `Intl` does not know the language.
+  expect(formatIsoDate('2026-12-08', 'uz', 'dd.mm.yyyy')).toBe('08.12.2026')
+  expect(parseTypedDate('8.12.2026', 'uz', 'dd.mm.yyyy')).toBe('2026-12-08')
+  expect(parseTypedDate('12.08.2026', 'en-US', 'dd.mm.yyyy')).toBe('2026-08-12')
+  expect(parseTypedDate('31.02.2026', 'uz', 'dd.mm.yyyy')).toBeUndefined()
+  expect(uz.datePicker.words?.title(12, 2026)).toBe('Dekabr 2026')
+  expect(uz.datePicker.words?.date(18, 12, 2026, 5)).toBe('juma, 18-dekabr, 2026')
+  expect(ru.datePicker.words?.date(18, 12, 2026, 5)).toBe('пятница, 18 декабря 2026 г.')
+  // The calendar's words only for a picker of their own language.
+  expect(datePickerTexts(uz, 'uz-Latn-UZ').words).toBe(uz.datePicker.words)
+  for (const picker of [
+    datePickerTexts(uz, 'de'),
+    datePickerTexts(withTexts(uz, { locale: 'ru-RU' }), undefined),
+  ]) {
+    expect(picker.words).toBeUndefined()
+    expect(picker.placeholder).toEqual(en.datePicker.placeholder)
+    // The words of the buttons stay.
+    expect(picker.trigger(false)).toBe('Kalendarni ochish')
+  }
+  const file = new File(['x'], 'big.png')
+  expect(
+    rejectionText(
+      { file, problems: ['FILE_TOO_LARGE'] },
+      { maxFileSize: 1_000_000, locale: 'uz' },
+      uz.fileUpload,
+    ),
+  ).toBe('Hajmi 1 MB dan katta.')
+})
+
+it('the first day of a week comes from the language, also where Intl has no week data', () => {
+  expect([weekStartOf('uz'), weekStartOf('ru'), weekStartOf('en-US'), weekStartOf('fa')]).toEqual([
+    1, 1, 0, 6,
+  ])
+  // Firefox: no week data, so the region decides.
+  const proto = (Intl as unknown as { Locale: { prototype: Record<string, unknown> } }).Locale
+    .prototype
+  const own = Object.getOwnPropertyDescriptors(proto)
+  try {
+    Object.defineProperty(proto, 'getWeekInfo', { value: undefined, configurable: true })
+    Object.defineProperty(proto, 'weekInfo', { get: () => undefined, configurable: true })
+    expect([
+      weekStartOf('uz'),
+      weekStartOf('en-US'),
+      weekStartOf('pt-PT'),
+      weekStartOf('ar-EG'),
+    ]).toEqual([1, 0, 0, 6])
+  } finally {
+    for (const key of ['getWeekInfo', 'weekInfo']) {
+      delete proto[key]
+      const descriptor = own[key]
+      if (descriptor) Object.defineProperty(proto, key, descriptor)
+    }
+  }
+  expect(weekStartOf('not a language!')).toBe(0)
 })
 
 describe('select without a framework', () => {

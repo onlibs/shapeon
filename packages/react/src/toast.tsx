@@ -35,6 +35,7 @@ import {
 import { isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 import { Portal, type PortalTarget } from './internal/popup'
+import { useTexts } from './internal/texts'
 
 export type { PortalTarget, ToastClickEvent, ToasterOptions, ToasterPlacement, ToastType }
 
@@ -87,7 +88,7 @@ export function useToaster(options: UseToasterOptions = {}): UseToasterReturn {
   const state = useSyncExternalStore(store.subscribe, store.getState, store.getState)
   useEffect(() => store.attach(id, { duration, max, hotkey }), [store, id, duration, max, hotkey])
   useEffect(() => () => store.detach(id), [store, id])
-  return connectToaster(store, id, state, options, normalizeProps)
+  return connectToaster(store, id, state, options, normalizeProps, useTexts().toast)
 }
 
 const ToastContext = /* @__PURE__ */ createContext<{

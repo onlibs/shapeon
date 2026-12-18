@@ -1574,6 +1574,102 @@ interface UseTabsOptions<Value extends ItemValue = ItemValue> extends TabsOption
 
 type UseTabsReturn = TabsApi<HTMLAttributes<HTMLElement>>;
 
+// @shapeon/react/texts
+
+interface CalendarDayState {
+    date: string;
+    selected: boolean;
+    unavailable: boolean;
+    inRange: boolean;
+    rangeStart: boolean;
+    rangeEnd: boolean;
+}
+
+type CalendarView = "day" | "month" | "year";
+
+const en: Texts
+
+const ru: Texts
+
+function ShapeonProvider({ texts, locale, children }: ShapeonProviderProps): ReactNode;
+
+interface ShapeonProviderProps {
+    texts?: TextsOverride | undefined;
+    locale?: string | undefined;
+    children?: ReactNode;
+}
+
+interface Texts {
+    locale: string;
+    breadcrumbs: {
+        label: string;
+    };
+    combobox: {
+        trigger: string;
+        clear: string;
+        empty: string;
+        loading: string;
+        results: (count: number) => string;
+    };
+    confirmDialog: {
+        confirm: string;
+        cancel: string;
+    };
+    datePicker: {
+        trigger: (open: boolean) => string;
+        prev: (view: CalendarView) => string;
+        next: (view: CalendarView) => string;
+        view: (next: CalendarView) => string;
+        day: (state: CalendarDayState) => string;
+        calendar: string;
+        clear: string;
+        start: string;
+        end: string;
+        placeholder: {
+            day: string;
+            month: string;
+            year: string;
+        };
+        words?: CalendarWords | undefined;
+    };
+    fileUpload: {
+        drop: (many: boolean) => string;
+        choose: (many: boolean) => string;
+        remove: string;
+        removeFile: (name: string) => string;
+        invalidType: string;
+        tooLarge: (size: string) => string;
+        tooSmall: (size: string) => string;
+        tooMany: (max: number) => string;
+        exists: string;
+        notTaken: string;
+    };
+    numberInput: {
+        increase: string;
+        decrease: string;
+    };
+    pagination: {
+        label: string;
+        previous: string;
+        next: string;
+        page: (page: number) => string;
+    };
+    toast: {
+        region: string;
+        close: string;
+    };
+}
+
+type TextsOverride = {
+    locale?: string;
+} & {
+    [Group in Exclude<keyof Texts, "locale">]?: Partial<Texts[Group]>;
+};
+
+const useTexts: () => Texts
+
+const uz: Texts
+
 // @shapeon/react/textarea
 
 const Textarea: PartComponent<"textarea", TextareaOptions>
