@@ -20,7 +20,7 @@ function send(event: Event) {
     <Field label="Name" description="As on your passport.">
       <Input name="name" required />
     </Field>
-    <Select v-model="city" label="City" name="city" :items="cities" />
+    <Select v-model="city" label="City" name="city" placeholder="Choose a city" :items="cities" />
     <Button type="submit">Send</Button>
     <output>{{ sent }}</output>
   </form>

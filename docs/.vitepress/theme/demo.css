@@ -24,8 +24,24 @@
 }
 .demo output {
   display: block;
+  margin-top: 8px;
   color: var(--demo-muted);
   font: 13px var(--vp-font-family-mono);
+}
+.demo form output {
+  margin-top: 0;
+}
+.demo output:empty {
+  display: none;
+}
+.demo form [data-shapeon~="button"] {
+  justify-self: start;
+}
+/* A button rendered as a link: the site's link style does not apply. */
+.vp-doc .demo a[data-shapeon~="button"] {
+  color: var(--demo-fg);
+  font-weight: inherit;
+  text-decoration: none;
 }
 .demo p {
   margin: 0;
@@ -92,6 +108,11 @@
 [data-shapeon~="field-label"],
 [data-shapeon~="select-label"] {
   font-weight: 500;
+}
+[data-shapeon~="field-label"][data-required]::after,
+[data-shapeon~="select-label"][data-required]::after {
+  content: " *" / "";
+  color: var(--demo-danger);
 }
 [data-shapeon~="field-description"] {
   color: var(--demo-muted);
