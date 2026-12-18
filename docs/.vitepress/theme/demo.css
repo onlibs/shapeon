@@ -189,6 +189,78 @@
   cursor: not-allowed;
 }
 
+/* MultiSelect: as the select. */
+[data-shapeon~="multi-select-root"] {
+  display: grid;
+  gap: 4px;
+  min-width: 220px;
+}
+[data-shapeon~="multi-select-label"] {
+  font-weight: 500;
+}
+[data-shapeon~="multi-select-label"][data-required]::after {
+  content: " *" / "";
+  color: var(--demo-danger);
+}
+[data-shapeon~="multi-select-trigger"] {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 12px;
+  border: 1px solid var(--demo-line);
+  border-radius: 8px;
+  background: var(--demo-bg);
+  color: var(--demo-fg);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: start;
+  cursor: pointer;
+}
+[data-shapeon~="multi-select-trigger"]::after {
+  float: inline-end;
+  content: "▾" / "";
+  color: var(--demo-muted);
+}
+[data-shapeon~="multi-select-trigger"][data-placeholder-shown] {
+  color: var(--demo-muted);
+}
+[data-shapeon~="multi-select-content"] {
+  box-sizing: border-box;
+  min-width: var(--shapeon-anchor-width);
+  max-height: min(260px, var(--shapeon-available-height));
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--demo-line);
+  border-radius: 8px;
+  background: var(--demo-bg);
+  color: var(--demo-fg);
+  box-shadow: var(--vp-shadow-3);
+  outline: none;
+  font-size: 15px;
+}
+[data-shapeon~="multi-select-item"] {
+  display: flex;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+[data-shapeon~="multi-select-item"]::before {
+  width: 1em;
+  content: "";
+}
+[data-shapeon~="multi-select-item"][data-state="checked"]::before {
+  content: "✓" / "";
+  color: var(--demo-accent);
+}
+[data-shapeon~="multi-select-item"][data-highlighted] {
+  background: var(--demo-soft);
+}
+[data-shapeon~="multi-select-item"][data-disabled] {
+  color: var(--demo-muted);
+  cursor: not-allowed;
+}
+
 /* Checkbox, radio, switch. */
 [data-shapeon~="checkbox-root"],
 [data-shapeon~="switch-root"],
