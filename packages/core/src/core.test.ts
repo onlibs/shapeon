@@ -16,6 +16,7 @@ import {
   keepUserName,
   menuMachine,
   menuMachineProps,
+  multiSelectChosen,
   nestMenu,
   partName,
   radioGroupMachine,
@@ -262,6 +263,22 @@ describe('waiting for the closing animation', () => {
     expect(paused.done).toHaveBeenCalledOnce()
     expect(endless.done).toHaveBeenCalledOnce()
   })
+})
+
+it('a multi-select gives its values in the order of the items, numbers as numbers', () => {
+  const items = [
+    { value: 1, label: 'One' },
+    { value: 2, label: 'Two' },
+    { value: 3, label: 'Three' },
+  ]
+  // Picked in another order; a value whose item is not there yet stays, as the app gave it.
+  expect(multiSelectChosen(items, ['3', '1', '9'], [9])).toEqual({
+    value: [1, 3, 9],
+    items: [items[0], items[2]],
+  })
+  // Unknown to the app as well: nothing to keep.
+  expect(multiSelectChosen(items, ['3', '9'])).toEqual({ value: [3], items: [items[2]] })
+  expect(multiSelectChosen(items, [])).toEqual({ value: [], items: [] })
 })
 
 describe('select without a framework', () => {

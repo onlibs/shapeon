@@ -9,6 +9,7 @@ import { Combobox } from './combobox'
 import { DialogTrigger } from './dialog'
 import { MaskInput } from './mask-input'
 import { Menu, MenuItem, MenuRadioGroup } from './menu'
+import { MultiSelect } from './multi-select'
 import { NumberInput } from './number-input'
 import { Pagination } from './pagination'
 import { PinInput } from './pin-input'
@@ -173,6 +174,19 @@ test('types', () => {
     <Combobox key="38" items={items} value="one" />,
     // @ts-expect-error: a filter or false, not true.
     <Combobox key="39" items={items} filter={true} />,
+    <MultiSelect
+      key="40"
+      items={items}
+      onValueChange={(value, { items: chosen }) => {
+        expectTypeOf(value).toEqualTypeOf<number[]>()
+        expectTypeOf(chosen[0]?.extra).toEqualTypeOf<boolean | undefined>()
+      }}
+      renderItem={(item) => String(item.extra)}
+    />,
+    // @ts-expect-error: the values must be the items' values.
+    <MultiSelect key="41" items={items} value={['one']} />,
+    // @ts-expect-error: a list, not one value.
+    <MultiSelect key="42" items={items} value={1} />,
   ]
   expectTypeOf(samples).toBeFunction()
   const work = () =>

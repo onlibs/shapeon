@@ -1,6 +1,6 @@
 # Shapeon: dizayn hujjati
 
-Holat: 2026-12-17. Prototip qabul qilindi, 0.1 ning hamma komponenti yozildi: forma elementlari, ochiladiganlar (Menu, Tooltip, ConfirmDialog), xabarlar (Toast, Alert), Tabs, Avatar va Pagination. 0.2 da Progress, Breadcrumbs, CheckboxGroup, NumberInput, MaskInput, PinInput va Combobox tayyor.
+Holat: 2026-12-17. Prototip qabul qilindi, 0.1 ning hamma komponenti yozildi: forma elementlari, ochiladiganlar (Menu, Tooltip, ConfirmDialog), xabarlar (Toast, Alert), Tabs, Avatar va Pagination. 0.2 da Progress, Breadcrumbs, CheckboxGroup, NumberInput, MaskInput, PinInput, Combobox va MultiSelect tayyor.
 
 **Shapeon** har qanday frameworkda ishlaydigan UI kutubxona. Komponentlar stilsiz keladi, ko'rinishni
 tayyor kit yoki dasturchining o'z CSS'i beradi. Writeon bilan bitta oila, lekin alohida repo va versiya.
@@ -128,6 +128,10 @@ const select = useSelect({ items: cities })
 59. Server qidiruvi: `filter={false}`, matn `onSearchChange`ga keladi, qidiruv tugaganda `''`. `loading` paytida ekran o'quvchiga yuklanayotgani aytiladi. Tanlangan element keyingi natijalarda bo'lmasa ham, uning nomi input'da qoladi.
 60. Mos element tanlanmasa (Escape, fokus chiqdi), input tanlangan qiymat nomiga qaytadi. Input bo'shatilsa, qiymat `null` bo'ladi. Ilova rad etsa, eski nom qoladi. Forma reset `defaultValue`'ga, u bo'lmasa birinchi qiymatga qaytaradi.
 61. Natijalar soni va "topilmadi" ekran o'quvchiga yozish to'xtaganda aytiladi (`resultsLabel`, `emptyLabel`). Ko'rinadigan "topilmadi" matni ekran o'quvchidan yashirin, ikki marta o'qilmaydi.
+62. `MultiSelect` qiymati `items` qiymatlaridan massiv, doim `items` tartibida (qaysi tartibda tanlangani muhim emas). Son bo'lsa son bo'lib qaytadi, hech narsa tanlanmagan bo'lsa `[]`. `items`da hali yo'q qiymat (server ro'yxati yuklanayotgan bo'lsa) yo'qolmaydi: boshqa tanlovdan keyin ham ilova bergan ko'rinishida oxirida qaytadi, lekin `items` ro'yxatiga kirmaydi va trigger'da ko'rinmaydi.
+63. Ro'yxat har tanlovdan keyin ochiq qoladi: bir nechtasini birdan belgilash uchun. Esc, Tab yoki tashqariga bosish yopadi. Trigger tanlanganlarning nomini vergul bilan ko'rsatadi, hech narsa bo'lmasa placeholder'ni.
+64. Forma har qiymatni bitta `name` bilan yuboradi (`days=1&days=4`) yashirin `<select multiple>` orqali. CheckboxGroup'dan farqi: `required` HTML'ning o'zida ishlaydi, kamida bittasi tanlanmaguncha forma yuborilmaydi. Forma reset `defaultValue`'ga, u bo'lmasa birinchi qiymatga qaytaradi. Ilova rad etsa, eski tanlov qoladi.
+65. Yopiq trigger'da strelkalar, Home/End va harflar qiymatni o'zgartirmaydi (Select'dan farqi): bir nechta qiymatda "keyingisi" degan narsa yo'q. Ochiq ro'yxatda Space va Enter belgilangan elementni qo'shadi yoki olib tashlaydi.
 
 ## 5. Stil shartnomasi
 
