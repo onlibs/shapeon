@@ -3,6 +3,10 @@ import frameworks from '../frameworks.json'
 
 const site = 'https://shapeon.onlibs.dev'
 const keys = frameworks.map((item) => item.key)
+// Keys go into a <script> and CSS selectors as they are.
+for (const key of keys) {
+  if (!/^[a-z][a-z0-9-]*$/.test(key)) throw new Error(`[docs] frameworks.json: bad key "${key}"`)
+}
 
 /** The chosen framework, before the page paints: the others' blocks never flash. */
 const frameworkScript = `try{var f=localStorage.getItem('shapeon-framework');if(${JSON.stringify(keys)}.indexOf(f)>0)document.documentElement.dataset.framework=f}catch(e){}`

@@ -3,7 +3,7 @@ layout: home
 description: Headless, accessible UI components on one framework-free core. Adapters for React and Vue today, more frameworks on the same core.
 hero:
   name: Shapeon
-  text: Accessible UI components for every framework
+  text: Accessible UI components, built for any framework
   tagline: Behaviour without styles, on a core that knows no framework. Adapters for React and Vue today render the same DOM from it, and more can follow. Your CSS decides how it looks.
   actions:
     - theme: brand
@@ -22,8 +22,8 @@ features:
     details: Focus, keyboard and ARIA come from Zag.js. Labels, descriptions and errors are wired for screen readers, and axe runs on every change.
   - title: Plain forms
     details: Every control takes a name and sends its value with an ordinary <code>&lt;form&gt;</code>. Reset works. No form library is needed, and any of them works.
-  - title: One core, every framework
-    details: Behaviour lives in a core without any framework. Each adapter renders the same attributes, ids and parts, so one stylesheet works in all of them; a test compares React and Vue on every change.
+  - title: A framework-free core
+    details: Behaviour lives in a core without any framework, and each adapter renders the same attributes, ids and parts from it. One stylesheet works with React and with Vue, and a test compares them on every change.
   - title: Server rendering
     details: Works in Next.js server components and Nuxt. The content is in the server's HTML, and hydration gives no warnings.
   - title: Small

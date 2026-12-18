@@ -25,9 +25,8 @@ function stored(): Framework {
 export function syncCodeGroups(): void {
   const label = FRAMEWORKS.find((item) => item.key === framework.value)?.label
   if (!label) return
-  for (const tab of document.querySelectorAll<HTMLLabelElement>(
-    `.vp-code-group .tabs label[data-title="${label}"]`,
-  )) {
+  for (const tab of document.querySelectorAll<HTMLLabelElement>('.vp-code-group .tabs label')) {
+    if (tab.getAttribute('data-title') !== label) continue
     const input = document.getElementById(tab.htmlFor)
     if (input instanceof HTMLInputElement && !input.checked) input.click()
   }
