@@ -213,6 +213,9 @@ export function connectSelect<Item extends ItemData, Props = Attrs>(
         style: { ...(attrs.style as object), alignSelf: 'end' },
         onInvalid: (event: { currentTarget: Element }) =>
           closeBubbleLater(event.currentTarget as HTMLElement),
+        // A click on a <label for> of this element would open its native list (Chrome on
+        // macOS shows it over the page). Focus still comes and goes on to the trigger.
+        onClick: (event: { preventDefault(): void }) => event.preventDefault(),
       }) as Props
     },
     hiddenOptions: options.map((option) => ({ ...option, selected: option.value === (key ?? '') })),
