@@ -180,6 +180,17 @@ test('works without components', async ({ page }) => {
   await expect(form.getByRole('checkbox', { name: 'By hand: off' })).not.toBeChecked()
 })
 
+test("a field's label moves the focus into its group", async ({ page }) => {
+  const form = section(page)
+  // To the chosen item of a radio group, and to the first box of a checkbox group.
+  await form.getByText('Plan', { exact: true }).click()
+  await expect(form.getByRole('radio', { name: 'Team, $20', exact: true })).toBeFocused()
+  await expect(form.getByRole('radio', { name: 'Team, $20', exact: true })).toBeChecked()
+  await form.getByText('Days', { exact: true }).click()
+  await expect(form.getByRole('checkbox', { name: 'Mon' })).toBeFocused()
+  await expect(form.getByRole('checkbox', { name: 'Mon' })).not.toBeChecked()
+})
+
 test('a checkbox group: one name, many values, and a reset goes back', async ({ page }) => {
   const form = section(page)
   const group = form.getByRole('group', { name: 'Days' })

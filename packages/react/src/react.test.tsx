@@ -361,6 +361,13 @@ it('pagination: follows the app, and keeps its page when there are fewer', async
   expect(onPageChange.mock.calls).toEqual([[3], [2]])
 })
 
+it('pagination: a name that the app gives wins over the default', async () => {
+  await render(<Pagination pageCount={3} aria-label="Search results" />)
+  expect(find('nav').getAttribute('aria-label')).toBe('Search results')
+  await render(<Pagination pageCount={3} />)
+  expect(find('nav').getAttribute('aria-label')).toBe('Pagination')
+})
+
 it('progress: a name of its own wins, and the value is said', async () => {
   await render(
     <>

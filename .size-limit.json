@@ -8,7 +8,7 @@
   {
     "name": "react/field + input",
     "path": ["packages/react/dist/field.js", "packages/react/dist/input.js"],
-    "limit": "2 kB",
+    "limit": "2.1 kB",
     "ignore": ["react", "react-dom"]
   },
   {
