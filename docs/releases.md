@@ -18,9 +18,8 @@ Complex inputs, for apps with many forms.
 - **PinInput**: a code in boxes, with SMS autofill (`otp`) and `autoSubmit`.
 - **Combobox**: one choice found by typing. The search ignores case, marks and the kind of apostrophe (`fargona` finds Fargʻona), or the app searches on a server.
 - **MultiSelect**: several choices from a list, sent under one `name` in the order of the items. The list stays open while you pick.
+- **DatePicker** and **DateRangePicker**: a day or a range, typed or chosen in a calendar. The value and the form get ISO dates (`2026-12-18`), the same day in every time zone; typed text is read strictly, in the order of the locale.
 - **FileUpload**: files dropped on a zone or picked, with limits by kind, number and size, and a reason for each refused file. The files go with the form.
-
-Coming in 0.2: DatePicker.
 
 ## 0.1
 

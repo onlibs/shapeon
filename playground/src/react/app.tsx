@@ -36,6 +36,7 @@ import { useState } from 'react'
 import { cities, langs, photo, years } from '../data'
 import { Choices } from './choice-controls'
 import { Searches } from './combobox-controls'
+import { Dates } from './date-controls'
 import { Files } from './file-controls'
 import { Masks } from './mask-controls'
 import { Messages } from './message-controls'
@@ -258,6 +259,7 @@ export function App() {
       <Codes />
       <Searches />
       <Picks />
+      <Dates />
       <Files />
       <Selects />
       <Dialogs />

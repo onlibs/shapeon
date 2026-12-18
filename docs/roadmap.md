@@ -26,7 +26,7 @@ For apps with many forms.
 | PinInput (codes from an SMS) | Done |
 | Combobox | Done |
 | MultiSelect | Done |
-| DatePicker, with ranges | Next |
+| DatePicker, with ranges | Done |
 | FileUpload | Done |
 
 ## Later

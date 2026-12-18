@@ -521,6 +521,109 @@
   color: var(--demo-muted);
 }
 
+/* DatePicker. */
+[data-shapeon~="date-picker-root"] {
+  display: grid;
+  gap: 4px;
+  min-width: 220px;
+}
+[data-shapeon~="date-picker-label"] {
+  font-weight: 500;
+}
+[data-shapeon~="date-picker-control"] {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--demo-line);
+  border-radius: 8px;
+  background: var(--demo-bg);
+}
+[data-shapeon~="date-picker-input"] {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--demo-fg);
+  font: inherit;
+  font-size: 15px;
+}
+[data-shapeon~="date-picker-separator"] {
+  color: var(--demo-muted);
+}
+[data-shapeon~="date-picker-trigger"] {
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--demo-muted);
+  cursor: pointer;
+}
+[data-shapeon~="date-picker-trigger"]::before {
+  content: "▦" / "";
+}
+[data-shapeon~="date-picker-content"] {
+  padding: 8px;
+  border: 1px solid var(--demo-line);
+  border-radius: 8px;
+  background: var(--demo-bg);
+  color: var(--demo-fg);
+  box-shadow: var(--vp-shadow-3);
+  font-size: 14px;
+}
+[data-shapeon~="date-picker-view-control"] {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+[data-shapeon~="date-picker-view-control"] button {
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+[data-shapeon~="date-picker-view-control"] button:hover {
+  background: var(--demo-soft);
+}
+.demo [data-shapeon~="date-picker-table"] {
+  display: table;
+  margin: 0;
+  border: 0;
+}
+.demo [data-shapeon~="date-picker-table"] :is(th, td, tr) {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+[data-shapeon~="date-picker-table-header"] {
+  color: var(--demo-muted);
+  font-weight: 400;
+}
+[data-shapeon~="date-picker-table-cell-trigger"] {
+  padding: 4px 6px;
+  border-radius: 6px;
+  text-align: center;
+  cursor: pointer;
+}
+[data-shapeon~="date-picker-table-cell-trigger"][data-today] {
+  font-weight: 600;
+}
+[data-shapeon~="date-picker-table-cell-trigger"][data-in-range] {
+  background: var(--demo-soft);
+}
+[data-shapeon~="date-picker-table-cell-trigger"][data-selected] {
+  background: var(--demo-accent);
+  color: var(--vp-c-bg);
+}
+[data-shapeon~="date-picker-table-cell-trigger"][data-disabled],
+[data-shapeon~="date-picker-table-cell-trigger"][data-outside-range] {
+  color: var(--demo-muted);
+  cursor: not-allowed;
+}
+
 /* Dialog. */
 [data-shapeon~="dialog-trigger"]:not([data-shapeon~="button"]),
 [data-shapeon~="dialog-close"]:not([data-shapeon~="button"]),

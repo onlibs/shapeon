@@ -1,0 +1,113 @@
+---
+description: Choose a day, or a range of days, by typing it or from a calendar. The value and the form get ISO dates, the same day in every time zone; the text on screen follows the locale.
+---
+
+# DatePicker
+
+Choose a day by typing it or from a calendar. `DateRangePicker` chooses a range of days.
+
+<Demo name="date-picker-basic" />
+
+::: code-group
+
+<<< @/snippets/date-picker-basic.tsx [React]
+
+<<< @/snippets/date-picker-basic.vue [Vue]
+
+:::
+
+## When to use
+
+Use `DatePicker` for a day near today, or one that people pick by looking at a calendar: a delivery, a booking, a deadline. For a day that people know by heart, such as a birthday, the calendar is not needed, but typing still works: the input takes the whole date.
+
+## Examples
+
+### The value
+
+The value is an ISO date, `'2026-12-18'`, or `null` for none. It has no time and no time zone, so it is the same day in every country, and it can go to a server as it is. The form gets the same text through a hidden input under `name`; never the text on screen.
+
+### Typing a date
+
+The input shows the day in the order of `locale` (default `en-US`, `12/18/2026`), in the Gregorian calendar with Latin digits. Typed text is read when focus leaves the input or on <kbd>Enter</kbd>: the day, month and four-digit year in the order of `locale`, or an ISO date. Read strictly, nothing is guessed:
+
+- a real day becomes the value, moved inside `min` and `max`;
+- an empty input makes the value `null`;
+- a day that does not exist (`02/31/2026`), a part of a date (`12/18`) or other text puts back the text of the old value.
+
+### Limits
+
+`min` and `max` are ISO dates. `isDateUnavailable` gets each day as an ISO date and returns `true` for one that cannot be chosen, such as a holiday. Such days are marked in the calendar and cannot be picked.
+
+```tsx
+<DatePicker min="2026-01-01" isDateUnavailable={(day) => holidays.includes(day)} />
+```
+
+### A range
+
+`DateRangePicker` has two inputs, and a value `{ start, end }` or `null`. The first click in the calendar is the start, the second the end; an end before the start swaps them. A range closed with only its start chosen leaves the value as it was: half a range is never sent. The form gets the days under `startName` and `endName`.
+
+<Demo name="date-picker-range" />
+
+::: code-group
+
+<<< @/snippets/date-picker-range.tsx [React]
+
+<<< @/snippets/date-picker-range.vue [Vue]
+
+:::
+
+### The calendar
+
+The calendar shows the days of a month; the button with the month's name turns it to the months of a year, then the years of a decade. It closes once a day (or the end of a range) is chosen; `closeOnSelect` turns that off. `startOfWeek` sets the first day of a week: `0` for Sunday (the default), `1` for Monday.
+
+The calendar is drawn only in the browser, so "today" is the reader's day, not the server's.
+
+### In a form
+
+`required` stops the form until a day is chosen. A form reset returns to `defaultValue`, or to the first value of a controlled picker. If your change handler refuses a day, the old day and its text stay. Inside a `Field`, leave out `label`: the field's label names the input.
+
+## Accessibility
+
+In the input:
+
+| Key | Does |
+|---|---|
+| <kbd>Enter</kbd> | Reads the typed date. |
+| <kbd>Alt</kbd> + <kbd>↓</kbd> | Opens the calendar, as on the browser's own date input. |
+
+In the calendar:
+
+| Key | Does |
+|---|---|
+| <kbd>←</kbd>, <kbd>→</kbd>, <kbd>↑</kbd>, <kbd>↓</kbd> | Moves to the day before or after, or a week up or down. |
+| <kbd>PageUp</kbd>, <kbd>PageDown</kbd> | The month before or after; with <kbd>Shift</kbd>, the year. |
+| <kbd>Home</kbd>, <kbd>End</kbd> | The first or last day of the month. |
+| <kbd>Enter</kbd>, <kbd>Space</kbd> | Chooses the day. |
+| <kbd>Esc</kbd> | Closes the calendar; focus goes back to the input. |
+
+The days are a `grid`, each cell named with its whole date. The two inputs of a range are a group named by the label, and are called `Start date` and `End date` (`startLabel`, `endLabel`). The buttons are named `Open calendar`, `Previous month`, `Next month` and `Clear`; `triggerLabel`, `prevLabel`, `nextLabel` and `clearLabel` change that.
+
+## Styling
+
+| Part | Element | States |
+|---|---|---|
+| `date-picker-root` | `<div>` | `data-state="open"` / `"closed"`, `data-empty`, `data-disabled`, `data-readonly` |
+| `date-picker-label` | `<label>` | `data-state`, `data-disabled`, `data-readonly`, `data-invalid` |
+| `date-picker-control` | `<div>`, around the inputs and the button | `data-placeholder-shown`, `data-disabled`, `data-invalid` |
+| `date-picker-input` | `<input>` | `data-state`, `data-placeholder-shown`, `data-invalid` |
+| `date-picker-trigger` | `<button>` | `data-state`, `data-placement`, `data-disabled`, `data-invalid` |
+| `date-picker-clear-trigger` | `<button>` | `data-disabled` |
+| `date-picker-positioner` | `<div>` | |
+| `date-picker-content` | `<div>`, the calendar | `data-state`, `data-placement` |
+| `date-picker-view` | `<div>` | `data-view="day"` / `"month"` / `"year"` |
+| `date-picker-view-control` | `<div>`, around the three buttons | `data-view` |
+| `date-picker-prev-trigger`, `date-picker-next-trigger` | `<button>` | `data-disabled` |
+| `date-picker-view-trigger` | `<button>`, the month's name | `data-view` |
+| `date-picker-table`, `date-picker-table-head`, `-header`, `-body`, `-row`, `-cell` | the table | `data-view` |
+| `date-picker-table-cell-trigger` | `<div>`, one day, month or year | `data-selected`, `data-today`, `data-in-range`, `data-range-start`, `data-range-end`, `data-unavailable`, `data-disabled`, `data-outside-range`, `data-weekend`, `data-focus` |
+
+The calendar's position works as in [Select](./select#position-of-the-list).
+
+## API
+
+<!--@include: ../.generated/date-picker.md-->
