@@ -5,6 +5,7 @@ import {
   h,
   type IntrinsicElementAttributes,
   mergeProps,
+  normalizeStyle,
   type Slots,
   type VNode,
   type VNodeChild,
@@ -91,7 +92,9 @@ export function renderPart(
   children?: () => VNodeChild,
 ): VNode {
   const type = (as ?? tag) as string
-  const props = mergeProps(user, attrsOver(user, own))
+  // A style written as text or a list, as one object: so that yours can win over ours.
+  const mine = user.style === undefined ? user : { ...user, style: normalizeStyle([user.style]) }
+  const props = mergeProps(mine, attrsOver(mine, own))
   if (typeof type === 'string') return h(type, props, children ? [children()] : undefined)
   return h(type as never, props, children ? { default: children } : undefined)
 }

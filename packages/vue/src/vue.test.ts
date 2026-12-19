@@ -1321,6 +1321,43 @@ it('works a date picker through the same names', async () => {
   error.mockRestore()
 })
 
+it('takes the signs of the simple forms, and lets your style win over its own', async () => {
+  const shop = createToaster()
+  await render(() => [
+    h(NumberInput, { label: 'Count' }, { increment: () => 'Add', decrement: () => 'Less' }),
+    h(
+      Pagination,
+      { pageCount: 20, defaultPage: 10 },
+      { previous: () => 'Back', next: () => 'On', ellipsis: () => 'gap' },
+    ),
+    h(DateRangePicker, { label: 'Stay' }, { separator: () => 'to' }),
+    h(Toaster, { toaster: shop }, { close: () => 'Shut' }),
+    h(Checkbox, { style: 'position: absolute; color: red' }, () => 'Box'),
+  ])
+  shop.show({ title: 'Saved' })
+  await nextTick()
+  await nextTick()
+  const text = (selector: string) => find(selector).textContent
+  expect(text('[data-shapeon~="number-input-increment-trigger"]')).toBe('Add')
+  expect(text('[data-shapeon~="number-input-decrement-trigger"]')).toBe('Less')
+  expect(text('[data-shapeon~="pagination-previous"]')).toBe('Back')
+  expect(text('[data-shapeon~="pagination-next"]')).toBe('On')
+  expect(text('[data-shapeon~="pagination-ellipsis"]')).toBe('gap')
+  expect(text('[data-shapeon~="date-picker-separator"]')).toBe('to')
+  await vi.waitFor(() => expect(text('[data-shapeon~="toast-close"]')).toBe('Shut'))
+  const box = find('[data-shapeon~="checkbox-root"]')
+  expect([box.style.position, box.style.color]).toEqual(['absolute', 'red'])
+  expect(warn).not.toHaveBeenCalled()
+})
+
+it('keeps the close button for an empty sign', async () => {
+  const shop = createToaster()
+  await render(() => h(Toaster, { toaster: shop }, { close: () => null }))
+  shop.show({ title: 'Saved' })
+  await vi.waitFor(() => expect(find('[data-shapeon~="toast-close"]')).not.toBeNull())
+  expect(find('[data-shapeon~="toast-close"]').getAttribute('aria-label')).toBe('Close')
+})
+
 it('says where a part belongs', async () => {
   await expect(renderToString(createSSRApp({ render: () => h(DialogTrigger) }))).rejects.toThrow(
     '[shapeon] <DialogTrigger> must be inside <DialogRoot>.',

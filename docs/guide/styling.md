@@ -82,6 +82,65 @@ Lists, menus and tooltips open in a layer over the page, in `<body>`. Their size
 
 Shapeon sets no inline width on a popup, so your CSS decides it without `!important`.
 
+## The styles Shapeon sets
+
+Shapeon draws no looks. A few parts get an inline style only because they would not work without it:
+
+| Part | Style | Why |
+|---|---|---|
+| Popups: `*-positioner` | the position from Floating UI, `--shapeon-anchor-width`, `--shapeon-available-height` | the list stays next to its trigger |
+| Checkbox, Switch, RadioGroup items: the `<label>` | `position: relative` | the hidden input lies over the label, so the browser's "fill this in" bubble points at it |
+| Their hidden input | over the label, unseen | a click anywhere on the label counts |
+| Select, MultiSelect: the hidden `<select>` | `align-self: end` | the "fill this in" bubble hangs below it, not over the trigger |
+| `toaster` | `position: fixed`, at the edge of `placement`, in a column, `pointer-events: none` | toasts stay on screen, the newest at the edge, and the page under the empty region still works |
+| `toast-root` | `pointer-events: auto`, `--shapeon-toast-index`, `--shapeon-toast-duration` | a toast takes clicks; the variables are for your motion |
+| Select, MultiSelect: their status | out of sight | words for screen readers only |
+| Progress: the root | `--shapeon-progress` | the length of the bar, for your CSS |
+| Textarea with `autoResize` | its `height` as you type, and `overflow-y` | it grows with the text; turn `autoResize` off to set the height yourself |
+
+Your `style` wins over these: Shapeon puts yours over its own, property by property, and keeps the rest; a property you leave `undefined` keeps Shapeon's. On a positioner that includes the place of the popup: change it there only to put the popup somewhere else on purpose. A class cannot beat an inline style, so use `style` for these few properties, or the variables they read: the toaster is above everything through `--shapeon-toaster-z-index`.
+
+```tsx
+// Your own position for a checkbox, on a label that is already positioned.
+<Checkbox style={{ position: 'absolute', top: 8 }}>Remember me</Checkbox>
+```
+
+## Signs and icons
+
+Every sign that a component draws is a part with a default: `‹` and `›` of a calendar and of the pages, `…`, `+` and `−`, `×` of a toast, `–` between two dates. In parts, give the part your icon as its children. In the simple forms, give it under the part's name: a prop in React, a slot in Vue. The buttons keep their names for screen readers from the [texts](/guide/texts), so an icon needs no words.
+
+::: code-group
+
+```tsx [React]
+<NumberInput label="Count" increment={<Plus />} decrement={<Minus />} />
+<Pagination pageCount={20} previous={<ChevronLeft />} next={<ChevronRight />} />
+<Toaster close={<Cross />} />
+```
+
+```vue [Vue]
+<NumberInput label="Count">
+  <template #increment><Plus /></template>
+  <template #decrement><Minus /></template>
+</NumberInput>
+<Pagination :page-count="20">
+  <template #previous><ChevronLeft /></template>
+  <template #next><ChevronRight /></template>
+</Pagination>
+<Toaster>
+  <template #close><Cross /></template>
+</Toaster>
+```
+
+:::
+
+| Component | React prop, Vue slot |
+|---|---|
+| DatePicker, DateRangePicker | `prevTrigger`, `nextTrigger` (`#prev-trigger`, `#next-trigger`); DateRangePicker: `separator` |
+| NumberInput | `increment`, `decrement` |
+| Pagination | `previous`, `next`, `ellipsis` |
+| Toaster | `close` |
+| Checkbox | `indicator` |
+
 ## Motion
 
 Closing popups keep `data-state="closed"` until their CSS animation ends, so you can animate them out:

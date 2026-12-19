@@ -217,7 +217,8 @@ export const NumberInputIncrement: PartComponent<'button'> = /* @__PURE__ */ def
       props,
       { ...useNumberInputContext('NumberInputIncrement').getIncrementTriggerProps() },
       ref,
-      children ?? '+',
+      // `null` shows nothing, as in the other parts.
+      children === undefined ? '+' : children,
     ),
 )
 
@@ -232,7 +233,7 @@ export const NumberInputDecrement: PartComponent<'button'> = /* @__PURE__ */ def
       props,
       { ...useNumberInputContext('NumberInputDecrement').getDecrementTriggerProps() },
       ref,
-      children ?? '−',
+      children === undefined ? '−' : children,
     ),
 )
 
@@ -256,20 +257,29 @@ export const NumberInput: PartComponent<
     GivenApi<UseNumberInputReturn> & {
       /** Leave it out inside a `Field`, which has its own. */
       label?: ReactNode
+      /** What the button that adds a step shows, such as an icon: `+` when left out. */
+      increment?: ReactNode
+      /** What the button that takes a step away shows: `−` when left out. */
+      decrement?: ReactNode
     }
 > = /* @__PURE__ */ definePart<
   'div',
-  UseNumberInputOptions & GivenApi<UseNumberInputReturn> & { label?: ReactNode }
->('NumberInput', ({ label, ...props }, ref) => {
+  UseNumberInputOptions &
+    GivenApi<UseNumberInputReturn> & {
+      label?: ReactNode
+      increment?: ReactNode
+      decrement?: ReactNode
+    }
+>('NumberInput', ({ label, increment, decrement, ...props }, ref) => {
   const [options, attrs] = splitProps<UseNumberInputOptions>(props, rootKeys)
   const [focus, rest] = splitFocusAttrs(attrs)
   return (
     <NumberInputRoot {...options} {...rest} ref={ref as never}>
       {isShown(label as ReactNode) && <NumberInputLabel>{label as ReactNode}</NumberInputLabel>}
       <NumberInputControl>
-        <NumberInputDecrement />
+        <NumberInputDecrement>{decrement as ReactNode}</NumberInputDecrement>
         <NumberInputInput {...focus} />
-        <NumberInputIncrement />
+        <NumberInputIncrement>{increment as ReactNode}</NumberInputIncrement>
       </NumberInputControl>
     </NumberInputRoot>
   )

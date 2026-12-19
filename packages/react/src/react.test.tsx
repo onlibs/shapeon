@@ -1229,3 +1229,43 @@ it('focuses each control from outside, and clears a combobox with its text', asy
   expect((find('[data-shapeon~="combobox-input"]') as HTMLInputElement).value).toBe('')
   expect(error).not.toHaveBeenCalled()
 })
+
+it('takes the signs of the simple forms, and lets your style win over its own', async () => {
+  const shop = createToaster()
+  await render(
+    <>
+      <NumberInput label="Count" increment="Add" decrement="Less" />
+      <Pagination pageCount={20} defaultPage={10} previous="Back" next="On" ellipsis="gap" />
+      <DateRangePicker label="Stay" separator="to" />
+      <Toaster toaster={shop} close="Shut" />
+      <Checkbox style={{ position: 'absolute', color: 'red' }}>Box</Checkbox>
+    </>,
+  )
+  await act(async () => {
+    shop.show({ title: 'Saved' })
+  })
+  const text = (selector: string) => find(selector).textContent
+  expect(text('[data-shapeon~="number-input-increment-trigger"]')).toBe('Add')
+  expect(text('[data-shapeon~="number-input-decrement-trigger"]')).toBe('Less')
+  expect(text('[data-shapeon~="pagination-previous"]')).toBe('Back')
+  expect(text('[data-shapeon~="pagination-next"]')).toBe('On')
+  expect(text('[data-shapeon~="pagination-ellipsis"]')).toBe('gap')
+  expect(text('[data-shapeon~="date-picker-separator"]')).toBe('to')
+  expect(text('[data-shapeon~="toast-close"]')).toBe('Shut')
+  // Shapeon needs a position on the label; yours wins, and the rest of yours stays.
+  const box = find('[data-shapeon~="checkbox-root"]')
+  expect([box.style.position, box.style.color]).toEqual(['absolute', 'red'])
+  expect(error).not.toHaveBeenCalled()
+})
+
+it('shows nothing for a sign given as null, and keeps its own style for an undefined one', async () => {
+  await render(
+    <>
+      <NumberInput label="Count" increment={null} />
+      <Switch style={{ position: undefined, color: 'blue' }}>Switch</Switch>
+    </>,
+  )
+  expect(find('[data-shapeon~="number-input-increment-trigger"]').textContent).toBe('')
+  const toggle = find('[data-shapeon~="switch-root"]')
+  expect([toggle.style.position, toggle.style.color]).toEqual(['relative', 'blue'])
+})

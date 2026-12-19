@@ -610,6 +610,11 @@ export interface DatePickerSlots {
   'next-trigger'?: (() => VNodeChild) | undefined
 }
 
+export interface DateRangePickerSlots extends DatePickerSlots {
+  /** What stands between the two inputs: `–` when left out. Not read aloud. */
+  separator?: (() => VNodeChild) | undefined
+}
+
 /** A slot of the simple form as the default slot of a part: its own content when left out. */
 const slotOf = (slot: (() => VNodeChild) | undefined) => (slot ? { default: slot } : undefined)
 
@@ -631,7 +636,11 @@ function defineSimple(name: string, range: boolean) {
         const inputs = range
           ? [
               h(DatePickerInput, { ...focus, index: 0 }),
-              h('span', { 'aria-hidden': 'true', 'data-shapeon': 'date-picker-separator' }, '–'),
+              h(
+                'span',
+                { 'aria-hidden': 'true', 'data-shapeon': 'date-picker-separator' },
+                slots.separator ? slots.separator() : '–',
+              ),
               h(DatePickerInput, { index: 1 }),
             ]
           : [h(DatePickerInput, focus)]
@@ -695,5 +704,5 @@ export const DatePicker: PartComponent<
 export const DateRangePicker: PartComponent<
   'div',
   DateRangePickerRootOptions & SimpleTexts,
-  DatePickerSlots
+  DateRangePickerSlots
 > = /* @__PURE__ */ defineSimple('DateRangePicker', true) as never

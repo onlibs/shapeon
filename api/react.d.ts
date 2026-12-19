@@ -509,7 +509,7 @@ interface DateRange {
     end: IsoDate;
 }
 
-function DateRangePicker({ label, prevTrigger, nextTrigger, ...root }: DateRangePickerProps): ReactNode;
+function DateRangePicker({ label, prevTrigger, nextTrigger, separator, ...root }: DateRangePickerProps): ReactNode;
 
 interface DateRangePickerOptions extends DatePickerBaseOptions {
     value?: DateRange | null | undefined;
@@ -520,7 +520,9 @@ interface DateRangePickerOptions extends DatePickerBaseOptions {
     endLabel?: string | undefined;
 }
 
-type DateRangePickerProps = DateRangePickerRootProps & SimpleTexts;
+type DateRangePickerProps = DateRangePickerRootProps & SimpleTexts & {
+    separator?: ReactNode;
+};
 
 const DateRangePickerRoot: PartComponent<"div", UseDateRangePickerOptions & GivenApi<UseDateRangePickerReturn>>
 
@@ -1098,6 +1100,8 @@ type UseMultiSelectReturn<Item extends ItemData = ItemData> = MultiSelectApi<Ite
 
 const NumberInput: PartComponent<"div", UseNumberInputOptions & GivenApi<UseNumberInputReturn> & {
     label?: ReactNode;
+    increment?: ReactNode;
+    decrement?: ReactNode;
 }>
 
 interface NumberInputApi<Props = Attrs> {
@@ -1230,9 +1234,15 @@ const PaginationRoot: PartComponent<"nav", PaginationRootOptions>
 
 type PaginationRootOptions = OptionsOrApi<UsePaginationOptions, UsePaginationReturn> & {
     linkAs?: ElementType | undefined;
-};
+} & PaginationShown;
 
 type PaginationRootProps = PartProps<"nav", PaginationRootOptions>;
+
+interface PaginationShown {
+    previous?: ReactNode;
+    next?: ReactNode;
+    ellipsis?: ReactNode;
+}
 
 function usePagination(options: UsePaginationOptions): UsePaginationReturn;
 
@@ -1832,6 +1842,7 @@ interface ToasterOptions extends ToasterTiming {
 
 interface ToasterOwnProps extends UseToasterOptions {
     portal?: PortalTarget | undefined;
+    close?: ReactNode;
     children?: ((toast: ToastData) => ReactNode) | undefined;
 }
 
