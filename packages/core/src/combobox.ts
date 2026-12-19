@@ -10,9 +10,9 @@ import { type Attrs, type Defined, joinIds, keysOf, type Normalize, partsOf, pla
 import { type ControlOptions, controlOptionKeys, idOf } from './control'
 import type { FieldControl } from './field'
 import { checkItems, findItem, type ItemData, type ItemValue, keyOf } from './items'
-import { type MoreLoader, nearEnd } from './more'
+import { type MoreLoader, moreOf } from './more'
 import { keepOpenForToasts } from './outside'
-import { placed, positionerStyle } from './popup'
+import { positionerStyle } from './popup'
 import type { SelectPlacement } from './select'
 import { en, type Texts } from './texts'
 
@@ -331,28 +331,18 @@ export function connectCombobox<Item extends ItemData, Props = Attrs>(
   const { value, item } = state
   const loading = Boolean(service.prop('loading'))
   const hasMore = !!options.hasMore
-  more?.loading(loading)
-  // Pages are of all the items, not of those that match the typed text.
-  const loadMore = (force = false) => {
-    if (hasMore && !loading) more?.request(state.items, force)
-  }
   const contentId = `combobox:${service.prop('id')}:content`
-  const checkMore = (): void => {
-    if (!api.open || !hasMore || loading) return
-    const last = state.matches[state.matches.length - 1]
-    if (last !== undefined && api.highlightedValue === String(last.value)) {
-      loadMore()
-      return
-    }
-    const content = service.scope.getById(contentId)
-    // Before the list is placed it has no height limit yet, and any list looks short.
-    if (content && !placed(content)) {
-      more?.later()
-      return
-    }
-    if (nearEnd(content)) loadMore()
-  }
-  if (more) more.check = checkMore
+  const last = state.matches[state.matches.length - 1]
+  // Pages are of all the items, not of those that match the typed text.
+  const list = moreOf({
+    more,
+    open: api.open,
+    hasMore,
+    loading,
+    items: state.items,
+    atLast: last !== undefined && api.highlightedValue === String(last.value),
+    content: () => service.scope.getById(contentId),
+  })
   const empty = state.matches.length === 0 && !loading
   return {
     open: api.open,
@@ -370,8 +360,8 @@ export function connectCombobox<Item extends ItemData, Props = Attrs>(
     emptyLabel: options.emptyLabel ?? texts.empty,
     loadingLabel: options.loadingLabel ?? texts.loading,
     hasMore,
-    loadMore: () => loadMore(true),
-    checkMore,
+    loadMore: () => list.loadMore(true),
+    checkMore: list.checkMore,
     focus: api.focus,
     getRootProps: () => part('root', api.getRootProps()),
     getLabelProps: () => part('label', api.getLabelProps()),
@@ -411,12 +401,7 @@ export function connectCombobox<Item extends ItemData, Props = Attrs>(
       const attrs = api.getPositionerProps() as Attrs
       return part('positioner', attrs, positionerStyle(attrs))
     },
-    getContentProps: () =>
-      part('content', api.getContentProps(), {
-        onScroll: (event: { currentTarget: unknown }) => {
-          if (nearEnd(event.currentTarget as Element)) loadMore()
-        },
-      }),
+    getContentProps: () => part('content', api.getContentProps(), { onScroll: list.onScroll }),
     getItemProps: (it) => part('item', api.getItemProps({ item: it })),
     getItemIndicatorProps: (it) => part('item-indicator', api.getItemIndicatorProps({ item: it })),
     // Screen readers hear the same from the engine, which says it once typing stops.

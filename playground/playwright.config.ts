@@ -14,7 +14,7 @@ export default defineConfig({
   testDir: 'tests',
   fullyParallel: true,
   // `SHAPEON_WORKERS=2`: fewer browsers at a time, for a computer that is busy.
-  workers: process.env.SHAPEON_WORKERS ? Number(process.env.SHAPEON_WORKERS) : undefined,
+  ...(process.env.SHAPEON_WORKERS && { workers: Number(process.env.SHAPEON_WORKERS) }),
   forbidOnly: Boolean(process.env.CI),
   reporter: 'list',
   projects: ['react', 'vue'].flatMap((framework) =>

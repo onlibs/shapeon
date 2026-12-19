@@ -7,6 +7,7 @@
 import {
   type MultiSelectOptions as CoreMultiSelectOptions,
   connectMultiSelect,
+  createMoreLoader,
   type ItemData,
   type ItemValue,
   inField,
@@ -27,10 +28,12 @@ import {
   type InjectionKey,
   inject,
   type MaybeRefOrGetter,
+  onBeforeUnmount,
   provide,
   toValue,
   useId,
   type VNodeChild,
+  watch,
 } from 'vue'
 import { useControlled } from './internal/controlled'
 import { fieldKey } from './internal/field-context'
@@ -51,6 +54,7 @@ import {
   popupContentProps,
   usePopup,
 } from './internal/popup'
+import { useTexts } from './internal/texts'
 
 export type { ItemData, ItemValue, MultiSelectApi, MultiSelectPlacement, PortalTarget }
 
@@ -72,6 +76,11 @@ export interface UseMultiSelectOptions<Item extends ItemData = ItemData>
   onValueChange?: ((value: Item['value'][], details: { items: Item[] }) => void) | undefined
   /** Called when the list opens or closes. */
   onOpenChange?: ((open: boolean) => void) | undefined
+  /**
+   * Called for the next page while `has-more`, when the list is scrolled near its end or its last
+   * item is highlighted; once per page. The signal ends when the list goes away.
+   */
+  onLoadMore?: ((details: { signal: AbortSignal }) => void) | undefined
 }
 
 /** State and attributes of a multi-select, for your own markup. */
@@ -100,6 +109,7 @@ export function useMultiSelect<Item extends ItemData>(
         items: _items,
         onValueChange: _onValueChange,
         onOpenChange: _onOpenChange,
+        onLoadMore: _onLoadMore,
         readonly,
         autocomplete,
         ...rest
@@ -125,9 +135,24 @@ export function useMultiSelect<Item extends ItemData>(
       )
     }),
   )
-  return computed(() =>
-    connectMultiSelect<Item, HTMLAttributes>(service, normalizeProps, control()),
+  // The pages of a long list.
+  const more = createMoreLoader()
+  more.onLoadMore = (details) => toValue(options).onLoadMore?.(details)
+  onBeforeUnmount(() => more.dispose())
+  const texts = useTexts()
+  const api = computed(() =>
+    connectMultiSelect<Item, HTMLAttributes>(
+      service,
+      normalizeProps,
+      control(),
+      toValue(options),
+      more,
+      texts.value.select,
+    ),
   )
+  // After each change on the page: a short list, or one scrolled to its end, asks for the next page.
+  watch(api, () => api.value.checkMore(), { flush: 'post' })
+  return api
 }
 
 interface MultiSelectContextValue {
@@ -159,9 +184,12 @@ const rootProps = {
   autocomplete: anyProp,
   placement: anyProp,
   offset: anyProp,
+  hasMore: optionalBoolean,
+  loading: optionalBoolean,
+  loadingLabel: anyProp,
 }
 
-const rootEmits = ['update:modelValue', 'update:open']
+const rootEmits = ['update:modelValue', 'update:open', 'loadMore']
 
 export interface MultiSelectRootOptions<Item extends ItemData>
   extends Omit<MultiSelectOptions<Item>, 'value'> {
@@ -171,6 +199,8 @@ export interface MultiSelectRootOptions<Item extends ItemData>
   'onUpdate:modelValue'?: ((value: Item['value'][], details: { items: Item[] }) => void) | undefined
   /** For `v-model:open`. */
   'onUpdate:open'?: ((open: boolean) => void) | undefined
+  /** The next page, while `has-more`, near the end of the list. */
+  onLoadMore?: ((details: { signal: AbortSignal }) => void) | undefined
 }
 
 export type MultiSelectRootProps<Item extends ItemData = ItemData> = PartProps<
@@ -193,6 +223,7 @@ export const MultiSelectRoot: <Item extends ItemData>(
         value: modelValue as readonly ItemValue[] | undefined,
         onValueChange: (value, details) => emit('update:modelValue', value, details),
         onOpenChange: (open) => emit('update:open', open),
+        onLoadMore: (details) => emit('loadMore', details),
       }
     })
     provide(multiSelectKey, { select, items: () => props.items as ItemData[] })
@@ -213,6 +244,7 @@ export const MultiSelectRoot: <Item extends ItemData>(
             h('option', { key: option.value, ...option }, label),
           ),
         ),
+        h('span', raw(select.value.getStatusProps()), select.value.statusText),
       ])
     }
   },
@@ -298,7 +330,10 @@ export const MultiSelectContent: PartComponent<'div', MultiSelectContentOptions>
       () =>
         slots.default
           ? slots.default()
-          : items().map((item) => h(MultiSelectItem, { key: item.value, item })),
+          : [
+              ...items().map((item) => h(MultiSelectItem, { key: item.value, item })),
+              h(MultiSelectLoading),
+            ],
     )
   })
 
@@ -352,6 +387,29 @@ export const MultiSelectItemIndicator: PartComponent<'span'> = /* @__PURE__ */ d
   },
 )
 
+/**
+ * Shown in the list while more items load: put your spinner in its slot. Without one it shows
+ * `loadingLabel`. Screen readers hear `loadingLabel` from the select's own status instead.
+ */
+export const MultiSelectLoading: PartComponent<'div'> = /* @__PURE__ */ define(
+  'MultiSelectLoading',
+  {},
+  [],
+  (props, { attrs, slots }) => {
+    const { select } = useMultiSelectContext('MultiSelectLoading')
+    return () =>
+      select.value.loading
+        ? renderPart(
+            'div',
+            props.as,
+            attrs,
+            raw(select.value.getLoadingProps()),
+            slots.default ?? (() => select.value.loadingLabel),
+          )
+        : null
+  },
+)
+
 export type MultiSelectProps<Item extends ItemData = ItemData> = PartProps<
   'div',
   MultiSelectRootOptions<Item> & {
@@ -368,6 +426,8 @@ export interface MultiSelectSlots<Item extends ItemData = ItemData> {
   label?: (() => VNodeChild) | undefined
   /** Content of an item. Default: its label. */
   item?: ((props: { item: Item }) => VNodeChild) | undefined
+  /** Shown in the list while more items load, such as your spinner. Default: `loadingLabel`. */
+  loading?: (() => VNodeChild) | undefined
 }
 
 /**
@@ -397,6 +457,7 @@ export const MultiSelect: <Item extends ItemData>(
       }
       const labelSlot = shownSlot(slots.label, label)
       const itemSlot = slots.item
+      const loadingSlot = slots.loading
       const [focus, rest] = splitFocusAttrs(attrs)
       return h(
         MultiSelectRoot as never,
@@ -406,6 +467,7 @@ export const MultiSelect: <Item extends ItemData>(
           'onUpdate:modelValue': (value: unknown, details: unknown) =>
             emit('update:modelValue', value, details),
           'onUpdate:open': (open: boolean) => emit('update:open', open),
+          onLoadMore: (details: unknown) => emit('loadMore', details),
         },
         {
           default: () => [
@@ -414,15 +476,17 @@ export const MultiSelect: <Item extends ItemData>(
             h(
               MultiSelectContent,
               null,
-              itemSlot && {
-                default: () =>
-                  root.items.map((item) =>
+              (itemSlot || loadingSlot) && {
+                default: () => [
+                  ...root.items.map((item) =>
                     h(
                       MultiSelectItem,
                       { key: item.value, item },
-                      { default: () => itemSlot({ item }) },
+                      itemSlot && { default: () => itemSlot({ item }) },
                     ),
                   ),
+                  h(MultiSelectLoading, null, loadingSlot && { default: loadingSlot }),
+                ],
               },
             ),
           ],

@@ -1014,6 +1014,14 @@ interface MultiSelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     getValueProps(): Props;
     getPositionerProps(): Props;
     getContentProps(): Props;
+    loading: boolean;
+    hasMore: boolean;
+    loadMore(): void;
+    checkMore(): void;
+    loadingLabel: string;
+    getLoadingProps(): Props;
+    statusText: string;
+    getStatusProps(): Props;
     getItemProps(item: Item): Props;
     getItemIndicatorProps(item: Item): Props;
     getHiddenSelectProps(): Props;
@@ -1046,6 +1054,8 @@ const MultiSelectLabel: PartComponent<"label">
 
 type MultiSelectLabelProps = PartProps<"label">;
 
+const MultiSelectLoading: PartComponent<"div">
+
 interface MultiSelectOptions<Item extends ItemData = ItemData> extends Omit<MultiSelectOptions<Item>, "readOnly" | "autoComplete"> {
     readonly?: boolean | undefined;
     autocomplete?: string | undefined;
@@ -1067,6 +1077,9 @@ interface MultiSelectRootOptions<Item extends ItemData> extends Omit<MultiSelect
         items: Item[];
     }) => void) | undefined;
     "onUpdate:open"?: ((open: boolean) => void) | undefined;
+    onLoadMore?: ((details: {
+        signal: AbortSignal;
+    }) => void) | undefined;
 }
 
 type MultiSelectRootProps<Item extends ItemData = ItemData> = PartProps<"div", MultiSelectRootOptions<Item>>;
@@ -1076,6 +1089,7 @@ interface MultiSelectSlots<Item extends ItemData = ItemData> {
     item?: ((props: {
         item: Item;
     }) => VNodeChild) | undefined;
+    loading?: (() => VNodeChild) | undefined;
 }
 
 const MultiSelectTrigger: PartComponent<"button">
@@ -1099,6 +1113,9 @@ interface UseMultiSelectOptions<Item extends ItemData = ItemData> extends MultiS
         items: Item[];
     }) => void) | undefined;
     onOpenChange?: ((open: boolean) => void) | undefined;
+    onLoadMore?: ((details: {
+        signal: AbortSignal;
+    }) => void) | undefined;
 }
 
 type UseMultiSelectReturn<Item extends ItemData = ItemData> = ComputedRef<MultiSelectApi<Item, HTMLAttributes>>;
@@ -1485,6 +1502,14 @@ interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     getValueProps(): Props;
     getPositionerProps(): Props;
     getContentProps(): Props;
+    loading: boolean;
+    hasMore: boolean;
+    loadMore(): void;
+    checkMore(): void;
+    loadingLabel: string;
+    getLoadingProps(): Props;
+    statusText: string;
+    getStatusProps(): Props;
     getItemProps(item: Item): Props;
     getItemIndicatorProps(item: Item): Props;
     getHiddenSelectProps(): Props;
@@ -1517,6 +1542,8 @@ const SelectLabel: PartComponent<"label">
 
 type SelectLabelProps = PartProps<"label">;
 
+const SelectLoading: PartComponent<"div">
+
 interface SelectOptions<Item extends ItemData = ItemData> extends Omit<SelectOptions<Item>, "readOnly" | "autoComplete"> {
     readonly?: boolean | undefined;
     autocomplete?: string | undefined;
@@ -1538,6 +1565,9 @@ interface SelectRootOptions<Item extends ItemData> extends Omit<SelectOptions<It
         item: Item | null;
     }) => void) | undefined;
     "onUpdate:open"?: ((open: boolean) => void) | undefined;
+    onLoadMore?: ((details: {
+        signal: AbortSignal;
+    }) => void) | undefined;
 }
 
 type SelectRootProps<Item extends ItemData = ItemData> = PartProps<"div", SelectRootOptions<Item>>;
@@ -1547,6 +1577,7 @@ interface SelectSlots<Item extends ItemData = ItemData> {
     item?: ((props: {
         item: Item;
     }) => VNodeChild) | undefined;
+    loading?: (() => VNodeChild) | undefined;
 }
 
 const SelectTrigger: PartComponent<"button">
@@ -1568,6 +1599,9 @@ interface UseSelectOptions<Item extends ItemData = ItemData> extends SelectOptio
         item: Item | null;
     }) => void) | undefined;
     onOpenChange?: ((open: boolean) => void) | undefined;
+    onLoadMore?: ((details: {
+        signal: AbortSignal;
+    }) => void) | undefined;
 }
 
 type UseSelectReturn<Item extends ItemData = ItemData> = ComputedRef<SelectApi<Item, HTMLAttributes>>;
@@ -1783,6 +1817,9 @@ interface Texts {
     numberInput: {
         increase: string;
         decrease: string;
+    };
+    select: {
+        loading: string;
     };
     pagination: {
         label: string;

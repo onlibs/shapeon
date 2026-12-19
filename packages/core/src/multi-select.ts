@@ -1,11 +1,22 @@
 import { connect, type Props as EngineProps, type Service } from '@zag-js/select'
-import { type Attrs, type Defined, joinIds, keysOf, type Normalize, partsOf, plain } from './attrs'
+import {
+  type Attrs,
+  type Defined,
+  joinIds,
+  keysOf,
+  type Normalize,
+  partsOf,
+  plain,
+  visuallyHidden,
+} from './attrs'
 import { type ControlOptions, controlOptionKeys, idOf } from './control'
 import type { FieldControl } from './field'
 import { type ItemData, type ItemValue, keyOf } from './items'
+import { type MoreLoader, moreOf } from './more'
 import { keepOpenForToasts } from './outside'
 import { positionerStyle } from './popup'
 import { closeBubbleLater, type SelectCollection, type SelectPlacement } from './select'
+import { en, type Texts } from './texts'
 
 export type MultiSelectPlacement = SelectPlacement
 
@@ -28,6 +39,15 @@ export interface MultiSelectOptions<Item extends ItemData = ItemData> extends Co
   placement?: MultiSelectPlacement | undefined
   /** Space between the trigger and the popup, in pixels. Default 8. */
   offset?: number | undefined
+  /**
+   * More items can be loaded: when the list is scrolled near its end, or its last item is
+   * highlighted, the adapter's `onLoadMore` is called for the next page.
+   */
+  hasMore?: boolean | undefined
+  /** More items are on their way: the loading part shows, and the list is busy. */
+  loading?: boolean | undefined
+  /** Shown and said while more items load. Default: the provider's texts, else `Loading more`. */
+  loadingLabel?: string | undefined
 }
 
 export const multiSelectOptionKeys: Record<keyof MultiSelectOptions, true> =
@@ -41,6 +61,9 @@ export const multiSelectOptionKeys: Record<keyof MultiSelectOptions, true> =
     autoComplete: true,
     placement: true,
     offset: true,
+    hasMore: true,
+    loading: true,
+    loadingLabel: true,
   }))
 
 /** Told about every change. */
@@ -83,7 +106,18 @@ export function multiSelectMachineProps<Item extends ItemData>(
   handlers: MultiSelectHandlers<Item>,
   field: FieldControl | undefined,
 ): Defined<EngineProps> {
-  const { id: ownId, value, defaultValue, placement, offset, ...rest } = options
+  const {
+    id: ownId,
+    value,
+    defaultValue,
+    placement,
+    offset,
+    // The list asks for more itself: none of these is the engine's.
+    hasMore: _hasMore,
+    loading: _loading,
+    loadingLabel: _loadingLabel,
+    ...rest
+  } = options
   return {
     ...rest,
     id,
@@ -128,6 +162,25 @@ export interface MultiSelectApi<Item extends ItemData = ItemData, Props = Attrs>
   getValueProps(): Props
   getPositionerProps(): Props
   getContentProps(): Props
+  /** Whether more items are on their way (`loading`). */
+  loading: boolean
+  /** Whether more items can be loaded (`hasMore`). */
+  hasMore: boolean
+  /** Asks for the next page now: for a button of your own. It asks again after an error too. */
+  loadMore(): void
+  /** Asks for the next page when the end of the open list is in view. The parts call it after each render. */
+  checkMore(): void
+  /** The default text of the loading part. */
+  loadingLabel: string
+  /** Shown in the list while more items load: your spinner goes in it. Not for screen readers. */
+  getLoadingProps(): Props
+  /** What screen readers hear now: `loadingLabel` while more items load, else nothing. */
+  statusText: string
+  /**
+   * A status out of sight, on the page all the time and out of the list: screen readers say its
+   * `statusText` when more items start to load. Render it inside the root.
+   */
+  getStatusProps(): Props
   getItemProps(item: Item): Props
   getItemIndicatorProps(item: Item): Props
   /** A hidden native `<select multiple>` that sends the values with a form. Render it inside the root. */
@@ -140,8 +193,24 @@ export function connectMultiSelect<Item extends ItemData, Props = Attrs>(
   service: Service,
   normalize: Normalize,
   field: FieldControl | undefined,
+  list: Pick<MultiSelectOptions, 'hasMore' | 'loading' | 'loadingLabel'> = {},
+  more?: MoreLoader,
+  texts: Texts['select'] = en.select,
 ): MultiSelectApi<Item, Props> {
   const api = connect(service, plain)
+  const loading = !!list.loading
+  const hasMore = !!list.hasMore
+  const items = api.collection.items as Item[]
+  const last = items[items.length - 1]
+  const pages = moreOf({
+    more,
+    open: api.open,
+    hasMore,
+    loading,
+    items,
+    atLast: last !== undefined && api.highlightedValue === keyOf(last),
+    content: () => service.scope.getById(String((api.getContentProps() as Attrs).id)),
+  })
   const part = partsOf<Props>('multi-select', normalize)
   const all = api.collection.items as Item[]
   const keys = api.value
@@ -172,7 +241,20 @@ export function connectMultiSelect<Item extends ItemData, Props = Attrs>(
       const attrs = api.getPositionerProps() as Attrs
       return part('positioner', attrs, positionerStyle(attrs))
     },
-    getContentProps: () => part('content', api.getContentProps()),
+    getContentProps: () =>
+      part('content', api.getContentProps(), {
+        'aria-busy': loading || undefined,
+        onScroll: pages.onScroll,
+      }),
+    loading,
+    hasMore,
+    loadMore: () => pages.loadMore(true),
+    checkMore: pages.checkMore,
+    loadingLabel: list.loadingLabel ?? texts.loading,
+    // In the list only to be seen: a listbox holds options, and the status says the words.
+    getLoadingProps: () => part('loading', { 'aria-hidden': true }),
+    statusText: loading ? (list.loadingLabel ?? texts.loading) : '',
+    getStatusProps: () => part('status', { role: 'status', style: visuallyHidden }),
     getItemProps: (item) => part('item', api.getItemProps({ item })),
     getItemIndicatorProps: (item) => part('item-indicator', api.getItemIndicatorProps({ item })),
     getHiddenSelectProps: () => {

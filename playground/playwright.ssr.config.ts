@@ -7,6 +7,8 @@ const apps = [
 
 // Built apps on their real servers. `pnpm e2e:ssr` in the root builds them first.
 export default defineConfig({
+  // `SHAPEON_WORKERS=2`: fewer browsers at a time, for a computer that is busy.
+  ...(process.env.SHAPEON_WORKERS && { workers: Number(process.env.SHAPEON_WORKERS) }),
   testDir: 'tests',
   testMatch: '**/ssr.spec.ts',
   reporter: 'list',

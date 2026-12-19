@@ -6,6 +6,7 @@
 
 import {
   connectSelect,
+  createMoreLoader,
   type ItemData,
   type ItemValue,
   inField,
@@ -27,14 +28,17 @@ import {
   type HTMLAttributes,
   type ReactNode,
   useContext,
+  useEffect,
   useId,
   useMemo,
+  useState,
 } from 'react'
 import { useControlled } from './internal/controlled'
 import { FieldContext } from './internal/field-context'
 import { isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 import { type PopupContentOptions, type PortalTarget, usePopup } from './internal/popup'
+import { useTexts } from './internal/texts'
 
 export type { ItemData, ItemValue, PortalTarget, SelectApi, SelectOptions, SelectPlacement }
 
@@ -48,6 +52,11 @@ export interface UseSelectOptions<Item extends ItemData = ItemData> extends Sele
     | undefined
   /** Called when the list opens or closes. */
   onOpenChange?: ((open: boolean) => void) | undefined
+  /**
+   * Called for the next page while `hasMore`, when the list is scrolled near its end or its last
+   * item is highlighted; once per page. The signal ends when the list goes away.
+   */
+  onLoadMore?: ((details: { signal: AbortSignal }) => void) | undefined
 }
 
 /** State and attributes of a select, for your own markup. */
@@ -60,7 +69,7 @@ export type UseSelectReturn<Item extends ItemData = ItemData> = SelectApi<
 export function useSelect<Item extends ItemData>(
   options: UseSelectOptions<Item>,
 ): UseSelectReturn<Item> {
-  const { items, onValueChange, onOpenChange, ...rest } = options
+  const { items, onValueChange, onOpenChange, onLoadMore, ...rest } = options
   rest.open = useControlled(rest.open, false)
   rest.value = useControlled(rest.value, null)
   const field = useContext(FieldContext)?.api.control
@@ -78,7 +87,21 @@ export function useSelect<Item extends ItemData>(
       field,
     ),
   )
-  return connectSelect<Item, HTMLAttributes<HTMLElement>>(service, normalizeProps, field)
+  // The pages of a long list.
+  const [more] = useState(createMoreLoader)
+  more.onLoadMore = onLoadMore
+  useEffect(() => () => more.dispose(), [more])
+  const api = connectSelect<Item, HTMLAttributes<HTMLElement>>(
+    service,
+    normalizeProps,
+    field,
+    rest,
+    more,
+    useTexts().select,
+  )
+  // After each render: a short list, or one scrolled to its end, asks for the next page.
+  useEffect(() => api.checkMore())
+  return api
 }
 
 interface SelectContextValue {
@@ -103,6 +126,7 @@ const rootKeys: Record<keyof UseSelectOptions, true> = {
   ...selectOptionKeys,
   onValueChange: true,
   onOpenChange: true,
+  onLoadMore: true,
 }
 
 /** Holds the state. Renders a `<div>` around the label and the trigger. */
@@ -127,6 +151,7 @@ export const SelectRoot: <Item extends ItemData>(props: SelectRootProps<Item>) =
                 </option>
               ))}
             </select>
+            <span {...select.getStatusProps()}>{select.statusText}</span>
           </>,
         )}
       </SelectContext.Provider>
@@ -189,8 +214,20 @@ export const SelectContent: PartComponent<'div', SelectContentOptions> = /* @__P
   SelectContentOptions
 >('SelectContent', (props, ref) => {
   const { select, items } = useSelectContext('SelectContent')
-  return usePopup(select.open, props, ref, select.getPositionerProps, select.getContentProps, () =>
-    items.map((item) => <SelectItem key={item.value} item={item} />),
+  return usePopup(
+    select.open,
+    props,
+    ref,
+    select.getPositionerProps,
+    select.getContentProps,
+    () => (
+      <>
+        {items.map((item) => (
+          <SelectItem key={item.value} item={item} />
+        ))}
+        <SelectLoading />
+      </>
+    ),
   )
 })
 
@@ -228,6 +265,21 @@ export const SelectItemIndicator: PartComponent<'span'> = /* @__PURE__ */ define
   },
 )
 
+export type SelectLoadingProps = PartProps<'div'>
+
+/**
+ * Shown in the list while more items load: put your spinner in it. Without children it shows
+ * `loadingLabel`. Screen readers hear `loadingLabel` from the select's own status instead.
+ */
+export const SelectLoading: PartComponent<'div'> = /* @__PURE__ */ definePart<'div'>(
+  'SelectLoading',
+  (props, ref) => {
+    const { select } = useSelectContext('SelectLoading')
+    if (!select.loading) return null
+    return renderPart('div', props, { ...select.getLoadingProps() }, ref, select.loadingLabel)
+  },
+)
+
 export type SelectProps<Item extends ItemData = ItemData> = SelectRootProps<Item> & {
   /** Leave it out inside a `Field`, which has its own. */
   label?: ReactNode
@@ -235,6 +287,8 @@ export type SelectProps<Item extends ItemData = ItemData> = SelectRootProps<Item
   placeholder?: ReactNode
   /** Content of an item. Default: its label. */
   renderItem?: ((item: Item) => ReactNode) | undefined
+  /** Shown in the list while more items load, such as your spinner. Default: `loadingLabel`. */
+  renderLoading?: (() => ReactNode) | undefined
 }
 
 /**
@@ -250,6 +304,7 @@ export function Select<Item extends ItemData>({
   label,
   placeholder,
   renderItem,
+  renderLoading,
   ...root
 }: SelectProps<Item>): ReactNode {
   const [focus, rest] = splitFocusAttrs(root)
@@ -260,12 +315,16 @@ export function Select<Item extends ItemData>({
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
-        {renderItem &&
-          root.items.map((item) => (
-            <SelectItem key={item.value} item={item}>
-              {renderItem(item)}
-            </SelectItem>
-          ))}
+        {(renderItem || renderLoading) && (
+          <>
+            {root.items.map((item) => (
+              <SelectItem key={item.value} item={item}>
+                {renderItem?.(item)}
+              </SelectItem>
+            ))}
+            <SelectLoading>{renderLoading?.()}</SelectLoading>
+          </>
+        )}
       </SelectContent>
     </SelectRoot>
   )
