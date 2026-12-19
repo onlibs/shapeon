@@ -27,6 +27,7 @@ In this order. Each step comes from a real need of the apps that use Shapeon.
 |---|---|
 | Kit | A finished, good-looking style for every component, in a few themes, and the components that are only looks: Card, Tag, Skeleton, EmptyState. With a guide to make a kit of your own. |
 | 0.3 Table | DataTable on a core of its own, with no table library under it: sorting, search, filters, selection and pages, done in the browser or on a server with the same state, kept in the address of the page. Large lists stay fast with virtual scrolling. |
+| Component review | Before the API is frozen, Shapeon is compared with the big libraries, and the components that apps still miss are added. |
 
 ## Later
 
