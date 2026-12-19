@@ -6,7 +6,7 @@ description: What each Shapeon version brings, and how to update from the one be
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
 
-## Next
+## 0.2.1
 
 - **Your style wins**: a `style` you give a part goes over the few inline styles Shapeon sets to make it work, property by property. The [styling guide](/guide/styling#the-styles-shapeon-sets) lists them.
 - **Signs and icons in the simple forms**: NumberInput takes `increment` and `decrement`, Pagination `previous`, `next` and `ellipsis`, Toaster `close`, DateRangePicker `separator` (slots of the same names in Vue).
