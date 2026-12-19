@@ -107,7 +107,7 @@ export default defineConfig({
     outline: { level: [2, 3] },
     search: { provider: 'local' },
     footer: {
-      message: 'MIT License. Not on npm yet: everything may change before 1.0.',
+      message: 'MIT License. In 0.x: the API may change before 1.0.',
     },
   },
 })

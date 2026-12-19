@@ -93,7 +93,7 @@ const groups = sidebar()
 const index = [
   '# Shapeon',
   '',
-  '> Headless, accessible UI components on one framework-free core, with adapters for React and Vue today. Not on npm yet: the API may change before 1.0.',
+  '> Headless, accessible UI components on one framework-free core, with adapters for React and Vue today. On npm as @shapeon/react and @shapeon/vue, in 0.x: the API may change before 1.0.',
   '',
   `Everything below in one file: ${site}/llms-full.txt`,
   '',

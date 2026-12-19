@@ -89,10 +89,12 @@ xavfsizlik va jiddiy xato tuzatishlarini oladi.
 3. Token yo'q: npm trusted publishing (OIDC). Har paket shu repo va `release.yml`ga ishonadi
    (`scripts/npm-trust.sh`, bir marta). Repo private, shuning uchun npm provenance qo'shmaydi.
 
-Birinchi versiya (`0.2.0`) qo'lda chiqadi, chunki npm ishonchni faqat bor paketga beradi:
+Yangi paketning birinchi versiyasi qo'lda chiqadi, chunki npm ishonchni faqat bor paketga beradi
+(`0.2.0` 2026-12-19 da shunday chiqdi):
 
 1. `git switch dev && git pull`, o'zgartirilmagan holda: nashr shu nusxadan chiqadi.
-2. `npm login`, keyin `pnpm release`. npm har paket uchun 2FA so'raydi (brauzerda yoki kod bilan).
-3. `git push origin --tags`: `pnpm release` yaratgan teglar.
-4. Oddiy terminalda `sh scripts/npm-trust.sh`.
-5. Docs PR'i: `releases.md` va o'rnatish sahifalaridagi "npm'da hali yo'q" yozuvlari olinadi.
+2. `pnpm build && pnpm pack:smoke`, keyin har paket uchun `pnpm pack`, va oddiy terminalda
+   `npm login` va har tarball uchun `npm publish <tarball> --access public`. npm har biri uchun
+   brauzerda 2FA so'raydi.
+3. Nashr commit'iga har paketning tegi (`@shapeon/<nom>@<versiya>`), push.
+4. Oddiy terminalda `sh scripts/npm-trust.sh <nom>`: paket hali hech narsaga ishonmasa, savol bermaydi.

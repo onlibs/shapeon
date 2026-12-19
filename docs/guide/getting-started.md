@@ -8,11 +8,7 @@ Shapeon gives you components that behave right (focus, keyboard, screen readers,
 
 ## Install
 
-::: warning Not on npm yet
-The packages are not published. Until they are, try Shapeon in its repository: `pnpm install`, then `pnpm dev` opens the playground.
-:::
-
-Once published, install the package for your framework:
+Install the package for your framework:
 
 ::: code-group
 
