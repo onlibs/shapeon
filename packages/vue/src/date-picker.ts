@@ -90,7 +90,13 @@ export interface UseDateRangePickerOptions extends DateRangePickerOptions {
 }
 
 /** State and attributes of a date picker, for your own markup. */
-export type UseDatePickerReturn = ComputedRef<DatePickerApi<HTMLAttributes>>
+export type UseDatePickerReturn = ComputedRef<DatePickerApi<HTMLAttributes, IsoDate>>
+
+/** State and attributes of a date range picker, for your own markup. */
+export type UseDateRangePickerReturn = ComputedRef<DatePickerApi<HTMLAttributes, DateRange>>
+
+/** Either picker, for the parts, which work in both. */
+type Picker = ComputedRef<DatePickerApi<HTMLAttributes>>
 
 type Value = IsoDate | DateRange | null
 
@@ -123,7 +129,7 @@ interface EngineOptions extends Omit<DatePickerOptions, 'value' | 'defaultValue'
   onOpenChange?: ((open: boolean) => void) | undefined
 }
 
-function useEngine(range: boolean, options: MaybeRefOrGetter<EngineOptions>): UseDatePickerReturn {
+function useEngine(range: boolean, options: MaybeRefOrGetter<EngineOptions>): Picker {
   const id = useId()
   const field = inject(fieldKey, null)
   const control = () => field?.api.value.control
@@ -243,19 +249,19 @@ function useEngine(range: boolean, options: MaybeRefOrGetter<EngineOptions>): Us
 export function useDatePicker(
   options: MaybeRefOrGetter<UseDatePickerOptions>,
 ): UseDatePickerReturn {
-  return useEngine(false, options as MaybeRefOrGetter<EngineOptions>)
+  return useEngine(false, options as MaybeRefOrGetter<EngineOptions>) as UseDatePickerReturn
 }
 
 /** The date range picker without components: bind the attributes with `v-bind`. */
 export function useDateRangePicker(
   options: MaybeRefOrGetter<UseDateRangePickerOptions>,
-): UseDatePickerReturn {
-  return useEngine(true, options as MaybeRefOrGetter<EngineOptions>)
+): UseDateRangePickerReturn {
+  return useEngine(true, options as MaybeRefOrGetter<EngineOptions>) as UseDateRangePickerReturn
 }
 
-const pickerKey: InjectionKey<UseDatePickerReturn> = /* @__PURE__ */ Symbol('shapeon-date-picker')
+const pickerKey: InjectionKey<Picker> = /* @__PURE__ */ Symbol('shapeon-date-picker')
 
-function usePicker(part: string): UseDatePickerReturn {
+function usePicker(part: string): Picker {
   const picker = inject(pickerKey, null)
   if (!picker) throw missingRoot(part, 'DatePickerRoot')
   return picker
@@ -304,7 +310,7 @@ export interface DatePickerRootOptions
 
 export interface DateRangePickerRootOptions
   extends Omit<DateRangePickerOptions, 'value'>,
-    GivenApi<UseDatePickerReturn> {
+    GivenApi<UseDateRangePickerReturn> {
   /** The chosen range, for `v-model`. `null` for none. */
   modelValue?: DateRange | null | undefined
   /** Called with the chosen range once both days are there, or `null` when it is emptied. */
@@ -322,7 +328,9 @@ function defineRoot(name: string, range: boolean) {
     range ? { ...commonProps, ...rangeProps } : commonProps,
     rootEmits,
     (props, { attrs, slots, emit }) => {
-      const engine = range ? useDateRangePicker : useDatePicker
+      const engine = (range ? useDateRangePicker : useDatePicker) as (
+        options: MaybeRefOrGetter<EngineOptions>,
+      ) => Picker
       const picker = useGiven(name, props, () =>
         engine(() => {
           const { as: _as, api: _api, modelValue, modelModifiers: _modifiers, ...options } = props
@@ -453,7 +461,7 @@ export const DatePickerContent: PartComponent<'div', DatePickerContentOptions> =
     )
   })
 
-type View = ReturnType<UseDatePickerReturn['value']['calendar']>
+type View = ReturnType<Picker['value']['calendar']>
 
 const viewKey: InjectionKey<ComputedRef<View>> = /* @__PURE__ */ Symbol('DatePickerCalendar')
 

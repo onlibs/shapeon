@@ -45,6 +45,48 @@ The hook is the same one as at the [third level](/guide/concepts#_3-the-hook), a
 
 Every component that has state takes `api`, in its simple form and in its root: Checkbox, CheckboxGroup, Combobox, DatePicker, DateRangePicker, Dialog, FileUpload, MaskInput, Menu, MultiSelect, NumberInput, Pagination, PinInput, RadioGroup, Select, Switch, Tabs and Tooltip. Toasts are worked from anywhere already, through their store (`toaster.show`), and ConfirmDialog through `open` and `onOpenChange` (`v-model:open`); Avatar has no state to work.
 
+## The same names everywhere
+
+What the components share has one name in all of them, so what you learn on one works on the next.
+
+| What | Names |
+|---|---|
+| A popup open or closed | `open`, `setOpen(open)` |
+| The value | `value`, `setValue(value)`, `clear()` |
+| One value of many | `remove(value)` |
+| A box that is ticked | `checked`, `setChecked(checked)` |
+| The focus | `focus()` |
+| The months of a calendar | `goToPrev()`, `goToNext()`, `canGoPrev`, `canGoNext` |
+| Long lists | `hasMore`, `loading`, `loadMore()` |
+
+A calendar with its buttons wherever the page needs them:
+
+::: code-group
+
+```tsx [React]
+const day = useDatePicker({ name: 'delivery', max: '2027-06-30' })
+
+<DatePicker api={day} label="Delivery" />
+<button type="button" onClick={day.goToPrev} disabled={!day.canGoPrev}>Earlier</button>
+<button type="button" onClick={day.goToNext} disabled={!day.canGoNext}>Later</button>
+<button type="button" onClick={day.clear}>Clear</button>
+```
+
+```vue [Vue]
+<script setup lang="ts">
+const day = useDatePicker({ name: 'delivery', max: '2027-06-30' })
+</script>
+
+<template>
+  <DatePicker :api="day" label="Delivery" />
+  <button type="button" :disabled="!day.canGoPrev" @click="day.goToPrev()">Earlier</button>
+  <button type="button" :disabled="!day.canGoNext" @click="day.goToNext()">Later</button>
+  <button type="button" @click="day.clear()">Clear</button>
+</template>
+```
+
+:::
+
 ## The options go to the hook
 
 With `api`, the hook has the options: `name`, `items`, `value`, the handlers, and in Vue `v-model` and the events too. The component takes only what it draws, such as `label`, its icons or `renderItem`. Where a component needs an option (`items`, `mask`, `pageCount`), the types take it or an `api`, not both. For every component, in development the console names an option given to the component next to its `api`.

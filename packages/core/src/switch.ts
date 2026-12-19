@@ -39,6 +39,8 @@ export interface SwitchApi<Props = Attrs> {
   checked: boolean
   /** Turns the switch on or off, as a click would: the change handler is called. */
   setChecked(checked: boolean): void
+  /** Moves the focus to the hidden input, which is what takes it. */
+  focus(): void
   /** The `<label>` around everything. */
   getRootProps(): Props
   /** The track that is drawn. */
@@ -62,6 +64,10 @@ export function connectSwitch<Props = Attrs>(
   return {
     checked: api.checked,
     setChecked: api.setChecked,
+    focus: () => {
+      const input = api.getHiddenInputProps() as { id?: string }
+      if (input.id) service.scope.getById<HTMLInputElement>(input.id)?.focus()
+    },
     getRootProps: () => part('root', api.getRootProps(), { ...disabled, ...around }),
     getControlProps: () => part('control', api.getControlProps(), disabled),
     getThumbProps: () => part('thumb', api.getThumbProps(), disabled),

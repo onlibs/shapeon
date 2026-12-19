@@ -56,7 +56,7 @@
   {
     "name": "react/mask-input",
     "path": "packages/react/dist/mask-input.js",
-    "limit": "2.8 kB",
+    "limit": "3.1 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -152,7 +152,7 @@
   {
     "name": "react: everything",
     "path": "packages/react/dist/*.js",
-    "limit": "119.6 kB",
+    "limit": "119.9 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -206,7 +206,7 @@
   {
     "name": "vue: everything",
     "path": "packages/vue/dist/*.js",
-    "limit": "124.2 kB",
+    "limit": "124.5 kB",
     "ignore": ["vue"]
   }
 ]

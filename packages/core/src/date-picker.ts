@@ -9,6 +9,7 @@ import {
 import {
   type Attrs,
   type Defined,
+  deprecated,
   joinIds,
   keysOf,
   type Normalize,
@@ -468,17 +469,40 @@ export interface DatePickerView<Props = Attrs> {
   rows: { key: string; getProps(): Props; cells: DatePickerCell<Props>[] }[]
 }
 
-export interface DatePickerApi<Props = Attrs> {
+export interface DatePickerApi<
+  Props = Attrs,
+  Value extends IsoDate | DateRange = IsoDate | DateRange,
+> {
   /** Whether the calendar is open. */
   open: boolean
   /** Opens or closes the calendar. */
   setOpen(open: boolean): void
-  /** The chosen days as ISO text: one, two for a range, or none. */
-  days: IsoDate[]
-  /** Chooses days, as the calendar would: the change handler is called. */
-  setDays(days: readonly IsoDate[]): void
+  /** The value, as the change handler gets it: a day, a whole range, or `null`. */
+  value: Value | null
+  /** Chooses a day or a range, as the calendar would: the change handler is called. */
+  setValue(value: Value | null): void
+  /** Empties the value: the change handler is called with `null`. */
+  clear(): void
   /** Moves the focus to the (first) input. */
   focus(): void
+  /** Shows the month before (or the year, or the decade, in those views). */
+  goToPrev(): void
+  /** Shows the month after (or the year, or the decade). */
+  goToNext(): void
+  /** Whether there is a month (year, decade) before to show, within `min`: as the button has it. */
+  canGoPrev: boolean
+  /** Whether there is a month (year, decade) after to show, within `max`: as the button has it. */
+  canGoNext: boolean
+  /**
+   * Old: the days as ISO text, one, two for a range, or none. Goes in 0.3.
+   * @deprecated Use `value`.
+   */
+  days: IsoDate[]
+  /**
+   * Old name of `setValue`, with a list of days. Goes in 0.3.
+   * @deprecated Use `setValue`.
+   */
+  setDays(days: readonly IsoDate[]): void
   getRootProps(): Props
   getLabelProps(): Props
   getControlProps(): Props
@@ -684,9 +708,25 @@ export function connectDatePicker<Props = Attrs>(
   return {
     open: api.open,
     setOpen: api.setOpen,
-    days: complete ? days : [],
-    setDays: set,
+    value: !complete
+      ? null
+      : range
+        ? { start: days[0] as IsoDate, end: days[1] as IsoDate }
+        : (days[0] as IsoDate),
+    setValue: (value) =>
+      // ISO days sort as text: a range given backwards is the same range.
+      set(
+        value === null ? [] : typeof value === 'string' ? [value] : [value.start, value.end].sort(),
+      ),
+    clear: () => set([]),
     focus: () => inputOf(0)?.focus(),
+    goToPrev: api.goToPrev,
+    goToNext: api.goToNext,
+    // As the buttons of the calendar have it, in every view.
+    canGoPrev: !(api.getPrevTriggerProps() as { disabled?: boolean }).disabled,
+    canGoNext: !(api.getNextTriggerProps() as { disabled?: boolean }).disabled,
+    days: complete ? days : [],
+    setDays: deprecated('setDays', 'setValue', set),
     getRootProps: () => part('root', api.getRootProps()),
     getLabelProps: () => part('label', api.getLabelProps()),
     // The two inputs of a range are a group, named by the label.

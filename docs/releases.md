@@ -8,7 +8,19 @@ Each release lists what is new, what is fixed and, while in 0.x, how to update c
 
 ## Next
 
+- **The same names everywhere**: `value`, `setValue` and `clear` for a value, `remove` for one of many, `focus`, and `goToPrev`, `goToNext`, `canGoPrev`, `canGoNext` for the calendar. Components that lacked them have them now: `clear` in Select, Combobox, MultiSelect, NumberInput, DatePicker and MaskInput; `focus` in Select, MultiSelect, MaskInput, Checkbox and Switch; `setValue` in MaskInput; `value` and `setValue` in DatePicker.
 - **Control from outside**: every component with state takes `api`, the return of its hook. The component works on that state, and the page reads it and calls its actions from any button: `setOpen`, `setValue`, `focus` and the rest. See [Control from outside](/guide/outside).
+
+### How to update
+
+Old names still work, and say once in development what they are now. They go in 0.3.
+
+| Component | Before | Now |
+|---|---|---|
+| DatePicker, DateRangePicker | `days`, `setDays(['2026-12-18'])` | `value`, `setValue('2026-12-18')`; a range: `setValue({ start, end })` |
+| PinInput | `clearValue()` | `clear()` |
+| FileUpload | `open()` | `openFilePicker()`: `open` is whether a popup is open, in the others |
+| MultiSelect | `removeValue(value)` | `remove(value)` |
 
 ## 0.2.0
 

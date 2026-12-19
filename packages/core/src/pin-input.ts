@@ -5,7 +5,16 @@ import {
   machine,
   type Service,
 } from '@zag-js/pin-input'
-import { type Attrs, type Defined, joinIds, keysOf, type Normalize, partsOf, plain } from './attrs'
+import {
+  type Attrs,
+  type Defined,
+  deprecated,
+  joinIds,
+  keysOf,
+  type Normalize,
+  partsOf,
+  plain,
+} from './attrs'
 import { type ControlOptions, controlOptionKeys } from './control'
 import type { FieldControl } from './field'
 
@@ -124,7 +133,12 @@ export interface PinInputApi<Props = Attrs> {
   items: number[]
   /** Puts a code into the boxes: the change handler is called. */
   setValue(value: string): void
-  /** Empties every box. */
+  /** Empties every box: the change handler is called with `''`. */
+  clear(): void
+  /**
+   * Old name of `clear`. Goes in 0.3.
+   * @deprecated Use `clear`.
+   */
   clearValue(): void
   /** Moves the focus to the first box. */
   focus(): void
@@ -150,7 +164,8 @@ export function connectPinInput<Props = Attrs>(
     complete: api.complete,
     items: api.items,
     setValue: (value) => api.setValue(pinCells(value, [], count)),
-    clearValue: api.clearValue,
+    clear: api.clearValue,
+    clearValue: deprecated('clearValue', 'clear', api.clearValue),
     focus: api.focus,
     getRootProps: () => part('root', api.getRootProps()),
     getLabelProps: () => {

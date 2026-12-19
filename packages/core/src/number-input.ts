@@ -216,6 +216,8 @@ export interface NumberInputApi<Props = Attrs> {
   text: string
   /** Sets the number, `null` to empty it: the change handler is called. */
   setValue(value: number | null): void
+  /** Empties the input: the change handler is called with `null`. */
+  clear(): void
   /** Adds a step, unless the input is disabled or read only. */
   increment(): void
   /** Takes a step away, unless the input is disabled or read only. */
@@ -366,6 +368,7 @@ export function connectNumberInput<Props = Attrs>(
     value,
     text,
     setValue,
+    clear: () => setValue(null),
     increment: () => {
       stepBy(1)
     },

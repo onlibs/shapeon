@@ -144,6 +144,7 @@ interface CheckboxApi<Props = Attrs> {
     checked: boolean;
     indeterminate: boolean;
     setChecked(checked: boolean): void;
+    focus(): void;
     getRootProps(): Props;
     getControlProps(): Props;
     getIndicatorProps(): Props;
@@ -255,6 +256,7 @@ interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
     value: Item["value"] | null;
     item: Item | null;
     setValue(value: Item["value"] | null): void;
+    clear(): void;
     text: string;
     matches: readonly Item[];
     empty: boolean;
@@ -406,12 +408,21 @@ type ConfirmDialogProps = ConfirmDialogOptions & Omit<DialogProps, keyof Confirm
 
 function DatePicker({ label, prevTrigger, nextTrigger, ...root }: DatePickerProps): ReactNode;
 
-interface DatePickerApi<Props = Attrs> {
+interface DatePickerApi<Props = Attrs, Value extends IsoDate | DateRange = IsoDate | DateRange> {
     open: boolean;
     setOpen(open: boolean): void;
-    days: IsoDate[];
-    setDays(days: readonly IsoDate[]): void;
+    value: Value | null;
+    setValue(value: Value | null): void;
+    clear(): void;
     focus(): void;
+    goToPrev(): void;
+    goToNext(): void;
+    canGoPrev: boolean;
+    canGoNext: boolean;
+    /** @deprecated */
+    days: IsoDate[];
+    /** @deprecated */
+    setDays(days: readonly IsoDate[]): void;
     getRootProps(): Props;
     getLabelProps(): Props;
     getControlProps(): Props;
@@ -511,9 +522,9 @@ interface DateRangePickerOptions extends DatePickerBaseOptions {
 
 type DateRangePickerProps = DateRangePickerRootProps & SimpleTexts;
 
-const DateRangePickerRoot: PartComponent<"div", UseDateRangePickerOptions & GivenApi<UseDatePickerReturn>>
+const DateRangePickerRoot: PartComponent<"div", UseDateRangePickerOptions & GivenApi<UseDateRangePickerReturn>>
 
-type DateRangePickerRootProps = UseDateRangePickerOptions & GivenApi<UseDatePickerReturn> & Omit<ComponentPropsWithRef<"div">, keyof UseDateRangePickerOptions | "api">;
+type DateRangePickerRootProps = UseDateRangePickerOptions & GivenApi<UseDateRangePickerReturn> & Omit<ComponentPropsWithRef<"div">, keyof UseDateRangePickerOptions | "api">;
 
 type IsoDate = string;
 
@@ -526,14 +537,16 @@ interface UseDatePickerOptions extends DatePickerOptions {
     onOpenChange?: ((open: boolean) => void) | undefined;
 }
 
-type UseDatePickerReturn = DatePickerApi<HTMLAttributes<HTMLElement>>;
+type UseDatePickerReturn = DatePickerApi<HTMLAttributes<HTMLElement>, IsoDate>;
 
-function useDateRangePicker(options: UseDateRangePickerOptions): UseDatePickerReturn;
+function useDateRangePicker(options: UseDateRangePickerOptions): UseDateRangePickerReturn;
 
 interface UseDateRangePickerOptions extends DateRangePickerOptions {
     onValueChange?: ((value: DateRange | null) => void) | undefined;
     onOpenChange?: ((open: boolean) => void) | undefined;
 }
+
+type UseDateRangePickerReturn = DatePickerApi<HTMLAttributes<HTMLElement>, DateRange>;
 
 // @shapeon/react/dialog
 
@@ -663,6 +676,8 @@ interface FileUploadApi<Props = Attrs> {
     rejected: FileRejection[];
     dragging: boolean;
     full: boolean;
+    openFilePicker(): void;
+    /** @deprecated */
     open(): void;
     remove(file: File): void;
     setFiles(files: readonly File[]): void;
@@ -786,6 +801,9 @@ interface MaskInputApi<Props = Attrs> {
     value: string;
     text: string;
     complete: boolean;
+    setValue(value: string): void;
+    clear(): void;
+    focus(): void;
     getInputProps(): Props;
     getHiddenInputProps(): Props;
 }
@@ -965,6 +983,10 @@ interface MultiSelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     value: Item["value"][];
     items: Item[];
     setValue(value: readonly Item["value"][]): void;
+    remove(value: Item["value"]): void;
+    clear(): void;
+    focus(): void;
+    /** @deprecated */
     removeValue(value: Item["value"]): void;
     getRootProps(): Props;
     getLabelProps(): Props;
@@ -1082,6 +1104,7 @@ interface NumberInputApi<Props = Attrs> {
     value: number | null;
     text: string;
     setValue(value: number | null): void;
+    clear(): void;
     increment(): void;
     decrement(): void;
     focus(): void;
@@ -1230,6 +1253,8 @@ interface PinInputApi<Props = Attrs> {
     complete: boolean;
     items: number[];
     setValue(value: string): void;
+    clear(): void;
+    /** @deprecated */
     clearValue(): void;
     focus(): void;
     getRootProps(): Props;
@@ -1428,6 +1453,8 @@ interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     value: Item["value"] | null;
     item: Item | null;
     setValue(value: Item["value"] | null): void;
+    clear(): void;
+    focus(): void;
     getRootProps(): Props;
     getLabelProps(): Props;
     getTriggerProps(): Props;
@@ -1539,6 +1566,7 @@ const Switch: PartComponent<"label", SwitchRootOptions>
 interface SwitchApi<Props = Attrs> {
     checked: boolean;
     setChecked(checked: boolean): void;
+    focus(): void;
     getRootProps(): Props;
     getControlProps(): Props;
     getThumbProps(): Props;

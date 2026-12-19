@@ -2,6 +2,7 @@ import { connect, type Props as EngineProps, type Service } from '@zag-js/select
 import {
   type Attrs,
   type Defined,
+  deprecated,
   joinIds,
   keysOf,
   type Normalize,
@@ -155,6 +156,15 @@ export interface MultiSelectApi<Item extends ItemData = ItemData, Props = Attrs>
   /** Selects these values and no others: the change handler is called. */
   setValue(value: readonly Item['value'][]): void
   /** Takes one value out of the selection, as a remove button of a tag would; the others stay. */
+  remove(value: Item['value']): void
+  /** Empties the selection: the change handler is called with `[]`. */
+  clear(): void
+  /** Moves the focus to the trigger. */
+  focus(): void
+  /**
+   * Old name of `remove`. Goes in 0.3.
+   * @deprecated Use `remove`.
+   */
   removeValue(value: Item['value']): void
   getRootProps(): Props
   getLabelProps(): Props
@@ -228,7 +238,12 @@ export function connectMultiSelect<Item extends ItemData, Props = Attrs>(
     items: chosen.items,
     setValue: set,
     // From the engine's own list, which also holds the values whose items are still loading.
-    removeValue: (value) => api.setValue(keys.filter((key) => key !== String(value))),
+    remove: (value) => api.setValue(keys.filter((key) => key !== String(value))),
+    clear: () => api.setValue([]),
+    focus: api.focus,
+    removeValue: deprecated('removeValue', 'remove', (value: Item['value']) =>
+      api.setValue(keys.filter((key) => key !== String(value))),
+    ),
     getRootProps: () => part('root', api.getRootProps()),
     getLabelProps: () => part('label', api.getLabelProps()),
     getTriggerProps: () =>

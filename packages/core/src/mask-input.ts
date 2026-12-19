@@ -225,6 +225,12 @@ export interface MaskInputApi<Props = Attrs> {
   text: string
   /** Whether every place of the mask is filled. */
   complete: boolean
+  /** Sets the typed characters; the signs of the mask are left out: the change handler is called. */
+  setValue(value: string): void
+  /** Empties the input: the change handler is called with `''`. */
+  clear(): void
+  /** Moves the focus to the input. */
+  focus(): void
   getInputProps(): Props
   /** Sends the typed characters with a form. Render it next to the input. */
   getHiddenInputProps(): Props
@@ -256,10 +262,21 @@ export function connectMaskInput<Props = Attrs>(
     if (input.ownerDocument.activeElement === input) input.setSelectionRange(next.caret, next.caret)
     if (next.value !== value) onValueChange(next.value)
   }
+  const change = (next: string) => {
+    // Typing that is still being composed gives way to the new value.
+    if (keeper.draft !== undefined) keeper.setDraft(undefined)
+    if (next !== value) onValueChange(next)
+  }
   return {
     value,
     text,
     complete,
+    setValue: (next) => change(maskValue(mask, next)),
+    clear: () => change(''),
+    focus: () => {
+      const id = field?.controlId ?? options.id
+      if (id) document.getElementById(id)?.focus()
+    },
     getInputProps: () =>
       normalize.input({
         ...inputAttrs(
