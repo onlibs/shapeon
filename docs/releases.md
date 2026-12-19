@@ -6,7 +6,7 @@ description: What each Shapeon version brings, and how to update from the one be
 
 Nothing is on npm yet. The versions below are stages in the repository. From the first published version on, each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks.
 
-## 0.2 (in progress)
+## 0.2
 
 Complex inputs, for apps with many forms.
 
