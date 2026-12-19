@@ -1,5 +1,5 @@
 {
-  "baseBranch": "main",
+  "baseBranch": "dev",
   "changelog": "@changesets/cli/changelog",
   "commit": false,
   "access": "public",

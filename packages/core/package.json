@@ -1,7 +1,6 @@
 {
   "name": "@shapeon/core",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.2.0",
   "description": "Framework-free core of Shapeon. Internal: use @shapeon/react or @shapeon/vue.",
   "license": "MIT",
   "author": "Ma'ruf Sheraliyev (https://github.com/mfs1011)",
@@ -60,7 +59,6 @@
   },
   "publishConfig": {
     "access": "public",
-    "provenance": true,
     "exports": {
       ".": {
         "types": "./dist/index.d.ts",

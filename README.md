@@ -24,9 +24,12 @@ pnpm dev       # http://localhost:5180: React and Vue side by side
 pnpm check     # lint, types, unit tests, build, API report, sizes
 pnpm e2e       # Chromium, Firefox, WebKit, and React 18
 pnpm e2e:ssr   # built Next.js and Nuxt apps
+pnpm pack:smoke   # after pnpm build: the packages as npm gets them, installed and loaded in Node
 pnpm --filter docs dev   # the docs at http://localhost:5184
 ```
 
-Before each push, `git push` runs `pnpm check`, the docs build, the browser tests and the server rendering tests; a push of docs alone runs the docs build. `SHAPEON_PUSH_TESTS=quiet git push` runs the same tests gently (two browsers at a time, at the lowest priority) for a busy computer, and `git push --no-verify` nothing. CI runs `pnpm check` on every push, and the browser tests by hand or with the label `all browsers`.
+Before each push, `git push` runs `pnpm check`, the docs build, the browser tests and the server rendering tests; a push of docs alone runs the docs build. `SHAPEON_PUSH_TESTS=quiet git push` runs the same tests gently (two browsers at a time, at the lowest priority) for a busy computer, and `git push --no-verify` nothing. CI runs `pnpm check` on every push to a pull request, and the browser tests by hand or with the label `all browsers`.
+
+A release is a pull request into `dev` that raises the version (`pnpm changeset version`); once it is merged, the Release workflow publishes it to npm without a token. VERSIONING.md says how.
 
 Design: [DESIGN.md](DESIGN.md). Versions: [VERSIONING.md](VERSIONING.md).

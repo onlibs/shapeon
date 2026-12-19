@@ -1,0 +1,68 @@
+name: Release
+
+# When a merge into dev raises the version of the packages (a release pull
+# request: `pnpm changeset version`), publish that version to npm, with a git
+# tag for each package. A version that is already on npm is skipped, so any
+# other change to a package.json publishes nothing.
+#
+# Publishing uses npm trusted publishing (OIDC): no token. Each @shapeon
+# package trusts this repository and this file (set up once with
+# scripts/npm-trust.sh, after the first version was published by hand). The
+# repository is private, so npm adds no provenance.
+on:
+  push:
+    branches: [dev]
+    paths: ["packages/*/package.json"]
+  workflow_dispatch:
+
+concurrency: release
+
+permissions:
+  contents: write # the tags
+  id-token: write # npm trusted publishing (OIDC)
+
+jobs:
+  release:
+    # By hand too, but only what is in dev: never a branch under work.
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          # No registry-url: it writes an .npmrc with a placeholder token,
+          # which would be sent instead of the OIDC one.
+
+      - run: pnpm install --frozen-lockfile
+
+      # `changeset publish` tags each package it publishes.
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      # The merged commit itself: CI checks pull requests, not dev.
+      - name: Lint, types, unit tests, build, API report, sizes
+        run: pnpm check
+
+      # Build, check what users download (scripts/pack-smoke), publish.
+      - run: pnpm release
+
+      # A run that failed halfway skips on its rerun what it published; the tag
+      # of such a version is made here.
+      - name: Tags
+        run: |
+          git fetch -q origin --tags
+          for dir in packages/*/; do
+            tag=$(node -p "const p = require('./${dir}package.json'); p.private ? '' : p.name + '@' + p.version")
+            if [ -n "$tag" ] && ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null &&
+              npm view "$tag" version >/dev/null 2>&1; then
+              git tag -a "$tag" -m "$tag"
+            fi
+          done
+          git push origin --tags
