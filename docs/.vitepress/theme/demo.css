@@ -432,6 +432,11 @@
   font: inherit;
   outline: none;
 }
+/* The box around draws the focus, so the input inside draws none: one ring, not two. */
+[data-shapeon~="number-input-input"]:focus-visible,
+[data-shapeon~="combobox-input"]:focus-visible {
+  outline: none;
+}
 [data-shapeon~="number-input-increment-trigger"],
 [data-shapeon~="number-input-decrement-trigger"],
 [data-shapeon~="combobox-trigger"],
