@@ -16,6 +16,7 @@ import {
   comboboxMatches,
   comboboxOptionKeys,
   connectCombobox,
+  createMoreLoader,
   type GroupReset,
   type ItemData,
   type ItemValue,
@@ -62,9 +63,14 @@ export interface UseComboboxOptions<Item extends ItemData = ItemData>
   /**
    * Called with the text that the user types, and with `''` once typing is over: an item is
    * picked, the list closes or focus leaves. For results from a server: load the items for the
-   * text, and set `filter={false}`.
+   * text, and set `filter={false}`. The signal ends when another text comes: stop the old request.
    */
-  onSearchChange?: ((search: string) => void) | undefined
+  onSearchChange?: ((search: string, details: { signal: AbortSignal }) => void) | undefined
+  /**
+   * Called for the next page while `hasMore`, when the list is scrolled near its end or its last
+   * item is highlighted; once per page. The signal ends with a new search.
+   */
+  onLoadMore?: ((details: { signal: AbortSignal }) => void) | undefined
 }
 
 /** State and attributes of a combobox, for your own markup. */
@@ -77,7 +83,7 @@ export type UseComboboxReturn<Item extends ItemData = ItemData> = ComboboxApi<
 export function useCombobox<Item extends ItemData>(
   options: UseComboboxOptions<Item>,
 ): UseComboboxReturn<Item> {
-  const { items, onValueChange, onOpenChange, onSearchChange, ...rest } = options
+  const { items, onValueChange, onOpenChange, onSearchChange, onLoadMore, ...rest } = options
   rest.open = useControlled(rest.open, false)
   const controlled = useControlled(rest.value, null)
   const [own, setOwn] = useState(() => rest.defaultValue ?? null)
@@ -108,11 +114,29 @@ export function useCombobox<Item extends ItemData>(
     typing.current = text
     setSearch(text)
   }
+  // The pages of a long list, and the request for the newest search: a new search ends both.
+  const [more] = useState(createMoreLoader)
+  more.onLoadMore = onLoadMore
+  const searching = useRef<AbortController>(undefined)
+  const searchChanged = (text: string) => {
+    searching.current?.abort()
+    searching.current = new AbortController()
+    // The items of the old text are no page of the new one: nothing more until new ones come.
+    more.abort(items)
+    onSearchChange?.(text, { signal: searching.current.signal })
+  }
+  useEffect(
+    () => () => {
+      more.dispose()
+      searching.current?.abort()
+    },
+    [more],
+  )
   const endSearch = () => {
     const was = typing.current
     if (was === null) return
     type(null)
-    if (was !== '') onSearchChange?.('')
+    if (was !== '') searchChanged('')
   }
   const change: ComboboxHandlers<Item>['onValueChange'] = (next, details) => {
     if (details.item) setPicked(details.item)
@@ -131,7 +155,7 @@ export function useCombobox<Item extends ItemData>(
     },
     onType: (text) => {
       type(text)
-      onSearchChange?.(text)
+      searchChanged(text)
       // An empty input is no value: Backspace to the start clears it.
       if (text === '') change(null, { item: null })
     },
@@ -150,7 +174,10 @@ export function useCombobox<Item extends ItemData>(
     normalizeProps,
     field,
     texts.combobox,
+    more,
   )
+  // After each render: a short list, or one scrolled to its end, asks for the next page.
+  useEffect(() => api.checkMore())
   const reset: GroupReset = {
     rootId: String(api.getRootProps().id),
     form: rest.form,
@@ -195,6 +222,7 @@ const rootKeys: Record<keyof UseComboboxOptions, true> = {
   onValueChange: true,
   onOpenChange: true,
   onSearchChange: true,
+  onLoadMore: true,
 }
 
 /** Holds the state. Renders a `<div>`, with the hidden input that sends the value. */
@@ -296,6 +324,7 @@ export const ComboboxContent: PartComponent<'div', ComboboxContentOptions> =
           {combobox.matches.map((item) => (
             <ComboboxItem key={item.value} item={item} />
           ))}
+          <ComboboxLoading />
           <ComboboxEmpty />
         </>
       ),
@@ -351,11 +380,28 @@ export const ComboboxEmpty: PartComponent<'div'> = /* @__PURE__ */ definePart<'d
   },
 )
 
+export type ComboboxLoadingProps = PartProps<'div'>
+
+/**
+ * Shown in the list while results load: put your spinner in it. Without children it shows
+ * `loadingLabel`. Screen readers hear `loadingLabel` from the list itself.
+ */
+export const ComboboxLoading: PartComponent<'div'> = /* @__PURE__ */ definePart<'div'>(
+  'ComboboxLoading',
+  (props, ref) => {
+    const combobox = useComboboxContext('ComboboxLoading')
+    if (!combobox.loading) return null
+    return renderPart('div', props, { ...combobox.getLoadingProps() }, ref, combobox.loadingLabel)
+  },
+)
+
 export type ComboboxProps<Item extends ItemData = ItemData> = ComboboxRootProps<Item> & {
   /** Leave it out inside a `Field`, which has its own. */
   label?: ReactNode
   /** Content of an item. Default: its label. */
   renderItem?: ((item: Item) => ReactNode) | undefined
+  /** Shown in the list while results load, such as your spinner. Default: `loadingLabel`. */
+  renderLoading?: (() => ReactNode) | undefined
 }
 
 /**
@@ -370,6 +416,7 @@ export type ComboboxProps<Item extends ItemData = ItemData> = ComboboxRootProps<
 export function Combobox<Item extends ItemData>({
   label,
   renderItem,
+  renderLoading,
   ...root
 }: ComboboxProps<Item>): ReactNode {
   const [focus, rest] = splitFocusAttrs(root)
@@ -381,24 +428,28 @@ export function Combobox<Item extends ItemData>({
         <ComboboxTrigger />
       </ComboboxControl>
       <ComboboxContent>
-        {renderItem && <ComboboxRenderedItems renderItem={renderItem} />}
+        {(renderItem || renderLoading) && (
+          <ComboboxRenderedItems renderItem={renderItem} renderLoading={renderLoading} />
+        )}
       </ComboboxContent>
     </ComboboxRoot>
   )
 }
 
-/** The matching items with the user's content, and the empty part. */
+/** The matching items, the loading part and the empty part, with the user's content. */
 function ComboboxRenderedItems<Item extends ItemData>(props: {
-  renderItem: (item: Item) => ReactNode
+  renderItem: ((item: Item) => ReactNode) | undefined
+  renderLoading: (() => ReactNode) | undefined
 }): ReactNode {
   const combobox = useComboboxContext('ComboboxContent') as UseComboboxReturn<Item>
   return (
     <>
       {combobox.matches.map((item) => (
         <ComboboxItem key={item.value} item={item}>
-          {props.renderItem(item)}
+          {props.renderItem?.(item)}
         </ComboboxItem>
       ))}
+      <ComboboxLoading>{props.renderLoading?.()}</ComboboxLoading>
       <ComboboxEmpty />
     </>
   )

@@ -932,6 +932,29 @@ it('texts: a provider gives its words and language; an inner one and a prop win'
   expect(error).not.toHaveBeenCalled()
 })
 
+it('combobox: each search gets a signal that the next one ends', async () => {
+  stubResizeObserver()
+  const searches: AbortSignal[] = []
+  await render(
+    <Combobox
+      label="Signals"
+      items={items}
+      filter={false}
+      onSearchChange={(_text, { signal }) => searches.push(signal)}
+    />,
+  )
+  const input = find('input[role="combobox"]') as HTMLInputElement
+  await act(async () => {
+    input.focus()
+    typeInto(input, 'o')
+  })
+  await act(async () => typeInto(input, 'on'))
+  await vi.waitFor(() => expect(searches.length).toBeGreaterThanOrEqual(2))
+  expect(searches.slice(0, -1).every((signal) => signal.aborted)).toBe(true)
+  expect(searches[searches.length - 1]?.aborted).toBe(false)
+  expect(error).not.toHaveBeenCalled()
+})
+
 it('combobox: the label stays when results leave its item out, and Escape gives up typing', async () => {
   stubResizeObserver()
   const change = vi.fn()

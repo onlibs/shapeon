@@ -34,7 +34,7 @@ Typed text narrows the list to the items whose label has it. Capital and small l
 
 ### Results from a server
 
-Give `filter={false}`, so the items are shown as they come, and look them up in `onSearchChange` (`@search-change` in Vue). It gets the typed text, and `''` once the search is over. While `loading` is on, screen readers hear that results are loading.
+Give `filter={false}`, so the items are shown as they come, and look them up in `onSearchChange` (`@search-change` in Vue). It gets the typed text, and `''` once the search is over, with a `signal` that ends when the next text comes: give it to `fetch`, and an old answer never lands over a new one. While `loading` is on, screen readers hear that results are loading.
 
 <Demo name="combobox-server" />
 
@@ -47,6 +47,22 @@ Give `filter={false}`, so the items are shown as they come, and look them up in 
 :::
 
 The selected item's label stays in the input even when the next results leave that item out.
+
+### Long lists, page by page
+
+Give `hasMore` and `onLoadMore` (`has-more` and `@load-more` in Vue). When the list is scrolled near its end, or its last item is highlighted with the keyboard, the next page is asked for, once per page; after a request that ended with an error, the next scroll asks again. A list too short to scroll asks at once, until it fills. Pages count all the items: with results from a server, search there too (`filter={false}` and `onSearchChange`), as below. A new search ends the `signal` of the page that was coming, and no page is asked for until its results are in.
+
+While `loading` is on, the loading part shows under the items: put your spinner in it, with `renderLoading` (React), the `loading` slot (Vue), or `ComboboxLoading` among the parts. For a button of your own, `loadMore()` of the hook asks for the next page at once. With `position: sticky; bottom: 0` the loading part stays in view at the bottom of the list, where the eye is.
+
+<Demo name="combobox-pages" />
+
+::: code-group
+
+<<< @/snippets/combobox-pages.tsx [React]
+
+<<< @/snippets/combobox-pages.vue [Vue]
+
+:::
 
 ### Leaving without a pick
 
@@ -85,6 +101,7 @@ The input is a `combobox`, and the list a `listbox`. Screen readers hear how man
 | `combobox-item` | `<div>` | `data-highlighted`, `data-state="checked"` / `"unchecked"`, `data-disabled` |
 | `combobox-item-indicator` | `<span>` | `data-state` |
 | `combobox-empty` | `<div>` | |
+| `combobox-loading` | `<div>`, while `loading` | |
 
 The list follows the input's width through `--shapeon-anchor-width`, as in [Select](./select#position-of-the-list).
 

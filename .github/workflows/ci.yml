@@ -7,8 +7,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# A label is a group of its own: adding one never cancels the checks of the code.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.event.action == 'labeled' && 'label' || 'code' }}
   cancel-in-progress: true
 
 permissions:
@@ -42,7 +43,13 @@ jobs:
   # a private repository has a monthly limit of minutes. Here, on demand: by hand, or for a pull
   # request with the label `all browsers`.
   e2e:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'all browsers')
+    # Once per need: when the label is added (also with a new pull request, which sends `labeled`
+    # after `opened`), and for each new push while it is on.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'all browsers') ||
+      (github.event.action == 'synchronize' &&
+      contains(github.event.pull_request.labels.*.name, 'all browsers'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # Playwright's image has the three browsers and their system libraries. Its

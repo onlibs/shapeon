@@ -42,6 +42,14 @@ done
 files="$(printf '%s' "$files" | sed '/^$/d')"
 [ -z "$files" ] && exit 0
 
+# The tests see the files on disk: they must be the ones of the commits that go.
+if [ -n "$(git status --porcelain)" ]; then
+  echo "✗ The tests would see changes that this push does not send:"
+  git status --short
+  echo "Commit them, or put them aside (git stash -u), and push again."
+  exit 1
+fi
+
 start=$SECONDS
 step() {
   echo ""
