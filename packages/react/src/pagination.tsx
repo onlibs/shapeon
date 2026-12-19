@@ -58,7 +58,23 @@ const PaginationContext = /* @__PURE__ */ createContext<{
   pagination: UsePaginationReturn
   /** What a page or an arrow is drawn as. */
   tagFor: (attrs: object) => ElementType
+  /** What the arrows and the gap show, from the root. */
+  shown: PaginationShown
 } | null>(null)
+
+/** What the arrows and the gap of the pages show. */
+export interface PaginationShown {
+  /** What the button to the page before shows, such as an icon: `‹` when left out. */
+  previous?: ReactNode
+  /** What the button to the page after shows: `›` when left out. */
+  next?: ReactNode
+  /** What stands for the pages left out: `…` when left out. */
+  ellipsis?: ReactNode
+}
+
+/** `null` shows nothing; left out, the default. */
+const orDefault = (node: ReactNode, fallback: string): ReactNode =>
+  node === undefined ? fallback : node
 
 function usePaginationContext(part: string) {
   const context = useContext(PaginationContext)
@@ -69,7 +85,7 @@ function usePaginationContext(part: string) {
 export type PaginationRootOptions = OptionsOrApi<UsePaginationOptions, UsePaginationReturn> & {
   /** With `href`: the link of your router, which takes `href`. Default `a`. */
   linkAs?: ElementType | undefined
-}
+} & PaginationShown
 
 export type PaginationRootProps = PartProps<'nav', PaginationRootOptions>
 
@@ -82,7 +98,7 @@ const rootKeys: Record<keyof UsePaginationOptions, true> = {
 export const PaginationRoot: PartComponent<'nav', PaginationRootOptions> =
   /* @__PURE__ */ definePart<'nav', PaginationRootOptions>(
     'PaginationRoot',
-    ({ linkAs, ...props }, ref) => {
+    ({ linkAs, previous, next, ellipsis, ...props }, ref) => {
       const { api: given, ...own } = props
       const [options, rest] = splitProps<UsePaginationOptions>(own, rootKeys)
       const pagination = useGiven('PaginationRoot', given, usePagination, options)
@@ -95,7 +111,9 @@ export const PaginationRoot: PartComponent<'nav', PaginationRootOptions> =
               'a'
             : ((linkAs as ElementType | undefined) ?? 'a')
       return (
-        <PaginationContext.Provider value={{ pagination, tagFor }}>
+        <PaginationContext.Provider
+          value={{ pagination, tagFor, shown: { previous, next, ellipsis } as PaginationShown }}
+        >
           {renderPart(
             'nav',
             rest,
@@ -118,9 +136,9 @@ export type PaginationPreviousProps = PartProps<'button'>
 export const PaginationPrevious: PartComponent<'button'> = /* @__PURE__ */ definePart<'button'>(
   'PaginationPrevious',
   (props, ref) => {
-    const { pagination, tagFor } = usePaginationContext('PaginationPrevious')
+    const { pagination, tagFor, shown } = usePaginationContext('PaginationPrevious')
     const own = { ...pagination.getPreviousProps() }
-    return renderPart(tagFor(own), props, own, ref, '‹')
+    return renderPart(tagFor(own), props, own, ref, orDefault(shown.previous, '‹'))
   },
 )
 
@@ -130,9 +148,9 @@ export type PaginationNextProps = PartProps<'button'>
 export const PaginationNext: PartComponent<'button'> = /* @__PURE__ */ definePart<'button'>(
   'PaginationNext',
   (props, ref) => {
-    const { pagination, tagFor } = usePaginationContext('PaginationNext')
+    const { pagination, tagFor, shown } = usePaginationContext('PaginationNext')
     const own = { ...pagination.getNextProps() }
-    return renderPart(tagFor(own), props, own, ref, '›')
+    return renderPart(tagFor(own), props, own, ref, orDefault(shown.next, '›'))
   },
 )
 
@@ -183,8 +201,9 @@ export type PaginationEllipsisProps = PartProps<'span'>
 export const PaginationEllipsis: PartComponent<'span'> = /* @__PURE__ */ definePart<'span'>(
   'PaginationEllipsis',
   (props, ref) => {
-    const { pagination } = usePaginationContext('PaginationEllipsis')
-    return renderPart('span', props, { ...pagination.getEllipsisProps() }, ref, '…')
+    const { pagination, shown } = usePaginationContext('PaginationEllipsis')
+    const own = { ...pagination.getEllipsisProps() }
+    return renderPart('span', props, own, ref, orDefault(shown.ellipsis, '…'))
   },
 )
 

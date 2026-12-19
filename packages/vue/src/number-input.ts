@@ -299,6 +299,10 @@ export type NumberInputProps = PartProps<
 
 export interface NumberInputSlots {
   label?: (() => VNodeChild) | undefined
+  /** What the button that adds a step shows, such as an icon: `+` when left out. */
+  increment?: (() => VNodeChild) | undefined
+  /** What the button that takes a step away shows: `−` when left out. */
+  decrement?: (() => VNodeChild) | undefined
 }
 
 /**
@@ -334,9 +338,9 @@ export const NumberInput: PartComponent<
             labelSlot && h(NumberInputLabel, null, { default: labelSlot }),
             h(NumberInputControl, null, {
               default: () => [
-                h(NumberInputDecrement),
+                h(NumberInputDecrement, null, slots.decrement && { default: slots.decrement }),
                 h(NumberInputInput, focus),
-                h(NumberInputIncrement),
+                h(NumberInputIncrement, null, slots.increment && { default: slots.increment }),
               ],
             }),
           ],

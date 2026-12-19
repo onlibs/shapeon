@@ -141,6 +141,8 @@ export function useToaster(options: MaybeRefOrGetter<UseToasterOptions> = {}): U
 interface ToastContext {
   api: ToasterApi
   toast: ToastData
+  /** What the close buttons show, from the Toaster's slot. */
+  close?: (() => VNodeChild) | undefined
 }
 
 const toastKey: InjectionKey<ToastContext> = /* @__PURE__ */ Symbol('shapeon-toast')
@@ -156,6 +158,8 @@ export interface ToasterOwnProps extends UseToasterOptions {
 export type ToasterProps = PartProps<'div', ToasterOwnProps>
 
 export interface ToasterSlots {
+  /** What the close button of each toast shows, such as an icon: `×` when left out. */
+  close?: (() => VNodeChild) | undefined
   /** Draws one toast, with a `ToastRoot` around it. Default: `<ToastRoot />`. */
   default?: ((props: { toast: ToastData }) => VNodeChild) | undefined
 }
@@ -163,7 +167,7 @@ export interface ToasterSlots {
 /** Gives one toast to its parts. Renders no element. */
 const ToastProvider: Constructor<{ $props: ToastContext }> = /* @__PURE__ */ define(
   'ToastProvider',
-  { api: anyProp, toast: anyProp },
+  { api: anyProp, toast: anyProp, close: anyProp },
   [],
   (props, { slots }) => {
     provide(toastKey, props as unknown as ToastContext)
@@ -202,7 +206,7 @@ export const Toaster: PartComponent<'div', ToasterOwnProps, ToasterSlots> = /* @
           api.value.toasts.map((toast) =>
             h(
               ToastProvider,
-              { key: toast.id, api: api.value, toast },
+              { key: toast.id, api: api.value, toast, close: slots.close },
               slots.default && { default: slots.default },
             ),
           ),
@@ -220,15 +224,19 @@ function defineToastPart<Tag extends 'div' | 'button'>(
   name: string,
   tag: Tag,
   getProps: (context: ToastContext) => HTMLAttributes,
-  content: (toast: ToastData) => ToastContent | undefined,
+  content: (toast: ToastData, context: ToastContext) => ToastContent | undefined,
   isDrawn: (toast: ToastData) => boolean = () => true,
 ): PartComponent<Tag> {
   return define(name, {}, [], (props, { attrs, slots }) => {
     const context = inject(toastKey, null)
     if (!context) throw missingRoot(name, 'Toaster')
     return () => {
-      const own = content(context.toast)
-      const shown = shownSlot(slots.default ?? (typeof own === 'function' ? own : undefined), own)
+      const own = content(context.toast, context)
+      // A sign given for the close button is drawn as given, even empty: its name stays.
+      const shown =
+        name === 'ToastClose' && (slots.default ?? context.close)
+          ? (slots.default ?? context.close)
+          : shownSlot(slots.default ?? (typeof own === 'function' ? own : undefined), own)
       return shown && isDrawn(context.toast)
         ? renderPart(tag, props.as, attrs, raw(getProps(context)), shown)
         : null
@@ -284,6 +292,6 @@ export const ToastClose: PartComponent<'button'> = /* @__PURE__ */ defineToastPa
   'ToastClose',
   'button',
   ({ api, toast }) => api.getCloseProps(toast),
-  () => '×',
+  (_, context) => context.close ?? '×',
   (toast) => toast.closable,
 )

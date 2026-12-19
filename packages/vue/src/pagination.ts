@@ -75,7 +75,20 @@ const paginationKey: InjectionKey<{
   pagination: UsePaginationReturn
   /** What a page or an arrow is drawn as. */
   tagFor: (attrs: Record<string, unknown>) => As
+  /** What the arrows and the gap show, from the slots of the root. */
+  shown: PaginationSlots
 }> = /* @__PURE__ */ Symbol('shapeon-pagination')
+
+export interface PaginationSlots {
+  /** The arrows and the pages. Default: `PaginationPrevious`, `PaginationPages`, `PaginationNext`. */
+  default?: (() => VNodeChild) | undefined
+  /** What the button to the page before shows, such as an icon: `‹` when left out. */
+  previous?: (() => VNodeChild) | undefined
+  /** What the button to the page after shows: `›` when left out. */
+  next?: (() => VNodeChild) | undefined
+  /** What stands for the pages left out: `…` when left out. */
+  ellipsis?: (() => VNodeChild) | undefined
+}
 
 function usePaginationContext(part: string) {
   const context = inject(paginationKey, null)
@@ -102,57 +115,59 @@ interface PaginationLinks {
 export type PaginationRootProps = PartProps<'nav', PaginationRootOptions>
 
 /** Holds the state. Renders a `<nav>`; without a slot it shows the arrows and the pages. */
-export const PaginationRoot: PartComponent<'nav', PaginationRootOptions> = /* @__PURE__ */ define(
-  'PaginationRoot',
-  {
-    api: anyProp,
-    // Required unless an `api` is given: the types say which.
-    pageCount: { type: Number, default: undefined },
-    page: anyProp,
-    defaultPage: anyProp,
-    siblings: anyProp,
-    boundaries: anyProp,
-    href: anyProp,
-    disabled: optionalBoolean,
-    label: anyProp,
-    previousLabel: anyProp,
-    nextLabel: anyProp,
-    pageLabel: anyProp,
-    linkAs: anyProp,
-  },
-  ['update:page'],
-  (props, { attrs, slots, emit }) => {
-    const pagination = useGiven(
-      'PaginationRoot',
-      props,
-      () =>
-        usePagination(() => ({
-          ...(props as unknown as PaginationOptions),
-          onPageChange: (page) => emit('update:page', page),
-        })),
-      ['pageCount'],
-    )
-    provide(paginationKey, {
-      pagination,
-      // From the attributes: with an `api`, `href` is on the hook.
-      tagFor: (own) =>
-        own.type === 'button'
-          ? 'button'
-          : own.href === undefined
-            ? // A router cannot draw a link without an address.
-              'a'
-            : ((props.linkAs as As | undefined) ?? 'a'),
-    })
-    return () =>
-      renderPart(
-        'nav',
-        props.as,
-        attrs,
-        raw(pagination.value.getRootProps()),
-        slots.default ?? (() => [h(PaginationPrevious), h(PaginationPages), h(PaginationNext)]),
+export const PaginationRoot: PartComponent<'nav', PaginationRootOptions, PaginationSlots> =
+  /* @__PURE__ */ define(
+    'PaginationRoot',
+    {
+      api: anyProp,
+      // Required unless an `api` is given: the types say which.
+      pageCount: { type: Number, default: undefined },
+      page: anyProp,
+      defaultPage: anyProp,
+      siblings: anyProp,
+      boundaries: anyProp,
+      href: anyProp,
+      disabled: optionalBoolean,
+      label: anyProp,
+      previousLabel: anyProp,
+      nextLabel: anyProp,
+      pageLabel: anyProp,
+      linkAs: anyProp,
+    },
+    ['update:page'],
+    (props, { attrs, slots, emit }) => {
+      const pagination = useGiven(
+        'PaginationRoot',
+        props,
+        () =>
+          usePagination(() => ({
+            ...(props as unknown as PaginationOptions),
+            onPageChange: (page) => emit('update:page', page),
+          })),
+        ['pageCount'],
       )
-  },
-)
+      provide(paginationKey, {
+        pagination,
+        shown: slots as PaginationSlots,
+        // From the attributes: with an `api`, `href` is on the hook.
+        tagFor: (own) =>
+          own.type === 'button'
+            ? 'button'
+            : own.href === undefined
+              ? // A router cannot draw a link without an address.
+                'a'
+              : ((props.linkAs as As | undefined) ?? 'a'),
+      })
+      return () =>
+        renderPart(
+          'nav',
+          props.as,
+          attrs,
+          raw(pagination.value.getRootProps()),
+          slots.default ?? (() => [h(PaginationPrevious), h(PaginationPages), h(PaginationNext)]),
+        )
+    },
+  )
 
 /** Defines a part that is a button or a link. */
 const defineControl = <T>(
@@ -160,9 +175,11 @@ const defineControl = <T>(
   props: Record<string, unknown>,
   getProps: (api: PaginationApi<HTMLAttributes>, props: Record<string, unknown>) => HTMLAttributes,
   content: (props: Record<string, unknown>) => VNodeChild,
+  /** The slot of the root that replaces the content. */
+  from?: 'previous' | 'next',
 ): T =>
   define(name, props, [], (props, { attrs, slots }) => {
-    const { pagination, tagFor } = usePaginationContext(name)
+    const { pagination, tagFor, shown } = usePaginationContext(name)
     return () => {
       const own = raw(getProps(pagination.value, props))
       return renderPart(
@@ -170,7 +187,7 @@ const defineControl = <T>(
         props.as ?? tagFor(own),
         attrs,
         own,
-        slots.default ?? (() => content(props)),
+        slots.default ?? (from && shown[from]) ?? (() => content(props)),
       )
     }
   })
@@ -183,6 +200,7 @@ export const PaginationPrevious: PartComponent<'button'> = /* @__PURE__ */ defin
   {},
   (api) => api.getPreviousProps(),
   () => '‹',
+  'previous',
 )
 
 export type PaginationNextProps = PartProps<'button'>
@@ -193,6 +211,7 @@ export const PaginationNext: PartComponent<'button'> = /* @__PURE__ */ defineCon
   {},
   (api) => api.getNextProps(),
   () => '›',
+  'next',
 )
 
 export interface PaginationPagesSlots {
@@ -241,14 +260,14 @@ export const PaginationEllipsis: PartComponent<'span'> = /* @__PURE__ */ define(
   {},
   [],
   (props, { attrs, slots }) => {
-    const { pagination } = usePaginationContext('PaginationEllipsis')
+    const { pagination, shown } = usePaginationContext('PaginationEllipsis')
     return () =>
       renderPart(
         'span',
         props.as,
         attrs,
         raw(pagination.value.getEllipsisProps()),
-        slots.default ?? (() => '…'),
+        slots.default ?? shown.ellipsis ?? (() => '…'),
       )
   },
 )

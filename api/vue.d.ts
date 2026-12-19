@@ -550,7 +550,7 @@ interface DateRange {
     end: IsoDate;
 }
 
-const DateRangePicker: PartComponent<"div", DateRangePickerRootOptions & SimpleTexts, DatePickerSlots>
+const DateRangePicker: PartComponent<"div", DateRangePickerRootOptions & SimpleTexts, DateRangePickerSlots>
 
 interface DateRangePickerOptions extends Omit<DateRangePickerOptions, "readOnly"> {
     readonly?: boolean | undefined;
@@ -567,6 +567,10 @@ interface DateRangePickerRootOptions extends Omit<DateRangePickerOptions, "value
 }
 
 type DateRangePickerRootProps = PartProps<"div", DateRangePickerRootOptions>;
+
+interface DateRangePickerSlots extends DatePickerSlots {
+    separator?: (() => VNodeChild) | undefined;
+}
 
 type IsoDate = string;
 
@@ -1230,6 +1234,8 @@ type NumberInputRootProps = PartProps<"div", NumberInputRootOptions>;
 
 interface NumberInputSlots {
     label?: (() => VNodeChild) | undefined;
+    increment?: (() => VNodeChild) | undefined;
+    decrement?: (() => VNodeChild) | undefined;
 }
 
 function useNumberInput(options?: MaybeRefOrGetter<UseNumberInputOptions>): UseNumberInputReturn;
@@ -1305,11 +1311,18 @@ type PaginationPreviousProps = PartProps<"button">;
 
 type PaginationProps = PaginationRootProps;
 
-const PaginationRoot: PartComponent<"nav", PaginationRootOptions>
+const PaginationRoot: PartComponent<"nav", PaginationRootOptions, PaginationSlots>
 
 type PaginationRootOptions = OptionsOrApi<PaginationOptions & GivenApi<UsePaginationReturn>, UsePaginationReturn> & PaginationLinks;
 
 type PaginationRootProps = PartProps<"nav", PaginationRootOptions>;
+
+interface PaginationSlots {
+    default?: (() => VNodeChild) | undefined;
+    previous?: (() => VNodeChild) | undefined;
+    next?: (() => VNodeChild) | undefined;
+    ellipsis?: (() => VNodeChild) | undefined;
+}
 
 function usePagination(options: MaybeRefOrGetter<UsePaginationOptions>): UsePaginationReturn;
 
@@ -1964,6 +1977,7 @@ type ToasterPlacement = Extract<Placement, `top${string}` | `bottom${string}`>;
 type ToasterProps = PartProps<"div", ToasterOwnProps>;
 
 interface ToasterSlots {
+    close?: (() => VNodeChild) | undefined;
     default?: ((props: {
         toast: ToastData;
     }) => VNodeChild) | undefined;

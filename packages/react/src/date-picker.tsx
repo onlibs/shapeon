@@ -555,7 +555,11 @@ export function DatePicker({
   )
 }
 
-export type DateRangePickerProps = DateRangePickerRootProps & SimpleTexts
+export type DateRangePickerProps = DateRangePickerRootProps &
+  SimpleTexts & {
+    /** What stands between the two inputs: `–` when left out. Not read aloud. */
+    separator?: ReactNode
+  }
 
 /**
  * A whole date range picker in one element: a label, two inputs, a button and the calendar.
@@ -570,6 +574,7 @@ export function DateRangePicker({
   label,
   prevTrigger,
   nextTrigger,
+  separator,
   ...root
 }: DateRangePickerProps): ReactNode {
   const [focus, rest] = splitFocusAttrs(root)
@@ -579,7 +584,7 @@ export function DateRangePicker({
       <DatePickerControl>
         <DatePickerInput {...focus} index={0} />
         <span aria-hidden="true" data-shapeon="date-picker-separator">
-          –
+          {separator === undefined ? '–' : separator}
         </span>
         <DatePickerInput index={1} />
         <DatePickerTrigger />

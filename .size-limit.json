@@ -2,13 +2,13 @@
   {
     "name": "react/button",
     "path": "packages/react/dist/button.js",
-    "limit": "0.65 kB",
+    "limit": "0.74 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "react/field + input",
     "path": ["packages/react/dist/field.js", "packages/react/dist/input.js"],
-    "limit": "2.1 kB",
+    "limit": "2.16 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -86,7 +86,7 @@
   {
     "name": "react/date-picker",
     "path": "packages/react/dist/date-picker.js",
-    "limit": "40.4 kB",
+    "limit": "40.66 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -122,13 +122,13 @@
   {
     "name": "react/avatar",
     "path": "packages/react/dist/avatar.js",
-    "limit": "1.5 kB",
+    "limit": "1.56 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "react/pagination",
     "path": "packages/react/dist/pagination.js",
-    "limit": "2.5 kB",
+    "limit": "2.58 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -146,13 +146,13 @@
   {
     "name": "react/progress",
     "path": "packages/react/dist/progress.js",
-    "limit": "1.4 kB",
+    "limit": "1.47 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "react: everything",
     "path": "packages/react/dist/*.js",
-    "limit": "119.9 kB",
+    "limit": "120.11 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -170,7 +170,7 @@
   {
     "name": "vue/multi-select",
     "path": "packages/vue/dist/multi-select.js",
-    "limit": "31.1 kB",
+    "limit": "31.33 kB",
     "ignore": ["vue"]
   },
   {

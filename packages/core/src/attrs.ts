@@ -36,6 +36,13 @@ export function joinIds(...ids: unknown[]): string | undefined {
  * count, and a name (`aria-label`) that the user gives wins over the one we would give.
  * Event handlers, classes and styles are merged by the adapter.
  */
+const isStyleObject = (style: unknown): style is Attrs =>
+  typeof style === 'object' && style !== null && !Array.isArray(style)
+
+/** A property left `undefined` is not set: it leaves ours in place. */
+const definedOnly = (style: Attrs): Attrs =>
+  Object.fromEntries(Object.entries(style).filter(([, value]) => value !== undefined))
+
 export function attrsOver(user: Attrs, own: Attrs): Attrs {
   const attrs: Attrs = {}
   for (const [key, value] of Object.entries(own)) {
@@ -47,6 +54,9 @@ export function attrsOver(user: Attrs, own: Attrs): Attrs {
       if (user.id !== undefined && user.id !== value) warnIgnoredId(user.id)
       attrs.id = value
     }
+    // Your style wins: ours makes the part work, and you may know better for your page.
+    else if (key === 'style' && isStyleObject(user.style) && isStyleObject(value))
+      attrs.style = { ...value, ...definedOnly(user.style) }
     // "Not set" must not remove what the user set.
     else if (value !== undefined) attrs[key] = value
   }

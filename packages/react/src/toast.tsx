@@ -94,6 +94,8 @@ export function useToaster(options: UseToasterOptions = {}): UseToasterReturn {
 const ToastContext = /* @__PURE__ */ createContext<{
   api: UseToasterReturn
   toast: ToastData
+  /** What the close buttons show, from the Toaster. */
+  close: ReactNode
 } | null>(null)
 
 function useToastContext(part: string) {
@@ -105,6 +107,8 @@ function useToastContext(part: string) {
 export interface ToasterOwnProps extends UseToasterOptions {
   /** Default true: rendered at the end of `<body>`, above everything. */
   portal?: PortalTarget | undefined
+  /** What the close button of each toast shows, such as an icon: `×` when left out. */
+  close?: ReactNode
   /** Draws one toast, with a `ToastRoot` around it. Default: `<ToastRoot />`. */
   children?: ((toast: ToastData) => ReactNode) | undefined
 }
@@ -127,7 +131,7 @@ export const Toaster: PartComponent<'div', ToasterOwnProps> = /* @__PURE__ */ de
   ToasterOwnProps
 >('Toaster', (props, ref) => {
   const [options, rest] = splitProps<UseToasterOptions>(props, toasterKeys)
-  const { portal, children, ...region } = rest as ToasterOwnProps
+  const { portal, children, close, ...region } = rest as ToasterOwnProps
   const api = useToaster(options)
   return (
     <Portal target={portal ?? true}>
@@ -137,7 +141,7 @@ export const Toaster: PartComponent<'div', ToasterOwnProps> = /* @__PURE__ */ de
         { ...api.getRegionProps() },
         ref,
         api.toasts.map((toast) => (
-          <ToastContext.Provider key={toast.id} value={{ api, toast }}>
+          <ToastContext.Provider key={toast.id} value={{ api, toast, close }}>
             {children ? children(toast) : <ToastRoot />}
           </ToastContext.Provider>
         )),
@@ -210,8 +214,9 @@ export type ToastCloseProps = PartProps<'button'>
 export const ToastClose: PartComponent<'button'> = /* @__PURE__ */ definePart<'button'>(
   'ToastClose',
   (props, ref) => {
-    const { api, toast } = useToastContext('ToastClose')
+    const { api, toast, close } = useToastContext('ToastClose')
     if (!toast.closable) return null
-    return renderPart('button', props, { ...api.getCloseProps(toast) }, ref, '×')
+    const shown = close === undefined ? '×' : close
+    return renderPart('button', props, { ...api.getCloseProps(toast) }, ref, shown)
   },
 )
