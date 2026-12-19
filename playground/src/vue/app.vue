@@ -44,6 +44,7 @@ import Messages from './message-controls.vue'
 import Picks from './multi-controls.vue'
 import Navigation from './navigation-controls.vue'
 import Numbers from './number-controls.vue'
+import Pages from './page-controls.vue'
 import Codes from './pin-controls.vue'
 import Popups from './popup-controls.vue'
 import Languages from './text-controls.vue'
@@ -122,6 +123,7 @@ const mount = () => {
     <Dates />
     <Files />
     <Languages />
+    <Pages />
 
     <section aria-label="Select">
       <h2>Select</h2>

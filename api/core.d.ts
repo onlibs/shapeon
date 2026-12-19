@@ -262,7 +262,7 @@ function connectMaskInput<Props = Attrs>(mask: Mask, options: MaskInputOptions, 
 
 function connectMenu<Props = Attrs>(service: Service, normalize: Normalize, parent?: Service | undefined): MenuApi<Props>;
 
-function connectMultiSelect<Item extends ItemData, Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined): MultiSelectApi<Item, Props>;
+function connectMultiSelect<Item extends ItemData, Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined, list?: Pick<MultiSelectOptions, "hasMore" | "loading" | "loadingLabel">, more?: MoreLoader, texts?: Texts["select"]): MultiSelectApi<Item, Props>;
 
 function connectNumberInput<Props = Attrs>(id: string, options: NumberInputOptions, state: NumberInputState, handlers: NumberInputHandlers, normalize: Normalize, field: FieldControl | undefined, spinner: NumberSpinner, texts?: Texts["numberInput"], words?: NumberWords): NumberInputApi<Props>;
 
@@ -274,7 +274,7 @@ function connectProgress<Props = Attrs>(id: string, options: ProgressOptions, no
 
 function connectRadioGroup<Item extends ItemData, Props = Attrs>(service: Service, items: readonly Item[], normalize: Normalize, field: FieldControl | undefined): RadioGroupApi<Item, Props>;
 
-function connectSelect<Item extends ItemData, Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined): SelectApi<Item, Props>;
+function connectSelect<Item extends ItemData, Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined, list?: Pick<SelectOptions, "hasMore" | "loading" | "loadingLabel">, more?: MoreLoader, texts?: Texts["select"]): SelectApi<Item, Props>;
 
 function connectSwitch<Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined): SwitchApi<Props>;
 
@@ -699,6 +699,14 @@ type MessageType = "info" | "success" | "warning" | "error";
 
 function missingRoot(part: string, root: string): Error;
 
+interface MoreList {
+    loadMore(force?: boolean): void;
+    checkMore(): void;
+    onScroll(event: {
+        currentTarget: unknown;
+    }): void;
+}
+
 interface MoreLoader {
     request(items: readonly unknown[], force?: boolean): void;
     loading(running: boolean): void;
@@ -709,6 +717,18 @@ interface MoreLoader {
     onLoadMore: ((details: {
         signal: AbortSignal;
     }) => void) | undefined;
+}
+
+function moreOf(state: MoreState): MoreList;
+
+interface MoreState {
+    more: MoreLoader | undefined;
+    open: boolean;
+    hasMore: boolean;
+    loading: boolean;
+    items: readonly unknown[];
+    atLast: boolean;
+    content: () => Element | null;
 }
 
 interface MultiSelectApi<Item extends ItemData = ItemData, Props = Attrs> {
@@ -724,6 +744,14 @@ interface MultiSelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     getValueProps(): Props;
     getPositionerProps(): Props;
     getContentProps(): Props;
+    loading: boolean;
+    hasMore: boolean;
+    loadMore(): void;
+    checkMore(): void;
+    loadingLabel: string;
+    getLoadingProps(): Props;
+    statusText: string;
+    getStatusProps(): Props;
     getItemProps(item: Item): Props;
     getItemIndicatorProps(item: Item): Props;
     getHiddenSelectProps(): Props;
@@ -760,6 +788,9 @@ interface MultiSelectOptions<Item extends ItemData = ItemData> extends ControlOp
     autoComplete?: string | undefined;
     placement?: MultiSelectPlacement | undefined;
     offset?: number | undefined;
+    hasMore?: boolean | undefined;
+    loading?: boolean | undefined;
+    loadingLabel?: string | undefined;
 }
 
 type MultiSelectPlacement = SelectPlacement;
@@ -1033,6 +1064,14 @@ interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     getValueProps(): Props;
     getPositionerProps(): Props;
     getContentProps(): Props;
+    loading: boolean;
+    hasMore: boolean;
+    loadMore(): void;
+    checkMore(): void;
+    loadingLabel: string;
+    getLoadingProps(): Props;
+    statusText: string;
+    getStatusProps(): Props;
     getItemProps(item: Item): Props;
     getItemIndicatorProps(item: Item): Props;
     getHiddenSelectProps(): Props;
@@ -1070,6 +1109,9 @@ interface SelectOptions<Item extends ItemData = ItemData> extends ControlOptions
     autoComplete?: string | undefined;
     placement?: SelectPlacement | undefined;
     offset?: number | undefined;
+    hasMore?: boolean | undefined;
+    loading?: boolean | undefined;
+    loadingLabel?: string | undefined;
 }
 
 type SelectPlacement = "top" | "top-start" | "top-end" | "bottom" | "bottom-start" | "bottom-end";
@@ -1186,6 +1228,9 @@ interface Texts {
     numberInput: {
         increase: string;
         decrease: string;
+    };
+    select: {
+        loading: string;
     };
     pagination: {
         label: string;
@@ -1326,6 +1371,8 @@ function trackGroupReset(group: () => GroupReset, resetting: {
 }): () => void;
 
 const uz: Texts
+
+const visuallyHidden: Readonly<Record<string, string | number>>
 
 function warn(message: string): void;
 

@@ -52,6 +52,38 @@ Use the parts when an item needs more than its label. `SelectContent` without ch
 
 The simple form takes `renderItem` (React) or an `item` slot (Vue) for the same, without the parts.
 
+### Long lists, page by page
+
+Give `hasMore` and `onLoadMore` (`has-more` and `@load-more` in Vue): when the list is scrolled near its end, or its last item is highlighted, the next page is asked for, once per page, as in [Combobox](./combobox#long-lists-page-by-page). While `loading` is on, the list is busy (`aria-busy`) and the loading part shows under the items: `loadingLabel` (`Loading more`), or your spinner with `renderLoading` (React), the `loading` slot (Vue) or `SelectLoading` among the parts. Screen readers hear `loadingLabel` from a status of the select itself, out of sight and out of the list, so a spinner needs no words.
+
+::: code-group
+
+```tsx [React]
+<Select
+  label="Spot"
+  items={spots}
+  loading={loading}
+  hasMore={hasMore}
+  onLoadMore={({ signal }) => loadNextPage(signal)}
+  renderLoading={() => <><Spinner /> Loading more</>}
+/>
+```
+
+```vue [Vue]
+<Select
+  v-model="spot"
+  label="Spot"
+  :items="spots"
+  :loading="loading"
+  :has-more="hasMore"
+  @load-more="({ signal }) => loadNextPage(signal)"
+>
+  <template #loading><Spinner /> Loading more</template>
+</Select>
+```
+
+:::
+
 ### In a form
 
 Give `name`, and the form sends the selected item's `value`. Nothing is sent while nothing is selected. `required` stops the form until something is selected, and the browser points at the select. A form reset returns to `defaultValue`.
@@ -106,6 +138,8 @@ The trigger is a `combobox` with the selected label as its value, and the list i
 | `select-content` | `<div>` | `data-state` |
 | `select-item` | `<div>` | `data-highlighted`, `data-state="checked"` / `"unchecked"`, `data-disabled` |
 | `select-item-indicator` | `<span>` | `data-state`; `hidden` unless its item is selected |
+| `select-loading` | `<div>`, in the list while `loading` | |
+| `select-status` | `<span role="status">`, out of sight | |
 
 ## API
 

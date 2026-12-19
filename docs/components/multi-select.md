@@ -34,6 +34,38 @@ The list stays open after each pick, so that several can be picked at once. <kbd
 
 The simple form takes `renderItem` (React) or an `item` slot (Vue) for the content of the items. For your own markup, use the parts, as in [Select](./select#custom-content-of-the-items).
 
+### Long lists, page by page
+
+Give `hasMore` and `onLoadMore` (`has-more` and `@load-more` in Vue): when the list is scrolled near its end, or its last item is highlighted, the next page is asked for, once per page, as in [Combobox](./combobox#long-lists-page-by-page). While `loading` is on, the list is busy (`aria-busy`) and the loading part shows under the items: `loadingLabel` (`Loading more`), or your spinner with `renderLoading` (React), the `loading` slot (Vue) or `MultiSelectLoading` among the parts. Screen readers hear `loadingLabel` from a status of the select itself, out of sight and out of the list, so a spinner needs no words.
+
+::: code-group
+
+```tsx [React]
+<MultiSelect
+  label="Spot"
+  items={spots}
+  loading={loading}
+  hasMore={hasMore}
+  onLoadMore={({ signal }) => loadNextPage(signal)}
+  renderLoading={() => <><Spinner /> Loading more</>}
+/>
+```
+
+```vue [Vue]
+<MultiSelect
+  v-model="spot"
+  label="Spot"
+  :items="spots"
+  :loading="loading"
+  :has-more="hasMore"
+  @load-more="({ signal }) => loadNextPage(signal)"
+>
+  <template #loading><Spinner /> Loading more</template>
+</MultiSelect>
+```
+
+:::
+
 ### In a form
 
 Give `name`, and the form sends every selected value under it (`days=1&days=3`), through a hidden `<select multiple>`. `required` stops the form until at least one item is selected, and the browser points at the trigger. A form reset returns to `defaultValue`, or to the first value of a controlled select. If your change handler refuses a pick, the old selection stays.
@@ -77,6 +109,8 @@ The trigger is a `combobox`, and the list a `listbox` that says it takes several
 | `multi-select-content` | `<div>` | `data-state` |
 | `multi-select-item` | `<div>` | `data-highlighted`, `data-state="checked"` / `"unchecked"`, `data-disabled` |
 | `multi-select-item-indicator` | `<span>` | `data-state`; `hidden` unless its item is selected |
+| `multi-select-loading` | `<div>`, in the list while `loading` | |
+| `multi-select-status` | `<span role="status">`, out of sight | |
 
 The list follows the trigger's width through `--shapeon-anchor-width`, as in [Select](./select#position-of-the-list).
 

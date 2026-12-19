@@ -625,7 +625,9 @@
 }
 
 /* A spinner for the examples of long lists. The list is drawn at the end of the page, out of `.demo`. */
-[data-shapeon~="combobox-loading"] .spinner {
+[data-shapeon~="combobox-loading"] .spinner,
+[data-shapeon~="select-loading"] .spinner,
+[data-shapeon~="multi-select-loading"] .spinner {
   display: inline-block;
   width: 0.9em;
   height: 0.9em;
@@ -642,7 +644,9 @@
   }
 }
 /* Held at the bottom of the list, where the eye is while it scrolls. */
-[data-shapeon~="combobox-loading"] {
+[data-shapeon~="combobox-loading"],
+[data-shapeon~="select-loading"],
+[data-shapeon~="multi-select-loading"] {
   position: sticky;
   bottom: -4px;
   padding: 6px 8px;

@@ -116,3 +116,16 @@ export function splitProps<Options extends object>(
   }
   return [options as Options, rest]
 }
+
+/** Out of sight but read by screen readers: for words that only they need. */
+export const visuallyHidden: Readonly<Record<string, string | number>> = {
+  position: 'absolute',
+  width: '1px',
+  height: '1px',
+  padding: 0,
+  margin: '-1px',
+  overflow: 'hidden',
+  clip: 'rect(0, 0, 0, 0)',
+  whiteSpace: 'nowrap',
+  border: 0,
+}

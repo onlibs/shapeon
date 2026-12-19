@@ -6,6 +6,7 @@
 
 import {
   connectMultiSelect,
+  createMoreLoader,
   type ItemData,
   type ItemValue,
   inField,
@@ -27,14 +28,17 @@ import {
   type HTMLAttributes,
   type ReactNode,
   useContext,
+  useEffect,
   useId,
   useMemo,
+  useState,
 } from 'react'
 import { useControlled } from './internal/controlled'
 import { FieldContext } from './internal/field-context'
 import { isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 import { type PopupContentOptions, type PortalTarget, usePopup } from './internal/popup'
+import { useTexts } from './internal/texts'
 
 export type {
   ItemData,
@@ -54,6 +58,11 @@ export interface UseMultiSelectOptions<Item extends ItemData = ItemData>
   onValueChange?: ((value: Item['value'][], details: { items: Item[] }) => void) | undefined
   /** Called when the list opens or closes. */
   onOpenChange?: ((open: boolean) => void) | undefined
+  /**
+   * Called for the next page while `hasMore`, when the list is scrolled near its end or its last
+   * item is highlighted; once per page. The signal ends when the list goes away.
+   */
+  onLoadMore?: ((details: { signal: AbortSignal }) => void) | undefined
 }
 
 /** State and attributes of a multi-select, for your own markup. */
@@ -68,7 +77,7 @@ const none: readonly ItemValue[] = []
 export function useMultiSelect<Item extends ItemData>(
   options: UseMultiSelectOptions<Item>,
 ): UseMultiSelectReturn<Item> {
-  const { items, onValueChange, onOpenChange, ...rest } = options
+  const { items, onValueChange, onOpenChange, onLoadMore, ...rest } = options
   rest.open = useControlled(rest.open, false)
   rest.value = useControlled(rest.value, none)
   const field = useContext(FieldContext)?.api.control
@@ -86,7 +95,21 @@ export function useMultiSelect<Item extends ItemData>(
       field,
     ),
   )
-  return connectMultiSelect<Item, HTMLAttributes<HTMLElement>>(service, normalizeProps, field)
+  // The pages of a long list.
+  const [more] = useState(createMoreLoader)
+  more.onLoadMore = onLoadMore
+  useEffect(() => () => more.dispose(), [more])
+  const api = connectMultiSelect<Item, HTMLAttributes<HTMLElement>>(
+    service,
+    normalizeProps,
+    field,
+    rest,
+    more,
+    useTexts().select,
+  )
+  // After each render: a short list, or one scrolled to its end, asks for the next page.
+  useEffect(() => api.checkMore())
+  return api
 }
 
 interface MultiSelectContextValue {
@@ -111,6 +134,7 @@ const rootKeys: Record<keyof UseMultiSelectOptions, true> = {
   ...multiSelectOptionKeys,
   onValueChange: true,
   onOpenChange: true,
+  onLoadMore: true,
 }
 
 /** Holds the state. Renders a `<div>` around the label and the trigger. */
@@ -136,6 +160,7 @@ export const MultiSelectRoot: <Item extends ItemData>(
               </option>
             ))}
           </select>
+          <span {...select.getStatusProps()}>{select.statusText}</span>
         </>,
       )}
     </MultiSelectContext.Provider>
@@ -211,7 +236,14 @@ export const MultiSelectContent: PartComponent<'div', MultiSelectContentOptions>
         ref,
         select.getPositionerProps,
         select.getContentProps,
-        () => items.map((item) => <MultiSelectItem key={item.value} item={item} />),
+        () => (
+          <>
+            {items.map((item) => (
+              <MultiSelectItem key={item.value} item={item} />
+            ))}
+            <MultiSelectLoading />
+          </>
+        ),
       )
     },
   )
@@ -251,6 +283,21 @@ export const MultiSelectItemIndicator: PartComponent<'span'> = /* @__PURE__ */ d
   },
 )
 
+export type MultiSelectLoadingProps = PartProps<'div'>
+
+/**
+ * Shown in the list while more items load: put your spinner in it. Without children it shows
+ * `loadingLabel`. Screen readers hear `loadingLabel` from the select's own status instead.
+ */
+export const MultiSelectLoading: PartComponent<'div'> = /* @__PURE__ */ definePart<'div'>(
+  'MultiSelectLoading',
+  (props, ref) => {
+    const { select } = useMultiSelectContext('MultiSelectLoading')
+    if (!select.loading) return null
+    return renderPart('div', props, { ...select.getLoadingProps() }, ref, select.loadingLabel)
+  },
+)
+
 export type MultiSelectProps<Item extends ItemData = ItemData> = MultiSelectRootProps<Item> & {
   /** Leave it out inside a `Field`, which has its own. */
   label?: ReactNode
@@ -258,6 +305,8 @@ export type MultiSelectProps<Item extends ItemData = ItemData> = MultiSelectRoot
   placeholder?: ReactNode
   /** Content of an item. Default: its label. */
   renderItem?: ((item: Item) => ReactNode) | undefined
+  /** Shown in the list while more items load, such as your spinner. Default: `loadingLabel`. */
+  renderLoading?: (() => ReactNode) | undefined
 }
 
 /**
@@ -273,6 +322,7 @@ export function MultiSelect<Item extends ItemData>({
   label,
   placeholder,
   renderItem,
+  renderLoading,
   ...root
 }: MultiSelectProps<Item>): ReactNode {
   const [focus, rest] = splitFocusAttrs(root)
@@ -283,12 +333,16 @@ export function MultiSelect<Item extends ItemData>({
         <MultiSelectValue placeholder={placeholder} />
       </MultiSelectTrigger>
       <MultiSelectContent>
-        {renderItem &&
-          root.items.map((item) => (
-            <MultiSelectItem key={item.value} item={item}>
-              {renderItem(item)}
-            </MultiSelectItem>
-          ))}
+        {(renderItem || renderLoading) && (
+          <>
+            {root.items.map((item) => (
+              <MultiSelectItem key={item.value} item={item}>
+                {renderItem?.(item)}
+              </MultiSelectItem>
+            ))}
+            <MultiSelectLoading>{renderLoading?.()}</MultiSelectLoading>
+          </>
+        )}
       </MultiSelectContent>
     </MultiSelectRoot>
   )

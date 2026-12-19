@@ -934,7 +934,7 @@ interface ItemData<Value extends ItemValue = ItemValue> {
 
 type ItemValue = string | number;
 
-function MultiSelect<Item extends ItemData>({ label, placeholder, renderItem, ...root }: MultiSelectProps<Item>): ReactNode;
+function MultiSelect<Item extends ItemData>({ label, placeholder, renderItem, renderLoading, ...root }: MultiSelectProps<Item>): ReactNode;
 
 interface MultiSelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     open: boolean;
@@ -949,6 +949,14 @@ interface MultiSelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     getValueProps(): Props;
     getPositionerProps(): Props;
     getContentProps(): Props;
+    loading: boolean;
+    hasMore: boolean;
+    loadMore(): void;
+    checkMore(): void;
+    loadingLabel: string;
+    getLoadingProps(): Props;
+    statusText: string;
+    getStatusProps(): Props;
     getItemProps(item: Item): Props;
     getItemIndicatorProps(item: Item): Props;
     getHiddenSelectProps(): Props;
@@ -981,6 +989,10 @@ const MultiSelectLabel: PartComponent<"label">
 
 type MultiSelectLabelProps = PartProps<"label">;
 
+const MultiSelectLoading: PartComponent<"div">
+
+type MultiSelectLoadingProps = PartProps<"div">;
+
 interface MultiSelectOptions<Item extends ItemData = ItemData> extends ControlOptions {
     items: readonly Item[];
     value?: readonly Item["value"][] | undefined;
@@ -991,6 +1003,9 @@ interface MultiSelectOptions<Item extends ItemData = ItemData> extends ControlOp
     autoComplete?: string | undefined;
     placement?: MultiSelectPlacement | undefined;
     offset?: number | undefined;
+    hasMore?: boolean | undefined;
+    loading?: boolean | undefined;
+    loadingLabel?: string | undefined;
 }
 
 type MultiSelectPlacement = SelectPlacement;
@@ -999,6 +1014,7 @@ type MultiSelectProps<Item extends ItemData = ItemData> = MultiSelectRootProps<I
     label?: ReactNode;
     placeholder?: ReactNode;
     renderItem?: ((item: Item) => ReactNode) | undefined;
+    renderLoading?: (() => ReactNode) | undefined;
 };
 
 const MultiSelectRoot: <Item extends ItemData>(props: MultiSelectRootProps<Item>) => ReactNode
@@ -1026,6 +1042,9 @@ interface UseMultiSelectOptions<Item extends ItemData = ItemData> extends MultiS
         items: Item[];
     }) => void) | undefined;
     onOpenChange?: ((open: boolean) => void) | undefined;
+    onLoadMore?: ((details: {
+        signal: AbortSignal;
+    }) => void) | undefined;
 }
 
 type UseMultiSelectReturn<Item extends ItemData = ItemData> = MultiSelectApi<Item, HTMLAttributes<HTMLElement>>;
@@ -1378,7 +1397,7 @@ type ItemValue = string | number;
 
 type PortalTarget = boolean | HTMLElement | (() => HTMLElement | null);
 
-function Select<Item extends ItemData>({ label, placeholder, renderItem, ...root }: SelectProps<Item>): ReactNode;
+function Select<Item extends ItemData>({ label, placeholder, renderItem, renderLoading, ...root }: SelectProps<Item>): ReactNode;
 
 interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     open: boolean;
@@ -1392,6 +1411,14 @@ interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     getValueProps(): Props;
     getPositionerProps(): Props;
     getContentProps(): Props;
+    loading: boolean;
+    hasMore: boolean;
+    loadMore(): void;
+    checkMore(): void;
+    loadingLabel: string;
+    getLoadingProps(): Props;
+    statusText: string;
+    getStatusProps(): Props;
     getItemProps(item: Item): Props;
     getItemIndicatorProps(item: Item): Props;
     getHiddenSelectProps(): Props;
@@ -1424,6 +1451,10 @@ const SelectLabel: PartComponent<"label">
 
 type SelectLabelProps = PartProps<"label">;
 
+const SelectLoading: PartComponent<"div">
+
+type SelectLoadingProps = PartProps<"div">;
+
 interface SelectOptions<Item extends ItemData = ItemData> extends ControlOptions {
     items: readonly Item[];
     value?: Item["value"] | null | undefined;
@@ -1434,6 +1465,9 @@ interface SelectOptions<Item extends ItemData = ItemData> extends ControlOptions
     autoComplete?: string | undefined;
     placement?: SelectPlacement | undefined;
     offset?: number | undefined;
+    hasMore?: boolean | undefined;
+    loading?: boolean | undefined;
+    loadingLabel?: string | undefined;
 }
 
 type SelectPlacement = "top" | "top-start" | "top-end" | "bottom" | "bottom-start" | "bottom-end";
@@ -1442,6 +1476,7 @@ type SelectProps<Item extends ItemData = ItemData> = SelectRootProps<Item> & {
     label?: ReactNode;
     placeholder?: ReactNode;
     renderItem?: ((item: Item) => ReactNode) | undefined;
+    renderLoading?: (() => ReactNode) | undefined;
 };
 
 const SelectRoot: <Item extends ItemData>(props: SelectRootProps<Item>) => ReactNode
@@ -1467,6 +1502,9 @@ interface UseSelectOptions<Item extends ItemData = ItemData> extends SelectOptio
         item: Item | null;
     }) => void) | undefined;
     onOpenChange?: ((open: boolean) => void) | undefined;
+    onLoadMore?: ((details: {
+        signal: AbortSignal;
+    }) => void) | undefined;
 }
 
 type UseSelectReturn<Item extends ItemData = ItemData> = SelectApi<Item, HTMLAttributes<HTMLElement>>;
@@ -1664,6 +1702,9 @@ interface Texts {
     numberInput: {
         increase: string;
         decrease: string;
+    };
+    select: {
+        loading: string;
     };
     pagination: {
         label: string;

@@ -7,6 +7,7 @@
 import {
   type SelectOptions as CoreSelectOptions,
   connectSelect,
+  createMoreLoader,
   type ItemData,
   type ItemValue,
   inField,
@@ -27,10 +28,12 @@ import {
   type InjectionKey,
   inject,
   type MaybeRefOrGetter,
+  onBeforeUnmount,
   provide,
   toValue,
   useId,
   type VNodeChild,
+  watch,
 } from 'vue'
 import { useControlled } from './internal/controlled'
 import { fieldKey } from './internal/field-context'
@@ -51,6 +54,7 @@ import {
   popupContentProps,
   usePopup,
 } from './internal/popup'
+import { useTexts } from './internal/texts'
 
 export type { ItemData, ItemValue, PortalTarget, SelectApi, SelectPlacement }
 
@@ -72,6 +76,11 @@ export interface UseSelectOptions<Item extends ItemData = ItemData> extends Sele
     | ((value: Item['value'] | null, details: { item: Item | null }) => void)
     | undefined
   onOpenChange?: ((open: boolean) => void) | undefined
+  /**
+   * Called for the next page while `has-more`, when the list is scrolled near its end or its last
+   * item is highlighted; once per page. The signal ends when the list goes away.
+   */
+  onLoadMore?: ((details: { signal: AbortSignal }) => void) | undefined
 }
 
 /** State and attributes of a select, for your own markup. */
@@ -98,6 +107,7 @@ export function useSelect<Item extends ItemData>(
         items: _items,
         onValueChange: _onValueChange,
         onOpenChange: _onOpenChange,
+        onLoadMore: _onLoadMore,
         readonly,
         autocomplete,
         ...rest
@@ -123,7 +133,24 @@ export function useSelect<Item extends ItemData>(
       )
     }),
   )
-  return computed(() => connectSelect<Item, HTMLAttributes>(service, normalizeProps, control()))
+  // The pages of a long list.
+  const more = createMoreLoader()
+  more.onLoadMore = (details) => toValue(options).onLoadMore?.(details)
+  onBeforeUnmount(() => more.dispose())
+  const texts = useTexts()
+  const api = computed(() =>
+    connectSelect<Item, HTMLAttributes>(
+      service,
+      normalizeProps,
+      control(),
+      toValue(options),
+      more,
+      texts.value.select,
+    ),
+  )
+  // After each change on the page: a short list, or one scrolled to its end, asks for the next page.
+  watch(api, () => api.value.checkMore(), { flush: 'post' })
+  return api
 }
 
 interface SelectContextValue {
@@ -154,9 +181,12 @@ const rootProps = {
   autocomplete: anyProp,
   placement: anyProp,
   offset: anyProp,
+  hasMore: optionalBoolean,
+  loading: optionalBoolean,
+  loadingLabel: anyProp,
 }
 
-const rootEmits = ['update:modelValue', 'update:open']
+const rootEmits = ['update:modelValue', 'update:open', 'loadMore']
 
 export interface SelectRootOptions<Item extends ItemData>
   extends Omit<SelectOptions<Item>, 'value'> {
@@ -168,6 +198,8 @@ export interface SelectRootOptions<Item extends ItemData>
     | undefined
   /** For `v-model:open`. */
   'onUpdate:open'?: ((open: boolean) => void) | undefined
+  /** The next page, while `has-more`, near the end of the list. */
+  onLoadMore?: ((details: { signal: AbortSignal }) => void) | undefined
 }
 
 export type SelectRootProps<Item extends ItemData = ItemData> = PartProps<
@@ -190,6 +222,7 @@ export const SelectRoot: <Item extends ItemData>(
         value: modelValue as ItemValue | null | undefined,
         onValueChange: (value, details) => emit('update:modelValue', value, details),
         onOpenChange: (open) => emit('update:open', open),
+        onLoadMore: (details) => emit('loadMore', details),
       }
     })
     provide(selectKey, { select, items: () => props.items as ItemData[] })
@@ -210,6 +243,7 @@ export const SelectRoot: <Item extends ItemData>(
             h('option', { key: option.value, ...option }, label),
           ),
         ),
+        h('span', raw(select.value.getStatusProps()), select.value.statusText),
       ])
     }
   },
@@ -294,7 +328,7 @@ export const SelectContent: PartComponent<'div', SelectContentOptions> = /* @__P
       () =>
         slots.default
           ? slots.default()
-          : items().map((item) => h(SelectItem, { key: item.value, item })),
+          : [...items().map((item) => h(SelectItem, { key: item.value, item })), h(SelectLoading)],
     )
   },
 )
@@ -349,6 +383,29 @@ export const SelectItemIndicator: PartComponent<'span'> = /* @__PURE__ */ define
   },
 )
 
+/**
+ * Shown in the list while more items load: put your spinner in its slot. Without one it shows
+ * `loadingLabel`. Screen readers hear `loadingLabel` from the select's own status instead.
+ */
+export const SelectLoading: PartComponent<'div'> = /* @__PURE__ */ define(
+  'SelectLoading',
+  {},
+  [],
+  (props, { attrs, slots }) => {
+    const { select } = useSelectContext('SelectLoading')
+    return () =>
+      select.value.loading
+        ? renderPart(
+            'div',
+            props.as,
+            attrs,
+            raw(select.value.getLoadingProps()),
+            slots.default ?? (() => select.value.loadingLabel),
+          )
+        : null
+  },
+)
+
 export type SelectProps<Item extends ItemData = ItemData> = PartProps<
   'div',
   SelectRootOptions<Item> & {
@@ -365,6 +422,8 @@ export interface SelectSlots<Item extends ItemData = ItemData> {
   label?: (() => VNodeChild) | undefined
   /** Content of an item. Default: its label. */
   item?: ((props: { item: Item }) => VNodeChild) | undefined
+  /** Shown in the list while more items load, such as your spinner. Default: `loadingLabel`. */
+  loading?: (() => VNodeChild) | undefined
 }
 
 /**
@@ -394,6 +453,7 @@ export const Select: <Item extends ItemData>(
       }
       const labelSlot = shownSlot(slots.label, label)
       const itemSlot = slots.item
+      const loadingSlot = slots.loading
       const [focus, rest] = splitFocusAttrs(attrs)
       return h(
         SelectRoot as never,
@@ -403,6 +463,7 @@ export const Select: <Item extends ItemData>(
           'onUpdate:modelValue': (value: unknown, details: unknown) =>
             emit('update:modelValue', value, details),
           'onUpdate:open': (open: boolean) => emit('update:open', open),
+          onLoadMore: (details: unknown) => emit('loadMore', details),
         },
         {
           default: () => [
@@ -411,11 +472,17 @@ export const Select: <Item extends ItemData>(
             h(
               SelectContent,
               null,
-              itemSlot && {
-                default: () =>
-                  root.items.map((item) =>
-                    h(SelectItem, { key: item.value, item }, { default: () => itemSlot({ item }) }),
+              (itemSlot || loadingSlot) && {
+                default: () => [
+                  ...root.items.map((item) =>
+                    h(
+                      SelectItem,
+                      { key: item.value, item },
+                      itemSlot && { default: () => itemSlot({ item }) },
+                    ),
                   ),
+                  h(SelectLoading, null, loadingSlot && { default: loadingSlot }),
+                ],
               },
             ),
           ],

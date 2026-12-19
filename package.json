@@ -14,7 +14,6 @@
     "test:watch": "vitest",
     "prepare": "git config core.hooksPath .githooks || true",
     "e2e": "pnpm --filter playground e2e",
-    "e2e:chromium": "pnpm --filter playground e2e:chromium",
     "e2e:ssr": "pnpm build && pnpm --filter \"./examples/*\" build && pnpm --filter playground e2e:ssr",
     "lint": "biome check .",
     "format": "biome check --write .",

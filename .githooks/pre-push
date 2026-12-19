@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Before a push, the tests that CI does not run on every push (it has a monthly limit of minutes).
 #
-#   SHAPEON_PUSH_TESTS=light git push   lint, types, unit tests, build, docs, and Chromium only
+#   SHAPEON_PUSH_TESTS=quiet git push   the same tests, gently: two browsers at a time and the
+#                                       lowest priority, for a computer that is busy
 #   SHAPEON_PUSH_TESTS=off git push     nothing, as `git push --no-verify`
 #
 # Turned on by `pnpm install` (`git config core.hooksPath .githooks`).
@@ -9,6 +10,17 @@ set -euo pipefail
 
 mode="${SHAPEON_PUSH_TESTS:-full}"
 [ "$mode" = off ] && exit 0
+case "$mode" in
+  full) ;;
+  quiet)
+    # Every test still runs: only slower, so that the computer stays usable.
+    export SHAPEON_WORKERS=2
+    ;;
+  *)
+    echo "✗ SHAPEON_PUSH_TESTS is full, quiet or off, not \"$mode\"."
+    exit 1
+    ;;
+esac
 cd "$(git rev-parse --show-toplevel)"
 
 # A Mac that goes to sleep halfway makes the browser tests time out: it stays awake till the end.
@@ -55,6 +67,7 @@ step() {
   echo ""
   echo "▶ $1"
   shift
+  if [ "$mode" = quiet ]; then set -- nice -n 19 "$@"; fi
   if ! "$@"; then
     echo ""
     echo "✗ $* failed. Fix it, or push without the tests: git push --no-verify"
@@ -67,12 +80,8 @@ if ! printf '%s\n' "$files" | grep -qvE '^docs/|\.md$'; then
 else
   step "Lint, types, unit tests, build, API report, sizes" pnpm check
   step "Docs build (props tables, links, llms.txt)" pnpm --filter docs build
-  if [ "$mode" = light ]; then
-    step "Browser tests: Chromium, React and Vue, and React 18" pnpm e2e:chromium
-  else
-    step "Browser tests: Chromium, Firefox, WebKit, and React 18" pnpm e2e
-    step "Server rendering: built Next.js and Nuxt apps" pnpm e2e:ssr
-  fi
+  step "Browser tests: Chromium, Firefox, WebKit, and React 18" pnpm e2e
+  step "Server rendering: built Next.js and Nuxt apps" pnpm e2e:ssr
 fi
 
 echo ""

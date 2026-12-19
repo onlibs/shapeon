@@ -113,6 +113,10 @@ export interface Texts {
     increase: string
     decrease: string
   }
+  select: {
+    /** Shown and said while more items load. */
+    loading: string
+  }
   pagination: {
     /** The name of the navigation. */
     label: string
@@ -250,6 +254,7 @@ export const en: Texts = {
     notTaken: 'Not taken.',
   },
   numberInput: { increase: 'Increase', decrease: 'Decrease' },
+  select: { loading: 'Loading more' },
   pagination: {
     label: 'Pagination',
     previous: 'Previous page',
@@ -346,6 +351,7 @@ export const uz: Texts = {
     notTaken: 'Qabul qilinmadi.',
   },
   numberInput: { increase: 'Oshirish', decrease: 'Kamaytirish' },
+  select: { loading: 'Yana yuklanmoqda' },
   pagination: {
     label: 'Sahifalar',
     previous: 'Oldingi sahifa',
@@ -457,6 +463,7 @@ export const ru: Texts = {
     notTaken: 'Не принят.',
   },
   numberInput: { increase: 'Увеличить', decrease: 'Уменьшить' },
+  select: { loading: 'Загрузка' },
   pagination: {
     label: 'Страницы',
     previous: 'Предыдущая страница',
