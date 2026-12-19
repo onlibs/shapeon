@@ -246,6 +246,8 @@ export interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
   item: Item | null
   /** Selects a value, as a pick in the list would: the change handler is called. */
   setValue(value: Item['value'] | null): void
+  /** Empties the choice and the text: the change handler is called with `null`. */
+  clear(): void
   /** The text in the input: what is typed, or the label of the selected item. */
   text: string
   /** The items that match the typed text, to render in the list. All of them before typing. */
@@ -353,6 +355,8 @@ export function connectCombobox<Item extends ItemData, Props = Attrs>(
       const nextItem = findItem(state.items, next == null ? null : String(next))
       handlers.onValueChange(nextItem ? nextItem.value : (next ?? null), { item: nextItem })
     },
+    // As the clear button does: the engine empties the text too.
+    clear: () => api.clearValue(),
     text: state.text,
     matches: state.matches,
     empty,

@@ -71,7 +71,13 @@ export interface UseDateRangePickerOptions extends DateRangePickerOptions {
 }
 
 /** State and attributes of a date picker, for your own markup. */
-export type UseDatePickerReturn = DatePickerApi<HTMLAttributes<HTMLElement>>
+export type UseDatePickerReturn = DatePickerApi<HTMLAttributes<HTMLElement>, IsoDate>
+
+/** State and attributes of a date range picker, for your own markup. */
+export type UseDateRangePickerReturn = DatePickerApi<HTMLAttributes<HTMLElement>, DateRange>
+
+/** Either picker, for the parts, which work in both. */
+type Picker = DatePickerApi<HTMLAttributes<HTMLElement>>
 
 type Value = IsoDate | DateRange | null
 
@@ -104,7 +110,7 @@ function useEngine(
   options: EngineOptions,
   names: readonly (string | undefined)[],
   labels?: readonly (string | undefined)[],
-): UseDatePickerReturn {
+): Picker {
   const { onValueChange, onOpenChange, defaultValue, ...rest } = options
   const texts = useTexts()
   rest.locale ??= texts.locale
@@ -193,28 +199,28 @@ function useEngine(
 
 /** The date picker without components: spread the attributes on your own elements. */
 export function useDatePicker(options: UseDatePickerOptions): UseDatePickerReturn {
-  return useEngine(false, options as EngineOptions, [options.name])
+  return useEngine(false, options as EngineOptions, [options.name]) as UseDatePickerReturn
 }
 
 /** The date range picker without components: spread the attributes on your own elements. */
-export function useDateRangePicker(options: UseDateRangePickerOptions): UseDatePickerReturn {
+export function useDateRangePicker(options: UseDateRangePickerOptions): UseDateRangePickerReturn {
   return useEngine(
     true,
     options as EngineOptions,
     [options.startName, options.endName],
     [options.startLabel, options.endLabel],
-  )
+  ) as UseDateRangePickerReturn
 }
 
-const PickerContext = /* @__PURE__ */ createContext<UseDatePickerReturn | null>(null)
+const PickerContext = /* @__PURE__ */ createContext<Picker | null>(null)
 
-function usePicker(part: string): UseDatePickerReturn {
+function usePicker(part: string): Picker {
   const picker = useContext(PickerContext)
   if (!picker) throw missingRoot(part, 'DatePickerRoot')
   return picker
 }
 
-function renderRoot(picker: UseDatePickerReturn, attrs: object, ref: never, children: ReactNode) {
+function renderRoot(picker: Picker, attrs: object, ref: never, children: ReactNode) {
   return (
     <PickerContext.Provider value={picker}>
       {renderPart(
@@ -256,7 +262,7 @@ export const DatePickerRoot: PartComponent<
 }) as never
 
 export type DateRangePickerRootProps = UseDateRangePickerOptions &
-  GivenApi<UseDatePickerReturn> &
+  GivenApi<UseDateRangePickerReturn> &
   Omit<ComponentPropsWithRef<'div'>, keyof UseDateRangePickerOptions | 'api'>
 
 const rangeRootKeys: Record<keyof UseDateRangePickerOptions, true> = {
@@ -268,7 +274,7 @@ const rangeRootKeys: Record<keyof UseDateRangePickerOptions, true> = {
 /** Holds the state of a range. The parts of DatePicker work inside it. */
 export const DateRangePickerRoot: PartComponent<
   'div',
-  UseDateRangePickerOptions & GivenApi<UseDatePickerReturn>
+  UseDateRangePickerOptions & GivenApi<UseDateRangePickerReturn>
 > = /* @__PURE__ */ definePart('DateRangePickerRoot', (props, ref) => {
   const { api: given, ...own } = props
   const [options, rest] = splitProps<UseDateRangePickerOptions>(own, rangeRootKeys)
@@ -359,7 +365,7 @@ export const DatePickerContent: PartComponent<'div', DatePickerContentOptions> =
     )
   })
 
-type View = ReturnType<UseDatePickerReturn['calendar']>
+type View = ReturnType<Picker['calendar']>
 
 const ViewContext = /* @__PURE__ */ createContext<View | null>(null)
 

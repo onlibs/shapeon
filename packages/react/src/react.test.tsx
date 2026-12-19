@@ -6,25 +6,37 @@ import { Alert } from './alert'
 import { Avatar } from './avatar'
 import { Breadcrumbs } from './breadcrumbs'
 import { Button } from './button'
-import { Checkbox, useCheckbox } from './checkbox'
+import { Checkbox, type UseCheckboxReturn, useCheckbox } from './checkbox'
 import { CheckboxGroup, useCheckboxGroup } from './checkbox-group'
-import { Combobox, useCombobox } from './combobox'
+import { Combobox, type UseComboboxReturn, useCombobox } from './combobox'
 import { ConfirmDialog } from './confirm-dialog'
-import { DatePicker, DateRangePicker, useDatePicker, useDateRangePicker } from './date-picker'
+import {
+  DatePicker,
+  DateRangePicker,
+  type UseDatePickerReturn,
+  type UseDateRangePickerReturn,
+  useDatePicker,
+  useDateRangePicker,
+} from './date-picker'
 import { Dialog, DialogTrigger, useDialog } from './dialog'
 import { Field } from './field'
 import { FileUpload, useFileUpload } from './file-upload'
 import { Input } from './input'
-import { MaskInput, useMaskInput } from './mask-input'
+import { MaskInput, type UseMaskInputReturn, useMaskInput } from './mask-input'
 import { Menu, useMenu } from './menu'
-import { MultiSelect, useMultiSelect } from './multi-select'
-import { NumberInput, NumberInputRoot, useNumberInput } from './number-input'
+import { MultiSelect, type UseMultiSelectReturn, useMultiSelect } from './multi-select'
+import {
+  NumberInput,
+  NumberInputRoot,
+  type UseNumberInputReturn,
+  useNumberInput,
+} from './number-input'
 import { Pagination, usePagination } from './pagination'
-import { PinInput, usePinInput } from './pin-input'
+import { PinInput, type UsePinInputReturn, usePinInput } from './pin-input'
 import { Progress } from './progress'
 import { RadioGroup, useRadioGroup } from './radio-group'
-import { Select, useSelect } from './select'
-import { Switch, useSwitch } from './switch'
+import { Select, type UseSelectReturn, useSelect } from './select'
+import { Switch, type UseSwitchReturn, useSwitch } from './switch'
 import { Tabs, TabsList, TabsRoot, TabsTrigger, useTabs } from './tabs'
 import { Textarea } from './textarea'
 import { ShapeonProvider, uz } from './texts'
@@ -1081,4 +1093,139 @@ it('takes the api of its hook in every component with state, saying nothing', as
   // So do the options that the simple forms draw from.
   expect(document.querySelectorAll('[data-shapeon~="pin-input-input"]')).toHaveLength(6)
   expect(find('[data-shapeon~="file-upload-trigger"]').textContent).toBe('Choose files')
+})
+
+interface Worked {
+  day: UseDatePickerReturn
+  stay: UseDateRangePickerReturn
+  one: UseSelectReturn
+  many: UseMultiSelectReturn
+  pin: UsePinInputReturn
+  number: UseNumberInputReturn
+  mask: UseMaskInputReturn
+}
+let worked: Worked | undefined
+
+/** Components worked only through the same names. */
+function Named() {
+  worked = {
+    day: useDatePicker({ name: 'day', defaultValue: '2026-12-18', max: '2026-12-31' }),
+    stay: useDateRangePicker({ startName: 'from', endName: 'to' }),
+    one: useSelect({ items }),
+    many: useMultiSelect({ items }),
+    pin: usePinInput({}),
+    number: useNumberInput({ defaultValue: 5 }),
+    mask: useMaskInput({ mask: '##-##' }),
+  }
+  return (
+    <>
+      <DatePicker api={worked.day} label="Day" />
+      <DateRangePicker api={worked.stay} label="Stay" />
+      <Select api={worked.one} label="One" />
+      <MultiSelect api={worked.many} label="Many" />
+      <PinInput api={worked.pin} label="Pin" />
+      <NumberInput api={worked.number} label="Number" />
+      <MaskInput api={worked.mask} aria-label="Code" />
+    </>
+  )
+}
+
+it('works every component through the same names', async () => {
+  await render(<Named />)
+  const now = () => worked as Worked
+  // A day, its calendar, and the month after only within `max`.
+  expect(now().day.value).toBe('2026-12-18')
+  expect(now().day.canGoNext).toBe(false)
+  expect(now().day.canGoPrev).toBe(true)
+  await act(async () => now().day.goToPrev())
+  expect(now().day.calendar().title).toBe('November 2026')
+  expect(now().day.canGoNext).toBe(true)
+  await act(async () => now().day.setValue('2026-12-20'))
+  expect(now().day.value).toBe('2026-12-20')
+  await act(async () => now().day.clear())
+  expect(now().day.value).toBe(null)
+  // A range is a whole range or nothing.
+  await act(async () => now().stay.setValue({ start: '2026-12-01', end: '2026-12-05' }))
+  expect(now().stay.value).toEqual({ start: '2026-12-01', end: '2026-12-05' })
+  await act(async () => now().stay.setValue({ start: '2026-12-09', end: '2026-12-07' }))
+  expect(now().stay.value).toEqual({ start: '2026-12-07', end: '2026-12-09' })
+  // Lists: one, many, one out of many.
+  await act(async () => now().one.setValue(2))
+  expect(now().one.value).toBe(2)
+  await act(async () => now().one.clear())
+  expect(now().one.value).toBe(null)
+  await act(async () => now().many.setValue([1, 2]))
+  await act(async () => now().many.remove(1))
+  expect(now().many.value).toEqual([2])
+  await act(async () => now().many.clear())
+  expect(now().many.value).toEqual([])
+  // Inputs.
+  await act(async () => now().pin.setValue('12'))
+  await act(async () => now().pin.clear())
+  expect(now().pin.value).toBe('')
+  await act(async () => now().number.clear())
+  expect(now().number.value).toBe(null)
+  await act(async () => now().mask.setValue('12-34'))
+  expect([now().mask.value, now().mask.text]).toEqual(['1234', '12-34'])
+  await act(async () => now().mask.clear())
+  expect(now().mask.value).toBe('')
+  expect(error).not.toHaveBeenCalled()
+  // An old name still works, and says once what it is now.
+  await act(async () => {
+    now().pin.clearValue()
+    now().pin.clearValue()
+  })
+  expect(error).toHaveBeenCalledTimes(1)
+  expect(error).toHaveBeenCalledWith(expect.stringContaining('`clearValue` is now `clear`'))
+})
+
+interface Focused {
+  one: UseSelectReturn
+  many: UseMultiSelectReturn
+  mask: UseMaskInputReturn
+  box: UseCheckboxReturn
+  toggle: UseSwitchReturn
+  search: UseComboboxReturn
+}
+let focused: Focused | undefined
+
+function Focusable() {
+  focused = {
+    one: useSelect({ items }),
+    many: useMultiSelect({ items }),
+    mask: useMaskInput({ mask: '##-##' }),
+    box: useCheckbox({}),
+    toggle: useSwitch({}),
+    search: useCombobox({ items }),
+  }
+  return (
+    <>
+      <Select api={focused.one} label="One" />
+      <MultiSelect api={focused.many} label="Many" />
+      <MaskInput api={focused.mask} aria-label="Code" />
+      <Checkbox api={focused.box}>Box</Checkbox>
+      <Switch api={focused.toggle}>Switch</Switch>
+      <Combobox api={focused.search} label="Search" />
+    </>
+  )
+}
+
+it('focuses each control from outside, and clears a combobox with its text', async () => {
+  await render(<Focusable />)
+  const now = () => focused as Focused
+  const focusOf = async (api: { focus(): void }, selector: string) => {
+    await act(async () => api.focus())
+    expect(document.activeElement).toBe(find(selector))
+  }
+  await focusOf(now().one, '[data-shapeon~="select-trigger"]')
+  await focusOf(now().many, '[data-shapeon~="multi-select-trigger"]')
+  await focusOf(now().mask, '[data-shapeon~="mask-input"]')
+  await focusOf(now().box, '[data-shapeon~="checkbox-root"] input')
+  await focusOf(now().toggle, '[data-shapeon~="switch-root"] input')
+  await act(async () => now().search.setValue(1))
+  expect(now().search.text).toBe('One')
+  await act(async () => now().search.clear())
+  expect([now().search.value, now().search.text]).toEqual([null, ''])
+  expect((find('[data-shapeon~="combobox-input"]') as HTMLInputElement).value).toBe('')
+  expect(error).not.toHaveBeenCalled()
 })

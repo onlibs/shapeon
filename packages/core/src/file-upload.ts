@@ -5,7 +5,16 @@ import {
   machine,
   type Service,
 } from '@zag-js/file-upload'
-import { type Attrs, type Defined, joinIds, keysOf, type Normalize, partsOf, plain } from './attrs'
+import {
+  type Attrs,
+  type Defined,
+  deprecated,
+  joinIds,
+  keysOf,
+  type Normalize,
+  partsOf,
+  plain,
+} from './attrs'
 import { type ControlOptions, controlOptionKeys } from './control'
 import type { FieldControl } from './field'
 import { type NumberWords, numberShape } from './numbers'
@@ -225,6 +234,12 @@ export interface FileUploadApi<Props = Attrs> {
   /** Whether no more files can be added. */
   full: boolean
   /** Opens the browser's file picker. */
+  openFilePicker(): void
+  /**
+   * Old name of `openFilePicker`: `open` is whether a popup is open, in the other components.
+   * Goes in 0.3.
+   * @deprecated Use `openFilePicker`.
+   */
   open(): void
   /** Takes a file out: the change handler is called. */
   remove(file: File): void
@@ -273,7 +288,8 @@ export function connectFileUpload<Props = Attrs>(
     rejected: rejectionsOnce(api.rejectedFiles as never[]),
     dragging: api.dragging,
     full: api.maxFilesReached,
-    open: api.openFilePicker,
+    openFilePicker: api.openFilePicker,
+    open: deprecated('open', 'openFilePicker', api.openFilePicker),
     remove: (file) => api.deleteFile(file),
     setFiles: (files) => api.setFiles([...files]),
     clear: api.clearFiles,

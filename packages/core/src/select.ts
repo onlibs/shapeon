@@ -161,6 +161,10 @@ export interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
   item: Item | null
   /** Selects a value, as a click on its item would: the change handler is called. */
   setValue(value: Item['value'] | null): void
+  /** Empties the choice: the change handler is called with `null`. */
+  clear(): void
+  /** Moves the focus to the trigger. */
+  focus(): void
   getRootProps(): Props
   getLabelProps(): Props
   getTriggerProps(): Props
@@ -261,6 +265,8 @@ export function connectSelect<Item extends ItemData, Props = Attrs>(
     value: item ? item.value : null,
     item,
     setValue: (value) => api.setValue(toKeys(value) ?? []),
+    clear: () => api.setValue([]),
+    focus: api.focus,
     getRootProps: () => part('root', api.getRootProps()),
     getLabelProps: () => part('label', api.getLabelProps()),
     getTriggerProps: () =>

@@ -53,6 +53,8 @@ export interface CheckboxApi<Props = Attrs> {
   indeterminate: boolean
   /** Checks or unchecks the box, as a click would: the change handler is called. */
   setChecked(checked: boolean): void
+  /** Moves the focus to the hidden input, which is what takes it. */
+  focus(): void
   /** The `<label>` around everything. */
   getRootProps(): Props
   /** The box that is drawn. */
@@ -77,6 +79,10 @@ export function connectCheckbox<Props = Attrs>(
     checked: api.checked,
     indeterminate: api.indeterminate,
     setChecked: api.setChecked,
+    focus: () => {
+      const input = api.getHiddenInputProps() as { id?: string }
+      if (input.id) service.scope.getById<HTMLInputElement>(input.id)?.focus()
+    },
     getRootProps: () => part('root', api.getRootProps(), { ...disabled, ...around }),
     getControlProps: () => part('control', api.getControlProps(), disabled),
     getIndicatorProps: () => part('indicator', api.getIndicatorProps(), disabled),

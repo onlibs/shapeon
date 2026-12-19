@@ -1188,12 +1188,6 @@ it('combobox: the label stays when results leave its item out, and Escape gives 
   expect(warn).not.toHaveBeenCalled()
 })
 
-it('says where a part belongs', async () => {
-  await expect(renderToString(createSSRApp({ render: () => h(DialogTrigger) }))).rejects.toThrow(
-    '[shapeon] <DialogTrigger> must be inside <DialogRoot>.',
-  )
-})
-
 it('works on the state of its hook, from outside', async () => {
   let api: ReturnType<typeof useNumberInput> | undefined
   const Outside = defineComponent(() => {
@@ -1291,4 +1285,44 @@ it('takes the api of its hook in every component with state, saying nothing', as
   expect(document.querySelectorAll('[data-shapeon~="pin-input-input"]')).toHaveLength(6)
   expect(find('[data-shapeon~="file-upload-trigger"]').textContent).toBe('Choose files')
   error.mockRestore()
+})
+
+it('works a date picker through the same names', async () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+  let day: ReturnType<typeof useDatePicker> | undefined
+  let multi: ReturnType<typeof useMultiSelect> | undefined
+  const Named = defineComponent(() => {
+    const picked = useDatePicker({ name: 'day', defaultValue: '2026-12-18', max: '2026-12-31' })
+    const chosen = useMultiSelect({ items })
+    day = picked
+    multi = chosen
+    return () => [h(DatePicker, { api: picked, label: 'Day' }), h(MultiSelect, { api: chosen })]
+  })
+  await render(() => h(Named))
+  const picker = () => (day as NonNullable<typeof day>).value
+  expect(picker().value).toBe('2026-12-18')
+  expect([picker().canGoPrev, picker().canGoNext]).toEqual([true, false])
+  picker().goToPrev()
+  await vi.waitFor(() => expect(picker().calendar().title).toBe('November 2026'))
+  picker().setValue('2026-12-20')
+  await nextTick()
+  expect(picker().value).toBe('2026-12-20')
+  picker().clear()
+  await nextTick()
+  expect(picker().value).toBe(null)
+  expect(error).not.toHaveBeenCalled()
+  const list = () => (multi as NonNullable<typeof multi>).value
+  list().setValue([1, 2])
+  await nextTick()
+  list().removeValue(1)
+  await nextTick()
+  expect(list().value).toEqual([2])
+  expect(error).toHaveBeenCalledWith(expect.stringContaining('`removeValue` is now `remove`'))
+  error.mockRestore()
+})
+
+it('says where a part belongs', async () => {
+  await expect(renderToString(createSSRApp({ render: () => h(DialogTrigger) }))).rejects.toThrow(
+    '[shapeon] <DialogTrigger> must be inside <DialogRoot>.',
+  )
 })

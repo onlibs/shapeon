@@ -82,6 +82,23 @@ export function warn(message: string): void {
   if (process.env.NODE_ENV !== 'production') console.error(`[shapeon] ${message}`)
 }
 
+const renamed = new Set<string>()
+
+/** A member under its old name: it still works, and says once in development what it is now. */
+export function deprecated<Fn extends (...args: never[]) => unknown>(
+  old: string,
+  now: string,
+  fn: Fn,
+): Fn {
+  return ((...args: Parameters<Fn>) => {
+    if (process.env.NODE_ENV !== 'production' && !renamed.has(old)) {
+      renamed.add(old)
+      warn(`\`${old}\` is now \`${now}\`; the old name goes in 0.3.`)
+    }
+    return fn(...args)
+  }) as Fn
+}
+
 const ignoredIds = new Set<unknown>()
 
 /** Parts find each other by id, so some ids cannot be the user's. Said once for each id. */
