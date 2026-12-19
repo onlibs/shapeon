@@ -32,9 +32,17 @@ Text that is not finished yet (`1.`, `-`, `007`) is not rewritten while it means
 
 `formatOptions` takes the options of `Intl.NumberFormat`: a currency, a percent, the digits after the point. `locale` comes from [`ShapeonProvider`](/guide/texts), else `en-US`, so the server and the browser write the same. Typed text is read strictly: the signs between thousands count only where they belong, so `1,5` in English is not read as 15, and a text that is no whole number gives no value.
 
-```tsx
+::: code-group
+
+```tsx [React]
 <NumberInput label="Price" formatOptions={{ style: 'currency', currency: 'USD' }} defaultValue={1234.5} />
 ```
+
+```vue [Vue]
+<NumberInput label="Price" :format-options="{ style: 'currency', currency: 'USD' }" :default-value="1234.5" />
+```
+
+:::
 
 ### In Uzbek and Russian
 

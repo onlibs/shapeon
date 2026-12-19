@@ -26,13 +26,28 @@ Use `Select` when there are a few to a few dozen choices and only one is picked.
 
 `items` is a list of objects with `value`, `label` and, for a choice that cannot be picked, `disabled`. Keep your own fields: the change handler gives you the whole item as its second argument.
 
-```tsx
+::: code-group
+
+```tsx [React]
 <Select
   items={cities}
   value={city}
-  onValueChange={(value, { item }) => setRegion(item?.region ?? null)}
+  onValueChange={(value, { item }) => {
+    setCity(value)
+    setRegion(item?.region ?? null)
+  }}
 />
 ```
+
+```vue [Vue]
+<Select
+  v-model="city"
+  :items="cities"
+  @update:model-value="(value, { item }) => (region = item?.region ?? null)"
+/>
+```
+
+:::
 
 A number value comes back as a number. `null` means nothing is selected.
 
@@ -92,11 +107,21 @@ Give `name`, and the form sends the selected item's `value`. Nothing is sent whi
 
 Leave out `label` inside a `Field`: the field's label names the select, and a click on it moves focus to the trigger.
 
-```tsx
+::: code-group
+
+```tsx [React]
 <Field label="City" description="Where we deliver.">
   <Select name="city" items={cities} />
 </Field>
 ```
+
+```vue [Vue]
+<Field label="City" description="Where we deliver.">
+  <Select name="city" :items="cities" />
+</Field>
+```
+
+:::
 
 ### Position of the list
 

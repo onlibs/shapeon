@@ -30,9 +30,17 @@ Use `Checkbox` for one choice that the user confirms later, with a button: "I ag
 
 Give `name`, and the form sends `value` while the box is checked: `on` by default, as in HTML. Nothing is sent while it is not checked. `required` stops the form until it is checked.
 
-```tsx
+::: code-group
+
+```tsx [React]
 <Checkbox name="terms" required>I agree to the terms</Checkbox>
 ```
+
+```vue [Vue]
+<Checkbox name="terms" required>I agree to the terms</Checkbox>
+```
+
+:::
 
 ### The mark in the box
 

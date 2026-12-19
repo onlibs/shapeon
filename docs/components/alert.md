@@ -30,12 +30,23 @@ Use `Alert` for a message about the page or the form that stays until the proble
 
 Children go under the description, such as a button that fixes the problem. With the parts, the title can be a heading:
 
-```tsx
+::: code-group
+
+```tsx [React]
 <AlertRoot type="info" role="note">
   <AlertTitle as="h3">Good to know</AlertTitle>
   <AlertDescription>Prices include tax.</AlertDescription>
 </AlertRoot>
 ```
+
+```vue [Vue]
+<AlertRoot type="info" role="note">
+  <AlertTitle as="h3">Good to know</AlertTitle>
+  <AlertDescription>Prices include tax.</AlertDescription>
+</AlertRoot>
+```
+
+:::
 
 ## Accessibility
 

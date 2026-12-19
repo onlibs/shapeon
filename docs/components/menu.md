@@ -30,7 +30,9 @@ The simple `Menu` is the button itself: give `as={Button}` and its content, and 
 
 With the parts, a menu can have groups with a label, separators, items that toggle (`MenuCheckboxItem`) and items that pick one value (`MenuRadioGroup` and `MenuRadioItem`). Those keep the menu open after a choice.
 
-```tsx
+::: code-group
+
+```tsx [React]
 <MenuRoot>
   <MenuTrigger as={Button}>View</MenuTrigger>
   <MenuContent>
@@ -46,6 +48,25 @@ With the parts, a menu can have groups with a label, separators, items that togg
   </MenuContent>
 </MenuRoot>
 ```
+
+```vue [Vue]
+<MenuRoot>
+  <MenuTrigger :as="Button">View</MenuTrigger>
+  <MenuContent>
+    <MenuGroup>
+      <MenuGroupLabel>Show</MenuGroupLabel>
+      <MenuCheckboxItem v-model="grid">Grid</MenuCheckboxItem>
+    </MenuGroup>
+    <MenuSeparator />
+    <MenuRadioGroup v-model="size">
+      <MenuRadioItem value="small">Small</MenuRadioItem>
+      <MenuRadioItem value="large">Large</MenuRadioItem>
+    </MenuRadioGroup>
+  </MenuContent>
+</MenuRoot>
+```
+
+:::
 
 ### A menu inside a menu
 

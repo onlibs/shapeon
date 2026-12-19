@@ -27,6 +27,7 @@ In this order. Each step comes from a real need of the apps that use Shapeon.
 |---|---|
 | Kit | A finished, good-looking style for every component, in a few themes, and the components that are only looks: Card, Tag, Skeleton, EmptyState. With a guide to make a kit of your own. |
 | 0.3 Table | DataTable on a core of its own, with no table library under it: sorting, search, filters, selection and pages, done in the browser or on a server with the same state, kept in the address of the page. Large lists stay fast with virtual scrolling. |
+| Component review | Shapeon is compared with the big libraries: which components apps still miss, and whether the API leaves room for them. |
 
 ## Later
 
@@ -34,6 +35,7 @@ In this order. Each step comes from a real need of the apps that use Shapeon.
 |---|---|
 | More frameworks | Adapters on the same core, such as plain JavaScript and Angular. The core already runs without a framework, so a new adapter does not change it. |
 | 1.0 | No new components. The API is frozen, and these docs come in Uzbek and Russian too. |
+| After 1.0 | The components that the review finds missing come in minor versions, 1.1, 1.2 and on: each one adds, and nothing breaks. |
 
 Also planned before 1.0: an MCP server for AI assistants (`@shapeon/mcp`), and checks with VoiceOver and NVDA by hand.
 

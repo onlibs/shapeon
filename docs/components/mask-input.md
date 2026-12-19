@@ -32,11 +32,21 @@ Use `MaskInput` when every value has the same shape and the signs between the ch
 | `\` | writes the next sign as it is |
 | anything else | is written as it is |
 
-```tsx
+::: code-group
+
+```tsx [React]
 <MaskInput mask="+998 (##) ###-##-##" />   // a phone
 <MaskInput mask="#### #### #### ####" />    // a card
 <MaskInput mask="AA-####" />                // two letters, then four digits
 ```
+
+```vue [Vue]
+<MaskInput mask="+998 (##) ###-##-##" />   <!-- a phone -->
+<MaskInput mask="#### #### #### ####" />    <!-- a card -->
+<MaskInput mask="AA-####" />                <!-- two letters, then four digits -->
+```
+
+:::
 
 ### The value
 

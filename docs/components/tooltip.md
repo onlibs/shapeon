@@ -30,11 +30,21 @@ The simple `Tooltip` is the element itself: `as={Button}` makes the button the t
 
 A tooltip is not a name. An icon-only button needs `aria-label` too:
 
-```tsx
+::: code-group
+
+```tsx [React]
 <Tooltip as={Button} aria-label="Delete" content="Delete">
   <TrashIcon />
 </Tooltip>
 ```
+
+```vue [Vue]
+<Tooltip :as="Button" aria-label="Delete" content="Delete">
+  <TrashIcon />
+</Tooltip>
+```
+
+:::
 
 ### Timing and place
 

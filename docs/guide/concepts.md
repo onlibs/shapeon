@@ -70,10 +70,19 @@ Every control uses the same names:
 
 Give `defaultValue`, and the component keeps the value itself. Give `value` together with `onValueChange`, and your state decides:
 
-```tsx
+::: code-group
+
+```tsx [React]
 <Select items={cities} defaultValue={2} />                         // the component keeps it
 <Select items={cities} value={city} onValueChange={setCity} />     // your state keeps it
 ```
+
+```vue [Vue]
+<Select :items="cities" :default-value="2" />   <!-- the component keeps it -->
+<Select v-model="city" :items="cities" />       <!-- your ref keeps it -->
+```
+
+:::
 
 `undefined` at first means "not controlled". Once you have given a value, a later `undefined` means "empty". So a plain `useState()` or `ref()` works without a starting value.
 
@@ -81,7 +90,9 @@ Give `defaultValue`, and the component keeps the value itself. Give `value` toge
 
 If `onValueChange` does not change your state, the change does not happen. The screen and the form go back to the value you hold:
 
-```tsx
+::: code-group
+
+```tsx [React]
 <Select
   items={cities}
   value={city}
@@ -91,13 +102,32 @@ If `onValueChange` does not change your state, the change does not happen. The s
 />
 ```
 
+```vue [Vue]
+<!-- Xiva cannot be chosen today -->
+<Select
+  :items="cities"
+  :model-value="city"
+  @update:model-value="(next) => { if (next !== 4) city = next }"
+/>
+```
+
+:::
+
 ### The handler's arguments
 
 The first argument is always the value itself, so `onValueChange={setCity}` works. More details come second:
 
-```tsx
+::: code-group
+
+```tsx [React]
 onValueChange={(value, { item }) => console.log(value, item?.region)}
 ```
+
+```vue [Vue]
+@update:model-value="(value, { item }) => console.log(value, item?.region)"
+```
+
+:::
 
 ## Items
 
@@ -136,13 +166,22 @@ The component you pass must render one DOM element and pass its props on to it.
 
 A handler you put on a part runs before the part's own. Call `event.preventDefault()` in it, and the part skips what it would have done:
 
-```tsx
+::: code-group
+
+```tsx [React]
 <SelectTrigger
   onKeyDown={(event) => {
     if (event.key === 'ArrowDown') event.preventDefault() // no list on ArrowDown here
   }}
 />
 ```
+
+```vue [Vue]
+<!-- no list on ArrowDown here -->
+<SelectTrigger @keydown="(event) => { if (event.key === 'ArrowDown') event.preventDefault() }" />
+```
+
+:::
 
 ## Where attributes go
 

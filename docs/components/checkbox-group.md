@@ -36,13 +36,25 @@ Give `name`, and the form sends each ticked value under it: `days=1&days=3`. A f
 
 Without `items`, put your own `Checkbox` elements inside `CheckboxGroupRoot`, each with a `value`. A checkbox with `checked` instead, such as an "All" box, can stand in the group without being part of its value.
 
-```tsx
+::: code-group
+
+```tsx [React]
 <CheckboxGroupRoot name="chores" value={chosen} onValueChange={setChosen}>
   <CheckboxGroupLabel>Chores</CheckboxGroupLabel>
   <Checkbox value="dishes">Dishes</Checkbox>
   <Checkbox value="laundry">Laundry</Checkbox>
 </CheckboxGroupRoot>
 ```
+
+```vue [Vue]
+<CheckboxGroupRoot v-model="chosen" name="chores">
+  <CheckboxGroupLabel>Chores</CheckboxGroupLabel>
+  <Checkbox value="dishes">Dishes</Checkbox>
+  <Checkbox value="laundry">Laundry</Checkbox>
+</CheckboxGroupRoot>
+```
+
+:::
 
 ### Side by side
 
