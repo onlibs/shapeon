@@ -30,17 +30,29 @@ Wrap every form control that needs a hint or an error in a `Field`. It works wit
 
 `required`, `disabled`, `readOnly` and `invalid` on the field reach the control inside, unless the control sets them itself. The label gets `data-required` too, to draw a `*`.
 
-```tsx
+::: code-group
+
+```tsx [React]
 <Field label="Email" required>
   <Input name="email" type="email" />
 </Field>
 ```
 
+```vue [Vue]
+<Field label="Email" required>
+  <Input name="email" type="email" />
+</Field>
+```
+
+:::
+
 ### Your own layout
 
 The parts let you put the label, the hint and the error where you want:
 
-```tsx
+::: code-group
+
+```tsx [React]
 <FieldRoot invalid={Boolean(error)}>
   <FieldLabel>Email</FieldLabel>
   <Input name="email" />
@@ -48,6 +60,17 @@ The parts let you put the label, the hint and the error where you want:
   <FieldError>{error}</FieldError>
 </FieldRoot>
 ```
+
+```vue [Vue]
+<FieldRoot :invalid="Boolean(error)">
+  <FieldLabel>Email</FieldLabel>
+  <Input name="email" />
+  <FieldDescription>We never share it.</FieldDescription>
+  <FieldError>{{ error }}</FieldError>
+</FieldRoot>
+```
+
+:::
 
 In Vue, `label`, `description` and `error` can also be slots of `Field`.
 

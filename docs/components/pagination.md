@@ -30,9 +30,17 @@ There are as many buttons on every page, so the button under the pointer does no
 
 With `href`, the pages are links and the address decides the page. `{page}` in it becomes the number: `href="?page={page}"`. Your router's link component goes in `linkAs`.
 
-```tsx
+::: code-group
+
+```tsx [React]
 <Pagination pageCount={20} page={page} href="/catalog?page={page}" linkAs={Link} />
 ```
+
+```vue [Vue]
+<Pagination :page-count="20" :page="page" href="/catalog?page={page}" :link-as="RouterLink" />
+```
+
+:::
 
 ### Names
 

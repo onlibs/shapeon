@@ -54,11 +54,21 @@ An `error` that is not empty marks the field invalid. The control gets `aria-inv
 
 Any validation library works the same way: give the control its `value` and change handler from the library, and pass the library's error message to `Field`'s `error`.
 
-```tsx
+::: code-group
+
+```tsx [React]
 <Field label="Email" error={errors.email?.message}>
   <Input value={email} onValueChange={setEmail} />
 </Field>
 ```
+
+```vue [Vue]
+<Field label="Email" :error="errors.email">
+  <Input v-model="email" />
+</Field>
+```
+
+:::
 
 ## A refused change
 

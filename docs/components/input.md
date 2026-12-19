@@ -26,10 +26,19 @@ Use `Input` for one line of free text: a name, an email, a search. For several l
 
 `defaultValue` sets the first text, and a form reset returns to it. `value` with `onValueChange` (`v-model` in Vue) keeps the text in your state. `onValueChange` gets the text; `onChange` still works as on a plain `<input>`.
 
-```tsx
+::: code-group
+
+```tsx [React]
 <Input name="city" defaultValue="Toshkent" />
 <Input name="city" value={city} onValueChange={setCity} />
 ```
+
+```vue [Vue]
+<Input name="city" default-value="Toshkent" />
+<Input v-model="city" name="city" />
+```
+
+:::
 
 In Vue, `v-model.trim` and `v-model.number` work as on a plain `<input>`.
 

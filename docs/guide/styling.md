@@ -58,10 +58,19 @@ States are `data-*` attributes. Most are present or absent, with no value:
 
 `className` (React) and `class` (Vue) go on the part's element, so any CSS tool works. With Tailwind, the `data-*` variants read the states:
 
-```tsx
+::: code-group
+
+```tsx [React]
 <SelectTrigger className="rounded-lg border px-3 py-1.5 data-[state=open]:ring-2" />
 <SelectItem item={city} className="rounded px-2 data-[highlighted]:bg-indigo-50" />
 ```
+
+```vue [Vue]
+<SelectTrigger class="rounded-lg border px-3 py-1.5 data-[state=open]:ring-2" />
+<SelectItem :item="city" class="rounded px-2 data-[highlighted]:bg-indigo-50" />
+```
+
+:::
 
 ## Popups
 
@@ -100,10 +109,19 @@ Shapeon draws no looks. A few parts get an inline style only because they would 
 
 Your `style` wins over these: Shapeon puts yours over its own, property by property, and keeps the rest; a property you leave `undefined` keeps Shapeon's. On a positioner that includes the place of the popup: change it there only to put the popup somewhere else on purpose. A class cannot beat an inline style, so use `style` for these few properties, or the variables they read: the toaster is above everything through `--shapeon-toaster-z-index`.
 
-```tsx
+::: code-group
+
+```tsx [React]
 // Your own position for a checkbox, on a label that is already positioned.
 <Checkbox style={{ position: 'absolute', top: 8 }}>Remember me</Checkbox>
 ```
+
+```vue [Vue]
+<!-- Your own position for a checkbox, on a label that is already positioned. -->
+<Checkbox :style="{ position: 'absolute', top: '8px' }">Remember me</Checkbox>
+```
+
+:::
 
 ## Signs and icons
 

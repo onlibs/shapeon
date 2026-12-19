@@ -26,9 +26,17 @@ Use `Button` for an action: save, send, open. For going to another page, use a l
 
 While `loading` is on, the button ignores clicks, so a second click cannot send a form twice. It keeps focus and is announced as busy. `disabled` would drop focus to the top of the page instead.
 
-```tsx
+::: code-group
+
+```tsx [React]
 <Button type="submit" loading={saving}>Save</Button>
 ```
+
+```vue [Vue]
+<Button type="submit" :loading="saving">Save</Button>
+```
+
+:::
 
 ### Inside a form
 

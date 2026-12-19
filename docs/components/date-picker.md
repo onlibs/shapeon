@@ -38,9 +38,17 @@ The input shows the day in the order of `locale` (default `en-US`, `12/18/2026`)
 
 `min` and `max` are ISO dates. `isDateUnavailable` gets each day as an ISO date and returns `true` for one that cannot be chosen, such as a holiday. Such days are marked in the calendar and cannot be picked.
 
-```tsx
+::: code-group
+
+```tsx [React]
 <DatePicker min="2026-01-01" isDateUnavailable={(day) => holidays.includes(day)} />
 ```
+
+```vue [Vue]
+<DatePicker min="2026-01-01" :is-date-unavailable="(day) => holidays.includes(day)" />
+```
+
+:::
 
 ### A range
 

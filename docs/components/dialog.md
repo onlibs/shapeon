@@ -26,11 +26,21 @@ Use `Dialog` for a task that needs attention before going on: editing a record, 
 
 `trigger` gives the dialog its own button. Leave it out and open the dialog with `open` and `onOpenChange` (`v-model:open` in Vue):
 
-```tsx
+::: code-group
+
+```tsx [React]
 <Dialog open={open} onOpenChange={setOpen} title="Session ended">
   <Button onClick={() => setOpen(false)}>Sign in again</Button>
 </Dialog>
 ```
+
+```vue [Vue]
+<Dialog v-model:open="open" title="Session ended">
+  <Button @click="open = false">Sign in again</Button>
+</Dialog>
+```
+
+:::
 
 `DialogClose` closes it; any button inside can close it through your state as well.
 

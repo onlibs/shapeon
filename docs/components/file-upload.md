@@ -26,12 +26,30 @@ Use `FileUpload` for documents and pictures that a form sends: a passport scan, 
 
 The value is the list of taken files (`File[]`). The change handler gets, as its second argument, `rejected`: the files that were not taken, each with its reasons.
 
-```tsx
+::: code-group
+
+```tsx [React]
 onValueChange={(files, { rejected }) => {
   setFiles(files)
   for (const { file, problems } of rejected) console.log(file.name, problems)
 }}
 ```
+
+```vue [Vue]
+<script setup lang="ts">
+import type { FileRejection } from '@shapeon/vue/file-upload'
+
+function report(_files: File[], { rejected }: { rejected: FileRejection[] }) {
+  for (const { file, problems } of rejected) console.log(file.name, problems)
+}
+</script>
+
+<template>
+  <FileUpload v-model="files" @update:model-value="report" />
+</template>
+```
+
+:::
 
 ### Limits
 
