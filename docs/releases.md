@@ -4,9 +4,12 @@ description: What each Shapeon version brings, and how to update from the one be
 
 # Releases
 
-Nothing is on npm yet. The versions below are stages in the repository. From the first published version on, each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks.
+Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
 
-## 0.2
+## 0.2.0
+
+On npm as `@shapeon/react`, `@shapeon/vue` and `@shapeon/core`.
+
 
 Complex inputs, for apps with many forms.
 

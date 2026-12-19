@@ -30,6 +30,6 @@ features:
     details: Every component is its own entry point. What you do not import is not in your bundle, and size limits run in CI.
 ---
 
-::: warning Not on npm yet
-Shapeon is in 0.x and not published. The API may change in any minor version until 1.0. See the [roadmap](/roadmap).
+::: warning In 0.x
+The API may change in any minor version until 1.0; the [releases](/releases) say how to update. See the [roadmap](/roadmap).
 :::

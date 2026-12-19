@@ -11,9 +11,18 @@ set -e
 [ $# -gt 0 ] || set -- core react vue
 for p in "$@"; do
   echo "== @shapeon/$p"
-  npm trust list "@shapeon/$p"
-  printf 'Id to revoke (Enter: nothing to revoke): '
-  read -r id
-  if [ -n "$id" ]; then npm trust revoke "@shapeon/$p" --id="$id"; fi
+  list=$(npm trust list "@shapeon/$p" 2>&1)
+  echo "$list"
+  if echo "$list" | grep -q 'repository: onlibs/shapeon' && echo "$list" | grep -q 'file: release.yml'; then
+    echo "Already trusts onlibs/shapeon: nothing to do."
+    continue
+  fi
+  # A package trusts one repository: an old one, after a move, is revoked first.
+  if ! echo "$list" | grep -q 'No trust configurations'; then
+    printf 'It trusts another repository, above. Its id, to revoke it (Enter: stop): '
+    read -r id || id=
+    [ -n "$id" ] || exit 1
+    npm trust revoke "@shapeon/$p" --id="$id"
+  fi
   npm trust github "@shapeon/$p" --repo onlibs/shapeon --file release.yml --allow-publish -y
 done
