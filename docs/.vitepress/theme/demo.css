@@ -624,6 +624,32 @@
   cursor: not-allowed;
 }
 
+/* A spinner for the examples of long lists. The list is drawn at the end of the page, out of `.demo`. */
+[data-shapeon~="combobox-loading"] .spinner {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 6px;
+  border: 2px solid var(--demo-line);
+  border-top-color: var(--demo-accent);
+  border-radius: 50%;
+  vertical-align: -0.1em;
+  animation: demo-spin 0.8s linear infinite;
+}
+@keyframes demo-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+/* Held at the bottom of the list, where the eye is while it scrolls. */
+[data-shapeon~="combobox-loading"] {
+  position: sticky;
+  bottom: -4px;
+  padding: 6px 8px;
+  background: var(--demo-bg);
+  color: var(--demo-muted);
+}
+
 /* Dialog. */
 [data-shapeon~="dialog-trigger"]:not([data-shapeon~="button"]),
 [data-shapeon~="dialog-close"]:not([data-shapeon~="button"]),

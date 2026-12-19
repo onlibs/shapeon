@@ -10,8 +10,9 @@ import { type Attrs, type Defined, joinIds, keysOf, type Normalize, partsOf, pla
 import { type ControlOptions, controlOptionKeys, idOf } from './control'
 import type { FieldControl } from './field'
 import { checkItems, findItem, type ItemData, type ItemValue, keyOf } from './items'
+import { type MoreLoader, nearEnd } from './more'
 import { keepOpenForToasts } from './outside'
-import { positionerStyle } from './popup'
+import { placed, positionerStyle } from './popup'
 import type { SelectPlacement } from './select'
 import { en, type Texts } from './texts'
 
@@ -44,6 +45,11 @@ export interface ComboboxOptions<Item extends ItemData = ItemData> extends Contr
   filter?: ((item: Item, search: string) => boolean) | false | undefined
   /** Results are on their way: the list tells screen readers, and the empty part stays hidden. */
   loading?: boolean | undefined
+  /**
+   * More results can be loaded: when the list is scrolled near its end, or its last item is
+   * highlighted, the adapter's `onLoadMore` is called for the next page.
+   */
+  hasMore?: boolean | undefined
   /** Opens the list on a click in the input. Default true. */
   openOnClick?: boolean | undefined
   /** Default `bottom-start`. */
@@ -73,6 +79,7 @@ export const comboboxOptionKeys: Record<keyof ComboboxOptions, true> =
     placeholder: true,
     filter: true,
     loading: true,
+    hasMore: true,
     openOnClick: true,
     placement: true,
     offset: true,
@@ -183,6 +190,7 @@ export function comboboxMachineProps<Item extends ItemData>(
     placement,
     offset,
     openOnClick,
+    hasMore: _hasMore,
     triggerLabel,
     clearLabel,
     emptyLabel,
@@ -246,8 +254,16 @@ export interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
   empty: boolean
   /** Whether results are on their way (`loading`). */
   loading: boolean
+  /** Whether more results can be loaded (`hasMore`). */
+  hasMore: boolean
+  /** Asks for the next page now: for a button of your own. It asks again after an error too. */
+  loadMore(): void
+  /** Asks for the next page when the end of the open list is in view. The parts call it after each render. */
+  checkMore(): void
   /** The default text of the empty part. */
   emptyLabel: string
+  /** The default text of the loading part. */
+  loadingLabel: string
   /** Moves the focus to the input. */
   focus(): void
   getRootProps(): Props
@@ -262,6 +278,8 @@ export interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
   getItemProps(item: Item): Props
   getItemIndicatorProps(item: Item): Props
   getEmptyProps(): Props
+  /** Shown while results load: your spinner goes in it. Screen readers hear `loadingLabel` instead. */
+  getLoadingProps(): Props
   /** Sends the value with a form. Render it inside the root. */
   getHiddenInputProps(): Props
 }
@@ -297,17 +315,44 @@ function closeOnLeave(service: Service, event: BlurEvent): void {
 
 export function connectCombobox<Item extends ItemData, Props = Attrs>(
   service: Service,
-  options: Pick<ComboboxOptions<Item>, 'name' | 'form' | 'disabled' | 'emptyLabel'>,
+  options: Pick<
+    ComboboxOptions<Item>,
+    'name' | 'form' | 'disabled' | 'emptyLabel' | 'loadingLabel' | 'hasMore'
+  >,
   state: ComboboxState<Item>,
   handlers: Pick<ComboboxHandlers<Item>, 'onValueChange' | 'onType' | 'onLeave'>,
   normalize: Normalize,
   field: FieldControl | undefined,
   texts: Texts['combobox'] = en.combobox,
+  more?: MoreLoader,
 ): ComboboxApi<Item, Props> {
   const api = connect(service, plain)
   const part = partsOf<Props>('combobox', normalize)
   const { value, item } = state
   const loading = Boolean(service.prop('loading'))
+  const hasMore = !!options.hasMore
+  more?.loading(loading)
+  // Pages are of all the items, not of those that match the typed text.
+  const loadMore = (force = false) => {
+    if (hasMore && !loading) more?.request(state.items, force)
+  }
+  const contentId = `combobox:${service.prop('id')}:content`
+  const checkMore = (): void => {
+    if (!api.open || !hasMore || loading) return
+    const last = state.matches[state.matches.length - 1]
+    if (last !== undefined && api.highlightedValue === String(last.value)) {
+      loadMore()
+      return
+    }
+    const content = service.scope.getById(contentId)
+    // Before the list is placed it has no height limit yet, and any list looks short.
+    if (content && !placed(content)) {
+      more?.later()
+      return
+    }
+    if (nearEnd(content)) loadMore()
+  }
+  if (more) more.check = checkMore
   const empty = state.matches.length === 0 && !loading
   return {
     open: api.open,
@@ -323,6 +368,10 @@ export function connectCombobox<Item extends ItemData, Props = Attrs>(
     empty,
     loading,
     emptyLabel: options.emptyLabel ?? texts.empty,
+    loadingLabel: options.loadingLabel ?? texts.loading,
+    hasMore,
+    loadMore: () => loadMore(true),
+    checkMore,
     focus: api.focus,
     getRootProps: () => part('root', api.getRootProps()),
     getLabelProps: () => part('label', api.getLabelProps()),
@@ -362,11 +411,17 @@ export function connectCombobox<Item extends ItemData, Props = Attrs>(
       const attrs = api.getPositionerProps() as Attrs
       return part('positioner', attrs, positionerStyle(attrs))
     },
-    getContentProps: () => part('content', api.getContentProps()),
+    getContentProps: () =>
+      part('content', api.getContentProps(), {
+        onScroll: (event: { currentTarget: unknown }) => {
+          if (nearEnd(event.currentTarget as Element)) loadMore()
+        },
+      }),
     getItemProps: (it) => part('item', api.getItemProps({ item: it })),
     getItemIndicatorProps: (it) => part('item-indicator', api.getItemIndicatorProps({ item: it })),
     // Screen readers hear the same from the engine, which says it once typing stops.
     getEmptyProps: () => part('empty', { 'aria-hidden': true }),
+    getLoadingProps: () => part('loading', { 'aria-hidden': true }),
     getHiddenInputProps: () =>
       normalize.input({
         type: 'hidden',

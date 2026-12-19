@@ -145,3 +145,30 @@ test('keyboard: the label and the arrows; the button opens the list and is not a
   await trigger.click()
   await expect(page.getByRole('listbox')).toHaveCount(0)
 })
+
+test('a long list loads more near its end, once per page, with its own spinner', async ({
+  page,
+}) => {
+  const paged = box(page, 'Paged')
+  const state = page.getByTestId('paged-state')
+  await paged.click()
+  const list = page.getByRole('listbox')
+  // Twenty are more than the list shows: nothing more yet.
+  await expect(options(page)).toHaveCount(20)
+  await expect(state).toHaveText('{"count":20,"asked":0}')
+  // Scrolled to its end: the next page, and the spinner while it comes.
+  await list.evaluate((element) => element.scrollTo(0, element.scrollHeight))
+  await expect(page.getByTestId('spinner')).toBeVisible()
+  await expect(options(page)).toHaveCount(40)
+  await expect(page.getByTestId('spinner')).toBeHidden()
+  await expect(state).toHaveText('{"count":40,"asked":1}')
+  // With the keyboard: the last item highlighted asks too.
+  await page.keyboard.press('Escape')
+  await paged.press('ArrowUp')
+  await expect(options(page)).toHaveCount(60)
+  await expect(state).toHaveText('{"count":60,"asked":2}')
+  // No more pages: the end of the list asks nothing.
+  await list.evaluate((element) => element.scrollTo(0, element.scrollHeight))
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 300)))
+  await expect(state).toHaveText('{"count":60,"asked":2}')
+})

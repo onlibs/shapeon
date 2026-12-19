@@ -281,7 +281,11 @@ interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
     matches: readonly Item[];
     empty: boolean;
     loading: boolean;
+    hasMore: boolean;
+    loadMore(): void;
+    checkMore(): void;
     emptyLabel: string;
+    loadingLabel: string;
     focus(): void;
     getRootProps(): Props;
     getLabelProps(): Props;
@@ -294,6 +298,7 @@ interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
     getItemProps(item: Item): Props;
     getItemIndicatorProps(item: Item): Props;
     getEmptyProps(): Props;
+    getLoadingProps(): Props;
     getHiddenInputProps(): Props;
 }
 
@@ -335,6 +340,8 @@ const ComboboxLabel: PartComponent<"label">
 
 type ComboboxLabelProps = PartProps<"label">;
 
+const ComboboxLoading: PartComponent<"div">
+
 interface ComboboxOptions<Item extends ItemData = ItemData> extends Omit<ComboboxOptions<Item>, "readOnly"> {
     readonly?: boolean | undefined;
 }
@@ -354,7 +361,12 @@ interface ComboboxRootOptions<Item extends ItemData> extends Omit<ComboboxOption
         item: Item | null;
     }) => void) | undefined;
     "onUpdate:open"?: ((open: boolean) => void) | undefined;
-    onSearchChange?: ((search: string) => void) | undefined;
+    onSearchChange?: ((search: string, details: {
+        signal: AbortSignal;
+    }) => void) | undefined;
+    onLoadMore?: ((details: {
+        signal: AbortSignal;
+    }) => void) | undefined;
 }
 
 type ComboboxRootProps<Item extends ItemData = ItemData> = PartProps<"div", ComboboxRootOptions<Item>>;
@@ -364,6 +376,7 @@ interface ComboboxSlots<Item extends ItemData = ItemData> {
     item?: ((props: {
         item: Item;
     }) => VNodeChild) | undefined;
+    loading?: (() => VNodeChild) | undefined;
 }
 
 const ComboboxTrigger: PartComponent<"button">
@@ -387,7 +400,12 @@ interface UseComboboxOptions<Item extends ItemData = ItemData> extends ComboboxO
         item: Item | null;
     }) => void) | undefined;
     onOpenChange?: ((open: boolean) => void) | undefined;
-    onSearchChange?: ((search: string) => void) | undefined;
+    onSearchChange?: ((search: string, details: {
+        signal: AbortSignal;
+    }) => void) | undefined;
+    onLoadMore?: ((details: {
+        signal: AbortSignal;
+    }) => void) | undefined;
 }
 
 type UseComboboxReturn<Item extends ItemData = ItemData> = ComputedRef<ComboboxApi<Item, HTMLAttributes>>;

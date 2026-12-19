@@ -21,12 +21,38 @@ function useRemoteCities() {
   return { found, loading, search }
 }
 
+/** Places from a "server", twenty at a time, after a moment. */
+const places = Array.from({ length: 60 }, (_, index) => ({
+  value: index + 1,
+  label: `Place ${index + 1}`,
+}))
+
+function usePagedPlaces() {
+  const [shown, setShown] = useState(places.slice(0, 20))
+  const [loading, setLoading] = useState(false)
+  const [asked, setAsked] = useState(0)
+  const more = ({ signal }: { signal: AbortSignal }) => {
+    setLoading(true)
+    setAsked((count) => count + 1)
+    const timer = setTimeout(() => {
+      setShown((now) => places.slice(0, now.length + 20))
+      setLoading(false)
+    }, 200)
+    signal.addEventListener('abort', () => {
+      clearTimeout(timer)
+      setLoading(false)
+    })
+  }
+  return { shown, loading, asked, more, hasMore: shown.length < places.length }
+}
+
 export function Searches() {
   const [sent, setSent] = useState('')
   const [town, setTown] = useState<number | null>(null)
   const [search, setSearch] = useState('')
   const [picky, setPicky] = useState<number | null>(1)
   const remote = useRemoteCities()
+  const paged = usePagedPlaces()
   return (
     <section aria-label="Search">
       <h2>Combobox</h2>
@@ -73,6 +99,15 @@ export function Searches() {
           onSearchChange={remote.search}
           renderItem={(city) => `${city.label} (${city.region})`}
         />
+        <Combobox
+          label="Paged"
+          name="paged"
+          items={paged.shown}
+          loading={paged.loading}
+          hasMore={paged.hasMore}
+          onLoadMore={paged.more}
+          renderLoading={() => <span data-testid="spinner">Loading more…</span>}
+        />
         <div className="row">
           <Button type="submit">Send</Button>
           <Button type="reset">Reset</Button>
@@ -80,6 +115,9 @@ export function Searches() {
       </form>
       <output data-testid="search">{sent}</output>
       <output data-testid="search-state">{JSON.stringify({ town, search, picky })}</output>
+      <output data-testid="paged-state">
+        {JSON.stringify({ count: paged.shown.length, asked: paged.asked })}
+      </output>
     </section>
   )
 }

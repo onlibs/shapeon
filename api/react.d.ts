@@ -244,7 +244,7 @@ type UseCheckboxGroupReturn<Item extends ItemData = ItemData> = CheckboxGroupApi
 
 // @shapeon/react/combobox
 
-function Combobox<Item extends ItemData>({ label, renderItem, ...root }: ComboboxProps<Item>): ReactNode;
+function Combobox<Item extends ItemData>({ label, renderItem, renderLoading, ...root }: ComboboxProps<Item>): ReactNode;
 
 interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
     open: boolean;
@@ -256,7 +256,11 @@ interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
     matches: readonly Item[];
     empty: boolean;
     loading: boolean;
+    hasMore: boolean;
+    loadMore(): void;
+    checkMore(): void;
     emptyLabel: string;
+    loadingLabel: string;
     focus(): void;
     getRootProps(): Props;
     getLabelProps(): Props;
@@ -269,6 +273,7 @@ interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
     getItemProps(item: Item): Props;
     getItemIndicatorProps(item: Item): Props;
     getEmptyProps(): Props;
+    getLoadingProps(): Props;
     getHiddenInputProps(): Props;
 }
 
@@ -310,6 +315,10 @@ const ComboboxLabel: PartComponent<"label">
 
 type ComboboxLabelProps = PartProps<"label">;
 
+const ComboboxLoading: PartComponent<"div">
+
+type ComboboxLoadingProps = PartProps<"div">;
+
 interface ComboboxOptions<Item extends ItemData = ItemData> extends ControlOptions {
     items: readonly Item[];
     value?: Item["value"] | null | undefined;
@@ -320,6 +329,7 @@ interface ComboboxOptions<Item extends ItemData = ItemData> extends ControlOptio
     placeholder?: string | undefined;
     filter?: ((item: Item, search: string) => boolean) | false | undefined;
     loading?: boolean | undefined;
+    hasMore?: boolean | undefined;
     openOnClick?: boolean | undefined;
     placement?: ComboboxPlacement | undefined;
     offset?: number | undefined;
@@ -335,6 +345,7 @@ type ComboboxPlacement = SelectPlacement;
 type ComboboxProps<Item extends ItemData = ItemData> = ComboboxRootProps<Item> & {
     label?: ReactNode;
     renderItem?: ((item: Item) => ReactNode) | undefined;
+    renderLoading?: (() => ReactNode) | undefined;
 };
 
 const ComboboxRoot: <Item extends ItemData>(props: ComboboxRootProps<Item>) => ReactNode
@@ -362,7 +373,12 @@ interface UseComboboxOptions<Item extends ItemData = ItemData> extends ComboboxO
         item: Item | null;
     }) => void) | undefined;
     onOpenChange?: ((open: boolean) => void) | undefined;
-    onSearchChange?: ((search: string) => void) | undefined;
+    onSearchChange?: ((search: string, details: {
+        signal: AbortSignal;
+    }) => void) | undefined;
+    onLoadMore?: ((details: {
+        signal: AbortSignal;
+    }) => void) | undefined;
 }
 
 type UseComboboxReturn<Item extends ItemData = ItemData> = ComboboxApi<Item, HTMLAttributes<HTMLElement>>;

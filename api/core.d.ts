@@ -162,7 +162,11 @@ interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
     matches: readonly Item[];
     empty: boolean;
     loading: boolean;
+    hasMore: boolean;
+    loadMore(): void;
+    checkMore(): void;
     emptyLabel: string;
+    loadingLabel: string;
     focus(): void;
     getRootProps(): Props;
     getLabelProps(): Props;
@@ -175,6 +179,7 @@ interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
     getItemProps(item: Item): Props;
     getItemIndicatorProps(item: Item): Props;
     getEmptyProps(): Props;
+    getLoadingProps(): Props;
     getHiddenInputProps(): Props;
 }
 
@@ -211,6 +216,7 @@ interface ComboboxOptions<Item extends ItemData = ItemData> extends ControlOptio
     placeholder?: string | undefined;
     filter?: ((item: Item, search: string) => boolean) | false | undefined;
     loading?: boolean | undefined;
+    hasMore?: boolean | undefined;
     openOnClick?: boolean | undefined;
     placement?: ComboboxPlacement | undefined;
     offset?: number | undefined;
@@ -242,7 +248,7 @@ function connectCheckboxGroup<Item extends ItemData, Props = Attrs>(id: string, 
     readonly current: boolean;
 } | undefined): CheckboxGroupApi<Item, Props>;
 
-function connectCombobox<Item extends ItemData, Props = Attrs>(service: Service, options: Pick<ComboboxOptions<Item>, "name" | "form" | "disabled" | "emptyLabel">, state: ComboboxState<Item>, handlers: Pick<ComboboxHandlers<Item>, "onValueChange" | "onType" | "onLeave">, normalize: Normalize, field: FieldControl | undefined, texts?: Texts["combobox"]): ComboboxApi<Item, Props>;
+function connectCombobox<Item extends ItemData, Props = Attrs>(service: Service, options: Pick<ComboboxOptions<Item>, "name" | "form" | "disabled" | "emptyLabel" | "loadingLabel" | "hasMore">, state: ComboboxState<Item>, handlers: Pick<ComboboxHandlers<Item>, "onValueChange" | "onType" | "onLeave">, normalize: Normalize, field: FieldControl | undefined, texts?: Texts["combobox"], more?: MoreLoader): ComboboxApi<Item, Props>;
 
 function connectDatePicker<Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined, form: DatePickerForm, texts?: Texts["datePicker"]): DatePickerApi<Props>;
 
@@ -290,6 +296,8 @@ interface ControlOptions {
     form?: string | undefined;
     dir?: "ltr" | "rtl" | undefined;
 }
+
+function createMoreLoader(): MoreLoader;
 
 function createNumberSpinner(): NumberSpinner;
 
@@ -691,6 +699,18 @@ type MessageType = "info" | "success" | "warning" | "error";
 
 function missingRoot(part: string, root: string): Error;
 
+interface MoreLoader {
+    request(items: readonly unknown[], force?: boolean): void;
+    loading(running: boolean): void;
+    abort(stale?: readonly unknown[]): void;
+    later(): void;
+    check: (() => void) | undefined;
+    dispose(): void;
+    onLoadMore: ((details: {
+        signal: AbortSignal;
+    }) => void) | undefined;
+}
+
 interface MultiSelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     open: boolean;
     setOpen(open: boolean): void;
@@ -743,6 +763,8 @@ interface MultiSelectOptions<Item extends ItemData = ItemData> extends ControlOp
 }
 
 type MultiSelectPlacement = SelectPlacement;
+
+function nearEnd(element: Element | null | undefined, margin?: number): boolean;
 
 function nestMenu(child: Service, parent: Service): () => void;
 
@@ -907,6 +929,8 @@ interface PinInputOptions extends ControlOptions {
     autoSubmit?: boolean | undefined;
     inputLabel?: ((index: number, count: number) => string) | undefined;
 }
+
+function placed(content: Element): boolean;
 
 type Placement = "top" | "top-start" | "top-end" | "bottom" | "bottom-start" | "bottom-end" | "left" | "left-start" | "left-end" | "right" | "right-start" | "right-end";
 

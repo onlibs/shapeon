@@ -15,6 +15,7 @@ import {
   comboboxMachineProps,
   comboboxMatches,
   connectCombobox,
+  createMoreLoader,
   type ItemData,
   type ItemValue,
   inField,
@@ -85,9 +86,14 @@ export interface UseComboboxOptions<Item extends ItemData = ItemData>
   /**
    * Called with the text that the user types, and with `''` once typing is over: an item is
    * picked, the list closes or focus leaves. For results from a server: load the items for the
-   * text, and set `:filter="false"`.
+   * text, and set `:filter="false"`. The signal ends when another text comes: stop the old request.
    */
-  onSearchChange?: ((search: string) => void) | undefined
+  onSearchChange?: ((search: string, details: { signal: AbortSignal }) => void) | undefined
+  /**
+   * Called for the next page while `has-more`, when the list is scrolled near its end or its last
+   * item is highlighted; once per page. The signal ends with a new search.
+   */
+  onLoadMore?: ((details: { signal: AbortSignal }) => void) | undefined
 }
 
 /** State and attributes of a combobox, for your own markup. */
@@ -150,17 +156,29 @@ export function useCombobox<Item extends ItemData>(
       onValueChange: _onValueChange,
       onOpenChange: _onOpenChange,
       onSearchChange: _onSearchChange,
+      onLoadMore: _onLoadMore,
       readonly,
       ...rest
     } = toValue(options)
     return inField({ ...rest, readOnly: readonly, open: open.value }, control())
   }
 
+  // The pages of a long list, and the request for the newest search: a new search ends both.
+  const more = createMoreLoader()
+  more.onLoadMore = (details) => toValue(options).onLoadMore?.(details)
+  let searching: AbortController | undefined
+  const searchChanged = (text: string) => {
+    searching?.abort()
+    searching = new AbortController()
+    // The items of the old text are no page of the new one: nothing more until new ones come.
+    more.abort(toValue(options).items)
+    toValue(options).onSearchChange?.(text, { signal: searching.signal })
+  }
   const endSearch = () => {
     const was = search.value
     if (was === null) return
     search.value = null
-    if (was !== '') toValue(options).onSearchChange?.('')
+    if (was !== '') searchChanged('')
   }
   const change: ComboboxHandlers<Item>['onValueChange'] = (next, details) => {
     if (details.item) picked.value = details.item
@@ -179,7 +197,7 @@ export function useCombobox<Item extends ItemData>(
     },
     onType: (text) => {
       search.value = text
-      toValue(options).onSearchChange?.(text)
+      searchChanged(text)
       // An empty input is no value: Backspace to the start clears it.
       if (text === '') change(null, { item: null })
     },
@@ -208,8 +226,15 @@ export function useCombobox<Item extends ItemData>(
       normalizeProps,
       control(),
       texts.value.combobox,
+      more,
     ),
   )
+  // After each change on the page: a short list, or one scrolled to its end, asks for the next page.
+  watch(api, () => api.value.checkMore(), { flush: 'post' })
+  onBeforeUnmount(() => {
+    more.dispose()
+    searching?.abort()
+  })
   let stop: (() => void) | undefined
   onMounted(() => {
     stop = trackGroupReset(
@@ -256,6 +281,7 @@ const rootProps = {
   placeholder: anyProp,
   filter: anyProp,
   loading: optionalBoolean,
+  hasMore: optionalBoolean,
   openOnClick: optionalBoolean,
   placement: anyProp,
   offset: anyProp,
@@ -266,7 +292,7 @@ const rootProps = {
   resultsLabel: anyProp,
 }
 
-const rootEmits = ['update:modelValue', 'update:open', 'searchChange']
+const rootEmits = ['update:modelValue', 'update:open', 'searchChange', 'loadMore']
 
 export interface ComboboxRootOptions<Item extends ItemData>
   extends Omit<ComboboxOptions<Item>, 'value'> {
@@ -280,9 +306,11 @@ export interface ComboboxRootOptions<Item extends ItemData>
   'onUpdate:open'?: ((open: boolean) => void) | undefined
   /**
    * The text that the user types, and `''` once typing is over. For results from a server:
-   * load the items for the text, and set `:filter="false"`.
+   * load the items for the text, and set `:filter="false"`. The signal ends with the next text.
    */
-  onSearchChange?: ((search: string) => void) | undefined
+  onSearchChange?: ((search: string, details: { signal: AbortSignal }) => void) | undefined
+  /** The next page, while `has-more`, near the end of the list. The signal ends with a new search. */
+  onLoadMore?: ((details: { signal: AbortSignal }) => void) | undefined
 }
 
 export type ComboboxRootProps<Item extends ItemData = ItemData> = PartProps<
@@ -305,7 +333,8 @@ export const ComboboxRoot: <Item extends ItemData>(
         value: modelValue as ItemValue | null | undefined,
         onValueChange: (value, details) => emit('update:modelValue', value, details),
         onOpenChange: (open) => emit('update:open', open),
-        onSearchChange: (search) => emit('searchChange', search),
+        onSearchChange: (search, details) => emit('searchChange', search, details),
+        onLoadMore: (details) => emit('loadMore', details),
       }
     })
     provide(comboboxKey, api)
@@ -406,6 +435,7 @@ export const ComboboxContent: PartComponent<'div', ComboboxContentOptions> = /* 
           ? slots.default()
           : [
               ...api.value.matches.map((item) => h(ComboboxItem, { key: item.value, item })),
+              h(ComboboxLoading),
               h(ComboboxEmpty),
             ],
     )
@@ -486,6 +516,29 @@ export const ComboboxEmpty: PartComponent<'div'> = /* @__PURE__ */ define(
   },
 )
 
+/**
+ * Shown in the list while results load: put your spinner in its slot. Without one it shows
+ * `loadingLabel`. Screen readers hear `loadingLabel` from the list itself.
+ */
+export const ComboboxLoading: PartComponent<'div'> = /* @__PURE__ */ define(
+  'ComboboxLoading',
+  {},
+  [],
+  (props, { attrs, slots }) => {
+    const api = useComboboxContext('ComboboxLoading')
+    return () =>
+      api.value.loading
+        ? renderPart(
+            'div',
+            props.as,
+            attrs,
+            raw(api.value.getLoadingProps()),
+            slots.default ?? (() => api.value.loadingLabel),
+          )
+        : null
+  },
+)
+
 export type ComboboxProps<Item extends ItemData = ItemData> = PartProps<
   'div',
   ComboboxRootOptions<Item> & {
@@ -500,6 +553,8 @@ export interface ComboboxSlots<Item extends ItemData = ItemData> {
   label?: (() => VNodeChild) | undefined
   /** Content of an item. Default: its label. */
   item?: ((props: { item: Item }) => VNodeChild) | undefined
+  /** Shown in the list while results load, such as your spinner. Default: `loadingLabel`. */
+  loading?: (() => VNodeChild) | undefined
 }
 
 /**
@@ -526,6 +581,7 @@ export const Combobox: <Item extends ItemData>(
       } = props as unknown as ComboboxProps & { modelModifiers?: unknown }
       const labelSlot = shownSlot(slots.label, label)
       const itemSlot = slots.item
+      const loadingSlot = slots.loading
       const [focus, rest] = splitFocusAttrs(attrs)
       return h(
         ComboboxRoot as never,
@@ -535,7 +591,9 @@ export const Combobox: <Item extends ItemData>(
           'onUpdate:modelValue': (value: unknown, details: unknown) =>
             emit('update:modelValue', value, details),
           'onUpdate:open': (open: boolean) => emit('update:open', open),
-          onSearchChange: (search: string) => emit('searchChange', search),
+          onSearchChange: (search: string, details: unknown) =>
+            emit('searchChange', search, details),
+          onLoadMore: (details: unknown) => emit('loadMore', details),
         },
         {
           default: () => [
@@ -546,11 +604,14 @@ export const Combobox: <Item extends ItemData>(
             h(
               ComboboxContent,
               null,
-              itemSlot && {
+              (itemSlot || loadingSlot) && {
                 default: () => [
-                  h(ComboboxItems, null, {
-                    default: (item: ItemData) => itemSlot({ item } as never),
-                  }),
+                  h(
+                    ComboboxItems,
+                    null,
+                    itemSlot && { default: (item: ItemData) => itemSlot({ item } as never) },
+                  ),
+                  h(ComboboxLoading, null, loadingSlot && { default: loadingSlot }),
                   h(ComboboxEmpty),
                 ],
               },
@@ -561,7 +622,7 @@ export const Combobox: <Item extends ItemData>(
     },
 )
 
-/** The matching items, each with the slot's content. */
+/** The matching items, each with the slot's content, or its label. */
 const ComboboxItems = /* @__PURE__ */ define('ComboboxItems', {}, [], (_props, { slots }) => {
   const api = useComboboxContext('ComboboxContent')
   return () =>
@@ -569,7 +630,10 @@ const ComboboxItems = /* @__PURE__ */ define('ComboboxItems', {}, [], (_props, {
       h(
         ComboboxItem,
         { key: item.value, item },
-        { default: () => (slots.default as unknown as (item: ItemData) => VNodeChild)(item) },
+        // Without the slot, an item shows its label.
+        slots.default && {
+          default: () => (slots.default as unknown as (item: ItemData) => VNodeChild)(item),
+        },
       ),
     )
 }) as PartComponent<'div'>

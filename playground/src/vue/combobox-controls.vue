@@ -24,6 +24,27 @@ function lookUp(text: string) {
   }, 300)
 }
 
+// Places from a "server", twenty at a time, after a moment.
+const places = Array.from({ length: 60 }, (_, index) => ({
+  value: index + 1,
+  label: `Place ${index + 1}`,
+}))
+const shownPlaces = shallowRef(places.slice(0, 20))
+const pagedLoading = ref(false)
+const asked = ref(0)
+function loadMore({ signal }: { signal: AbortSignal }) {
+  pagedLoading.value = true
+  asked.value++
+  const timer = setTimeout(() => {
+    shownPlaces.value = places.slice(0, shownPlaces.value.length + 20)
+    pagedLoading.value = false
+  }, 200)
+  signal.addEventListener('abort', () => {
+    clearTimeout(timer)
+    pagedLoading.value = false
+  })
+}
+
 function submit(event: Event) {
   sent.value = JSON.stringify([...new FormData(event.currentTarget as HTMLFormElement)])
 }
@@ -71,6 +92,16 @@ function noSamarqand(value: number | null) {
       >
         <template #item="{ item }">{{ item.label }} ({{ item.region }})</template>
       </Combobox>
+      <Combobox
+        label="Paged"
+        name="paged"
+        :items="shownPlaces"
+        :loading="pagedLoading"
+        :has-more="shownPlaces.length < places.length"
+        @load-more="loadMore"
+      >
+        <template #loading><span data-testid="spinner">Loading more…</span></template>
+      </Combobox>
       <div class="row">
         <Button type="submit">Send</Button>
         <Button type="reset">Reset</Button>
@@ -78,5 +109,8 @@ function noSamarqand(value: number | null) {
     </form>
     <output data-testid="search">{{ sent }}</output>
     <output data-testid="search-state">{{ JSON.stringify({ town, search, picky }) }}</output>
+    <output data-testid="paged-state">
+      {{ JSON.stringify({ count: shownPlaces.length, asked }) }}
+    </output>
   </section>
 </template>

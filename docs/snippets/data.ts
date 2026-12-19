@@ -37,3 +37,36 @@ export function findCities(text: string): Promise<City[]> {
     ),
   )
 }
+
+export interface Place {
+  value: number
+  label: string
+}
+
+/** A hundred places on a pretend server. */
+export const places: Place[] = Array.from({ length: 100 }, (_, index) => ({
+  value: index + 1,
+  label: `Place ${index + 1}`,
+}))
+
+/**
+ * The twenty places after the first `count` of those that have `text` in their name, after a
+ * moment. Ends early when `signal` does.
+ */
+export function placesAfter(
+  count: number,
+  text: string,
+  signal: AbortSignal,
+): Promise<{ items: Place[]; hasMore: boolean }> {
+  const found = places.filter((place) => place.label.toLowerCase().includes(text.toLowerCase()))
+  return new Promise((done, fail) => {
+    const timer = setTimeout(
+      () => done({ items: found.slice(count, count + 20), hasMore: count + 20 < found.length }),
+      600,
+    )
+    signal.addEventListener('abort', () => {
+      clearTimeout(timer)
+      fail(signal.reason)
+    })
+  })
+}
