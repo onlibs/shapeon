@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
+import { scrollToEnd, watchFor } from './timing'
 
 const section = (page: Page) => page.getByRole('region', { name: 'Search' })
 const sent = (page: Page) => page.getByTestId('search')
@@ -157,8 +158,9 @@ test('a long list loads more near its end, once per page, with its own spinner',
   await expect(options(page)).toHaveCount(20)
   await expect(state).toHaveText('{"count":20,"asked":0}')
   // Scrolled to its end: the next page, and the spinner while it comes.
-  await list.evaluate((element) => element.scrollTo(0, element.scrollHeight))
-  await expect(page.getByTestId('spinner')).toBeVisible()
+  const seen = await watchFor(page, '[data-testid="spinner"]')
+  await scrollToEnd(list)
+  expect((await seen())[0]?.visible).toBe(true)
   await expect(options(page)).toHaveCount(40)
   await expect(page.getByTestId('spinner')).toBeHidden()
   await expect(state).toHaveText('{"count":40,"asked":1}')
@@ -168,7 +170,7 @@ test('a long list loads more near its end, once per page, with its own spinner',
   await expect(options(page)).toHaveCount(60)
   await expect(state).toHaveText('{"count":60,"asked":2}')
   // No more pages: the end of the list asks nothing.
-  await list.evaluate((element) => element.scrollTo(0, element.scrollHeight))
+  await scrollToEnd(list)
   await page.evaluate(() => new Promise((done) => setTimeout(done, 300)))
   await expect(state).toHaveText('{"count":60,"asked":2}')
 })
