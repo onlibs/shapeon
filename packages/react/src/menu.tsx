@@ -36,6 +36,7 @@ import {
   useId,
 } from 'react'
 import { useControlled } from './internal/controlled'
+import { type GivenApi, useGiven } from './internal/given'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 import { type PopupContentOptions, type PortalTarget, usePopup } from './internal/popup'
 
@@ -80,8 +81,20 @@ function useMenuService(
 
 /** The menu without components: spread the attributes on your own elements. */
 export function useMenu(options: UseMenuOptions = {}): UseMenuReturn {
-  return useMenuService(options).menu
+  const { menu, service } = useMenuService(options)
+  services.set(menu, service)
+  return menu
 }
+
+function useNestedMenu({
+  parent,
+  ...options
+}: UseMenuOptions & { parent?: MenuService | undefined }) {
+  return useMenuService(options, parent)
+}
+
+/** The engine of each menu from `useMenu`, for a `MenuRoot` given that menu. */
+const services = new WeakMap<UseMenuReturn, MenuService>()
 
 const MenuContext = /* @__PURE__ */ createContext<MenuContextValue | null>(null)
 /** The menu whose content this is in. A menu next to a trigger is not inside its menu. */
@@ -93,7 +106,7 @@ function useMenuContext(part: string): MenuContextValue {
   return context
 }
 
-export interface MenuRootProps extends UseMenuOptions {
+export interface MenuRootProps extends UseMenuOptions, GivenApi<UseMenuReturn> {
   /** The parts: the trigger, the content and the rest. */
   children?: ReactNode
 }
@@ -102,9 +115,11 @@ export interface MenuRootProps extends UseMenuOptions {
  * Holds the state. Renders no element. A `MenuRoot` inside the content of another menu is
  * a submenu: its trigger is an item, and it opens to the side.
  */
-export function MenuRoot({ children, ...options }: MenuRootProps): ReactNode {
-  const parent = useContext(ParentContext)
-  const value = useMenuService(options, parent?.service)
+export function MenuRoot({ children, api, ...options }: MenuRootProps): ReactNode {
+  const parent = useContext(ParentContext)?.service
+  if (api && parent) throw new Error('[shapeon] <MenuRoot>: a submenu takes no `api`.')
+  const given = api && { menu: api, service: services.get(api) as MenuService }
+  const value = useGiven('MenuRoot', given, useNestedMenu, { ...options, parent })
   return <MenuContext.Provider value={value}>{children}</MenuContext.Provider>
 }
 
@@ -328,7 +343,8 @@ export const MenuSeparator: PartComponent<'div'> = /* @__PURE__ */ definePart<'d
 )
 
 export interface MenuSimpleOptions<Item extends MenuItemData = MenuItemData>
-  extends UseMenuOptions {
+  extends UseMenuOptions,
+    GivenApi<UseMenuReturn> {
   /** The actions: `value`, `label`, `disabled`, and an `onSelect` of their own. */
   items: readonly Item[]
   /** Called with the chosen value, after the `onSelect` of the item itself. */
@@ -344,6 +360,7 @@ export type MenuProps<Item extends MenuItemData = MenuItemData> = PartProps<
 
 const simpleKeys: Record<keyof MenuSimpleOptions, true> = {
   ...menuOptionKeys,
+  api: true,
   onOpenChange: true,
   items: true,
   onSelect: true,

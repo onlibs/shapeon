@@ -31,6 +31,7 @@ import {
   useState,
 } from 'react'
 import { useControlled } from './internal/controlled'
+import { type GivenApi, useGiven } from './internal/given'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 
 export type { ItemValue, TabsApi, TabsOptions }
@@ -69,15 +70,17 @@ function useTabsContext(part: string): UseTabsReturn {
 }
 
 export type TabsRootProps<Value extends ItemValue = ItemValue> = UseTabsOptions<Value> &
-  Omit<ComponentPropsWithRef<'div'>, keyof UseTabsOptions>
+  GivenApi<UseTabsReturn> &
+  Omit<ComponentPropsWithRef<'div'>, keyof UseTabsOptions | 'api'>
 
 const rootKeys: Record<keyof UseTabsOptions, true> = { ...tabsOptionKeys, onValueChange: true }
 
 /** Holds the state. Renders a `<div>` around the tabs and the panels. */
 export const TabsRoot: <Value extends ItemValue>(props: TabsRootProps<Value>) => ReactNode =
   /* @__PURE__ */ definePart('TabsRoot', (props, ref) => {
-    const [options, rest] = splitProps<UseTabsOptions>(props, rootKeys)
-    const tabs = useTabs(options)
+    const { api: given, ...own } = props
+    const [options, rest] = splitProps<UseTabsOptions>(own, rootKeys)
+    const tabs = useGiven('TabsRoot', given, useTabs, options)
     return (
       <TabsContext.Provider value={tabs}>
         {renderPart('div', rest, { ...tabs.getRootProps() }, ref)}
@@ -140,16 +143,17 @@ export interface TabItem<Value extends ItemValue = ItemValue> extends ItemData<V
   content?: ReactNode
 }
 
-export type TabsProps<Item extends TabItem = TabItem> = UseTabsOptions<Item['value']> & {
-  /** The tabs: `value`, `label`, `disabled`, and the `content` of their panel. */
-  items: readonly Item[]
-  /** Content of a tab. Default: its `label`. */
-  renderItem?: ((item: Item) => ReactNode) | undefined
-  /** Content of a panel. Default: its `content`. */
-  renderContent?: ((item: Item) => ReactNode) | undefined
-  /** Keeps every panel on the page, hidden while another one is open. Default false. */
-  keepMounted?: boolean | undefined
-} & Omit<ComponentPropsWithRef<'div'>, keyof UseTabsOptions | 'children'>
+export type TabsProps<Item extends TabItem = TabItem> = UseTabsOptions<Item['value']> &
+  GivenApi<UseTabsReturn> & {
+    /** The tabs: `value`, `label`, `disabled`, and the `content` of their panel. */
+    items: readonly Item[]
+    /** Content of a tab. Default: its `label`. */
+    renderItem?: ((item: Item) => ReactNode) | undefined
+    /** Content of a panel. Default: its `content`. */
+    renderContent?: ((item: Item) => ReactNode) | undefined
+    /** Keeps every panel on the page, hidden while another one is open. Default false. */
+    keepMounted?: boolean | undefined
+  } & Omit<ComponentPropsWithRef<'div'>, keyof UseTabsOptions | 'children'>
 
 /**
  * Whole tabs in one element. Without `value` and `defaultValue` the first tab is open. Give it
@@ -183,11 +187,14 @@ export function Tabs<Item extends TabItem>({
   return (
     <TabsRoot
       {...(root as TabsRootProps)}
-      value={openTab(items, controlled === undefined ? own : controlled)}
-      onValueChange={(next) => {
-        setOwn(next)
-        onValueChange?.(next)
-      }}
+      // With an `api`, its hook has the value.
+      {...(!root.api && {
+        value: openTab(items, controlled === undefined ? own : controlled),
+        onValueChange: (next: ItemValue) => {
+          setOwn(next)
+          onValueChange?.(next as Item['value'])
+        },
+      })}
     >
       <TabsList aria-label={label} aria-labelledby={labelledBy}>
         {items.map((item) => (

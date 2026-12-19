@@ -33,6 +33,7 @@ import { Checkbox } from './checkbox'
 import { CheckboxGroupContext } from './internal/checkbox-group-context'
 import { useControlled } from './internal/controlled'
 import { FieldContext } from './internal/field-context'
+import { type GivenApi, itemsOf, madeIn, useGiven } from './internal/given'
 import { isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 
@@ -91,7 +92,7 @@ export function useCheckboxGroup<Item extends ItemData>(
     live.current = group
   })
   useEffect(() => trackGroupReset(() => live.current, resetting), [])
-  return api
+  return madeIn(api, field, options)
 }
 
 function useCheckboxGroupContext(part: string): UseCheckboxGroupReturn {
@@ -101,7 +102,9 @@ function useCheckboxGroupContext(part: string): UseCheckboxGroupReturn {
 }
 
 export type CheckboxGroupRootProps<Item extends ItemData = ItemData> =
-  UseCheckboxGroupOptions<Item> & Omit<ComponentPropsWithRef<'div'>, keyof UseCheckboxGroupOptions>
+  UseCheckboxGroupOptions<Item> &
+    GivenApi<UseCheckboxGroupReturn<Item>> &
+    Omit<ComponentPropsWithRef<'div'>, keyof UseCheckboxGroupOptions | 'api'>
 
 const rootKeys: Record<keyof UseCheckboxGroupOptions, true> = {
   ...checkboxGroupOptionKeys,
@@ -115,8 +118,9 @@ const rootKeys: Record<keyof UseCheckboxGroupOptions, true> = {
 export const CheckboxGroupRoot: <Item extends ItemData>(
   props: CheckboxGroupRootProps<Item>,
 ) => ReactNode = /* @__PURE__ */ definePart('CheckboxGroupRoot', (props, ref) => {
-  const [options, rest] = splitProps<UseCheckboxGroupOptions>(props, rootKeys)
-  const group = useCheckboxGroup(options)
+  const { api: given, ...own } = props
+  const [options, rest] = splitProps<UseCheckboxGroupOptions>(own, rootKeys)
+  const group = useGiven('CheckboxGroupRoot', given, useCheckboxGroup, options)
   return (
     <CheckboxGroupContext.Provider value={group}>
       {renderPart(
@@ -124,7 +128,7 @@ export const CheckboxGroupRoot: <Item extends ItemData>(
         rest,
         keepUserName(rest, { ...group.getRootProps() }),
         ref,
-        options.items?.map((item) => <CheckboxGroupItem key={item.value} item={item} />),
+        itemsOf<ItemData>(group)?.map((item) => <CheckboxGroupItem key={item.value} item={item} />),
       )}
     </CheckboxGroupContext.Provider>
   )
@@ -154,13 +158,14 @@ function CheckboxGroupItem({ item, children }: { item: ItemData; children?: Reac
   )
 }
 
-export type CheckboxGroupProps<Item extends ItemData = ItemData> = CheckboxGroupRootProps<Item> & {
-  items: readonly Item[]
-  /** Leave it out inside a `Field`, which has its own. */
-  label?: ReactNode
-  /** Content of the label of an item. Default: its text. */
-  renderItem?: ((item: Item) => ReactNode) | undefined
-}
+export type CheckboxGroupProps<Item extends ItemData = ItemData> = CheckboxGroupRootProps<Item> &
+  // The items, or the api of a hook that has them.
+  ({ items: readonly Item[] } | { api: UseCheckboxGroupReturn<Item> }) & {
+    /** Leave it out inside a `Field`, which has its own. */
+    label?: ReactNode
+    /** Content of the label of an item. Default: its text. */
+    renderItem?: ((item: Item) => ReactNode) | undefined
+  }
 
 /**
  * A whole checkbox group in one element.
@@ -178,7 +183,7 @@ export function CheckboxGroup<Item extends ItemData>({
   return (
     <CheckboxGroupRoot {...(root as CheckboxGroupRootProps<Item>)}>
       {isShown(label) && <CheckboxGroupLabel>{label}</CheckboxGroupLabel>}
-      {root.items.map((item) => (
+      {(itemsOf<Item>(root.api) ?? root.items ?? []).map((item) => (
         <CheckboxGroupItem key={item.value} item={item}>
           {renderItem?.(item)}
         </CheckboxGroupItem>

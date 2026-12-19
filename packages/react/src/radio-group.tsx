@@ -31,6 +31,7 @@ import {
 } from 'react'
 import { useControlled } from './internal/controlled'
 import { FieldContext } from './internal/field-context'
+import { itemsOf, madeIn, type OptionsOrApi, useGiven } from './internal/given'
 import { hiddenInput, isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 
@@ -72,11 +73,15 @@ export function useRadioGroup<Item extends ItemData>(
   )
   const named = Boolean(options.name)
   useEffect(() => (named ? undefined : keepOutOfForms(radioGroupName(id))), [named, id])
-  return connectRadioGroup<Item, HTMLAttributes<HTMLElement>>(
-    service,
-    options.items,
-    normalizeProps,
+  return madeIn(
+    connectRadioGroup<Item, HTMLAttributes<HTMLElement>>(
+      service,
+      options.items,
+      normalizeProps,
+      field,
+    ),
     field,
+    options,
   )
 }
 
@@ -96,8 +101,11 @@ function useItem(part: string): ItemData {
   return item
 }
 
-export type RadioGroupRootProps<Item extends ItemData = ItemData> = UseRadioGroupOptions<Item> &
-  Omit<ComponentPropsWithRef<'div'>, keyof UseRadioGroupOptions>
+export type RadioGroupRootProps<Item extends ItemData = ItemData> = OptionsOrApi<
+  UseRadioGroupOptions<Item>,
+  UseRadioGroupReturn<Item>
+> &
+  Omit<ComponentPropsWithRef<'div'>, keyof UseRadioGroupOptions | 'api'>
 
 const rootKeys: Record<keyof UseRadioGroupOptions, true> = {
   ...radioGroupOptionKeys,
@@ -108,8 +116,9 @@ const rootKeys: Record<keyof UseRadioGroupOptions, true> = {
 export const RadioGroupRoot: <Item extends ItemData>(
   props: RadioGroupRootProps<Item>,
 ) => ReactNode = /* @__PURE__ */ definePart('RadioGroupRoot', (props, ref) => {
-  const [options, rest] = splitProps<UseRadioGroupOptions>(props, rootKeys)
-  const group = useRadioGroup(options)
+  const { api: given, ...own } = props
+  const [options, rest] = splitProps<UseRadioGroupOptions>(own, rootKeys)
+  const group = useGiven('RadioGroupRoot', given, useRadioGroup, options)
   const { autoFocus, ...attrs } = rest
   // Only at first, as in React itself. The group is no element that can have focus.
   // biome-ignore lint/correctness/useExhaustiveDependencies: see above.
@@ -123,7 +132,9 @@ export const RadioGroupRoot: <Item extends ItemData>(
         attrs,
         { ...group.getRootProps() },
         ref,
-        options.items.map((item) => <RadioGroupItem key={item.value} item={item} />),
+        (itemsOf<ItemData>(group) ?? []).map((item) => (
+          <RadioGroupItem key={item.value} item={item} />
+        )),
       )}
     </RadioGroupContext.Provider>
   )
@@ -221,7 +232,7 @@ export function RadioGroup<Item extends ItemData>({
   return (
     <RadioGroupRoot {...(root as RadioGroupRootProps<Item>)}>
       {isShown(label) && <RadioGroupLabel>{label}</RadioGroupLabel>}
-      {root.items.map((item) => (
+      {(itemsOf<Item>(root.api) ?? root.items ?? []).map((item) => (
         <RadioGroupItem key={item.value} item={item}>
           <RadioGroupItemControl />
           <RadioGroupItemLabel>{renderItem?.(item)}</RadioGroupItemLabel>

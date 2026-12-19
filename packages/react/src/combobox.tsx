@@ -42,6 +42,7 @@ import {
 } from 'react'
 import { useControlled } from './internal/controlled'
 import { FieldContext } from './internal/field-context'
+import { madeIn, type OptionsOrApi, useGiven } from './internal/given'
 import { isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 import { type PopupContentOptions, type PortalTarget, usePopup } from './internal/popup'
@@ -195,7 +196,7 @@ export function useCombobox<Item extends ItemData>(
   })
   // The engine does not follow resets, so nothing of its own is left out.
   useEffect(() => trackGroupReset(() => live.current, { current: false }), [])
-  return api
+  return madeIn(api, field, options)
 }
 
 interface ComboboxContextValue {
@@ -214,7 +215,7 @@ const ItemContext = /* @__PURE__ */ createContext<ItemData | null>(null)
 
 export type ComboboxRootProps<Item extends ItemData = ItemData> = PartProps<
   'div',
-  UseComboboxOptions<Item>
+  OptionsOrApi<UseComboboxOptions<Item>, UseComboboxReturn<Item>>
 >
 
 const rootKeys: Record<keyof UseComboboxOptions, true> = {
@@ -228,9 +229,10 @@ const rootKeys: Record<keyof UseComboboxOptions, true> = {
 /** Holds the state. Renders a `<div>`, with the hidden input that sends the value. */
 export const ComboboxRoot: <Item extends ItemData>(props: ComboboxRootProps<Item>) => ReactNode =
   /* @__PURE__ */ definePart('ComboboxRoot', (props, ref) => {
-    const [options, rest] = splitProps<UseComboboxOptions>(props, rootKeys)
+    const { api: given, ...own } = props
+    const [options, rest] = splitProps<UseComboboxOptions>(own, rootKeys)
     const { children, ...attrs } = rest as { children?: ReactNode }
-    const combobox = useCombobox(options)
+    const combobox = useGiven('ComboboxRoot', given, useCombobox, options)
     return (
       <ComboboxContext.Provider value={{ combobox }}>
         {renderPart(

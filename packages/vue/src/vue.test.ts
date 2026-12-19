@@ -4,6 +4,7 @@ import {
   createApp,
   createSSRApp,
   createTextVNode,
+  defineComponent,
   type FunctionalComponent,
   h,
   nextTick,
@@ -16,30 +17,30 @@ import { Alert } from './alert'
 import { Avatar } from './avatar'
 import { Breadcrumbs } from './breadcrumbs'
 import { Button } from './button'
-import { Checkbox } from './checkbox'
-import { CheckboxGroup } from './checkbox-group'
-import { Combobox } from './combobox'
+import { Checkbox, useCheckbox } from './checkbox'
+import { CheckboxGroup, useCheckboxGroup } from './checkbox-group'
+import { Combobox, useCombobox } from './combobox'
 import { ConfirmDialog } from './confirm-dialog'
-import { DatePicker, DateRangePicker } from './date-picker'
-import { Dialog, DialogTrigger } from './dialog'
+import { DatePicker, DateRangePicker, useDatePicker, useDateRangePicker } from './date-picker'
+import { Dialog, DialogTrigger, useDialog } from './dialog'
 import { Field } from './field'
-import { FileUpload } from './file-upload'
+import { FileUpload, useFileUpload } from './file-upload'
 import { Input } from './input'
-import { MaskInput } from './mask-input'
-import { Menu, MenuContent, MenuItem, MenuRoot } from './menu'
-import { MultiSelect } from './multi-select'
-import { NumberInput } from './number-input'
-import { Pagination } from './pagination'
-import { PinInput } from './pin-input'
+import { MaskInput, useMaskInput } from './mask-input'
+import { Menu, MenuContent, MenuItem, MenuRoot, useMenu } from './menu'
+import { MultiSelect, useMultiSelect } from './multi-select'
+import { NumberInput, NumberInputRoot, useNumberInput } from './number-input'
+import { Pagination, usePagination } from './pagination'
+import { PinInput, usePinInput } from './pin-input'
 import { Progress } from './progress'
-import { RadioGroup } from './radio-group'
-import { Select } from './select'
-import { Switch } from './switch'
-import { Tabs } from './tabs'
+import { RadioGroup, useRadioGroup } from './radio-group'
+import { Select, useSelect } from './select'
+import { Switch, useSwitch } from './switch'
+import { Tabs, useTabs } from './tabs'
 import { Textarea } from './textarea'
 import { ShapeonProvider, uz } from './texts'
 import { createToaster, Toaster, ToastRoot, toaster } from './toast'
-import { Tooltip } from './tooltip'
+import { Tooltip, useTooltip } from './tooltip'
 
 const items = [
   { value: 1, label: 'One' },
@@ -1191,4 +1192,103 @@ it('says where a part belongs', async () => {
   await expect(renderToString(createSSRApp({ render: () => h(DialogTrigger) }))).rejects.toThrow(
     '[shapeon] <DialogTrigger> must be inside <DialogRoot>.',
   )
+})
+
+it('works on the state of its hook, from outside', async () => {
+  let api: ReturnType<typeof useNumberInput> | undefined
+  const Outside = defineComponent(() => {
+    const count = useNumberInput({ name: 'count', defaultValue: 1 })
+    api = count
+    return () => [
+      h(NumberInput, { api: count, label: 'Count' }),
+      h('output', String(count.value.value)),
+    ]
+  })
+  await render(() => h(Outside))
+  api?.value.setValue(5)
+  await nextTick()
+  expect(find('output').textContent).toBe('5')
+  expect((find('input[name="count"]') as HTMLInputElement).value).toBe('5')
+  expect(warn).not.toHaveBeenCalled()
+})
+
+it('says that options next to an api go to its hook, and a hook out of the Field', async () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const Options = defineComponent(() => {
+    const count = useNumberInput({})
+    return () => h(NumberInputRoot, { api: count, min: 2 })
+  })
+  await render(() => h(Options))
+  expect(error).toHaveBeenCalledWith(expect.stringContaining('min go to its hook'))
+  error.mockClear()
+  const Outer = defineComponent(() => {
+    const count = useNumberInput({})
+    return () => h(Field, { label: 'Count' }, () => h(NumberInput, { api: count }))
+  })
+  await render(() => h(Outer))
+  expect(error).toHaveBeenCalledWith(expect.stringContaining('another Field than its hook'))
+  error.mockClear()
+  const Inner = defineComponent(() => {
+    const count = useNumberInput({})
+    return () => h(NumberInput, { api: count })
+  })
+  await render(() => h(Field, { label: 'Count' }, () => h(Inner)))
+  expect(error).not.toHaveBeenCalled()
+  error.mockRestore()
+})
+
+it('takes the api of its hook in every component with state, saying nothing', async () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const All = defineComponent(() => {
+    const apis = {
+      checkbox: useCheckbox({}),
+      group: useCheckboxGroup({ items }),
+      combobox: useCombobox({ items }),
+      day: useDatePicker({ name: 'day' }),
+      stay: useDateRangePicker({ startName: 'from' }),
+      dialog: useDialog({}),
+      files: useFileUpload({ name: 'files', maxFiles: 3 }),
+      mask: useMaskInput({ mask: '##-##' }),
+      menu: useMenu({}),
+      many: useMultiSelect({ items }),
+      number: useNumberInput({}),
+      pages: usePagination({ pageCount: 5 }),
+      pin: usePinInput({ count: 6 }),
+      radio: useRadioGroup({ items }),
+      one: useSelect({ items }),
+      toggle: useSwitch({}),
+      tabs: useTabs({ defaultValue: 1 }),
+      tip: useTooltip({}),
+    }
+    return () => [
+      h(Checkbox, { api: apis.checkbox }, () => 'Box'),
+      h(CheckboxGroup, { api: apis.group, label: 'Group' }),
+      h(Combobox, { api: apis.combobox, label: 'Search' }),
+      h(DatePicker, { api: apis.day, label: 'Day' }),
+      h(DateRangePicker, { api: apis.stay, label: 'Stay' }),
+      h(Dialog, { api: apis.dialog, title: 'Dialog' }),
+      h(FileUpload, { api: apis.files, label: 'Files' }),
+      h(MaskInput, { api: apis.mask, 'aria-label': 'Code' }),
+      h(Menu, { api: apis.menu, items }, () => 'Menu'),
+      h(MultiSelect, { api: apis.many, label: 'Many' }),
+      h(NumberInput, { api: apis.number, label: 'Number' }),
+      h(Pagination, { api: apis.pages }),
+      h(PinInput, { api: apis.pin, label: 'Pin' }),
+      h(RadioGroup, { api: apis.radio, label: 'Radio' }),
+      h(Select, { api: apis.one, label: 'One' }),
+      h(Switch, { api: apis.toggle }, () => 'Switch'),
+      h(Tabs, { api: apis.tabs, items: tabs }),
+      h(Tooltip, { api: apis.tip, content: 'Hint' }, () => 'Hover'),
+    ]
+  })
+  await render(() => h(All))
+  expect(error).not.toHaveBeenCalled()
+  expect(warn).not.toHaveBeenCalled()
+  // The lists come from the hooks.
+  expect(document.querySelectorAll('[data-shapeon~="radio-group-item"]')).toHaveLength(2)
+  expect(document.querySelectorAll('[data-shapeon~="checkbox-group-root"] input')).toHaveLength(2)
+  // So do the options that the simple forms draw from.
+  expect(document.querySelectorAll('[data-shapeon~="pin-input-input"]')).toHaveLength(6)
+  expect(find('[data-shapeon~="file-upload-trigger"]').textContent).toBe('Choose files')
+  error.mockRestore()
 })

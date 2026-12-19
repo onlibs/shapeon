@@ -118,6 +118,13 @@ const cell = (text) =>
 function table(type, at, heading) {
   const html = []
   const md = []
+  // Options or the api of a hook (`OptionsOrApi`): what is required comes from the options.
+  const options = type.isUnion?.()
+    ? type.types.find((one) => {
+        const api = one.getProperty('api')
+        return !api || (api.flags & ts.SymbolFlags.Optional) !== 0
+      })
+    : undefined
   for (const member of checker.getPropertiesOfType(type)) {
     if (!own(member)) continue
     const text = describe(member)
@@ -127,7 +134,8 @@ function table(type, at, heading) {
       const line = file ? file.getLineAndCharacterOfPosition(node.getStart()).line + 1 : 0
       missing.push(`${member.name} (${file ? relative(repo, file.fileName) : '?'}:${line})`)
     }
-    const optional = (member.flags & ts.SymbolFlags.Optional) !== 0
+    const declared = options?.getProperty(member.name) ?? member
+    const optional = (declared.flags & ts.SymbolFlags.Optional) !== 0
     const kind = typeText(member, at)
     const badge = optional ? '' : ' <Badge type="info" text="required" />'
     html.push(

@@ -35,6 +35,7 @@ import {
 } from 'react'
 import { useControlled } from './internal/controlled'
 import { FieldContext } from './internal/field-context'
+import { type GivenApi, itemsOf, madeIn, type OptionsOrApi, useGiven } from './internal/given'
 import { isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 import { type PopupContentOptions, type PortalTarget, usePopup } from './internal/popup'
@@ -101,7 +102,7 @@ export function useSelect<Item extends ItemData>(
   )
   // After each render: a short list, or one scrolled to its end, asks for the next page.
   useEffect(() => api.checkMore())
-  return api
+  return madeIn(api, field, options)
 }
 
 interface SelectContextValue {
@@ -119,8 +120,11 @@ function useSelectContext(part: string): SelectContextValue {
 
 const ItemContext = /* @__PURE__ */ createContext<ItemData | null>(null)
 
-export type SelectRootProps<Item extends ItemData = ItemData> = UseSelectOptions<Item> &
-  Omit<ComponentPropsWithRef<'div'>, keyof UseSelectOptions>
+export type SelectRootProps<Item extends ItemData = ItemData> = OptionsOrApi<
+  UseSelectOptions<Item>,
+  UseSelectReturn<Item>
+> &
+  Omit<ComponentPropsWithRef<'div'>, keyof UseSelectOptions | 'api'>
 
 const rootKeys: Record<keyof UseSelectOptions, true> = {
   ...selectOptionKeys,
@@ -132,11 +136,12 @@ const rootKeys: Record<keyof UseSelectOptions, true> = {
 /** Holds the state. Renders a `<div>` around the label and the trigger. */
 export const SelectRoot: <Item extends ItemData>(props: SelectRootProps<Item>) => ReactNode =
   /* @__PURE__ */ definePart('SelectRoot', (props, ref) => {
-    const [options, rest] = splitProps<UseSelectOptions>(props, rootKeys)
+    const { api: given, ...own } = props
+    const [options, rest] = splitProps<UseSelectOptions>(own, rootKeys)
     const { children, ...attrs } = rest as { children?: ReactNode }
-    const select = useSelect(options)
+    const select = useGiven('SelectRoot', given, useSelect, options)
     return (
-      <SelectContext.Provider value={{ select, items: options.items }}>
+      <SelectContext.Provider value={{ select, items: itemsOf<ItemData>(select) ?? [] }}>
         {renderPart(
           'div',
           attrs,
@@ -317,7 +322,7 @@ export function Select<Item extends ItemData>({
       <SelectContent>
         {(renderItem || renderLoading) && (
           <>
-            {root.items.map((item) => (
+            {(itemsOf<Item>(root.api) ?? root.items ?? []).map((item) => (
               <SelectItem key={item.value} item={item}>
                 {renderItem?.(item)}
               </SelectItem>

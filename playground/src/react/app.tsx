@@ -43,6 +43,7 @@ import { Messages } from './message-controls'
 import { Picks } from './multi-controls'
 import { Navigation } from './navigation-controls'
 import { Numbers } from './number-controls'
+import { Outside } from './outside-controls'
 import { Pages } from './page-controls'
 import { Codes } from './pin-controls'
 import { Popups } from './popup-controls'
@@ -265,6 +266,7 @@ export function App() {
       <Files />
       <Languages />
       <Pages />
+      <Outside />
       <Selects />
       <Dialogs />
       <Popups />

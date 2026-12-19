@@ -32,6 +32,7 @@ import {
 } from 'react'
 import { useControlled } from './internal/controlled'
 import { FieldContext } from './internal/field-context'
+import { madeIn, type OptionsOrApi, useGiven } from './internal/given'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 
 export type { MaskInputApi, MaskInputOptions }
@@ -93,7 +94,7 @@ export function useMaskInput(options: UseMaskInputOptions): UseMaskInputReturn {
   })
   const resetting = useRef(false)
   useEffect(() => trackGroupReset(() => live.current, resetting), [])
-  return api
+  return madeIn(api, field, options)
 }
 
 const rootKeys: Record<keyof UseMaskInputOptions, true> = {
@@ -101,7 +102,10 @@ const rootKeys: Record<keyof UseMaskInputOptions, true> = {
   onValueChange: true,
 }
 
-export type MaskInputProps = PartProps<'input', UseMaskInputOptions>
+export type MaskInputProps = PartProps<
+  'input',
+  OptionsOrApi<UseMaskInputOptions, UseMaskInputReturn>
+>
 
 /**
  * A text input in the shape of its mask, with the hidden input that sends what was typed. A text
@@ -112,16 +116,20 @@ export type MaskInputProps = PartProps<'input', UseMaskInputOptions>
  * <MaskInput mask="+998 (##) ###-##-##" name="phone" value={phone} onValueChange={setPhone} />
  * ```
  */
-export const MaskInput: PartComponent<'input', UseMaskInputOptions> = /* @__PURE__ */ definePart<
+export const MaskInput: PartComponent<
   'input',
-  UseMaskInputOptions
->('MaskInput', (props, ref) => {
-  const [options, rest] = splitProps<UseMaskInputOptions>(props, rootKeys)
-  const api = useMaskInput(options)
-  return (
-    <>
-      {renderPart('input', rest, { ...api.getInputProps() }, ref)}
-      <input {...api.getHiddenInputProps()} />
-    </>
-  )
-})
+  OptionsOrApi<UseMaskInputOptions, UseMaskInputReturn>
+> = /* @__PURE__ */ definePart<'input', OptionsOrApi<UseMaskInputOptions, UseMaskInputReturn>>(
+  'MaskInput',
+  (props, ref) => {
+    const { api: given, ...own } = props
+    const [options, rest] = splitProps<UseMaskInputOptions>(own, rootKeys)
+    const api = useGiven('MaskInput', given, useMaskInput, options)
+    return (
+      <>
+        {renderPart('input', rest, { ...api.getInputProps() }, ref)}
+        <input {...api.getHiddenInputProps()} />
+      </>
+    )
+  },
+)

@@ -27,6 +27,7 @@ import {
   useRef,
 } from 'react'
 import { useControlled } from './internal/controlled'
+import { type GivenApi, useGiven } from './internal/given'
 import { isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 import {
@@ -96,16 +97,17 @@ function useTooltipContext(part: string): TooltipContextValue {
   return context
 }
 
-export interface TooltipRootProps extends UseTooltipOptions {
+export interface TooltipRootProps extends UseTooltipOptions, GivenApi<UseTooltipReturn> {
   /** The parts: the trigger, the content and the rest. */
   children?: ReactNode
 }
 
 /** Holds the state. Renders no element. */
-export function TooltipRoot({ children, ...options }: TooltipRootProps): ReactNode {
-  return (
-    <TooltipContext.Provider value={useTooltipService(options)}>{children}</TooltipContext.Provider>
-  )
+export function TooltipRoot({ children, api, ...options }: TooltipRootProps): ReactNode {
+  // The trigger of a given tooltip takes the id from its attributes: nothing to set.
+  const given = api && { tooltip: api, setTrigger: () => {} }
+  const value = useGiven('TooltipRoot', given, useTooltipService, options)
+  return <TooltipContext.Provider value={value}>{children}</TooltipContext.Provider>
 }
 
 export type TooltipTriggerProps = PartProps<'button'>
@@ -132,7 +134,9 @@ export const TooltipContent: PartComponent<'div', PopupContentOptions> = /* @__P
   return usePopup(tooltip.open, props, ref, tooltip.getPositionerProps, tooltip.getContentProps)
 })
 
-export interface TooltipSimpleOptions extends Omit<UseTooltipOptions, 'disabled'> {
+export interface TooltipSimpleOptions
+  extends Omit<UseTooltipOptions, 'disabled'>,
+    GivenApi<UseTooltipReturn> {
   /** The hint. Without it there is no tooltip. */
   content: ReactNode
 }
@@ -142,6 +146,7 @@ export type TooltipProps = PartProps<'button', TooltipSimpleOptions>
 const { disabled: _, ...optionKeys } = tooltipOptionKeys
 const simpleKeys: Record<keyof TooltipSimpleOptions, true> = {
   ...optionKeys,
+  api: true,
   onOpenChange: true,
   content: true,
 }
@@ -164,9 +169,11 @@ export const Tooltip: PartComponent<'button', TooltipSimpleOptions> = /* @__PURE
 >('Tooltip', (props, ref) => {
   const [{ content, ...options }, trigger] = splitProps<TooltipSimpleOptions>(props, simpleKeys)
   return (
-    <TooltipRoot {...options} disabled={!isShown(content)}>
+    // With an `api`, the hook has the options, `disabled` too.
+    <TooltipRoot {...options} {...(options.api ? {} : { disabled: !isShown(content) })}>
       <TooltipTrigger {...(trigger as TooltipTriggerProps)} ref={ref as never} />
-      <TooltipContent>{content}</TooltipContent>
+      {/* No hint, nothing to open: also with an `api`, whose hook has `disabled`. */}
+      {isShown(content) && <TooltipContent>{content}</TooltipContent>}
     </TooltipRoot>
   )
 })

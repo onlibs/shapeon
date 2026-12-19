@@ -171,7 +171,7 @@ type CheckboxProps = PartProps<"label", CheckboxSimpleOptions>;
 
 const CheckboxRoot: PartComponent<"label", CheckboxRootOptions>
 
-interface CheckboxRootOptions extends UseCheckboxOptions {
+interface CheckboxRootOptions extends UseCheckboxOptions, GivenApi<UseCheckboxReturn> {
     onFocus?: FocusEventHandler<HTMLInputElement> | undefined;
     onBlur?: FocusEventHandler<HTMLInputElement> | undefined;
 }
@@ -214,15 +214,18 @@ interface CheckboxGroupOptions<Item extends ItemData = ItemData> extends Control
     orientation?: "vertical" | "horizontal" | undefined;
 }
 
-type CheckboxGroupProps<Item extends ItemData = ItemData> = CheckboxGroupRootProps<Item> & {
+type CheckboxGroupProps<Item extends ItemData = ItemData> = CheckboxGroupRootProps<Item> & ({
     items: readonly Item[];
+} | {
+    api: UseCheckboxGroupReturn<Item>;
+}) & {
     label?: ReactNode;
     renderItem?: ((item: Item) => ReactNode) | undefined;
 };
 
 const CheckboxGroupRoot: <Item extends ItemData>(props: CheckboxGroupRootProps<Item>) => ReactNode
 
-type CheckboxGroupRootProps<Item extends ItemData = ItemData> = UseCheckboxGroupOptions<Item> & Omit<ComponentPropsWithRef<"div">, keyof UseCheckboxGroupOptions>;
+type CheckboxGroupRootProps<Item extends ItemData = ItemData> = UseCheckboxGroupOptions<Item> & GivenApi<UseCheckboxGroupReturn<Item>> & Omit<ComponentPropsWithRef<"div">, keyof UseCheckboxGroupOptions | "api">;
 
 interface ItemData<Value extends ItemValue = ItemValue> {
     value: Value;
@@ -350,7 +353,7 @@ type ComboboxProps<Item extends ItemData = ItemData> = ComboboxRootProps<Item> &
 
 const ComboboxRoot: <Item extends ItemData>(props: ComboboxRootProps<Item>) => ReactNode
 
-type ComboboxRootProps<Item extends ItemData = ItemData> = PartProps<"div", UseComboboxOptions<Item>>;
+type ComboboxRootProps<Item extends ItemData = ItemData> = PartProps<"div", OptionsOrApi<UseComboboxOptions<Item>, UseComboboxReturn<Item>>>;
 
 const ComboboxTrigger: PartComponent<"button">
 
@@ -397,7 +400,7 @@ interface ConfirmDialogOptions {
     cancelProps?: Omit<ButtonProps, "as"> | undefined;
 }
 
-type ConfirmDialogProps = ConfirmDialogOptions & Omit<DialogProps, keyof ConfirmDialogOptions | "role">;
+type ConfirmDialogProps = ConfirmDialogOptions & Omit<DialogProps, keyof ConfirmDialogOptions | "role" | "api">;
 
 // @shapeon/react/date-picker
 
@@ -470,9 +473,9 @@ type DatePickerPrevTriggerProps = PartProps<"button">;
 
 type DatePickerProps = DatePickerRootProps & SimpleTexts;
 
-const DatePickerRoot: PartComponent<"div", UseDatePickerOptions>
+const DatePickerRoot: PartComponent<"div", UseDatePickerOptions & GivenApi<UseDatePickerReturn>>
 
-type DatePickerRootProps = UseDatePickerOptions & Omit<ComponentPropsWithRef<"div">, keyof UseDatePickerOptions>;
+type DatePickerRootProps = UseDatePickerOptions & GivenApi<UseDatePickerReturn> & Omit<ComponentPropsWithRef<"div">, keyof UseDatePickerOptions | "api">;
 
 const DatePickerTable: PartComponent<"table">
 
@@ -508,9 +511,9 @@ interface DateRangePickerOptions extends DatePickerBaseOptions {
 
 type DateRangePickerProps = DateRangePickerRootProps & SimpleTexts;
 
-const DateRangePickerRoot: PartComponent<"div", UseDateRangePickerOptions>
+const DateRangePickerRoot: PartComponent<"div", UseDateRangePickerOptions & GivenApi<UseDatePickerReturn>>
 
-type DateRangePickerRootProps = UseDateRangePickerOptions & Omit<ComponentPropsWithRef<"div">, keyof UseDateRangePickerOptions>;
+type DateRangePickerRootProps = UseDateRangePickerOptions & GivenApi<UseDatePickerReturn> & Omit<ComponentPropsWithRef<"div">, keyof UseDateRangePickerOptions | "api">;
 
 type IsoDate = string;
 
@@ -584,9 +587,9 @@ interface DialogOptions {
 
 type DialogProps = DialogRootProps & DialogTexts & Omit<ComponentPropsWithRef<"div">, keyof DialogRootProps | keyof DialogTexts>;
 
-function DialogRoot({ children, ...options }: DialogRootProps): ReactNode;
+function DialogRoot({ children, api, ...options }: DialogRootProps): ReactNode;
 
-interface DialogRootProps extends UseDialogOptions {
+interface DialogRootProps extends UseDialogOptions, GivenApi<UseDialogReturn> {
     children?: ReactNode;
 }
 
@@ -745,9 +748,9 @@ const FileUploadRejected: PartComponent<"div">
 
 type FileUploadRejectedProps = PartProps<"div">;
 
-const FileUploadRoot: PartComponent<"div", UseFileUploadOptions>
+const FileUploadRoot: PartComponent<"div", UseFileUploadOptions & GivenApi<UseFileUploadReturn>>
 
-type FileUploadRootProps = UseFileUploadOptions & Omit<ComponentPropsWithRef<"div">, keyof UseFileUploadOptions>;
+type FileUploadRootProps = UseFileUploadOptions & GivenApi<UseFileUploadReturn> & Omit<ComponentPropsWithRef<"div">, keyof UseFileUploadOptions | "api">;
 
 const FileUploadTrigger: PartComponent<"button">
 
@@ -777,7 +780,7 @@ type InputProps = PartProps<"input", InputOptions>;
 
 // @shapeon/react/mask-input
 
-const MaskInput: PartComponent<"input", UseMaskInputOptions>
+const MaskInput: PartComponent<"input", OptionsOrApi<UseMaskInputOptions, UseMaskInputReturn>>
 
 interface MaskInputApi<Props = Attrs> {
     value: string;
@@ -794,7 +797,7 @@ interface MaskInputOptions extends ControlOptions {
     placeholder?: string | undefined;
 }
 
-type MaskInputProps = PartProps<"input", UseMaskInputOptions>;
+type MaskInputProps = PartProps<"input", OptionsOrApi<UseMaskInputOptions, UseMaskInputReturn>>;
 
 function useMaskInput(options: UseMaskInputOptions): UseMaskInputReturn;
 
@@ -910,9 +913,9 @@ interface MenuRadioItemOptions extends MenuItemOptions {
 
 type MenuRadioItemProps = PartProps<"div", MenuRadioItemOptions>;
 
-function MenuRoot({ children, ...options }: MenuRootProps): ReactNode;
+function MenuRoot({ children, api, ...options }: MenuRootProps): ReactNode;
 
-interface MenuRootProps extends UseMenuOptions {
+interface MenuRootProps extends UseMenuOptions, GivenApi<UseMenuReturn> {
     children?: ReactNode;
 }
 
@@ -920,7 +923,7 @@ const MenuSeparator: PartComponent<"div">
 
 type MenuSeparatorProps = PartProps<"div">;
 
-interface MenuSimpleOptions<Item extends MenuItemData = MenuItemData> extends UseMenuOptions {
+interface MenuSimpleOptions<Item extends MenuItemData = MenuItemData> extends UseMenuOptions, GivenApi<UseMenuReturn> {
     items: readonly Item[];
     onSelect?: ((value: Item["value"], details: {
         item: Item;
@@ -1039,7 +1042,7 @@ type MultiSelectProps<Item extends ItemData = ItemData> = MultiSelectRootProps<I
 
 const MultiSelectRoot: <Item extends ItemData>(props: MultiSelectRootProps<Item>) => ReactNode
 
-type MultiSelectRootProps<Item extends ItemData = ItemData> = UseMultiSelectOptions<Item> & Omit<ComponentPropsWithRef<"div">, keyof UseMultiSelectOptions>;
+type MultiSelectRootProps<Item extends ItemData = ItemData> = OptionsOrApi<UseMultiSelectOptions<Item>, UseMultiSelectReturn<Item>> & Omit<ComponentPropsWithRef<"div">, keyof UseMultiSelectOptions | "api">;
 
 const MultiSelectTrigger: PartComponent<"button">
 
@@ -1071,7 +1074,7 @@ type UseMultiSelectReturn<Item extends ItemData = ItemData> = MultiSelectApi<Ite
 
 // @shapeon/react/number-input
 
-const NumberInput: PartComponent<"div", UseNumberInputOptions & {
+const NumberInput: PartComponent<"div", UseNumberInputOptions & GivenApi<UseNumberInputReturn> & {
     label?: ReactNode;
 }>
 
@@ -1128,9 +1131,9 @@ interface NumberInputProps extends NumberInputRootProps {
     label?: ReactNode;
 }
 
-const NumberInputRoot: PartComponent<"div", UseNumberInputOptions>
+const NumberInputRoot: PartComponent<"div", UseNumberInputOptions & GivenApi<UseNumberInputReturn>>
 
-type NumberInputRootProps = PartProps<"div", UseNumberInputOptions>;
+type NumberInputRootProps = PartProps<"div", UseNumberInputOptions & GivenApi<UseNumberInputReturn>>;
 
 function useNumberInput(options?: UseNumberInputOptions): UseNumberInputReturn;
 
@@ -1202,9 +1205,9 @@ type PaginationProps = PaginationRootProps;
 
 const PaginationRoot: PartComponent<"nav", PaginationRootOptions>
 
-interface PaginationRootOptions extends UsePaginationOptions {
+type PaginationRootOptions = OptionsOrApi<UsePaginationOptions, UsePaginationReturn> & {
     linkAs?: ElementType | undefined;
-}
+};
 
 type PaginationRootProps = PartProps<"nav", PaginationRootOptions>;
 
@@ -1218,7 +1221,7 @@ type UsePaginationReturn = PaginationApi<HTMLAttributes<HTMLElement>>;
 
 // @shapeon/react/pin-input
 
-const PinInput: PartComponent<"div", UsePinInputOptions & {
+const PinInput: PartComponent<"div", UsePinInputOptions & GivenApi<UsePinInputReturn> & {
     label?: ReactNode;
 }>
 
@@ -1268,9 +1271,9 @@ interface PinInputProps extends PinInputRootProps {
     label?: ReactNode;
 }
 
-const PinInputRoot: PartComponent<"div", UsePinInputOptions>
+const PinInputRoot: PartComponent<"div", UsePinInputOptions & GivenApi<UsePinInputReturn>>
 
-type PinInputRootProps = PartProps<"div", UsePinInputOptions>;
+type PinInputRootProps = PartProps<"div", UsePinInputOptions & GivenApi<UsePinInputReturn>>;
 
 function usePinInput(options?: UsePinInputOptions): UsePinInputReturn;
 
@@ -1393,7 +1396,7 @@ type RadioGroupProps<Item extends ItemData = ItemData> = RadioGroupRootProps<Ite
 
 const RadioGroupRoot: <Item extends ItemData>(props: RadioGroupRootProps<Item>) => ReactNode
 
-type RadioGroupRootProps<Item extends ItemData = ItemData> = UseRadioGroupOptions<Item> & Omit<ComponentPropsWithRef<"div">, keyof UseRadioGroupOptions>;
+type RadioGroupRootProps<Item extends ItemData = ItemData> = OptionsOrApi<UseRadioGroupOptions<Item>, UseRadioGroupReturn<Item>> & Omit<ComponentPropsWithRef<"div">, keyof UseRadioGroupOptions | "api">;
 
 function useRadioGroup<Item extends ItemData>(options: UseRadioGroupOptions<Item>): UseRadioGroupReturn<Item>;
 
@@ -1501,7 +1504,7 @@ type SelectProps<Item extends ItemData = ItemData> = SelectRootProps<Item> & {
 
 const SelectRoot: <Item extends ItemData>(props: SelectRootProps<Item>) => ReactNode
 
-type SelectRootProps<Item extends ItemData = ItemData> = UseSelectOptions<Item> & Omit<ComponentPropsWithRef<"div">, keyof UseSelectOptions>;
+type SelectRootProps<Item extends ItemData = ItemData> = OptionsOrApi<UseSelectOptions<Item>, UseSelectReturn<Item>> & Omit<ComponentPropsWithRef<"div">, keyof UseSelectOptions | "api">;
 
 const SelectTrigger: PartComponent<"button">
 
@@ -1558,7 +1561,7 @@ type SwitchProps = PartProps<"label", SwitchRootOptions>;
 
 const SwitchRoot: PartComponent<"label", SwitchRootOptions>
 
-interface SwitchRootOptions extends UseSwitchOptions {
+interface SwitchRootOptions extends UseSwitchOptions, GivenApi<UseSwitchReturn> {
     onFocus?: FocusEventHandler<HTMLInputElement> | undefined;
     onBlur?: FocusEventHandler<HTMLInputElement> | undefined;
 }
@@ -1620,7 +1623,7 @@ interface TabsOptions<Value extends ItemValue = ItemValue> {
     dir?: "ltr" | "rtl" | undefined;
 }
 
-type TabsProps<Item extends TabItem = TabItem> = UseTabsOptions<Item["value"]> & {
+type TabsProps<Item extends TabItem = TabItem> = UseTabsOptions<Item["value"]> & GivenApi<UseTabsReturn> & {
     items: readonly Item[];
     renderItem?: ((item: Item) => ReactNode) | undefined;
     renderContent?: ((item: Item) => ReactNode) | undefined;
@@ -1629,7 +1632,7 @@ type TabsProps<Item extends TabItem = TabItem> = UseTabsOptions<Item["value"]> &
 
 const TabsRoot: <Value extends ItemValue>(props: TabsRootProps<Value>) => ReactNode
 
-type TabsRootProps<Value extends ItemValue = ItemValue> = UseTabsOptions<Value> & Omit<ComponentPropsWithRef<"div">, keyof UseTabsOptions>;
+type TabsRootProps<Value extends ItemValue = ItemValue> = UseTabsOptions<Value> & GivenApi<UseTabsReturn> & Omit<ComponentPropsWithRef<"div">, keyof UseTabsOptions | "api">;
 
 const TabsTrigger: PartComponent<"button", TabsTriggerOptions>
 
@@ -1863,13 +1866,13 @@ interface TooltipOptions extends PopupOptions {
 
 type TooltipProps = PartProps<"button", TooltipSimpleOptions>;
 
-function TooltipRoot({ children, ...options }: TooltipRootProps): ReactNode;
+function TooltipRoot({ children, api, ...options }: TooltipRootProps): ReactNode;
 
-interface TooltipRootProps extends UseTooltipOptions {
+interface TooltipRootProps extends UseTooltipOptions, GivenApi<UseTooltipReturn> {
     children?: ReactNode;
 }
 
-interface TooltipSimpleOptions extends Omit<UseTooltipOptions, "disabled"> {
+interface TooltipSimpleOptions extends Omit<UseTooltipOptions, "disabled">, GivenApi<UseTooltipReturn> {
     content: ReactNode;
 }
 

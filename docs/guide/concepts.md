@@ -54,6 +54,8 @@ Parts have the same names in every adapter: `SelectRoot`, `SelectTrigger`, `Sele
 
 Use this level only when the parts cannot do what you need. You take over what the parts did for you, such as the hidden `<select>` that sends the value with a form.
 
+The hook also works the other two levels from outside: give its return to the component with `api`, and call its actions from anywhere. See [Control from outside](/guide/outside).
+
 ## Values
 
 Every control uses the same names:

@@ -34,6 +34,7 @@ import {
   type VNodeChild,
 } from 'vue'
 import { useControlled } from './internal/controlled'
+import { type GivenApi, useGiven } from './internal/given'
 import {
   anyProp,
   type DefaultSlot,
@@ -93,6 +94,7 @@ function useTabsContext(part: string): UseTabsReturn {
 const raw = (attrs: HTMLAttributes) => attrs as Record<string, unknown>
 
 const rootProps = {
+  api: anyProp,
   modelValue: anyProp,
   modelModifiers: anyProp,
   defaultValue: anyProp,
@@ -102,7 +104,8 @@ const rootProps = {
 }
 
 export interface TabsRootOptions<Value extends ItemValue = ItemValue>
-  extends Omit<TabsOptions<Value>, 'value'> {
+  extends Omit<TabsOptions<Value>, 'value'>,
+    GivenApi<UseTabsReturn> {
   /** The open tab, for `v-model`. `null` for none. */
   modelValue?: Value | null | undefined
   /** Called with the value of the tab that opens. */
@@ -122,14 +125,16 @@ export const TabsRoot: <Value extends ItemValue>(
   rootProps,
   ['update:modelValue'],
   (props, { attrs, slots, emit }) => {
-    const tabs = useTabs(() => {
-      const { as: _, modelValue, modelModifiers: _m, ...options } = props
-      return {
-        ...(options as TabsOptions),
-        value: modelValue as ItemValue | null | undefined,
-        onValueChange: (value) => emit('update:modelValue', value),
-      }
-    })
+    const tabs = useGiven('TabsRoot', props, () =>
+      useTabs(() => {
+        const { as: _, api: _api, modelValue, modelModifiers: _m, ...options } = props
+        return {
+          ...(options as TabsOptions),
+          value: modelValue as ItemValue | null | undefined,
+          onValueChange: (value) => emit('update:modelValue', value),
+        }
+      }),
+    )
     provide(tabsKey, tabs)
     return () => renderPart('div', props.as, attrs, raw(tabs.value.getRootProps()), slots.default)
   },
@@ -263,11 +268,14 @@ export const Tabs: <Item extends TabItem>(
         {
           ...root,
           ...rest,
-          modelValue: openTab(items, value === undefined ? own.value : value),
-          'onUpdate:modelValue': (next: ItemValue) => {
-            own.value = next
-            emit('update:modelValue', next)
-          },
+          // With an `api`, its hook has the value.
+          ...(root.api === undefined && {
+            modelValue: openTab(items, value === undefined ? own.value : value),
+            'onUpdate:modelValue': (next: ItemValue) => {
+              own.value = next
+              emit('update:modelValue', next)
+            },
+          }),
         },
         {
           default: () => [

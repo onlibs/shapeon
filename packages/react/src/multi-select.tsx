@@ -35,6 +35,7 @@ import {
 } from 'react'
 import { useControlled } from './internal/controlled'
 import { FieldContext } from './internal/field-context'
+import { itemsOf, madeIn, type OptionsOrApi, useGiven } from './internal/given'
 import { isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 import { type PopupContentOptions, type PortalTarget, usePopup } from './internal/popup'
@@ -109,7 +110,7 @@ export function useMultiSelect<Item extends ItemData>(
   )
   // After each render: a short list, or one scrolled to its end, asks for the next page.
   useEffect(() => api.checkMore())
-  return api
+  return madeIn(api, field, options)
 }
 
 interface MultiSelectContextValue {
@@ -127,8 +128,11 @@ function useMultiSelectContext(part: string): MultiSelectContextValue {
 
 const ItemContext = /* @__PURE__ */ createContext<ItemData | null>(null)
 
-export type MultiSelectRootProps<Item extends ItemData = ItemData> = UseMultiSelectOptions<Item> &
-  Omit<ComponentPropsWithRef<'div'>, keyof UseMultiSelectOptions>
+export type MultiSelectRootProps<Item extends ItemData = ItemData> = OptionsOrApi<
+  UseMultiSelectOptions<Item>,
+  UseMultiSelectReturn<Item>
+> &
+  Omit<ComponentPropsWithRef<'div'>, keyof UseMultiSelectOptions | 'api'>
 
 const rootKeys: Record<keyof UseMultiSelectOptions, true> = {
   ...multiSelectOptionKeys,
@@ -141,11 +145,12 @@ const rootKeys: Record<keyof UseMultiSelectOptions, true> = {
 export const MultiSelectRoot: <Item extends ItemData>(
   props: MultiSelectRootProps<Item>,
 ) => ReactNode = /* @__PURE__ */ definePart('MultiSelectRoot', (props, ref) => {
-  const [options, rest] = splitProps<UseMultiSelectOptions>(props, rootKeys)
+  const { api: given, ...own } = props
+  const [options, rest] = splitProps<UseMultiSelectOptions>(own, rootKeys)
   const { children, ...attrs } = rest as { children?: ReactNode }
-  const select = useMultiSelect(options)
+  const select = useGiven('MultiSelectRoot', given, useMultiSelect, options)
   return (
-    <MultiSelectContext.Provider value={{ select, items: options.items }}>
+    <MultiSelectContext.Provider value={{ select, items: itemsOf<ItemData>(select) ?? [] }}>
       {renderPart(
         'div',
         attrs,
@@ -335,7 +340,7 @@ export function MultiSelect<Item extends ItemData>({
       <MultiSelectContent>
         {(renderItem || renderLoading) && (
           <>
-            {root.items.map((item) => (
+            {(itemsOf<Item>(root.api) ?? root.items ?? []).map((item) => (
               <MultiSelectItem key={item.value} item={item}>
                 {renderItem?.(item)}
               </MultiSelectItem>

@@ -41,6 +41,7 @@ import {
 } from 'vue'
 import { useControlled } from './internal/controlled'
 import { fieldKey } from './internal/field-context'
+import { type GivenApi, madeIn, optionsOf, useGiven } from './internal/given'
 import { controlProps, shownSlot } from './internal/input'
 import {
   anyProp,
@@ -157,7 +158,7 @@ export function useFileUpload(
     stop?.()
     keep?.()
   })
-  return api
+  return madeIn(api, field, () => toValue(options))
 }
 
 const uploadKey: InjectionKey<UseFileUploadReturn> = /* @__PURE__ */ Symbol('shapeon-file-upload')
@@ -179,6 +180,7 @@ function useFile(part: string): () => File {
 const raw = (attrs: HTMLAttributes) => attrs as Record<string, unknown>
 
 const rootProps = {
+  api: anyProp,
   ...controlProps,
   modelValue: anyProp,
   modelModifiers: anyProp,
@@ -193,7 +195,9 @@ const rootProps = {
   locale: anyProp,
 }
 
-export interface FileUploadRootOptions extends Omit<FileUploadOptions, 'value'> {
+export interface FileUploadRootOptions
+  extends Omit<FileUploadOptions, 'value'>,
+    GivenApi<UseFileUploadReturn> {
   /** The taken files, for `v-model`. */
   modelValue?: readonly File[] | undefined
   /** The second argument has the files that were not taken, with the reasons. */
@@ -210,14 +214,16 @@ export const FileUploadRoot: PartComponent<'div', FileUploadRootOptions> = /* @_
   rootProps,
   ['update:modelValue'],
   (props, { attrs, slots, emit }) => {
-    const upload = useFileUpload(() => {
-      const { as: _as, modelValue, modelModifiers: _modifiers, ...options } = props
-      return {
-        ...(options as FileUploadOptions),
-        value: modelValue as readonly File[] | undefined,
-        onValueChange: (files, details) => emit('update:modelValue', files, details),
-      }
-    })
+    const upload = useGiven('FileUploadRoot', props, () =>
+      useFileUpload(() => {
+        const { as: _as, api: _api, modelValue, modelModifiers: _modifiers, ...options } = props
+        return {
+          ...(options as FileUploadOptions),
+          value: modelValue as readonly File[] | undefined,
+          onValueChange: (files, details) => emit('update:modelValue', files, details),
+        }
+      }),
+    )
     provide(uploadKey, upload)
     return () =>
       renderPart('div', props.as, attrs, raw(upload.value.getRootProps()), () => [
@@ -524,7 +530,8 @@ export const FileUpload: PartComponent<
       } = props as Record<string, unknown>
       const labelSlot = shownSlot(slots.label, label as string | undefined)
       const [focus, rest] = splitFocusAttrs(attrs)
-      const many = Number(root.maxFiles ?? 1) > 1
+      // With an `api`, its hook has the limit.
+      const many = Number((optionsOf<FileUploadOptions>(root.api) ?? root).maxFiles ?? 1) > 1
       return h(
         FileUploadRoot as never,
         {

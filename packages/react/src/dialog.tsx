@@ -24,6 +24,7 @@ import {
   useId,
 } from 'react'
 import { useControlled } from './internal/controlled'
+import { type GivenApi, useGiven } from './internal/given'
 import { isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 import {
@@ -64,14 +65,15 @@ function useDialogContext(part: string): UseDialogReturn {
   return dialog
 }
 
-export interface DialogRootProps extends UseDialogOptions {
+export interface DialogRootProps extends UseDialogOptions, GivenApi<UseDialogReturn> {
   /** The parts: the trigger, the content and the rest. */
   children?: ReactNode
 }
 
 /** Holds the state. Renders no element. */
-export function DialogRoot({ children, ...options }: DialogRootProps): ReactNode {
-  return <DialogContext.Provider value={useDialog(options)}>{children}</DialogContext.Provider>
+export function DialogRoot({ children, api, ...options }: DialogRootProps): ReactNode {
+  const dialog = useGiven('DialogRoot', api, useDialog, options)
+  return <DialogContext.Provider value={dialog}>{children}</DialogContext.Provider>
 }
 
 export type DialogTriggerProps = PartProps<'button'>
@@ -174,10 +176,10 @@ const rootKeys: Record<keyof UseDialogOptions, true> = { ...dialogOptionKeys, on
 export const Dialog: (props: DialogProps) => ReactNode = /* @__PURE__ */ definePart(
   'Dialog',
   (props, ref) => {
-    const { trigger, title, description, children, ...rest } = props as unknown as DialogProps
+    const { trigger, title, description, children, api, ...rest } = props as unknown as DialogProps
     const [root, content] = splitProps<UseDialogOptions>(rest, rootKeys)
     return (
-      <DialogRoot {...root}>
+      <DialogRoot api={api} {...root}>
         {isShown(trigger) && <DialogTrigger>{trigger}</DialogTrigger>}
         <DialogBackdrop />
         <DialogContent {...content} ref={ref as never}>

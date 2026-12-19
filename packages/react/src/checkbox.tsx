@@ -29,6 +29,7 @@ import {
 import { CheckboxGroupContext } from './internal/checkbox-group-context'
 import { useControlled } from './internal/controlled'
 import { FieldContext } from './internal/field-context'
+import { type GivenApi, madeIn, useGiven } from './internal/given'
 import { hiddenInput, isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 
@@ -59,7 +60,7 @@ export function useCheckbox(options: UseCheckboxOptions = {}): UseCheckboxReturn
       field,
     ),
   )
-  return connectCheckbox(service, normalizeProps, field)
+  return madeIn(connectCheckbox(service, normalizeProps, field), fieldContext?.api.control, options)
 }
 
 const CheckboxContext = /* @__PURE__ */ createContext<UseCheckboxReturn | null>(null)
@@ -75,7 +76,7 @@ const rootKeys: Record<keyof UseCheckboxOptions, true> = {
   onCheckedChange: true,
 }
 
-export interface CheckboxRootOptions extends UseCheckboxOptions {
+export interface CheckboxRootOptions extends UseCheckboxOptions, GivenApi<UseCheckboxReturn> {
   /** The hidden input inside takes the focus; this is called when it does. */
   onFocus?: FocusEventHandler<HTMLInputElement> | undefined
   /** Called when the hidden input inside loses the focus. */
@@ -92,9 +93,10 @@ export const CheckboxRoot: PartComponent<'label', CheckboxRootOptions> = /* @__P
   'label',
   CheckboxRootOptions
 >('CheckboxRoot', (props, ref) => {
-  const [options, attrs] = splitProps<UseCheckboxOptions>(props, rootKeys)
+  const { api: given, ...own } = props
+  const [options, attrs] = splitProps<UseCheckboxOptions>(own, rootKeys)
   const [focus, { children, ...rest }] = splitFocusAttrs(attrs)
-  const checkbox = useCheckbox(options)
+  const checkbox = useGiven('CheckboxRoot', given, useCheckbox, options)
   return (
     <CheckboxContext.Provider value={checkbox}>
       {renderPart(

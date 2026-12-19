@@ -27,6 +27,7 @@ import {
   type VNodeChild,
 } from 'vue'
 import { useControlled } from './internal/controlled'
+import { type GivenApi, useGiven } from './internal/given'
 import { shownSlot } from './internal/input'
 import {
   anyProp,
@@ -85,6 +86,7 @@ function useDialogContext(part: string): UseDialogReturn {
 const raw = (attrs: HTMLAttributes) => attrs as Record<string, unknown>
 
 const dialogProps = {
+  api: anyProp,
   open: optionalBoolean,
   defaultOpen: optionalBoolean,
   modal: optionalBoolean,
@@ -96,7 +98,7 @@ const dialogProps = {
   dir: anyProp,
 }
 
-export interface DialogRootProps extends DialogOptions {
+export interface DialogRootProps extends DialogOptions, GivenApi<UseDialogReturn> {
   /** For `v-model:open`. */
   'onUpdate:open'?: ((open: boolean) => void) | undefined
 }
@@ -104,10 +106,12 @@ export interface DialogRootProps extends DialogOptions {
 /** Holds the state. Renders no element. */
 export const DialogRoot: Constructor<{ $props: DialogRootProps; $slots: DefaultSlot }> =
   /* @__PURE__ */ define('DialogRoot', dialogProps, ['update:open'], (props, { slots, emit }) => {
-    const dialog = useDialog(() => {
-      const { as: _, ...options } = props
-      return { ...options, onOpenChange: (open) => emit('update:open', open) }
-    })
+    const dialog = useGiven('DialogRoot', props, () =>
+      useDialog(() => {
+        const { as: _, api: _api, ...options } = props
+        return { ...options, onOpenChange: (open) => emit('update:open', open) }
+      }),
+    )
     provide(dialogKey, dialog)
     return () => slots.default?.()
   })

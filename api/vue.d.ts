@@ -185,7 +185,7 @@ type CheckboxProps = CheckboxRootProps;
 
 const CheckboxRoot: PartComponent<"label", CheckboxRootOptions>
 
-interface CheckboxRootOptions extends Omit<CheckboxOptions, "checked"> {
+interface CheckboxRootOptions extends Omit<CheckboxOptions, "checked">, GivenApi<UseCheckboxReturn> {
     modelValue?: boolean | undefined;
     autofocus?: boolean | undefined;
     "onUpdate:modelValue"?: ((checked: boolean) => void) | undefined;
@@ -226,14 +226,18 @@ interface CheckboxGroupOptions<Item extends ItemData = ItemData> extends Omit<Ch
     readonly?: boolean | undefined;
 }
 
-type CheckboxGroupProps<Item extends ItemData = ItemData> = PartProps<"div", CheckboxGroupRootOptions<Item> & {
+type CheckboxGroupProps<Item extends ItemData = ItemData> = PartProps<"div", Omit<CheckboxGroupRootOptions<Item>, "api"> & ({
     items: readonly Item[];
+    api?: undefined;
+} | {
+    api: UseCheckboxGroupReturn<Item> | UseCheckboxGroupReturn<Item>["value"];
+}) & {
     label?: string | undefined;
 }>;
 
 const CheckboxGroupRoot: <Item extends ItemData>(props: CheckboxGroupRootProps<Item>) => GenericResult<CheckboxGroupRootProps<Item>, DefaultSlot>
 
-interface CheckboxGroupRootOptions<Item extends ItemData> extends Omit<CheckboxGroupOptions<Item>, "value"> {
+interface CheckboxGroupRootOptions<Item extends ItemData> extends Omit<CheckboxGroupOptions<Item>, "value">, GivenApi<UseCheckboxGroupReturn<Item>> {
     modelValue?: readonly Item["value"][] | undefined;
     "onUpdate:modelValue"?: ((value: Item["value"][], details: {
         items: Item[];
@@ -348,14 +352,14 @@ interface ComboboxOptions<Item extends ItemData = ItemData> extends Omit<Combobo
 
 type ComboboxPlacement = SelectPlacement;
 
-type ComboboxProps<Item extends ItemData = ItemData> = PartProps<"div", ComboboxRootOptions<Item> & {
+type ComboboxProps<Item extends ItemData = ItemData> = PartProps<"div", OptionsOrApi<ComboboxRootOptions<Item>, UseComboboxReturn<Item>> & {
     label?: string | undefined;
     autofocus?: boolean | undefined;
 }>;
 
 const ComboboxRoot: <Item extends ItemData>(props: ComboboxRootProps<Item>) => GenericResult<ComboboxRootProps<Item>, DefaultSlot>
 
-interface ComboboxRootOptions<Item extends ItemData> extends Omit<ComboboxOptions<Item>, "value"> {
+interface ComboboxRootOptions<Item extends ItemData> extends Omit<ComboboxOptions<Item>, "value">, GivenApi<UseComboboxReturn<Item>> {
     modelValue?: Item["value"] | null | undefined;
     "onUpdate:modelValue"?: ((value: Item["value"] | null, details: {
         item: Item | null;
@@ -369,7 +373,7 @@ interface ComboboxRootOptions<Item extends ItemData> extends Omit<ComboboxOption
     }) => void) | undefined;
 }
 
-type ComboboxRootProps<Item extends ItemData = ItemData> = PartProps<"div", ComboboxRootOptions<Item>>;
+type ComboboxRootProps<Item extends ItemData = ItemData> = PartProps<"div", OptionsOrApi<ComboboxRootOptions<Item>, UseComboboxReturn<Item>>>;
 
 interface ComboboxSlots<Item extends ItemData = ItemData> {
     label?: (() => VNodeChild) | undefined;
@@ -427,7 +431,7 @@ interface ConfirmDialogOptions {
     cancelProps?: Omit<ButtonProps, "as"> | undefined;
 }
 
-type ConfirmDialogProps = ConfirmDialogOptions & Omit<DialogProps, keyof ConfirmDialogOptions | "role">;
+type ConfirmDialogProps = ConfirmDialogOptions & Omit<DialogProps, keyof ConfirmDialogOptions | "role" | "api">;
 
 // @shapeon/vue/date-picker
 
@@ -500,7 +504,7 @@ type DatePickerProps = PartProps<"div", DatePickerRootOptions & SimpleTexts>;
 
 const DatePickerRoot: PartComponent<"div", DatePickerRootOptions>
 
-interface DatePickerRootOptions extends Omit<DatePickerOptions, "value"> {
+interface DatePickerRootOptions extends Omit<DatePickerOptions, "value">, GivenApi<UseDatePickerReturn> {
     modelValue?: IsoDate | null | undefined;
     "onUpdate:modelValue"?: ((value: IsoDate | null) => void) | undefined;
     "onUpdate:open"?: ((open: boolean) => void) | undefined;
@@ -545,7 +549,7 @@ type DateRangePickerProps = PartProps<"div", DateRangePickerRootOptions & Simple
 
 const DateRangePickerRoot: PartComponent<"div", DateRangePickerRootOptions>
 
-interface DateRangePickerRootOptions extends Omit<DateRangePickerOptions, "value"> {
+interface DateRangePickerRootOptions extends Omit<DateRangePickerOptions, "value">, GivenApi<UseDatePickerReturn> {
     modelValue?: DateRange | null | undefined;
     "onUpdate:modelValue"?: ((value: DateRange | null) => void) | undefined;
     "onUpdate:open"?: ((open: boolean) => void) | undefined;
@@ -633,7 +637,7 @@ const DialogRoot: Constructor<{
     $slots: DefaultSlot;
 }>
 
-interface DialogRootProps extends DialogOptions {
+interface DialogRootProps extends DialogOptions, GivenApi<UseDialogReturn> {
     "onUpdate:open"?: ((open: boolean) => void) | undefined;
 }
 
@@ -789,7 +793,7 @@ type FileUploadRejectedProps = PartProps<"div">;
 
 const FileUploadRoot: PartComponent<"div", FileUploadRootOptions>
 
-interface FileUploadRootOptions extends Omit<FileUploadOptions, "value"> {
+interface FileUploadRootOptions extends Omit<FileUploadOptions, "value">, GivenApi<UseFileUploadReturn> {
     modelValue?: readonly File[] | undefined;
     "onUpdate:modelValue"?: ((files: File[], details: {
         rejected: FileRejection[];
@@ -834,7 +838,7 @@ type InputProps = PartProps<"input", InputOptions>;
 
 // @shapeon/vue/mask-input
 
-const MaskInput: PartComponent<"input", MaskInputComponentOptions>
+const MaskInput: PartComponent<"input", OptionsOrApi<MaskInputComponentOptions, UseMaskInputReturn>>
 
 interface MaskInputApi<Props = Attrs> {
     value: string;
@@ -844,7 +848,7 @@ interface MaskInputApi<Props = Attrs> {
     getHiddenInputProps(): Props;
 }
 
-interface MaskInputComponentOptions extends Omit<MaskInputOptions, "value"> {
+interface MaskInputComponentOptions extends Omit<MaskInputOptions, "value">, GivenApi<UseMaskInputReturn> {
     modelValue?: string | null | undefined;
     "onUpdate:modelValue"?: ((value: string, details: {
         text: string;
@@ -856,7 +860,7 @@ interface MaskInputOptions extends Omit<MaskInputOptions, "readOnly"> {
     readonly?: boolean | undefined;
 }
 
-type MaskInputProps = PartProps<"input", MaskInputComponentOptions>;
+type MaskInputProps = PartProps<"input", OptionsOrApi<MaskInputComponentOptions, UseMaskInputReturn>>;
 
 function useMaskInput(options: MaybeRefOrGetter<UseMaskInputOptions>): UseMaskInputReturn;
 
@@ -974,7 +978,7 @@ const MenuRoot: Constructor<{
     $slots: DefaultSlot;
 }>
 
-interface MenuRootProps extends MenuOptions {
+interface MenuRootProps extends MenuOptions, GivenApi<UseMenuReturn> {
     "onUpdate:open"?: ((open: boolean) => void) | undefined;
 }
 
@@ -1085,7 +1089,7 @@ interface MultiSelectOptions<Item extends ItemData = ItemData> extends Omit<Mult
 
 type MultiSelectPlacement = SelectPlacement;
 
-type MultiSelectProps<Item extends ItemData = ItemData> = PartProps<"div", MultiSelectRootOptions<Item> & {
+type MultiSelectProps<Item extends ItemData = ItemData> = PartProps<"div", OptionsOrApi<MultiSelectRootOptions<Item>, UseMultiSelectReturn<Item>> & {
     label?: string | undefined;
     placeholder?: string | undefined;
     autofocus?: boolean | undefined;
@@ -1093,7 +1097,7 @@ type MultiSelectProps<Item extends ItemData = ItemData> = PartProps<"div", Multi
 
 const MultiSelectRoot: <Item extends ItemData>(props: MultiSelectRootProps<Item>) => GenericResult<MultiSelectRootProps<Item>, DefaultSlot>
 
-interface MultiSelectRootOptions<Item extends ItemData> extends Omit<MultiSelectOptions<Item>, "value"> {
+interface MultiSelectRootOptions<Item extends ItemData> extends Omit<MultiSelectOptions<Item>, "value">, GivenApi<UseMultiSelectReturn<Item>> {
     modelValue?: readonly Item["value"][] | undefined;
     "onUpdate:modelValue"?: ((value: Item["value"][], details: {
         items: Item[];
@@ -1104,7 +1108,7 @@ interface MultiSelectRootOptions<Item extends ItemData> extends Omit<MultiSelect
     }) => void) | undefined;
 }
 
-type MultiSelectRootProps<Item extends ItemData = ItemData> = PartProps<"div", MultiSelectRootOptions<Item>>;
+type MultiSelectRootProps<Item extends ItemData = ItemData> = PartProps<"div", OptionsOrApi<MultiSelectRootOptions<Item>, UseMultiSelectReturn<Item>>>;
 
 interface MultiSelectSlots<Item extends ItemData = ItemData> {
     label?: (() => VNodeChild) | undefined;
@@ -1194,7 +1198,7 @@ type NumberInputProps = PartProps<"div", NumberInputRootOptions & {
 
 const NumberInputRoot: PartComponent<"div", NumberInputRootOptions>
 
-interface NumberInputRootOptions extends Omit<NumberInputOptions, "value"> {
+interface NumberInputRootOptions extends Omit<NumberInputOptions, "value">, GivenApi<UseNumberInputReturn> {
     modelValue?: number | null | undefined;
     "onUpdate:modelValue"?: ((value: number | null) => void) | undefined;
 }
@@ -1280,10 +1284,7 @@ type PaginationProps = PaginationRootProps;
 
 const PaginationRoot: PartComponent<"nav", PaginationRootOptions>
 
-interface PaginationRootOptions extends PaginationOptions {
-    "onUpdate:page"?: ((page: number) => void) | undefined;
-    linkAs?: As | undefined;
-}
+type PaginationRootOptions = OptionsOrApi<PaginationOptions & GivenApi<UsePaginationReturn>, UsePaginationReturn> & PaginationLinks;
 
 type PaginationRootProps = PartProps<"nav", PaginationRootOptions>;
 
@@ -1341,7 +1342,7 @@ type PinInputProps = PartProps<"div", PinInputRootOptions & {
 
 const PinInputRoot: PartComponent<"div", PinInputRootOptions>
 
-interface PinInputRootOptions extends Omit<PinInputOptions, "value"> {
+interface PinInputRootOptions extends Omit<PinInputOptions, "value">, GivenApi<UsePinInputReturn> {
     modelValue?: string | null | undefined;
     "onUpdate:modelValue"?: ((value: string, details: {
         complete: boolean;
@@ -1465,13 +1466,13 @@ interface RadioGroupOptions<Item extends ItemData = ItemData> extends Omit<Radio
     readonly?: boolean | undefined;
 }
 
-type RadioGroupProps<Item extends ItemData = ItemData> = PartProps<"div", RadioGroupRootOptions<Item> & {
+type RadioGroupProps<Item extends ItemData = ItemData> = PartProps<"div", OptionsOrApi<RadioGroupRootOptions<Item>, UseRadioGroupReturn<Item>> & {
     label?: string | undefined;
 }>;
 
 const RadioGroupRoot: <Item extends ItemData>(props: RadioGroupRootProps<Item>) => GenericResult<RadioGroupRootProps<Item>, DefaultSlot>
 
-interface RadioGroupRootOptions<Item extends ItemData> extends Omit<RadioGroupOptions<Item>, "value"> {
+interface RadioGroupRootOptions<Item extends ItemData> extends Omit<RadioGroupOptions<Item>, "value">, GivenApi<UseRadioGroupReturn<Item>> {
     modelValue?: Item["value"] | null | undefined;
     autofocus?: boolean | undefined;
     "onUpdate:modelValue"?: ((value: Item["value"] | null, details: {
@@ -1479,7 +1480,7 @@ interface RadioGroupRootOptions<Item extends ItemData> extends Omit<RadioGroupOp
     }) => void) | undefined;
 }
 
-type RadioGroupRootProps<Item extends ItemData = ItemData> = PartProps<"div", RadioGroupRootOptions<Item>>;
+type RadioGroupRootProps<Item extends ItemData = ItemData> = PartProps<"div", OptionsOrApi<RadioGroupRootOptions<Item>, UseRadioGroupReturn<Item>>>;
 
 interface RadioGroupSlots<Item extends ItemData = ItemData> {
     label?: (() => VNodeChild) | undefined;
@@ -1573,7 +1574,7 @@ interface SelectOptions<Item extends ItemData = ItemData> extends Omit<SelectOpt
 
 type SelectPlacement = "top" | "top-start" | "top-end" | "bottom" | "bottom-start" | "bottom-end";
 
-type SelectProps<Item extends ItemData = ItemData> = PartProps<"div", SelectRootOptions<Item> & {
+type SelectProps<Item extends ItemData = ItemData> = PartProps<"div", OptionsOrApi<SelectRootOptions<Item>, UseSelectReturn<Item>> & {
     label?: string | undefined;
     placeholder?: string | undefined;
     autofocus?: boolean | undefined;
@@ -1581,7 +1582,7 @@ type SelectProps<Item extends ItemData = ItemData> = PartProps<"div", SelectRoot
 
 const SelectRoot: <Item extends ItemData>(props: SelectRootProps<Item>) => GenericResult<SelectRootProps<Item>, DefaultSlot>
 
-interface SelectRootOptions<Item extends ItemData> extends Omit<SelectOptions<Item>, "value"> {
+interface SelectRootOptions<Item extends ItemData> extends Omit<SelectOptions<Item>, "value">, GivenApi<UseSelectReturn<Item>> {
     modelValue?: Item["value"] | null | undefined;
     "onUpdate:modelValue"?: ((value: Item["value"] | null, details: {
         item: Item | null;
@@ -1592,7 +1593,7 @@ interface SelectRootOptions<Item extends ItemData> extends Omit<SelectOptions<It
     }) => void) | undefined;
 }
 
-type SelectRootProps<Item extends ItemData = ItemData> = PartProps<"div", SelectRootOptions<Item>>;
+type SelectRootProps<Item extends ItemData = ItemData> = PartProps<"div", OptionsOrApi<SelectRootOptions<Item>, UseSelectReturn<Item>>>;
 
 interface SelectSlots<Item extends ItemData = ItemData> {
     label?: (() => VNodeChild) | undefined;
@@ -1658,7 +1659,7 @@ type SwitchProps = SwitchRootProps;
 
 const SwitchRoot: PartComponent<"label", SwitchRootOptions>
 
-interface SwitchRootOptions extends Omit<SwitchOptions, "checked"> {
+interface SwitchRootOptions extends Omit<SwitchOptions, "checked">, GivenApi<UseSwitchReturn> {
     modelValue?: boolean | undefined;
     autofocus?: boolean | undefined;
     "onUpdate:modelValue"?: ((checked: boolean) => void) | undefined;
@@ -1728,7 +1729,7 @@ type TabsProps<Item extends TabItem = TabItem> = PartProps<"div", TabsRootOption
 
 const TabsRoot: <Value extends ItemValue>(props: TabsRootProps<Value>) => GenericResult<TabsRootProps<Value>, DefaultSlot>
 
-interface TabsRootOptions<Value extends ItemValue = ItemValue> extends Omit<TabsOptions<Value>, "value"> {
+interface TabsRootOptions<Value extends ItemValue = ItemValue> extends Omit<TabsOptions<Value>, "value">, GivenApi<UseTabsReturn> {
     modelValue?: Value | null | undefined;
     "onUpdate:modelValue"?: ((value: Value) => void) | undefined;
 }
@@ -2002,7 +2003,7 @@ const TooltipRoot: Constructor<{
     $slots: DefaultSlot;
 }>
 
-interface TooltipRootProps extends TooltipOptions {
+interface TooltipRootProps extends TooltipOptions, GivenApi<UseTooltipReturn> {
     "onUpdate:open"?: ((open: boolean) => void) | undefined;
 }
 

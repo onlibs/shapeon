@@ -45,6 +45,7 @@ import {
 } from 'vue'
 import { useControlled } from './internal/controlled'
 import { fieldKey } from './internal/field-context'
+import { type GivenApi, madeIn, type OptionsOrApi, useGiven } from './internal/given'
 import { controlProps, shownSlot } from './internal/input'
 import {
   anyProp,
@@ -255,7 +256,7 @@ export function useCombobox<Item extends ItemData>(
     )
   })
   onBeforeUnmount(() => stop?.())
-  return api
+  return madeIn(api, field, () => toValue(options))
 }
 
 const comboboxKey: InjectionKey<UseComboboxReturn> = /* @__PURE__ */ Symbol('shapeon-combobox')
@@ -271,8 +272,10 @@ function useComboboxContext(part: string): UseComboboxReturn {
 const raw = (attrs: HTMLAttributes) => attrs as Record<string, unknown>
 
 const rootProps = {
+  api: anyProp,
   ...controlProps,
-  items: { type: Array, required: true },
+  // Required unless an `api` is given: the types say which.
+  items: { type: Array, default: undefined },
   modelValue: anyProp,
   modelModifiers: anyProp,
   defaultValue: anyProp,
@@ -295,7 +298,8 @@ const rootProps = {
 const rootEmits = ['update:modelValue', 'update:open', 'searchChange', 'loadMore']
 
 export interface ComboboxRootOptions<Item extends ItemData>
-  extends Omit<ComboboxOptions<Item>, 'value'> {
+  extends Omit<ComboboxOptions<Item>, 'value'>,
+    GivenApi<UseComboboxReturn<Item>> {
   /** The selected value, for `v-model`. `null` for none. */
   modelValue?: Item['value'] | null | undefined
   /** The second argument has the whole item, with your extra fields. */
@@ -315,7 +319,7 @@ export interface ComboboxRootOptions<Item extends ItemData>
 
 export type ComboboxRootProps<Item extends ItemData = ItemData> = PartProps<
   'div',
-  ComboboxRootOptions<Item>
+  OptionsOrApi<ComboboxRootOptions<Item>, UseComboboxReturn<Item>>
 >
 
 /** Holds the state. Renders a `<div>`, with the hidden input that sends the value. */
@@ -326,17 +330,23 @@ export const ComboboxRoot: <Item extends ItemData>(
   rootProps,
   rootEmits,
   (props, { attrs, slots, emit }) => {
-    const api = useCombobox(() => {
-      const { as: _as, modelValue, modelModifiers: _modifiers, ...options } = props
-      return {
-        ...(options as unknown as ComboboxOptions),
-        value: modelValue as ItemValue | null | undefined,
-        onValueChange: (value, details) => emit('update:modelValue', value, details),
-        onOpenChange: (open) => emit('update:open', open),
-        onSearchChange: (search, details) => emit('searchChange', search, details),
-        onLoadMore: (details) => emit('loadMore', details),
-      }
-    })
+    const api = useGiven(
+      'ComboboxRoot',
+      props,
+      () =>
+        useCombobox(() => {
+          const { as: _as, api: _api, modelValue, modelModifiers: _modifiers, ...options } = props
+          return {
+            ...(options as unknown as ComboboxOptions),
+            value: modelValue as ItemValue | null | undefined,
+            onValueChange: (value, details) => emit('update:modelValue', value, details),
+            onOpenChange: (open) => emit('update:open', open),
+            onSearchChange: (search, details) => emit('searchChange', search, details),
+            onLoadMore: (details) => emit('loadMore', details),
+          }
+        }),
+      ['items'],
+    )
     provide(comboboxKey, api)
     return () =>
       renderPart('div', props.as, attrs, raw(api.value.getRootProps()), () => [
@@ -541,7 +551,7 @@ export const ComboboxLoading: PartComponent<'div'> = /* @__PURE__ */ define(
 
 export type ComboboxProps<Item extends ItemData = ItemData> = PartProps<
   'div',
-  ComboboxRootOptions<Item> & {
+  OptionsOrApi<ComboboxRootOptions<Item>, UseComboboxReturn<Item>> & {
     /** Leave it out inside a `Field`, which has its own. */
     label?: string | undefined
     /** Focuses the input when the page opens. */
