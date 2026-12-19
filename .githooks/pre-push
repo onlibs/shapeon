@@ -11,6 +11,12 @@ mode="${SHAPEON_PUSH_TESTS:-full}"
 [ "$mode" = off ] && exit 0
 cd "$(git rev-parse --show-toplevel)"
 
+# A Mac that goes to sleep halfway makes the browser tests time out: it stays awake till the end.
+if [ -z "${SHAPEON_AWAKE:-}" ] && command -v caffeinate >/dev/null 2>&1; then
+  export SHAPEON_AWAKE=1
+  exec caffeinate -i "$0" "$@"
+fi
+
 # The shell of git may not have pnpm: take Node from nvm, as .nvmrc says.
 if ! command -v pnpm >/dev/null 2>&1 && [ -s "$HOME/.nvm/nvm.sh" ]; then
   # shellcheck disable=SC1091
