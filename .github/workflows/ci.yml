@@ -2,8 +2,10 @@ name: CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
   push:
     branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -14,6 +16,8 @@ permissions:
 
 jobs:
   check:
+    # A label alone changes nothing to check.
+    if: github.event.action != 'labeled'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -34,7 +38,11 @@ jobs:
       - name: Docs (props tables, links, anchors, llms.txt)
         run: pnpm --filter docs build
 
+  # The browser tests run before each push, on the computer that pushes (.githooks/pre-push):
+  # a private repository has a monthly limit of minutes. Here, on demand: by hand, or for a pull
+  # request with the label `all browsers`.
   e2e:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'all browsers')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # Playwright's image has the three browsers and their system libraries. Its

@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Before a push, the tests that CI does not run on every push (it has a monthly limit of minutes).
+#
+#   SHAPEON_PUSH_TESTS=light git push   lint, types, unit tests, build, docs, and Chromium only
+#   SHAPEON_PUSH_TESTS=off git push     nothing, as `git push --no-verify`
+#
+# Turned on by `pnpm install` (`git config core.hooksPath .githooks`).
+set -euo pipefail
+
+mode="${SHAPEON_PUSH_TESTS:-full}"
+[ "$mode" = off ] && exit 0
+cd "$(git rev-parse --show-toplevel)"
+
+# A Mac that goes to sleep halfway makes the browser tests time out: it stays awake till the end.
+if [ -z "${SHAPEON_AWAKE:-}" ] && command -v caffeinate >/dev/null 2>&1; then
+  export SHAPEON_AWAKE=1
+  exec caffeinate -i "$0" "$@"
+fi
+
+# The shell of git may not have pnpm: take Node from nvm, as .nvmrc says.
+if ! command -v pnpm >/dev/null 2>&1 && [ -s "$HOME/.nvm/nvm.sh" ]; then
+  # shellcheck disable=SC1091
+  . "$HOME/.nvm/nvm.sh" >/dev/null
+  nvm use >/dev/null
+fi
+
+# What this push adds: against what the remote has, or, for a new branch, against dev.
+zero=0000000000000000000000000000000000000000
+files=""
+while read -r _local_ref local_sha _remote_ref remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue # a deleted branch
+  base="$remote_sha"
+  if [ "$base" = "$zero" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+    base="$(git merge-base "$local_sha" origin/dev 2>/dev/null || true)"
+  fi
+  if [ -n "$base" ]; then
+    files+="$(git diff --name-only "$base" "$local_sha")"$'\n'
+  else
+    files+=$'(everything)\n'
+  fi
+done
+files="$(printf '%s' "$files" | sed '/^$/d')"
+[ -z "$files" ] && exit 0
+
+start=$SECONDS
+step() {
+  echo ""
+  echo "▶ $1"
+  shift
+  if ! "$@"; then
+    echo ""
+    echo "✗ $* failed. Fix it, or push without the tests: git push --no-verify"
+    exit 1
+  fi
+}
+
+if ! printf '%s\n' "$files" | grep -qvE '^docs/|\.md$'; then
+  step "Docs only: the docs build (props tables, links, llms.txt)" pnpm --filter docs build
+else
+  step "Lint, types, unit tests, build, API report, sizes" pnpm check
+  step "Docs build (props tables, links, llms.txt)" pnpm --filter docs build
+  if [ "$mode" = light ]; then
+    step "Browser tests: Chromium, React and Vue, and React 18" pnpm e2e:chromium
+  else
+    step "Browser tests: Chromium, Firefox, WebKit, and React 18" pnpm e2e
+    step "Server rendering: built Next.js and Nuxt apps" pnpm e2e:ssr
+  fi
+fi
+
+echo ""
+echo "✓ The push tests passed ($mode) in $((SECONDS - start)) s."

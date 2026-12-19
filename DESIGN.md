@@ -211,6 +211,8 @@ Hammasini birdan yozmaymiz. 0.3 gacha hamma komponent stilsiz, ko'rinishini ishl
 | SSR | Next va Nuxt'da hydration ogohlantirishi nol, kontent server HTML'ida |
 | API | Ommaviy API hisoboti, kutilmagan o'zgarish CI'dan o'tmaydi |
 
+Qayerda yuradi: repo private, GitHub runner'larida oylik daqiqa limiti bor. Shuning uchun brauzer testlari push'dan oldin, push qilayotgan kompyuterda yuradi (`.githooks/pre-push`, `pnpm install` yoqadi): `pnpm check`, docs build, uchala brauzer va React 18, SSR. Faqat docs o'zgarsa, faqat docs build. CI har push'da `pnpm check` va docs build'ni yurgizadi, brauzer testlarini esa qo'lda yoki PR'da `all browsers` label bo'lganda.
+
 Asboblar Writeon'dagidek: pnpm, Biome, tsdown, Vitest, Playwright, Changesets, size-limit, VitePress.
 
 ## 9. Docs va AI
