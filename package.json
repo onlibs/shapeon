@@ -20,6 +20,8 @@
     "size": "size-limit",
     "api": "node scripts/api-report.mjs",
     "changeset": "changeset",
+    "pack:smoke": "node scripts/pack-smoke/run.mjs",
+    "release": "pnpm build && pnpm pack:smoke && changeset publish",
     "check": "pnpm lint && node scripts/publish-exports.mjs --check && pnpm typecheck && pnpm test && pnpm build && node scripts/api-report.mjs --check && pnpm size"
   },
   "devDependencies": {

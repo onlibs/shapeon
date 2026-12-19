@@ -78,4 +78,21 @@ xavfsizlik va jiddiy xato tuzatishlarini oladi.
 | React 18 testlari | Eng past versiya jimgina buzilishi |
 | Aniq qotirilgan Zag versiyasi | Zag yangilanishi tekshiruvsiz foydalanuvchiga yetishi |
 
-Hozir hamma paket `0.0.0` va `private`: tasodifan ham npm'ga chiqib ketmaydi.
+## Reliz qanday chiqadi
+
+1. `dev`ga reliz PR'i: `pnpm changeset` bilan o'zgarish yoziladi, `pnpm changeset version` versiyani
+   ko'taradi va har paketning `CHANGELOG.md`'ini yozadi. `docs/releases.md` shu PR'da yangilanadi.
+2. PR merge bo'lgach, `Release` workflow'i (`.github/workflows/release.yml`) paketlarni yig'adi,
+   `pnpm pack:smoke` bilan foydalanuvchi oladigan tarball'ni tekshiradi va npm'da yo'q versiyani
+   chiqaradi, har paketga git tegi bilan. npm'da bor versiya o'tkazib yuboriladi: boshqa
+   `package.json` o'zgarishi hech narsa chiqarmaydi.
+3. Token yo'q: npm trusted publishing (OIDC). Har paket shu repo va `release.yml`ga ishonadi
+   (`scripts/npm-trust.sh`, bir marta). Repo private, shuning uchun npm provenance qo'shmaydi.
+
+Birinchi versiya (`0.2.0`) qo'lda chiqadi, chunki npm ishonchni faqat bor paketga beradi:
+
+1. `git switch dev && git pull`, o'zgartirilmagan holda: nashr shu nusxadan chiqadi.
+2. `npm login`, keyin `pnpm release`. npm har paket uchun 2FA so'raydi (brauzerda yoki kod bilan).
+3. `git push origin --tags`: `pnpm release` yaratgan teglar.
+4. Oddiy terminalda `sh scripts/npm-trust.sh`.
+5. Docs PR'i: `releases.md` va o'rnatish sahifalaridagi "npm'da hali yo'q" yozuvlari olinadi.
