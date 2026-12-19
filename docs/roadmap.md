@@ -8,33 +8,29 @@ Shapeon grows in stages. Each stage is a set of components that apps need togeth
 
 ## Done
 
-| Stage | Components |
+| Stage | What |
 |---|---|
 | Prototype | Button, Input with Field, Dialog, Select |
 | 0.1 Basics | Checkbox, RadioGroup, Switch, Textarea, Tabs, Menu, Tooltip, Toast, Alert, ConfirmDialog, Avatar, Pagination |
+| 0.2 Complex inputs | Progress, Breadcrumbs, CheckboxGroup, NumberInput, MaskInput, PinInput, Combobox, MultiSelect, DatePicker with ranges, FileUpload |
+| Texts and languages | Every component in Uzbek, Russian or your own words, with dates and numbers that are the same in every browser |
+| Long lists | Combobox, Select and MultiSelect load their items page by page, with your own spinner |
 
-## In progress: 0.2 Complex inputs
+## Next
 
-For apps with many forms.
+In this order. Each step comes from a real need of the apps that use Shapeon.
 
-| Component | Status |
+| Step | What |
 |---|---|
-| Progress, Breadcrumbs | Done |
-| CheckboxGroup | Done |
-| NumberInput | Done |
-| MaskInput (phone, card) | Done |
-| PinInput (codes from an SMS) | Done |
-| Combobox | Done |
-| MultiSelect | Done |
-| DatePicker, with ranges | Done |
-| FileUpload | Done |
+| Flexibility | Every piece of every component can be replaced, one at a time: buttons of the calendar, icons, the loading and empty states. Control from outside, with buttons anywhere on the page. No style is forced on an element unless it is needed to work. |
+| First release on npm | 0.2 as `@shapeon/core`, `@shapeon/react` and `@shapeon/vue`. |
+| Kit | A finished, good-looking style for every component, in a few themes, and the components that are only looks: Card, Tag, Skeleton, EmptyState. With a guide to make a kit of your own. |
+| 0.3 Table | DataTable on a core of its own, with no table library under it: sorting, search, filters, selection and pages, done in the browser or on a server with the same state, kept in the address of the page. Large lists stay fast with virtual scrolling. |
 
 ## Later
 
 | Stage | What |
 |---|---|
-| 0.3 Table | DataTable: sorting, selection, pages. The largest piece: Zag has no table, TanStack Table will be tried. |
-| Kit | A finished, good-looking style for every component, and the components that are only looks: Card, Tag, Skeleton, EmptyState. |
 | More frameworks | Adapters on the same core, such as plain JavaScript and Angular. The core already runs without a framework, so a new adapter does not change it. |
 | 1.0 | No new components. The API is frozen, and these docs come in Uzbek and Russian too. |
 
