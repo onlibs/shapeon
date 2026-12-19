@@ -136,3 +136,29 @@ test('the keyboard: Alt+ArrowDown opens, arrows move, Enter picks; a refused day
   await expect(weekday).toHaveValue('12/15/2026')
   await expect(state(page)).toContainText('"weekday":"2026-12-15"')
 })
+
+test('the buttons of the calendar are yours: icons in the simple form, any order in parts', async ({
+  page,
+}) => {
+  // The simple form: your icons in the buttons, which keep their names.
+  await trigger(page, 4).click()
+  const prev = calendar(page).getByRole('button', { name: 'Previous month' })
+  const next = calendar(page).getByRole('button', { name: 'Next month' })
+  await expect(prev.getByTestId('prev-icon')).toHaveText('←')
+  await expect(next.getByTestId('next-icon')).toHaveText('→')
+  const title = calendar(page).locator('[data-shapeon~="date-picker-view-trigger"]')
+  await expect(title).toHaveText('December 2026')
+  await next.click()
+  await expect(title).toHaveText('January 2027')
+  await page.keyboard.press('Escape')
+  // Parts: the table first, then the title and the buttons, with icons of the app.
+  await trigger(page, 5).click()
+  const parts = calendar(page).locator('[data-shapeon~="date-picker-view"] > *')
+  await expect(parts.nth(0)).toHaveAttribute('data-shapeon', /date-picker-table/)
+  const control = parts.nth(1)
+  await expect(control.locator('> *')).toHaveText(['December 2026', '◂', '▸'])
+  await control.getByRole('button', { name: 'Previous month' }).click()
+  await expect(control.locator('[data-shapeon~="date-picker-view-trigger"]')).toHaveText(
+    'November 2026',
+  )
+})

@@ -484,9 +484,17 @@ const DatePickerLabel: PartComponent<"label">
 
 type DatePickerLabelProps = PartProps<"label">;
 
+const DatePickerNextTrigger: PartComponent<"button">
+
+type DatePickerNextTriggerProps = PartProps<"button">;
+
 interface DatePickerOptions extends Omit<DatePickerOptions, "readOnly"> {
     readonly?: boolean | undefined;
 }
+
+const DatePickerPrevTrigger: PartComponent<"button">
+
+type DatePickerPrevTriggerProps = PartProps<"button">;
 
 type DatePickerProps = PartProps<"div", DatePickerRootOptions & SimpleTexts>;
 
@@ -502,11 +510,25 @@ type DatePickerRootProps = PartProps<"div", DatePickerRootOptions>;
 
 interface DatePickerSlots {
     label?: (() => VNodeChild) | undefined;
+    "prev-trigger"?: (() => VNodeChild) | undefined;
+    "next-trigger"?: (() => VNodeChild) | undefined;
 }
+
+const DatePickerTable: PartComponent<"table">
+
+type DatePickerTableProps = PartProps<"table">;
 
 const DatePickerTrigger: PartComponent<"button">
 
 type DatePickerTriggerProps = PartProps<"button">;
+
+const DatePickerViewControl: PartComponent<"div">
+
+type DatePickerViewControlProps = PartProps<"div">;
+
+const DatePickerViewTrigger: PartComponent<"button">
+
+type DatePickerViewTriggerProps = PartProps<"button">;
 
 interface DateRange {
     start: IsoDate;

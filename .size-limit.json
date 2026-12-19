@@ -86,7 +86,7 @@
   {
     "name": "react/date-picker",
     "path": "packages/react/dist/date-picker.js",
-    "limit": "40.1 kB",
+    "limit": "40.4 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -206,7 +206,7 @@
   {
     "name": "vue: everything",
     "path": "packages/vue/dist/*.js",
-    "limit": "122.6 kB",
+    "limit": "123 kB",
     "ignore": ["vue"]
   }
 ]

@@ -62,6 +62,76 @@ The calendar shows the days of a month; the button with the month's name turns i
 
 The calendar is drawn only in the browser, so "today" is the reader's day, not the server's.
 
+### The buttons of the calendar
+
+The buttons to the month before and after show `‹` and `›`. Give your icons with `prevTrigger` and `nextTrigger` (React), or the `prev-trigger` and `next-trigger` slots (Vue). `null` leaves a button empty, for an icon drawn with CSS. The buttons keep their names for screen readers (`Previous month`, in the language of the [texts](/guide/texts)), so an icon needs no words. Words of your own in a button need the same words as its name, with `aria-label`: what a reader sees and what a screen reader says must match.
+
+::: code-group
+
+```tsx [React]
+<DatePicker
+  label="Delivery"
+  name="delivery"
+  prevTrigger={<ChevronLeft />}
+  nextTrigger={<ChevronRight />}
+/>
+```
+
+```vue [Vue]
+<DatePicker v-model="day" label="Delivery" name="delivery">
+  <template #prev-trigger><ChevronLeft /></template>
+  <template #next-trigger><ChevronRight /></template>
+</DatePicker>
+```
+
+:::
+
+For a calendar of your own shape, build it from its parts: `DatePickerCalendar` holds `DatePickerViewControl` (the header: `DatePickerPrevTrigger`, `DatePickerViewTrigger` with the month's name, `DatePickerNextTrigger`) and `DatePickerTable`. Each part left without children draws what it draws by default, so change only what you need: here the header goes under the days, the title first.
+
+::: code-group
+
+```tsx [React]
+<DatePickerRoot name="delivery">
+  <DatePickerLabel>Delivery</DatePickerLabel>
+  <DatePickerControl>
+    <DatePickerInput />
+    <DatePickerTrigger />
+  </DatePickerControl>
+  <DatePickerContent>
+    <DatePickerCalendar>
+      <DatePickerTable />
+      <DatePickerViewControl>
+        <DatePickerViewTrigger />
+        <DatePickerPrevTrigger><ChevronLeft /></DatePickerPrevTrigger>
+        <DatePickerNextTrigger><ChevronRight /></DatePickerNextTrigger>
+      </DatePickerViewControl>
+    </DatePickerCalendar>
+  </DatePickerContent>
+</DatePickerRoot>
+```
+
+```vue [Vue]
+<DatePickerRoot v-model="day" name="delivery">
+  <DatePickerLabel>Delivery</DatePickerLabel>
+  <DatePickerControl>
+    <DatePickerInput />
+    <DatePickerTrigger />
+  </DatePickerControl>
+  <DatePickerContent>
+    <DatePickerCalendar>
+      <DatePickerTable />
+      <DatePickerViewControl>
+        <DatePickerViewTrigger />
+        <DatePickerPrevTrigger><ChevronLeft /></DatePickerPrevTrigger>
+        <DatePickerNextTrigger><ChevronRight /></DatePickerNextTrigger>
+      </DatePickerViewControl>
+    </DatePickerCalendar>
+  </DatePickerContent>
+</DatePickerRoot>
+```
+
+:::
+
 ### In a form
 
 `required` stops the form until a day is chosen. A form reset returns to `defaultValue`, or to the first value of a controlled picker. If your change handler refuses a day, the old day and its text stay. Inside a `Field`, leave out `label`: the field's label names the input.
@@ -99,7 +169,7 @@ The days are a `grid`, each cell named with its whole date. The two inputs of a 
 | `date-picker-clear-trigger` | `<button>` | `data-disabled` |
 | `date-picker-positioner` | `<div>` | |
 | `date-picker-content` | `<div>`, the calendar | `data-state`, `data-placement` |
-| `date-picker-view` | `<div>` | `data-view="day"` / `"month"` / `"year"` |
+| `date-picker-view` | `<div>`, the calendar | `data-view="day"` / `"month"` / `"year"` |
 | `date-picker-view-control` | `<div>`, around the three buttons | `data-view` |
 | `date-picker-prev-trigger`, `date-picker-next-trigger` | `<button>` | `data-disabled` |
 | `date-picker-view-trigger` | `<button>`, the month's name | `data-view` |
