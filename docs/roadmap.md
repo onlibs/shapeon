@@ -16,7 +16,8 @@ Shapeon grows in stages. Each stage is a set of components that apps need togeth
 | Texts and languages | Every component in Uzbek, Russian or your own words, with dates and numbers that are the same in every browser |
 | Long lists | Combobox, Select and MultiSelect load their items page by page, with your own spinner |
 | Calendar buttons | The buttons of the calendar are parts: your icons, in any order |
-| On npm | 0.2.0 as `@shapeon/react`, `@shapeon/vue` and `@shapeon/core` |
+| Flexibility | Every piece of every component can be replaced: texts, icons, the loading and empty states. Control [from outside](/guide/outside) with `api`, the same names in every component, and your `style` wins over ours. |
+| On npm | 0.2.1 as `@shapeon/react`, `@shapeon/vue` and `@shapeon/core` |
 
 ## Next
 
@@ -24,7 +25,6 @@ In this order. Each step comes from a real need of the apps that use Shapeon.
 
 | Step | What |
 |---|---|
-| Flexibility | Every piece of every component can be replaced, one at a time: icons, the loading and empty states. Control from outside, with buttons anywhere on the page. No style is forced on an element unless it is needed to work. |
 | Kit | A finished, good-looking style for every component, in a few themes, and the components that are only looks: Card, Tag, Skeleton, EmptyState. With a guide to make a kit of your own. |
 | 0.3 Table | DataTable on a core of its own, with no table library under it: sorting, search, filters, selection and pages, done in the browser or on a server with the same state, kept in the address of the page. Large lists stay fast with virtual scrolling. |
 
