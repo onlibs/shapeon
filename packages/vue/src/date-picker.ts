@@ -445,52 +445,134 @@ export const DatePickerContent: PartComponent<'div', DatePickerContentOptions> =
     )
   })
 
+type View = ReturnType<UseDatePickerReturn['value']['calendar']>
+
+const viewKey: InjectionKey<ComputedRef<View>> = /* @__PURE__ */ Symbol('DatePickerCalendar')
+
+function useView(part: string): ComputedRef<View> {
+  const view = inject(viewKey, null)
+  if (!view) throw missingRoot(part, 'DatePickerCalendar')
+  return view
+}
+
+function viewPart<Tag extends 'div' | 'button' | 'table'>(
+  name: string,
+  tag: Tag,
+  own: (view: View) => HTMLAttributes,
+  fallback: (view: View) => VNodeChild,
+): PartComponent<Tag> {
+  return define(name, {}, [], (props, { attrs, slots }) => {
+    const view = useView(name)
+    return () =>
+      renderPart(
+        tag,
+        props.as,
+        attrs,
+        raw(own(view.value)),
+        slots.default ?? (() => fallback(view.value)),
+      )
+  }) as never
+}
+
+export type DatePickerPrevTriggerProps = PartProps<'button'>
+
+/** The button to the month, year or decade before. Named for screen readers; `‹` without a slot. */
+export const DatePickerPrevTrigger: PartComponent<'button'> = /* @__PURE__ */ viewPart(
+  'DatePickerPrevTrigger',
+  'button',
+  (view) => view.getPrevProps(),
+  () => '‹',
+)
+
+export type DatePickerNextTriggerProps = PartProps<'button'>
+
+/** The button to the month, year or decade after. Named for screen readers; `›` without a slot. */
+export const DatePickerNextTrigger: PartComponent<'button'> = /* @__PURE__ */ viewPart(
+  'DatePickerNextTrigger',
+  'button',
+  (view) => view.getNextProps(),
+  () => '›',
+)
+
+export type DatePickerViewTriggerProps = PartProps<'button'>
+
+/** The title of the calendar (`December 2026`), a button to the months, then to the years. */
+export const DatePickerViewTrigger: PartComponent<'button'> = /* @__PURE__ */ viewPart(
+  'DatePickerViewTrigger',
+  'button',
+  (view) => view.getViewTriggerProps(),
+  (view) => view.title,
+)
+
+export type DatePickerViewControlProps = PartProps<'div'>
+
+/**
+ * The header of the calendar. Without a slot: `DatePickerPrevTrigger`, `DatePickerViewTrigger`,
+ * `DatePickerNextTrigger`.
+ */
+export const DatePickerViewControl: PartComponent<'div'> = /* @__PURE__ */ viewPart(
+  'DatePickerViewControl',
+  'div',
+  (view) => view.getControlProps(),
+  () => [h(DatePickerPrevTrigger), h(DatePickerViewTrigger), h(DatePickerNextTrigger)],
+)
+
+export type DatePickerTableProps = PartProps<'table'>
+
+/** The days, months or years of the calendar, in rows. */
+export const DatePickerTable: PartComponent<'table'> = /* @__PURE__ */ viewPart(
+  'DatePickerTable',
+  'table',
+  (view) => view.getTableProps(),
+  (view) => [
+    view.head.length > 0 &&
+      h('thead', raw(view.getHeadProps()), [
+        h(
+          'tr',
+          raw(view.getHeadRowProps()),
+          view.head.map((day) => h('th', { key: day.key, ...raw(day.getProps()) }, day.label)),
+        ),
+      ]),
+    h(
+      'tbody',
+      raw(view.getBodyProps()),
+      view.rows.map((row) =>
+        h(
+          'tr',
+          { key: row.key, ...raw(row.getProps()) },
+          row.cells.map((cell) =>
+            h('td', { key: cell.key, ...raw(cell.getProps()) }, [
+              h('div', raw(cell.getTriggerProps()), cell.label),
+            ]),
+          ),
+        ),
+      ),
+    ),
+  ],
+)
+
 export type DatePickerCalendarProps = PartProps<'div'>
 
-/** The calendar: the days of a month, or the months of a year, or the years of a decade. */
+/**
+ * The calendar: the days of a month, or the months of a year, or the years of a decade. Without
+ * a slot: `DatePickerViewControl` and `DatePickerTable`.
+ */
 export const DatePickerCalendar: PartComponent<'div'> = /* @__PURE__ */ define(
   'DatePickerCalendar',
   {},
   [],
-  (props, { attrs }) => {
+  (props, { attrs, slots }) => {
     const picker = usePicker('DatePickerCalendar')
-    return () => {
-      const view = picker.value.calendar()
-      return renderPart('div', props.as, attrs, raw(view.getViewProps()), () => [
-        h('div', raw(view.getControlProps()), [
-          h('button', raw(view.getPrevProps()), '‹'),
-          h('button', raw(view.getViewTriggerProps()), view.title),
-          h('button', raw(view.getNextProps()), '›'),
-        ]),
-        h('table', raw(view.getTableProps()), [
-          view.head.length > 0 &&
-            h('thead', raw(view.getHeadProps()), [
-              h(
-                'tr',
-                raw(view.getHeadRowProps()),
-                view.head.map((day) =>
-                  h('th', { key: day.key, ...raw(day.getProps()) }, day.label),
-                ),
-              ),
-            ]),
-          h(
-            'tbody',
-            raw(view.getBodyProps()),
-            view.rows.map((row) =>
-              h(
-                'tr',
-                { key: row.key, ...raw(row.getProps()) },
-                row.cells.map((cell) =>
-                  h('td', { key: cell.key, ...raw(cell.getProps()) }, [
-                    h('div', raw(cell.getTriggerProps()), cell.label),
-                  ]),
-                ),
-              ),
-            ),
-          ),
-        ]),
-      ])
-    }
+    const view = computed(() => picker.value.calendar())
+    provide(viewKey, view)
+    return () =>
+      renderPart(
+        'div',
+        props.as,
+        attrs,
+        raw(view.value.getViewProps()),
+        slots.default ?? (() => [h(DatePickerViewControl), h(DatePickerTable)]),
+      )
   },
 )
 
@@ -506,7 +588,14 @@ export type DateRangePickerProps = PartProps<'div', DateRangePickerRootOptions &
 
 export interface DatePickerSlots {
   label?: (() => VNodeChild) | undefined
+  /** What the button to the month before shows, such as an icon: `‹` when left out. */
+  'prev-trigger'?: (() => VNodeChild) | undefined
+  /** What the button to the month after shows, such as an icon: `›` when left out. */
+  'next-trigger'?: (() => VNodeChild) | undefined
 }
+
+/** A slot of the simple form as the default slot of a part: its own content when left out. */
+const slotOf = (slot: (() => VNodeChild) | undefined) => (slot ? { default: slot } : undefined)
 
 function defineSimple(name: string, range: boolean) {
   const Root = range ? DateRangePickerRoot : DatePickerRoot
@@ -542,7 +631,21 @@ function defineSimple(name: string, range: boolean) {
             default: () => [
               labelSlot && h(DatePickerLabel, null, { default: labelSlot }),
               h(DatePickerControl, null, { default: () => [...inputs, h(DatePickerTrigger)] }),
-              h(DatePickerContent),
+              h(DatePickerContent, null, {
+                default: () =>
+                  h(DatePickerCalendar, null, {
+                    default: () => [
+                      h(DatePickerViewControl, null, {
+                        default: () => [
+                          h(DatePickerPrevTrigger, null, slotOf(slots['prev-trigger'])),
+                          h(DatePickerViewTrigger),
+                          h(DatePickerNextTrigger, null, slotOf(slots['next-trigger'])),
+                        ],
+                      }),
+                      h(DatePickerTable),
+                    ],
+                  }),
+              }),
             ],
           },
         )

@@ -1,5 +1,21 @@
 import { Button } from '@shapeon/react/button'
-import { DatePicker, type DateRange, DateRangePicker } from '@shapeon/react/date-picker'
+import {
+  DatePicker,
+  DatePickerCalendar,
+  DatePickerContent,
+  DatePickerControl,
+  DatePickerInput,
+  DatePickerLabel,
+  DatePickerNextTrigger,
+  DatePickerPrevTrigger,
+  DatePickerRoot,
+  DatePickerTable,
+  DatePickerTrigger,
+  DatePickerViewControl,
+  DatePickerViewTrigger,
+  type DateRange,
+  DateRangePicker,
+} from '@shapeon/react/date-picker'
 import { Field } from '@shapeon/react/field'
 import { useState } from 'react'
 
@@ -50,6 +66,31 @@ export function Dates() {
           <Button type="reset">Reset</Button>
         </div>
       </form>
+      {/* The buttons of the calendar, your own: icons in the simple form, or any order in parts. */}
+      <DatePicker
+        label="Icons"
+        name="icons"
+        defaultValue="2026-12-18"
+        prevTrigger={<span data-testid="prev-icon">←</span>}
+        nextTrigger={<span data-testid="next-icon">→</span>}
+      />
+      <DatePickerRoot name="parts" defaultValue="2026-12-18">
+        <DatePickerLabel>Parts</DatePickerLabel>
+        <DatePickerControl>
+          <DatePickerInput />
+          <DatePickerTrigger />
+        </DatePickerControl>
+        <DatePickerContent>
+          <DatePickerCalendar>
+            <DatePickerTable />
+            <DatePickerViewControl>
+              <DatePickerViewTrigger />
+              <DatePickerPrevTrigger>◂</DatePickerPrevTrigger>
+              <DatePickerNextTrigger>▸</DatePickerNextTrigger>
+            </DatePickerViewControl>
+          </DatePickerCalendar>
+        </DatePickerContent>
+      </DatePickerRoot>
       <output data-testid="dates">{sent}</output>
       <output data-testid="dates-state">{JSON.stringify({ delivery, stay, weekday })}</output>
     </section>

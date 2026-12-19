@@ -401,7 +401,7 @@ type ConfirmDialogProps = ConfirmDialogOptions & Omit<DialogProps, keyof Confirm
 
 // @shapeon/react/date-picker
 
-function DatePicker({ label, ...root }: DatePickerProps): ReactNode;
+function DatePicker({ label, prevTrigger, nextTrigger, ...root }: DatePickerProps): ReactNode;
 
 interface DatePickerApi<Props = Attrs> {
     open: boolean;
@@ -454,11 +454,19 @@ const DatePickerLabel: PartComponent<"label">
 
 type DatePickerLabelProps = PartProps<"label">;
 
+const DatePickerNextTrigger: PartComponent<"button">
+
+type DatePickerNextTriggerProps = PartProps<"button">;
+
 interface DatePickerOptions extends DatePickerBaseOptions {
     value?: IsoDate | null | undefined;
     defaultValue?: IsoDate | null | undefined;
     name?: string | undefined;
 }
+
+const DatePickerPrevTrigger: PartComponent<"button">
+
+type DatePickerPrevTriggerProps = PartProps<"button">;
 
 type DatePickerProps = DatePickerRootProps & SimpleTexts;
 
@@ -466,16 +474,28 @@ const DatePickerRoot: PartComponent<"div", UseDatePickerOptions>
 
 type DatePickerRootProps = UseDatePickerOptions & Omit<ComponentPropsWithRef<"div">, keyof UseDatePickerOptions>;
 
+const DatePickerTable: PartComponent<"table">
+
+type DatePickerTableProps = PartProps<"table">;
+
 const DatePickerTrigger: PartComponent<"button">
 
 type DatePickerTriggerProps = PartProps<"button">;
+
+const DatePickerViewControl: PartComponent<"div">
+
+type DatePickerViewControlProps = PartProps<"div">;
+
+const DatePickerViewTrigger: PartComponent<"button">
+
+type DatePickerViewTriggerProps = PartProps<"button">;
 
 interface DateRange {
     start: IsoDate;
     end: IsoDate;
 }
 
-function DateRangePicker({ label, ...root }: DateRangePickerProps): ReactNode;
+function DateRangePicker({ label, prevTrigger, nextTrigger, ...root }: DateRangePickerProps): ReactNode;
 
 interface DateRangePickerOptions extends DatePickerBaseOptions {
     value?: DateRange | null | undefined;

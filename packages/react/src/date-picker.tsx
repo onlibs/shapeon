@@ -348,49 +348,137 @@ export const DatePickerContent: PartComponent<'div', DatePickerContentOptions> =
     )
   })
 
+type View = ReturnType<UseDatePickerReturn['calendar']>
+
+const ViewContext = /* @__PURE__ */ createContext<View | null>(null)
+
+function useView(part: string): View {
+  const view = useContext(ViewContext)
+  if (!view) throw missingRoot(part, 'DatePickerCalendar')
+  return view
+}
+
+function viewPart<Tag extends 'div' | 'button' | 'table'>(
+  name: string,
+  tag: Tag,
+  own: (view: View) => object,
+  fallback: (view: View) => ReactNode,
+): PartComponent<Tag> {
+  return definePart<Tag>(name, (props, ref) => {
+    const view = useView(name)
+    // Built only when it is drawn: children of the app replace it.
+    const drawn = props.children === undefined ? fallback(view) : undefined
+    return renderPart(tag, props as never, { ...own(view) }, ref, drawn)
+  })
+}
+
+export type DatePickerPrevTriggerProps = PartProps<'button'>
+
+/** The button to the month, year or decade before. Named for screen readers; `‹` without children. */
+export const DatePickerPrevTrigger: PartComponent<'button'> = /* @__PURE__ */ viewPart(
+  'DatePickerPrevTrigger',
+  'button',
+  (view) => view.getPrevProps(),
+  () => '‹',
+)
+
+export type DatePickerNextTriggerProps = PartProps<'button'>
+
+/** The button to the month, year or decade after. Named for screen readers; `›` without children. */
+export const DatePickerNextTrigger: PartComponent<'button'> = /* @__PURE__ */ viewPart(
+  'DatePickerNextTrigger',
+  'button',
+  (view) => view.getNextProps(),
+  () => '›',
+)
+
+export type DatePickerViewTriggerProps = PartProps<'button'>
+
+/** The title of the calendar (`December 2026`), a button to the months, then to the years. */
+export const DatePickerViewTrigger: PartComponent<'button'> = /* @__PURE__ */ viewPart(
+  'DatePickerViewTrigger',
+  'button',
+  (view) => view.getViewTriggerProps(),
+  (view) => view.title,
+)
+
+export type DatePickerViewControlProps = PartProps<'div'>
+
+/**
+ * The header of the calendar. Without children: `DatePickerPrevTrigger`, `DatePickerViewTrigger`,
+ * `DatePickerNextTrigger`.
+ */
+export const DatePickerViewControl: PartComponent<'div'> = /* @__PURE__ */ viewPart(
+  'DatePickerViewControl',
+  'div',
+  (view) => view.getControlProps(),
+  () => (
+    <>
+      <DatePickerPrevTrigger />
+      <DatePickerViewTrigger />
+      <DatePickerNextTrigger />
+    </>
+  ),
+)
+
+export type DatePickerTableProps = PartProps<'table'>
+
+/** The days, months or years of the calendar, in rows. */
+export const DatePickerTable: PartComponent<'table'> = /* @__PURE__ */ viewPart(
+  'DatePickerTable',
+  'table',
+  (view) => view.getTableProps(),
+  (view) => (
+    <>
+      {view.head.length > 0 && (
+        <thead {...view.getHeadProps()}>
+          <tr {...view.getHeadRowProps()}>
+            {view.head.map((day) => (
+              <th key={day.key} {...day.getProps()}>
+                {day.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+      )}
+      <tbody {...view.getBodyProps()}>
+        {view.rows.map((row) => (
+          <tr key={row.key} {...row.getProps()}>
+            {row.cells.map((cell) => (
+              <td key={cell.key} {...cell.getProps()}>
+                <div {...cell.getTriggerProps()}>{cell.label}</div>
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </>
+  ),
+)
+
 export type DatePickerCalendarProps = PartProps<'div'>
 
-/** The calendar: the days of a month, or the months of a year, or the years of a decade. */
+/**
+ * The calendar: the days of a month, or the months of a year, or the years of a decade. Without
+ * children: `DatePickerViewControl` and `DatePickerTable`.
+ */
 export const DatePickerCalendar: PartComponent<'div'> = /* @__PURE__ */ definePart<'div'>(
   'DatePickerCalendar',
   (props, ref) => {
     const view = usePicker('DatePickerCalendar').calendar()
-    return renderPart(
-      'div',
-      props,
-      { ...view.getViewProps() },
-      ref,
-      <>
-        <div {...view.getControlProps()}>
-          <button {...view.getPrevProps()}>‹</button>
-          <button {...view.getViewTriggerProps()}>{view.title}</button>
-          <button {...view.getNextProps()}>›</button>
-        </div>
-        <table {...view.getTableProps()}>
-          {view.head.length > 0 && (
-            <thead {...view.getHeadProps()}>
-              <tr {...view.getHeadRowProps()}>
-                {view.head.map((day) => (
-                  <th key={day.key} {...day.getProps()}>
-                    {day.label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-          )}
-          <tbody {...view.getBodyProps()}>
-            {view.rows.map((row) => (
-              <tr key={row.key} {...row.getProps()}>
-                {row.cells.map((cell) => (
-                  <td key={cell.key} {...cell.getProps()}>
-                    <div {...cell.getTriggerProps()}>{cell.label}</div>
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </>,
+    return (
+      <ViewContext.Provider value={view}>
+        {renderPart(
+          'div',
+          props,
+          { ...view.getViewProps() },
+          ref,
+          <>
+            <DatePickerViewControl />
+            <DatePickerTable />
+          </>,
+        )}
+      </ViewContext.Provider>
     )
   },
 )
@@ -398,6 +486,26 @@ export const DatePickerCalendar: PartComponent<'div'> = /* @__PURE__ */ definePa
 interface SimpleTexts {
   /** Leave it out inside a `Field`, which has its own. */
   label?: ReactNode
+  /** What the button to the month before shows, such as an icon: `‹` when left out, nothing with `null`. */
+  prevTrigger?: ReactNode
+  /** What the button to the month after shows, such as an icon: `›` when left out, nothing with `null`. */
+  nextTrigger?: ReactNode
+}
+
+/** The calendar of the simple forms, with their own buttons. */
+function SimpleContent({ prevTrigger, nextTrigger }: SimpleTexts): ReactNode {
+  return (
+    <DatePickerContent>
+      <DatePickerCalendar>
+        <DatePickerViewControl>
+          <DatePickerPrevTrigger>{prevTrigger}</DatePickerPrevTrigger>
+          <DatePickerViewTrigger />
+          <DatePickerNextTrigger>{nextTrigger}</DatePickerNextTrigger>
+        </DatePickerViewControl>
+        <DatePickerTable />
+      </DatePickerCalendar>
+    </DatePickerContent>
+  )
 }
 
 export type DatePickerProps = DatePickerRootProps & SimpleTexts
@@ -411,7 +519,12 @@ export type DatePickerProps = DatePickerRootProps & SimpleTexts
  * <DatePicker label="Delivery" name="delivery" value={day} onValueChange={setDay} />
  * ```
  */
-export function DatePicker({ label, ...root }: DatePickerProps): ReactNode {
+export function DatePicker({
+  label,
+  prevTrigger,
+  nextTrigger,
+  ...root
+}: DatePickerProps): ReactNode {
   const [focus, rest] = splitFocusAttrs(root)
   return (
     <DatePickerRoot {...(rest as DatePickerRootProps)}>
@@ -420,7 +533,7 @@ export function DatePicker({ label, ...root }: DatePickerProps): ReactNode {
         <DatePickerInput {...focus} />
         <DatePickerTrigger />
       </DatePickerControl>
-      <DatePickerContent />
+      <SimpleContent prevTrigger={prevTrigger} nextTrigger={nextTrigger} />
     </DatePickerRoot>
   )
 }
@@ -436,7 +549,12 @@ export type DateRangePickerProps = DateRangePickerRootProps & SimpleTexts
  * <DateRangePicker label="Stay" startName="from" endName="to" value={stay} onValueChange={setStay} />
  * ```
  */
-export function DateRangePicker({ label, ...root }: DateRangePickerProps): ReactNode {
+export function DateRangePicker({
+  label,
+  prevTrigger,
+  nextTrigger,
+  ...root
+}: DateRangePickerProps): ReactNode {
   const [focus, rest] = splitFocusAttrs(root)
   return (
     <DateRangePickerRoot {...(rest as DateRangePickerRootProps)}>
@@ -449,7 +567,7 @@ export function DateRangePicker({ label, ...root }: DateRangePickerProps): React
         <DatePickerInput index={1} />
         <DatePickerTrigger />
       </DatePickerControl>
-      <DatePickerContent />
+      <SimpleContent prevTrigger={prevTrigger} nextTrigger={nextTrigger} />
     </DateRangePickerRoot>
   )
 }
