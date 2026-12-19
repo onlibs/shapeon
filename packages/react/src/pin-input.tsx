@@ -38,6 +38,7 @@ import {
 } from 'react'
 import { useControlled } from './internal/controlled'
 import { FieldContext } from './internal/field-context'
+import { type GivenApi, madeIn, optionsOf, useGiven } from './internal/given'
 import { isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 
@@ -114,7 +115,7 @@ export function usePinInput(options: UsePinInputOptions = {}): UsePinInputReturn
   // The engine does not follow resets, so nothing of its own is left out.
   const resetting = useRef(false)
   useEffect(() => trackGroupReset(() => live.current, resetting), [])
-  return api
+  return madeIn(api, field, options)
 }
 
 const PinInputContext = /* @__PURE__ */ createContext<UsePinInputReturn | null>(null)
@@ -130,30 +131,32 @@ const rootKeys: Record<keyof UsePinInputOptions, true> = {
   onValueChange: true,
 }
 
-export type PinInputRootProps = PartProps<'div', UsePinInputOptions>
+export type PinInputRootProps = PartProps<'div', UsePinInputOptions & GivenApi<UsePinInputReturn>>
 
 /** Holds the state. Renders a `<div>`, with the hidden input that sends the code. */
-export const PinInputRoot: PartComponent<'div', UsePinInputOptions> = /* @__PURE__ */ definePart<
-  'div',
-  UsePinInputOptions
->('PinInputRoot', (props, ref) => {
-  const [options, { children, ...rest }] = splitProps<UsePinInputOptions>(props, rootKeys)
-  const api = usePinInput(options)
-  return (
-    <PinInputContext.Provider value={api}>
-      {renderPart(
-        'div',
-        rest,
-        { ...api.getRootProps() },
-        ref,
-        <>
-          {children as ReactNode}
-          <input {...api.getHiddenInputProps()} />
-        </>,
-      )}
-    </PinInputContext.Provider>
+export const PinInputRoot: PartComponent<'div', UsePinInputOptions & GivenApi<UsePinInputReturn>> =
+  /* @__PURE__ */ definePart<'div', UsePinInputOptions & GivenApi<UsePinInputReturn>>(
+    'PinInputRoot',
+    (props, ref) => {
+      const { api: given, ...own } = props
+      const [options, { children, ...rest }] = splitProps<UsePinInputOptions>(own, rootKeys)
+      const api = useGiven('PinInputRoot', given, usePinInput, options)
+      return (
+        <PinInputContext.Provider value={api}>
+          {renderPart(
+            'div',
+            rest,
+            { ...api.getRootProps() },
+            ref,
+            <>
+              {children as ReactNode}
+              <input {...api.getHiddenInputProps()} />
+            </>,
+          )}
+        </PinInputContext.Provider>
+      )
+    },
   )
-})
 
 export type PinInputLabelProps = PartProps<'label'>
 
@@ -214,31 +217,35 @@ export interface PinInputProps extends PinInputRootProps {
  */
 export const PinInput: PartComponent<
   'div',
-  UsePinInputOptions & {
-    /** Leave it out inside a `Field`, which has its own. */
-    label?: ReactNode
-  }
-> = /* @__PURE__ */ definePart<'div', UsePinInputOptions & { label?: ReactNode }>(
-  'PinInput',
-  ({ label, ...props }, ref) => {
-    // ARIA names the group of boxes, not the element around it.
-    const [focus, rest] = splitFocusAttrs(props)
-    const aria = Object.entries(focus).filter(([key]) => key.startsWith('aria-'))
-    const others = Object.entries(focus).filter(([key]) => !key.startsWith('aria-'))
-    return (
-      <PinInputRoot
-        {...(rest as PinInputRootProps)}
-        {...Object.fromEntries(others)}
-        ref={ref as never}
-      >
-        {isShown(label as ReactNode) && <PinInputLabel>{label as ReactNode}</PinInputLabel>}
-        <PinInputControl {...Object.fromEntries(aria)}>
-          {Array.from({ length: pinCount(props.count) }, (_, index) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: the boxes are their places.
-            <PinInputInput key={index} index={index} />
-          ))}
-        </PinInputControl>
-      </PinInputRoot>
-    )
-  },
-)
+  UsePinInputOptions &
+    GivenApi<UsePinInputReturn> & {
+      /** Leave it out inside a `Field`, which has its own. */
+      label?: ReactNode
+    }
+> = /* @__PURE__ */ definePart<
+  'div',
+  UsePinInputOptions & GivenApi<UsePinInputReturn> & { label?: ReactNode }
+>('PinInput', ({ label, ...props }, ref) => {
+  // With an `api`, its hook has the count.
+  const given = optionsOf<UsePinInputOptions>(props.api as UsePinInputReturn | undefined)
+  const count = pinCount(given?.count ?? (props.count as number | undefined))
+  // ARIA names the group of boxes, not the element around it.
+  const [focus, rest] = splitFocusAttrs(props)
+  const aria = Object.entries(focus).filter(([key]) => key.startsWith('aria-'))
+  const others = Object.entries(focus).filter(([key]) => !key.startsWith('aria-'))
+  return (
+    <PinInputRoot
+      {...(rest as PinInputRootProps)}
+      {...Object.fromEntries(others)}
+      ref={ref as never}
+    >
+      {isShown(label as ReactNode) && <PinInputLabel>{label as ReactNode}</PinInputLabel>}
+      <PinInputControl {...Object.fromEntries(aria)}>
+        {Array.from({ length: count }, (_, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: the boxes are their places.
+          <PinInputInput key={index} index={index} />
+        ))}
+      </PinInputControl>
+    </PinInputRoot>
+  )
+})

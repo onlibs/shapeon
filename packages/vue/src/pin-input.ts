@@ -42,6 +42,7 @@ import {
 } from 'vue'
 import { useControlled } from './internal/controlled'
 import { fieldKey } from './internal/field-context'
+import { type GivenApi, madeIn, optionsOf, useGiven } from './internal/given'
 import { controlProps, shownSlot } from './internal/input'
 import {
   anyProp,
@@ -151,7 +152,7 @@ export function usePinInput(options: MaybeRefOrGetter<UsePinInputOptions> = {}):
     )
   })
   onBeforeUnmount(() => stop?.())
-  return api
+  return madeIn(api, field, () => toValue(options))
 }
 
 const pinInputKey: InjectionKey<UsePinInputReturn> = /* @__PURE__ */ Symbol('shapeon-pin-input')
@@ -166,6 +167,7 @@ function usePinInputContext(part: string): UsePinInputReturn {
 }
 
 const rootProps = {
+  api: anyProp,
   ...controlProps,
   modelValue: anyProp,
   modelModifiers: anyProp,
@@ -179,7 +181,9 @@ const rootProps = {
   inputLabel: anyProp,
 }
 
-export interface PinInputRootOptions extends Omit<PinInputOptions, 'value'> {
+export interface PinInputRootOptions
+  extends Omit<PinInputOptions, 'value'>,
+    GivenApi<UsePinInputReturn> {
   /** The code, for `v-model`; `null` is empty. */
   modelValue?: string | null | undefined
   'onUpdate:modelValue'?: ((value: string, details: { complete: boolean }) => void) | undefined
@@ -193,14 +197,16 @@ export const PinInputRoot: PartComponent<'div', PinInputRootOptions> = /* @__PUR
   rootProps,
   ['update:modelValue'],
   (props, { attrs, slots, emit }) => {
-    const api = usePinInput(() => {
-      const { as: _as, modelValue, modelModifiers: _modifiers, ...options } = props
-      return {
-        ...(options as PinInputOptions),
-        value: modelValue as string | null | undefined,
-        onValueChange: (value, details) => emit('update:modelValue', value, details),
-      }
-    })
+    const api = useGiven('PinInputRoot', props, () =>
+      usePinInput(() => {
+        const { as: _as, api: _api, modelValue, modelModifiers: _modifiers, ...options } = props
+        return {
+          ...(options as PinInputOptions),
+          value: modelValue as string | null | undefined,
+          onValueChange: (value, details) => emit('update:modelValue', value, details),
+        }
+      }),
+    )
     provide(pinInputKey, api)
     return () =>
       renderPart('div', props.as, attrs, raw(api.value.getRootProps()), () => [
@@ -310,8 +316,10 @@ export const PinInput: PartComponent<'div', PinInputRootOptions & { label?: stri
               labelSlot && h(PinInputLabel, null, { default: labelSlot }),
               h(PinInputControl, Object.fromEntries(aria), {
                 default: () =>
-                  Array.from({ length: pinCount(root.count) }, (_, index) =>
-                    h(PinInputInput, { key: index, index }),
+                  Array.from(
+                    // With an `api`, its hook has the count.
+                    { length: pinCount(optionsOf<PinInputOptions>(root.api)?.count ?? root.count) },
+                    (_, index) => h(PinInputInput, { key: index, index }),
                   ),
               }),
             ],

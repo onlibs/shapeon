@@ -36,6 +36,7 @@ import { Checkbox } from './checkbox'
 import { checkboxGroupKey } from './internal/checkbox-group-context'
 import { useControlled } from './internal/controlled'
 import { fieldKey } from './internal/field-context'
+import { type GivenApi, itemsOf, madeIn, useGiven } from './internal/given'
 import { controlProps, shownSlot } from './internal/input'
 import {
   anyProp,
@@ -116,7 +117,7 @@ export function useCheckboxGroup<Item extends ItemData>(
     )
   })
   onBeforeUnmount(() => stop?.())
-  return group
+  return madeIn(group, field, () => toValue(options))
 }
 
 function useCheckboxGroupContext(part: string): UseCheckboxGroupReturn {
@@ -129,6 +130,7 @@ function useCheckboxGroupContext(part: string): UseCheckboxGroupReturn {
 const raw = (attrs: HTMLAttributes) => attrs as Record<string, unknown>
 
 const rootProps = {
+  api: anyProp,
   ...controlProps,
   items: anyProp,
   modelValue: anyProp,
@@ -138,7 +140,8 @@ const rootProps = {
 }
 
 export interface CheckboxGroupRootOptions<Item extends ItemData>
-  extends Omit<CheckboxGroupOptions<Item>, 'value'> {
+  extends Omit<CheckboxGroupOptions<Item>, 'value'>,
+    GivenApi<UseCheckboxGroupReturn<Item>> {
   /** The ticked values, for `v-model`. */
   modelValue?: readonly Item['value'][] | undefined
   /** The second argument has the ticked items, with your extra fields. */
@@ -170,14 +173,16 @@ export const CheckboxGroupRoot: <Item extends ItemData>(
   rootProps,
   ['update:modelValue'],
   (props, { attrs, slots, emit }) => {
-    const group = useCheckboxGroup(() => {
-      const { as: _, modelValue, modelModifiers: _m, ...options } = props
-      return {
-        ...(options as unknown as CheckboxGroupOptions),
-        value: modelValue as ItemValue[] | undefined,
-        onValueChange: (value, details) => emit('update:modelValue', value, details),
-      }
-    })
+    const group = useGiven('CheckboxGroupRoot', props, () =>
+      useCheckboxGroup(() => {
+        const { as: _, api: _api, modelValue, modelModifiers: _m, ...options } = props
+        return {
+          ...(options as unknown as CheckboxGroupOptions),
+          value: modelValue as ItemValue[] | undefined,
+          onValueChange: (value, details) => emit('update:modelValue', value, details),
+        }
+      }),
+    )
     provide(checkboxGroupKey, group)
     return () =>
       renderPart(
@@ -185,7 +190,7 @@ export const CheckboxGroupRoot: <Item extends ItemData>(
         props.as,
         attrs,
         keepUserName(attrs, raw(group.value.getRootProps())),
-        slots.default ?? (() => ((props.items ?? []) as ItemData[]).map((one) => item(one))),
+        slots.default ?? (() => (itemsOf<ItemData>(group.value) ?? []).map((one) => item(one))),
       )
   },
 )
@@ -205,11 +210,22 @@ export const CheckboxGroupLabel: PartComponent<'div'> = /* @__PURE__ */ define(
 
 export type CheckboxGroupProps<Item extends ItemData = ItemData> = PartProps<
   'div',
-  CheckboxGroupRootOptions<Item> & {
-    items: readonly Item[]
-    /** Leave it out inside a `Field`, which has its own. */
-    label?: string | undefined
-  }
+  Omit<CheckboxGroupRootOptions<Item>, 'api'> &
+    // The items, or the api of a hook that has them.
+    (
+      | { items: readonly Item[]; api?: undefined }
+      | {
+          /**
+           * The return of the component's hook (`useSelect`, `useDatePicker`…). The component
+           * then works on that state, and the app reads it and calls its actions anywhere on the
+           * page: give the options to the hook, not here. Give it from the start, or never.
+           */
+          api: UseCheckboxGroupReturn<Item> | UseCheckboxGroupReturn<Item>['value']
+        }
+    ) & {
+      /** Leave it out inside a `Field`, which has its own. */
+      label?: string | undefined
+    }
 >
 
 export interface CheckboxGroupSlots<Item extends ItemData = ItemData> {
@@ -248,7 +264,9 @@ export const CheckboxGroup: <Item extends ItemData>(
         {
           default: () => [
             labelSlot && h(CheckboxGroupLabel, null, { default: labelSlot }),
-            (root.items ?? []).map((one) => item(one, itemSlot && (() => itemSlot({ item: one })))),
+            (itemsOf<ItemData>(root.api) ?? root.items ?? []).map((one) =>
+              item(one, itemSlot && (() => itemSlot({ item: one }))),
+            ),
           ],
         },
       )

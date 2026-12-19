@@ -37,6 +37,7 @@ import {
 } from 'react'
 import { useControlled } from './internal/controlled'
 import { FieldContext } from './internal/field-context'
+import { type GivenApi, madeIn, optionsOf, useGiven } from './internal/given'
 import { isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 import { useTexts } from './internal/texts'
@@ -108,7 +109,7 @@ export function useFileUpload(options: UseFileUploadOptions): UseFileUploadRetur
   // The engine does not follow resets: the files come back here.
   useEffect(() => trackGroupReset(() => live.current, { current: false }), [])
   useEffect(() => keepFilesOnCancel(() => latest.current), [])
-  return api
+  return madeIn(api, field, options)
 }
 
 const UploadContext = /* @__PURE__ */ createContext<UseFileUploadReturn | null>(null)
@@ -128,7 +129,8 @@ function useFile(part: string): File {
 }
 
 export type FileUploadRootProps = UseFileUploadOptions &
-  Omit<ComponentPropsWithRef<'div'>, keyof UseFileUploadOptions>
+  GivenApi<UseFileUploadReturn> &
+  Omit<ComponentPropsWithRef<'div'>, keyof UseFileUploadOptions | 'api'>
 
 const rootKeys: Record<keyof UseFileUploadOptions, true> = {
   ...fileUploadOptionKeys,
@@ -136,26 +138,29 @@ const rootKeys: Record<keyof UseFileUploadOptions, true> = {
 }
 
 /** Holds the state. Renders a `<div>`, with the hidden file input that the form reads. */
-export const FileUploadRoot: PartComponent<'div', UseFileUploadOptions> =
-  /* @__PURE__ */ definePart('FileUploadRoot', (props, ref) => {
-    const [options, rest] = splitProps<UseFileUploadOptions>(props, rootKeys)
-    const { children, ...attrs } = rest as { children?: ReactNode }
-    const upload = useFileUpload(options)
-    return (
-      <UploadContext.Provider value={upload}>
-        {renderPart(
-          'div',
-          attrs,
-          { ...upload.getRootProps() },
-          ref,
-          <>
-            {children}
-            <input {...upload.getHiddenInputProps()} />
-          </>,
-        )}
-      </UploadContext.Provider>
-    )
-  }) as never
+export const FileUploadRoot: PartComponent<
+  'div',
+  UseFileUploadOptions & GivenApi<UseFileUploadReturn>
+> = /* @__PURE__ */ definePart('FileUploadRoot', (props, ref) => {
+  const { api: given, ...own } = props
+  const [options, rest] = splitProps<UseFileUploadOptions>(own, rootKeys)
+  const { children, ...attrs } = rest as { children?: ReactNode }
+  const upload = useGiven('FileUploadRoot', given, useFileUpload, options)
+  return (
+    <UploadContext.Provider value={upload}>
+      {renderPart(
+        'div',
+        attrs,
+        { ...upload.getRootProps() },
+        ref,
+        <>
+          {children}
+          <input {...upload.getHiddenInputProps()} />
+        </>,
+      )}
+    </UploadContext.Provider>
+  )
+}) as never
 
 export type FileUploadLabelProps = PartProps<'label'>
 
@@ -366,7 +371,8 @@ export type FileUploadProps = FileUploadRootProps & {
  */
 export function FileUpload({ label, dropText, chooseText, ...root }: FileUploadProps): ReactNode {
   const [focus, rest] = splitFocusAttrs(root)
-  const many = (root.maxFiles ?? 1) > 1
+  // With an `api`, its hook has the limit.
+  const many = ((optionsOf<UseFileUploadOptions>(root.api) ?? root).maxFiles ?? 1) > 1
   const texts = useTexts().fileUpload
   return (
     <FileUploadRoot {...(rest as FileUploadRootProps)}>

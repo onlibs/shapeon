@@ -37,6 +37,7 @@ import {
 } from 'vue'
 import { useControlled } from './internal/controlled'
 import { fieldKey } from './internal/field-context'
+import { type GivenApi, itemsOf, madeIn, type OptionsOrApi, useGiven } from './internal/given'
 import { controlProps, shownSlot } from './internal/input'
 import {
   anyProp,
@@ -152,7 +153,7 @@ export function useMultiSelect<Item extends ItemData>(
   )
   // After each change on the page: a short list, or one scrolled to its end, asks for the next page.
   watch(api, () => api.value.checkMore(), { flush: 'post' })
-  return api
+  return madeIn(api, field, () => toValue(options))
 }
 
 interface MultiSelectContextValue {
@@ -174,8 +175,10 @@ function useMultiSelectContext(part: string): MultiSelectContextValue {
 const raw = (attrs: HTMLAttributes) => attrs as Record<string, unknown>
 
 const rootProps = {
+  api: anyProp,
   ...controlProps,
-  items: { type: Array, required: true },
+  // Required unless an `api` is given: the types say which.
+  items: { type: Array, default: undefined },
   modelValue: anyProp,
   modelModifiers: anyProp,
   defaultValue: anyProp,
@@ -192,7 +195,8 @@ const rootProps = {
 const rootEmits = ['update:modelValue', 'update:open', 'loadMore']
 
 export interface MultiSelectRootOptions<Item extends ItemData>
-  extends Omit<MultiSelectOptions<Item>, 'value'> {
+  extends Omit<MultiSelectOptions<Item>, 'value'>,
+    GivenApi<UseMultiSelectReturn<Item>> {
   /** The selected values, for `v-model`, in the order of `items`. */
   modelValue?: readonly Item['value'][] | undefined
   /** The second argument has the whole items, with your extra fields. */
@@ -205,7 +209,7 @@ export interface MultiSelectRootOptions<Item extends ItemData>
 
 export type MultiSelectRootProps<Item extends ItemData = ItemData> = PartProps<
   'div',
-  MultiSelectRootOptions<Item>
+  OptionsOrApi<MultiSelectRootOptions<Item>, UseMultiSelectReturn<Item>>
 >
 
 /** Holds the state. Renders a `<div>` around the label and the trigger. */
@@ -216,17 +220,23 @@ export const MultiSelectRoot: <Item extends ItemData>(
   rootProps,
   rootEmits,
   (props, { attrs, slots, emit }) => {
-    const select = useMultiSelect(() => {
-      const { as: _as, modelValue, modelModifiers: _modifiers, ...options } = props
-      return {
-        ...(options as unknown as MultiSelectOptions),
-        value: modelValue as readonly ItemValue[] | undefined,
-        onValueChange: (value, details) => emit('update:modelValue', value, details),
-        onOpenChange: (open) => emit('update:open', open),
-        onLoadMore: (details) => emit('loadMore', details),
-      }
-    })
-    provide(multiSelectKey, { select, items: () => props.items as ItemData[] })
+    const select = useGiven(
+      'MultiSelectRoot',
+      props,
+      () =>
+        useMultiSelect(() => {
+          const { as: _as, api: _api, modelValue, modelModifiers: _modifiers, ...options } = props
+          return {
+            ...(options as unknown as MultiSelectOptions),
+            value: modelValue as readonly ItemValue[] | undefined,
+            onValueChange: (value, details) => emit('update:modelValue', value, details),
+            onOpenChange: (open) => emit('update:open', open),
+            onLoadMore: (details) => emit('loadMore', details),
+          }
+        }),
+      ['items'],
+    )
+    provide(multiSelectKey, { select, items: () => itemsOf<ItemData>(select.value) ?? [] })
     return () => {
       // The choice stands on the options: a form reset does not look at the <select> itself.
       // `defaultValue` is no property of <select>: Vue would write it as an attribute.
@@ -412,7 +422,7 @@ export const MultiSelectLoading: PartComponent<'div'> = /* @__PURE__ */ define(
 
 export type MultiSelectProps<Item extends ItemData = ItemData> = PartProps<
   'div',
-  MultiSelectRootOptions<Item> & {
+  OptionsOrApi<MultiSelectRootOptions<Item>, UseMultiSelectReturn<Item>> & {
     /** Leave it out inside a `Field`, which has its own. */
     label?: string | undefined
     /** Shown while nothing is selected. */
@@ -478,7 +488,7 @@ export const MultiSelect: <Item extends ItemData>(
               null,
               (itemSlot || loadingSlot) && {
                 default: () => [
-                  ...root.items.map((item) =>
+                  ...(itemsOf<ItemData>(root.api) ?? root.items ?? []).map((item) =>
                     h(
                       MultiSelectItem,
                       { key: item.value, item },

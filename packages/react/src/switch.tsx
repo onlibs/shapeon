@@ -27,6 +27,7 @@ import {
 } from 'react'
 import { useControlled } from './internal/controlled'
 import { FieldContext } from './internal/field-context'
+import { type GivenApi, madeIn, useGiven } from './internal/given'
 import { hiddenInput, isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 
@@ -54,7 +55,7 @@ export function useSwitch(options: UseSwitchOptions = {}): UseSwitchReturn {
       field,
     ),
   )
-  return connectSwitch(service, normalizeProps, field)
+  return madeIn(connectSwitch(service, normalizeProps, field), field, options)
 }
 
 const SwitchContext = /* @__PURE__ */ createContext<UseSwitchReturn | null>(null)
@@ -70,7 +71,7 @@ const rootKeys: Record<keyof UseSwitchOptions, true> = {
   onCheckedChange: true,
 }
 
-export interface SwitchRootOptions extends UseSwitchOptions {
+export interface SwitchRootOptions extends UseSwitchOptions, GivenApi<UseSwitchReturn> {
   /** The hidden input inside takes the focus; this is called when it does. */
   onFocus?: FocusEventHandler<HTMLInputElement> | undefined
   /** Called when the hidden input inside loses the focus. */
@@ -87,9 +88,10 @@ export const SwitchRoot: PartComponent<'label', SwitchRootOptions> = /* @__PURE_
   'label',
   SwitchRootOptions
 >('SwitchRoot', (props, ref) => {
-  const [options, attrs] = splitProps<UseSwitchOptions>(props, rootKeys)
+  const { api: given, ...own } = props
+  const [options, attrs] = splitProps<UseSwitchOptions>(own, rootKeys)
   const [focus, { children, ...rest }] = splitFocusAttrs(attrs)
-  const api = useSwitch(options)
+  const api = useGiven('SwitchRoot', given, useSwitch, options)
   return (
     <SwitchContext.Provider value={api}>
       {renderPart(

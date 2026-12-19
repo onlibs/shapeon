@@ -6,30 +6,30 @@ import { Alert } from './alert'
 import { Avatar } from './avatar'
 import { Breadcrumbs } from './breadcrumbs'
 import { Button } from './button'
-import { Checkbox } from './checkbox'
-import { CheckboxGroup } from './checkbox-group'
-import { Combobox } from './combobox'
+import { Checkbox, useCheckbox } from './checkbox'
+import { CheckboxGroup, useCheckboxGroup } from './checkbox-group'
+import { Combobox, useCombobox } from './combobox'
 import { ConfirmDialog } from './confirm-dialog'
-import { DatePicker, DateRangePicker } from './date-picker'
-import { Dialog, DialogTrigger } from './dialog'
+import { DatePicker, DateRangePicker, useDatePicker, useDateRangePicker } from './date-picker'
+import { Dialog, DialogTrigger, useDialog } from './dialog'
 import { Field } from './field'
-import { FileUpload } from './file-upload'
+import { FileUpload, useFileUpload } from './file-upload'
 import { Input } from './input'
-import { MaskInput } from './mask-input'
-import { Menu } from './menu'
-import { MultiSelect } from './multi-select'
-import { NumberInput } from './number-input'
-import { Pagination } from './pagination'
-import { PinInput } from './pin-input'
+import { MaskInput, useMaskInput } from './mask-input'
+import { Menu, useMenu } from './menu'
+import { MultiSelect, useMultiSelect } from './multi-select'
+import { NumberInput, NumberInputRoot, useNumberInput } from './number-input'
+import { Pagination, usePagination } from './pagination'
+import { PinInput, usePinInput } from './pin-input'
 import { Progress } from './progress'
-import { RadioGroup } from './radio-group'
-import { Select } from './select'
-import { Switch } from './switch'
-import { Tabs, TabsList, TabsRoot, TabsTrigger } from './tabs'
+import { RadioGroup, useRadioGroup } from './radio-group'
+import { Select, useSelect } from './select'
+import { Switch, useSwitch } from './switch'
+import { Tabs, TabsList, TabsRoot, TabsTrigger, useTabs } from './tabs'
 import { Textarea } from './textarea'
 import { ShapeonProvider, uz } from './texts'
 import { createToaster, Toaster, ToastRoot, toaster } from './toast'
-import { Tooltip } from './tooltip'
+import { Tooltip, useTooltip } from './tooltip'
 
 const none: { value: number; label: string }[] = []
 const items = [
@@ -986,4 +986,99 @@ it('combobox: the label stays when results leave its item out, and Escape gives 
   await vi.waitFor(() => expect(input.value).toBe('One'))
   expect(change).not.toHaveBeenCalled()
   expect(error).not.toHaveBeenCalled()
+})
+
+let counted: ReturnType<typeof useNumberInput> | undefined
+
+/** A number input worked from outside, with its value shown next to it. */
+function Counted() {
+  const count = useNumberInput({ name: 'count', defaultValue: 1 })
+  counted = count
+  return (
+    <>
+      <NumberInput api={count} label="Count" />
+      <output>{count.value}</output>
+    </>
+  )
+}
+
+it('works on the state of its hook, from outside', async () => {
+  await render(<Counted />)
+  await act(async () => counted?.setValue(5))
+  expect(find('output').textContent).toBe('5')
+  expect((find('input[name="count"]') as HTMLInputElement).value).toBe('5')
+  expect(error).not.toHaveBeenCalled()
+})
+
+function WithOptions() {
+  return <NumberInputRoot api={useNumberInput({})} min={2} />
+}
+
+function OutOfField() {
+  const count = useNumberInput({})
+  return (
+    <Field label="Count">
+      <NumberInput api={count} />
+    </Field>
+  )
+}
+
+function InField() {
+  return <NumberInput api={useNumberInput({})} />
+}
+
+it('says that options next to an api go to its hook, and a hook out of the Field', async () => {
+  await render(<WithOptions />)
+  expect(error).toHaveBeenCalledWith(expect.stringContaining('min go to its hook'))
+  error.mockClear()
+  await render(<OutOfField />)
+  expect(error).toHaveBeenCalledWith(expect.stringContaining('another Field than its hook'))
+  error.mockClear()
+  await render(
+    <Field label="Count">
+      <InField />
+    </Field>,
+  )
+  expect(error).not.toHaveBeenCalled()
+})
+
+/** Every component with state, each given the api of its hook. */
+function AllGiven() {
+  return (
+    <>
+      <Checkbox api={useCheckbox({})}>Box</Checkbox>
+      <CheckboxGroup api={useCheckboxGroup({ items })} label="Group" />
+      <Combobox api={useCombobox({ items })} label="Search" />
+      <DatePicker api={useDatePicker({ name: 'day' })} label="Day" />
+      <DateRangePicker api={useDateRangePicker({ startName: 'from' })} label="Stay" />
+      <Dialog api={useDialog({})} title="Dialog" />
+      <FileUpload api={useFileUpload({ name: 'files', maxFiles: 3 })} label="Files" />
+      <MaskInput api={useMaskInput({ mask: '##-##' })} aria-label="Code" />
+      <Menu api={useMenu({})} items={items}>
+        Menu
+      </Menu>
+      <MultiSelect api={useMultiSelect({ items })} label="Many" />
+      <NumberInput api={useNumberInput({})} label="Number" />
+      <Pagination api={usePagination({ pageCount: 5 })} />
+      <PinInput api={usePinInput({ count: 6 })} label="Pin" />
+      <RadioGroup api={useRadioGroup({ items })} label="Radio" />
+      <Select api={useSelect({ items })} label="One" />
+      <Switch api={useSwitch({})}>Switch</Switch>
+      <Tabs api={useTabs({ defaultValue: 1 })} items={tabs} />
+      <Tooltip api={useTooltip({})} content="Hint">
+        Hover
+      </Tooltip>
+    </>
+  )
+}
+
+it('takes the api of its hook in every component with state, saying nothing', async () => {
+  await render(<AllGiven />)
+  expect(error).not.toHaveBeenCalled()
+  // The lists come from the hooks.
+  expect(document.querySelectorAll('[data-shapeon~="radio-group-item"]')).toHaveLength(2)
+  expect(document.querySelectorAll('[data-shapeon~="checkbox-group-root"] input')).toHaveLength(2)
+  // So do the options that the simple forms draw from.
+  expect(document.querySelectorAll('[data-shapeon~="pin-input-input"]')).toHaveLength(6)
+  expect(find('[data-shapeon~="file-upload-trigger"]').textContent).toBe('Choose files')
 })

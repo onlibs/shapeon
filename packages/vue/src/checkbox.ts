@@ -32,6 +32,7 @@ import {
 import { checkboxGroupKey } from './internal/checkbox-group-context'
 import { useControlled } from './internal/controlled'
 import { fieldKey } from './internal/field-context'
+import { type GivenApi, madeIn, useGiven } from './internal/given'
 import { controlProps, hiddenInput, shownSlot } from './internal/input'
 import {
   anyProp,
@@ -81,7 +82,11 @@ export function useCheckbox(options: MaybeRefOrGetter<UseCheckboxOptions> = {}):
       )
     }),
   )
-  return computed(() => connectCheckbox<HTMLAttributes>(service, normalizeProps, control()))
+  return madeIn(
+    computed(() => connectCheckbox<HTMLAttributes>(service, normalizeProps, control())),
+    field,
+    () => toValue(options),
+  )
 }
 
 const checkboxKey: InjectionKey<UseCheckboxReturn> = /* @__PURE__ */ Symbol('shapeon-checkbox')
@@ -90,6 +95,7 @@ const checkboxKey: InjectionKey<UseCheckboxReturn> = /* @__PURE__ */ Symbol('sha
 const raw = (attrs: HTMLAttributes) => attrs as Record<string, unknown>
 
 const rootProps = {
+  api: anyProp,
   ...controlProps,
   modelValue: optionalBoolean,
   modelModifiers: anyProp,
@@ -98,7 +104,9 @@ const rootProps = {
   value: anyProp,
 }
 
-export interface CheckboxRootOptions extends Omit<CheckboxOptions, 'checked'> {
+export interface CheckboxRootOptions
+  extends Omit<CheckboxOptions, 'checked'>,
+    GivenApi<UseCheckboxReturn> {
   /** Whether it is on, for `v-model`. */
   modelValue?: boolean | undefined
   autofocus?: boolean | undefined
@@ -116,14 +124,16 @@ export const CheckboxRoot: PartComponent<'label', CheckboxRootOptions> = /* @__P
   rootProps,
   ['update:modelValue'],
   (props, { attrs, slots, emit }) => {
-    const checkbox = useCheckbox(() => {
-      const { as: _as, modelValue, modelModifiers: _modifiers, ...options } = props
-      return {
-        ...options,
-        checked: modelValue as boolean | undefined,
-        onCheckedChange: (checked) => emit('update:modelValue', checked),
-      }
-    })
+    const checkbox = useGiven('CheckboxRoot', props, () =>
+      useCheckbox(() => {
+        const { as: _as, api: _api, modelValue, modelModifiers: _modifiers, ...options } = props
+        return {
+          ...options,
+          checked: modelValue as boolean | undefined,
+          onCheckedChange: (checked) => emit('update:modelValue', checked),
+        }
+      }),
+    )
     provide(checkboxKey, checkbox)
     return () => {
       const [focus, rest] = splitFocusAttrs(attrs)

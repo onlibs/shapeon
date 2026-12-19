@@ -27,6 +27,7 @@ import {
   type VNodeChild,
 } from 'vue'
 import { useControlled } from './internal/controlled'
+import { type GivenApi, type OptionsOrApi, useGiven } from './internal/given'
 import {
   type As,
   anyProp,
@@ -85,7 +86,13 @@ function usePaginationContext(part: string) {
 /** Attributes without their type: parts only pass them on. */
 const raw = (attrs: HTMLAttributes) => attrs as Record<string, unknown>
 
-export interface PaginationRootOptions extends PaginationOptions {
+export type PaginationRootOptions = OptionsOrApi<
+  PaginationOptions & GivenApi<UsePaginationReturn>,
+  UsePaginationReturn
+> &
+  PaginationLinks
+
+interface PaginationLinks {
   /** For `v-model:page`. Not called for links: there the address changes. */
   'onUpdate:page'?: ((page: number) => void) | undefined
   /** With `href`: the link of your router, which takes `href`, like `NuxtLink`. Default `a`. */
@@ -98,7 +105,9 @@ export type PaginationRootProps = PartProps<'nav', PaginationRootOptions>
 export const PaginationRoot: PartComponent<'nav', PaginationRootOptions> = /* @__PURE__ */ define(
   'PaginationRoot',
   {
-    pageCount: { type: Number, required: true },
+    api: anyProp,
+    // Required unless an `api` is given: the types say which.
+    pageCount: { type: Number, default: undefined },
     page: anyProp,
     defaultPage: anyProp,
     siblings: anyProp,
@@ -113,14 +122,21 @@ export const PaginationRoot: PartComponent<'nav', PaginationRootOptions> = /* @_
   },
   ['update:page'],
   (props, { attrs, slots, emit }) => {
-    const pagination = usePagination(() => ({
-      ...(props as unknown as PaginationOptions),
-      onPageChange: (page) => emit('update:page', page),
-    }))
+    const pagination = useGiven(
+      'PaginationRoot',
+      props,
+      () =>
+        usePagination(() => ({
+          ...(props as unknown as PaginationOptions),
+          onPageChange: (page) => emit('update:page', page),
+        })),
+      ['pageCount'],
+    )
     provide(paginationKey, {
       pagination,
+      // From the attributes: with an `api`, `href` is on the hook.
       tagFor: (own) =>
-        props.href === undefined
+        own.type === 'button'
           ? 'button'
           : own.href === undefined
             ? // A router cannot draw a link without an address.

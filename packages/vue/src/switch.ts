@@ -29,6 +29,7 @@ import {
 } from 'vue'
 import { useControlled } from './internal/controlled'
 import { fieldKey } from './internal/field-context'
+import { type GivenApi, madeIn, useGiven } from './internal/given'
 import { controlProps, hiddenInput, shownSlot } from './internal/input'
 import {
   anyProp,
@@ -71,7 +72,11 @@ export function useSwitch(options: MaybeRefOrGetter<UseSwitchOptions> = {}): Use
       )
     }),
   )
-  return computed(() => connectSwitch<HTMLAttributes>(service, normalizeProps, control()))
+  return madeIn(
+    computed(() => connectSwitch<HTMLAttributes>(service, normalizeProps, control())),
+    field,
+    () => toValue(options),
+  )
 }
 
 const switchKey: InjectionKey<UseSwitchReturn> = /* @__PURE__ */ Symbol('shapeon-switch')
@@ -80,6 +85,7 @@ const switchKey: InjectionKey<UseSwitchReturn> = /* @__PURE__ */ Symbol('shapeon
 const raw = (attrs: HTMLAttributes) => attrs as Record<string, unknown>
 
 const rootProps = {
+  api: anyProp,
   ...controlProps,
   modelValue: optionalBoolean,
   modelModifiers: anyProp,
@@ -88,7 +94,9 @@ const rootProps = {
   value: anyProp,
 }
 
-export interface SwitchRootOptions extends Omit<SwitchOptions, 'checked'> {
+export interface SwitchRootOptions
+  extends Omit<SwitchOptions, 'checked'>,
+    GivenApi<UseSwitchReturn> {
   /** Whether it is on, for `v-model`. */
   modelValue?: boolean | undefined
   autofocus?: boolean | undefined
@@ -106,14 +114,16 @@ export const SwitchRoot: PartComponent<'label', SwitchRootOptions> = /* @__PURE_
   rootProps,
   ['update:modelValue'],
   (props, { attrs, slots, emit }) => {
-    const control = useSwitch(() => {
-      const { as: _as, modelValue, modelModifiers: _modifiers, ...options } = props
-      return {
-        ...options,
-        checked: modelValue as boolean | undefined,
-        onCheckedChange: (checked) => emit('update:modelValue', checked),
-      }
-    })
+    const control = useGiven('SwitchRoot', props, () =>
+      useSwitch(() => {
+        const { as: _as, api: _api, modelValue, modelModifiers: _modifiers, ...options } = props
+        return {
+          ...options,
+          checked: modelValue as boolean | undefined,
+          onCheckedChange: (checked) => emit('update:modelValue', checked),
+        }
+      }),
+    )
     provide(switchKey, control)
     return () => {
       const [focus, rest] = splitFocusAttrs(attrs)

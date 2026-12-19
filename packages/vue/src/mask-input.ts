@@ -34,6 +34,7 @@ import {
 } from 'vue'
 import { useControlled } from './internal/controlled'
 import { fieldKey } from './internal/field-context'
+import { type GivenApi, madeIn, type OptionsOrApi, useGiven } from './internal/given'
 import { controlProps } from './internal/input'
 import { anyProp, define, type PartComponent, type PartProps, renderPart } from './internal/part'
 
@@ -130,13 +131,15 @@ export function useMaskInput(options: MaybeRefOrGetter<UseMaskInputOptions>): Us
     )
   })
   onBeforeUnmount(() => stop?.())
-  return api
+  return madeIn(api, field, () => toValue(options))
 }
 
 /** Attributes without their type: parts only pass them on. */
 const raw = (attrs: HTMLAttributes) => attrs as Record<string, unknown>
 
-export interface MaskInputComponentOptions extends Omit<MaskInputOptions, 'value'> {
+export interface MaskInputComponentOptions
+  extends Omit<MaskInputOptions, 'value'>,
+    GivenApi<UseMaskInputReturn> {
   /** The typed characters, for `v-model`; `null` is empty. */
   modelValue?: string | null | undefined
   'onUpdate:modelValue'?:
@@ -144,7 +147,10 @@ export interface MaskInputComponentOptions extends Omit<MaskInputOptions, 'value
     | undefined
 }
 
-export type MaskInputProps = PartProps<'input', MaskInputComponentOptions>
+export type MaskInputProps = PartProps<
+  'input',
+  OptionsOrApi<MaskInputComponentOptions, UseMaskInputReturn>
+>
 
 /**
  * A text input in the shape of its mask, with the hidden input that sends what was typed. A text
@@ -155,9 +161,13 @@ export type MaskInputProps = PartProps<'input', MaskInputComponentOptions>
  * <MaskInput v-model="phone" mask="+998 (##) ###-##-##" name="phone" />
  * ```
  */
-export const MaskInput: PartComponent<'input', MaskInputComponentOptions> = /* @__PURE__ */ define(
+export const MaskInput: PartComponent<
+  'input',
+  OptionsOrApi<MaskInputComponentOptions, UseMaskInputReturn>
+> = /* @__PURE__ */ define(
   'MaskInput',
   {
+    api: anyProp,
     ...controlProps,
     mask: anyProp,
     modelValue: anyProp,
@@ -167,14 +177,16 @@ export const MaskInput: PartComponent<'input', MaskInputComponentOptions> = /* @
   },
   ['update:modelValue'],
   (props, { attrs, emit }) => {
-    const api = useMaskInput(() => {
-      const { as: _as, modelValue, modelModifiers: _modifiers, ...options } = props
-      return {
-        ...(options as unknown as MaskInputOptions),
-        value: modelValue as string | null | undefined,
-        onValueChange: (value, details) => emit('update:modelValue', value, details),
-      }
-    })
+    const api = useGiven('MaskInput', props, () =>
+      useMaskInput(() => {
+        const { as: _as, api: _api, modelValue, modelModifiers: _modifiers, ...options } = props
+        return {
+          ...(options as unknown as MaskInputOptions),
+          value: modelValue as string | null | undefined,
+          onValueChange: (value, details) => emit('update:modelValue', value, details),
+        }
+      }),
+    )
     return () => [
       renderPart('input', props.as, attrs, raw(api.value.getInputProps())),
       h('input', raw(api.value.getHiddenInputProps())),

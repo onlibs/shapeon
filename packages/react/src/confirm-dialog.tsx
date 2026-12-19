@@ -32,7 +32,8 @@ export interface ConfirmDialogOptions {
 }
 
 export type ConfirmDialogProps = ConfirmDialogOptions &
-  Omit<DialogProps, keyof ConfirmDialogOptions | 'role'>
+  // No `api`: it holds its own state, `open` works it from outside.
+  Omit<DialogProps, keyof ConfirmDialogOptions | 'role' | 'api'>
 
 /**
  * A whole dialog with two buttons. Focus starts on the one that cancels, and a click

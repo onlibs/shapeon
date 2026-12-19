@@ -55,6 +55,7 @@ export default defineConfig({
             { text: 'Getting started', link: '/guide/getting-started' },
             { text: 'Core concepts', link: '/guide/concepts' },
             { text: 'Forms', link: '/guide/forms' },
+            { text: 'Control from outside', link: '/guide/outside' },
             { text: 'Styling', link: '/guide/styling' },
             { text: 'Texts and languages', link: '/guide/texts' },
             { text: 'Server rendering', link: '/guide/ssr' },

@@ -38,6 +38,7 @@ import {
   type VNodeChild,
 } from 'vue'
 import { useControlled } from './internal/controlled'
+import { type GivenApi, useGiven } from './internal/given'
 import {
   anyProp,
   type Constructor,
@@ -109,8 +110,16 @@ function useMenuService(
 
 /** The menu without components: bind the attributes to your own elements with `v-bind`. */
 export function useMenu(options: MaybeRefOrGetter<UseMenuOptions> = {}): UseMenuReturn {
-  return useMenuService(options).menu
+  const { menu, service } = useMenuService(options)
+  return computed(() => {
+    const value = menu.value
+    services.set(value, service)
+    return value
+  })
 }
+
+/** The engine of each menu from `useMenu`, for a `MenuRoot` given that menu. */
+const services = new WeakMap<object, MenuContext['service']>()
 
 const menuKey: InjectionKey<MenuContext> = /* @__PURE__ */ Symbol('shapeon-menu')
 /** The menu whose content this is in. A menu next to a trigger is not inside its menu. */
@@ -126,6 +135,7 @@ function useMenuContext(part: string): MenuContext {
 const raw = (attrs: HTMLAttributes) => attrs as Record<string, unknown>
 
 const rootProps = {
+  api: anyProp,
   open: optionalBoolean,
   defaultOpen: optionalBoolean,
   placement: anyProp,
@@ -133,7 +143,7 @@ const rootProps = {
   dir: anyProp,
 }
 
-export interface MenuRootProps extends MenuOptions {
+export interface MenuRootProps extends MenuOptions, GivenApi<UseMenuReturn> {
   /** For `v-model:open`. */
   'onUpdate:open'?: ((open: boolean) => void) | undefined
 }
@@ -144,11 +154,18 @@ export interface MenuRootProps extends MenuOptions {
  */
 export const MenuRoot: Constructor<{ $props: MenuRootProps; $slots: DefaultSlot }> =
   /* @__PURE__ */ define('MenuRoot', rootProps, ['update:open'], (props, { slots, emit }) => {
-    const menu = useMenuService(() => {
-      const { as: _, ...options } = props
-      return { ...options, onOpenChange: (open) => emit('update:open', open) }
-    }, inject(parentKey, null)?.service)
-    provide(menuKey, menu)
+    const parent = inject(parentKey, null)?.service
+    if (props.api !== undefined && parent)
+      throw new Error('[shapeon] <MenuRoot>: a submenu takes no `api`.')
+    let made: MenuContext | undefined
+    const menu = useGiven('MenuRoot', props, () => {
+      made = useMenuService(() => {
+        const { as: _, api: _api, ...options } = props
+        return { ...options, onOpenChange: (open) => emit('update:open', open) }
+      }, parent)
+      return made.menu
+    })
+    provide(menuKey, made ?? { menu, service: services.get(menu.value) as MenuContext['service'] })
     return () => slots.default?.()
   })
 

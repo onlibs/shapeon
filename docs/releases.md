@@ -6,6 +6,10 @@ description: What each Shapeon version brings, and how to update from the one be
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
 
+## Next
+
+- **Control from outside**: every component with state takes `api`, the return of its hook. The component works on that state, and the page reads it and calls its actions from any button: `setOpen`, `setValue`, `focus` and the rest. See [Control from outside](/guide/outside).
+
 ## 0.2.0
 
 On npm as `@shapeon/react`, `@shapeon/vue` and `@shapeon/core`.

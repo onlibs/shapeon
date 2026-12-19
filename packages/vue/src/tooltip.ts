@@ -28,6 +28,7 @@ import {
   type VNodeChild,
 } from 'vue'
 import { useControlled } from './internal/controlled'
+import { type GivenApi, useGiven } from './internal/given'
 import { shownSlot } from './internal/input'
 import {
   anyProp,
@@ -112,6 +113,7 @@ function useTooltipContext(part: string): TooltipContext {
 const raw = (attrs: HTMLAttributes) => attrs as Record<string, unknown>
 
 const rootProps = {
+  api: anyProp,
   open: optionalBoolean,
   defaultOpen: optionalBoolean,
   placement: anyProp,
@@ -122,7 +124,7 @@ const rootProps = {
   disabled: optionalBoolean,
 }
 
-export interface TooltipRootProps extends TooltipOptions {
+export interface TooltipRootProps extends TooltipOptions, GivenApi<UseTooltipReturn> {
   /** For `v-model:open`. */
   'onUpdate:open'?: ((open: boolean) => void) | undefined
 }
@@ -130,11 +132,16 @@ export interface TooltipRootProps extends TooltipOptions {
 /** Holds the state. Renders no element. */
 export const TooltipRoot: Constructor<{ $props: TooltipRootProps; $slots: DefaultSlot }> =
   /* @__PURE__ */ define('TooltipRoot', rootProps, ['update:open'], (props, { slots, emit }) => {
-    const tooltip = useTooltipService(() => {
-      const { as: _, ...options } = props
-      return { ...options, onOpenChange: (open) => emit('update:open', open) }
+    let made: TooltipContext | undefined
+    const tooltip = useGiven('TooltipRoot', props, () => {
+      made = useTooltipService(() => {
+        const { as: _, api: _api, ...options } = props
+        return { ...options, onOpenChange: (open) => emit('update:open', open) }
+      })
+      return made.tooltip
     })
-    provide(tooltipKey, tooltip)
+    // The trigger of a given tooltip takes the id from its attributes: nothing to set.
+    provide(tooltipKey, made ?? { tooltip, setTrigger: () => {} })
     return () => slots.default?.()
   })
 
@@ -221,13 +228,15 @@ export const Tooltip: PartComponent<'button', TooltipSimpleOptions, TooltipSlots
           TooltipRoot,
           {
             ...root,
-            disabled: !hint,
+            // With an `api`, the hook has the options, `disabled` too.
+            ...(root.api === undefined && { disabled: !hint }),
             'onUpdate:open': (open: boolean) => emit('update:open', open),
           },
           {
             default: () => [
               h(TooltipTrigger, { as, disabled, ...attrs } as never, { default: slots.default }),
-              h(TooltipContent, null, { default: hint }),
+              // No hint, nothing to open: also with an `api`, whose hook has `disabled`.
+              hint && h(TooltipContent, null, { default: hint }),
             ],
           },
         )

@@ -36,6 +36,7 @@ import {
 } from 'react'
 import { useControlled } from './internal/controlled'
 import { FieldContext } from './internal/field-context'
+import { type GivenApi, madeIn, useGiven } from './internal/given'
 import { isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 import { useTexts } from './internal/texts'
@@ -115,7 +116,7 @@ export function useNumberInput(options: UseNumberInputOptions = {}): UseNumberIn
     live.current = reset
   })
   useEffect(() => trackGroupReset(() => live.current, resetting), [])
-  return api
+  return madeIn(api, field, options)
 }
 
 const NumberInputContext = /* @__PURE__ */ createContext<UseNumberInputReturn | null>(null)
@@ -131,13 +132,21 @@ const rootKeys: Record<keyof UseNumberInputOptions, true> = {
   onValueChange: true,
 }
 
-export type NumberInputRootProps = PartProps<'div', UseNumberInputOptions>
+export type NumberInputRootProps = PartProps<
+  'div',
+  UseNumberInputOptions & GivenApi<UseNumberInputReturn>
+>
 
 /** Holds the state. Renders a `<div>`, with the hidden input that sends the number. */
-export const NumberInputRoot: PartComponent<'div', UseNumberInputOptions> =
-  /* @__PURE__ */ definePart<'div', UseNumberInputOptions>('NumberInputRoot', (props, ref) => {
-    const [options, { children, ...rest }] = splitProps<UseNumberInputOptions>(props, rootKeys)
-    const api = useNumberInput(options)
+export const NumberInputRoot: PartComponent<
+  'div',
+  UseNumberInputOptions & GivenApi<UseNumberInputReturn>
+> = /* @__PURE__ */ definePart<'div', UseNumberInputOptions & GivenApi<UseNumberInputReturn>>(
+  'NumberInputRoot',
+  (props, ref) => {
+    const { api: given, ...own } = props
+    const [options, { children, ...rest }] = splitProps<UseNumberInputOptions>(own, rootKeys)
+    const api = useGiven('NumberInputRoot', given, useNumberInput, options)
     return (
       <NumberInputContext.Provider value={api}>
         {renderPart(
@@ -152,7 +161,8 @@ export const NumberInputRoot: PartComponent<'div', UseNumberInputOptions> =
         )}
       </NumberInputContext.Provider>
     )
-  })
+  },
+)
 
 export type NumberInputLabelProps = PartProps<'label'>
 
@@ -242,24 +252,25 @@ export interface NumberInputProps extends NumberInputRootProps {
  */
 export const NumberInput: PartComponent<
   'div',
-  UseNumberInputOptions & {
-    /** Leave it out inside a `Field`, which has its own. */
-    label?: ReactNode
-  }
-> = /* @__PURE__ */ definePart<'div', UseNumberInputOptions & { label?: ReactNode }>(
-  'NumberInput',
-  ({ label, ...props }, ref) => {
-    const [options, attrs] = splitProps<UseNumberInputOptions>(props, rootKeys)
-    const [focus, rest] = splitFocusAttrs(attrs)
-    return (
-      <NumberInputRoot {...options} {...rest} ref={ref as never}>
-        {isShown(label as ReactNode) && <NumberInputLabel>{label as ReactNode}</NumberInputLabel>}
-        <NumberInputControl>
-          <NumberInputDecrement />
-          <NumberInputInput {...focus} />
-          <NumberInputIncrement />
-        </NumberInputControl>
-      </NumberInputRoot>
-    )
-  },
-)
+  UseNumberInputOptions &
+    GivenApi<UseNumberInputReturn> & {
+      /** Leave it out inside a `Field`, which has its own. */
+      label?: ReactNode
+    }
+> = /* @__PURE__ */ definePart<
+  'div',
+  UseNumberInputOptions & GivenApi<UseNumberInputReturn> & { label?: ReactNode }
+>('NumberInput', ({ label, ...props }, ref) => {
+  const [options, attrs] = splitProps<UseNumberInputOptions>(props, rootKeys)
+  const [focus, rest] = splitFocusAttrs(attrs)
+  return (
+    <NumberInputRoot {...options} {...rest} ref={ref as never}>
+      {isShown(label as ReactNode) && <NumberInputLabel>{label as ReactNode}</NumberInputLabel>}
+      <NumberInputControl>
+        <NumberInputDecrement />
+        <NumberInputInput {...focus} />
+        <NumberInputIncrement />
+      </NumberInputControl>
+    </NumberInputRoot>
+  )
+})

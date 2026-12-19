@@ -35,6 +35,7 @@ import {
 } from 'vue'
 import { useControlled } from './internal/controlled'
 import { fieldKey } from './internal/field-context'
+import { type GivenApi, itemsOf, madeIn, type OptionsOrApi, useGiven } from './internal/given'
 import { controlProps, hiddenInput, shownSlot } from './internal/input'
 import {
   anyProp,
@@ -101,13 +102,17 @@ export function useRadioGroup<Item extends ItemData>(
       { immediate: true },
     )
   })
-  return computed(() =>
-    connectRadioGroup<Item, HTMLAttributes>(
-      service,
-      toValue(options).items,
-      normalizeProps,
-      control(),
+  return madeIn(
+    computed(() =>
+      connectRadioGroup<Item, HTMLAttributes>(
+        service,
+        toValue(options).items,
+        normalizeProps,
+        control(),
+      ),
     ),
+    field,
+    () => toValue(options),
   )
 }
 
@@ -125,8 +130,10 @@ function useRadioGroupContext(part: string): UseRadioGroupReturn {
 const raw = (attrs: HTMLAttributes) => attrs as Record<string, unknown>
 
 const rootProps = {
+  api: anyProp,
   ...controlProps,
-  items: { type: Array, required: true },
+  // Required unless an `api` is given: the types say which.
+  items: { type: Array, default: undefined },
   modelValue: anyProp,
   modelModifiers: anyProp,
   defaultValue: anyProp,
@@ -135,7 +142,8 @@ const rootProps = {
 }
 
 export interface RadioGroupRootOptions<Item extends ItemData>
-  extends Omit<RadioGroupOptions<Item>, 'value'> {
+  extends Omit<RadioGroupOptions<Item>, 'value'>,
+    GivenApi<UseRadioGroupReturn<Item>> {
   /** The selected value, for `v-model`. `null` for none. */
   modelValue?: Item['value'] | null | undefined
   /** Moves the focus at first to the selected item, or to the first one. */
@@ -148,7 +156,7 @@ export interface RadioGroupRootOptions<Item extends ItemData>
 
 export type RadioGroupRootProps<Item extends ItemData = ItemData> = PartProps<
   'div',
-  RadioGroupRootOptions<Item>
+  OptionsOrApi<RadioGroupRootOptions<Item>, UseRadioGroupReturn<Item>>
 >
 
 /** Focus events of the radios reach the root only under these names. */
@@ -166,14 +174,27 @@ export const RadioGroupRoot: <Item extends ItemData>(
   rootProps,
   ['update:modelValue'],
   (props, { attrs, slots, emit }) => {
-    const group = useRadioGroup(() => {
-      const { as: _, modelValue, modelModifiers: _m, autofocus: _a, ...options } = props
-      return {
-        ...(options as unknown as RadioGroupOptions),
-        value: modelValue as ItemValue | null | undefined,
-        onValueChange: (value, details) => emit('update:modelValue', value, details),
-      }
-    })
+    const group = useGiven(
+      'RadioGroupRoot',
+      props,
+      () =>
+        useRadioGroup(() => {
+          const {
+            as: _,
+            api: _api,
+            modelValue,
+            modelModifiers: _m,
+            autofocus: _a,
+            ...options
+          } = props
+          return {
+            ...(options as unknown as RadioGroupOptions),
+            value: modelValue as ItemValue | null | undefined,
+            onValueChange: (value, details) => emit('update:modelValue', value, details),
+          }
+        }),
+      ['items'],
+    )
     provide(radioGroupKey, group)
     onMounted(() => {
       if (props.autofocus) group.value.focus()
@@ -186,7 +207,7 @@ export const RadioGroupRoot: <Item extends ItemData>(
         raw(group.value.getRootProps()),
         slots.default ??
           (() =>
-            (props.items as ItemData[]).map((item) =>
+            (itemsOf<ItemData>(group.value) ?? []).map((item) =>
               h(RadioGroupItem, { key: item.value, item }),
             )),
       )
@@ -269,7 +290,7 @@ export const RadioGroupItemLabel: PartComponent<'span'> = /* @__PURE__ */ define
 
 export type RadioGroupProps<Item extends ItemData = ItemData> = PartProps<
   'div',
-  RadioGroupRootOptions<Item> & {
+  OptionsOrApi<RadioGroupRootOptions<Item>, UseRadioGroupReturn<Item>> & {
     /** Leave it out inside a `Field`, which has its own. */
     label?: string | undefined
   }
@@ -311,7 +332,7 @@ export const RadioGroup: <Item extends ItemData>(
         {
           default: () => [
             labelSlot && h(RadioGroupLabel, null, { default: labelSlot }),
-            root.items.map((item) =>
+            (itemsOf<ItemData>(root.api) ?? root.items ?? []).map((item) =>
               h(
                 RadioGroupItem,
                 { key: item.value, item },

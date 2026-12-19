@@ -23,6 +23,7 @@ import {
   useState,
 } from 'react'
 import { useControlled } from './internal/controlled'
+import { type OptionsOrApi, useGiven } from './internal/given'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 import { useTexts } from './internal/texts'
 
@@ -65,7 +66,7 @@ function usePaginationContext(part: string) {
   return context
 }
 
-export interface PaginationRootOptions extends UsePaginationOptions {
+export type PaginationRootOptions = OptionsOrApi<UsePaginationOptions, UsePaginationReturn> & {
   /** With `href`: the link of your router, which takes `href`. Default `a`. */
   linkAs?: ElementType | undefined
 }
@@ -82,10 +83,12 @@ export const PaginationRoot: PartComponent<'nav', PaginationRootOptions> =
   /* @__PURE__ */ definePart<'nav', PaginationRootOptions>(
     'PaginationRoot',
     ({ linkAs, ...props }, ref) => {
-      const [options, rest] = splitProps<UsePaginationOptions>(props, rootKeys)
-      const pagination = usePagination(options)
-      const tagFor = (attrs: { href?: unknown }) =>
-        options.href === undefined
+      const { api: given, ...own } = props
+      const [options, rest] = splitProps<UsePaginationOptions>(own, rootKeys)
+      const pagination = useGiven('PaginationRoot', given, usePagination, options)
+      // From the attributes: with an `api`, `href` is on the hook.
+      const tagFor = (attrs: { href?: unknown; type?: unknown }) =>
+        attrs.type === 'button'
           ? 'button'
           : attrs.href === undefined
             ? // A router cannot draw a link without an address.

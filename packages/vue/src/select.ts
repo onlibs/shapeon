@@ -37,6 +37,7 @@ import {
 } from 'vue'
 import { useControlled } from './internal/controlled'
 import { fieldKey } from './internal/field-context'
+import { type GivenApi, itemsOf, madeIn, type OptionsOrApi, useGiven } from './internal/given'
 import { controlProps, shownSlot } from './internal/input'
 import {
   anyProp,
@@ -150,7 +151,7 @@ export function useSelect<Item extends ItemData>(
   )
   // After each change on the page: a short list, or one scrolled to its end, asks for the next page.
   watch(api, () => api.value.checkMore(), { flush: 'post' })
-  return api
+  return madeIn(api, field, () => toValue(options))
 }
 
 interface SelectContextValue {
@@ -171,8 +172,10 @@ function useSelectContext(part: string): SelectContextValue {
 const raw = (attrs: HTMLAttributes) => attrs as Record<string, unknown>
 
 const rootProps = {
+  api: anyProp,
   ...controlProps,
-  items: { type: Array, required: true },
+  // Required unless an `api` is given: the types say which.
+  items: { type: Array, default: undefined },
   modelValue: anyProp,
   modelModifiers: anyProp,
   defaultValue: anyProp,
@@ -189,7 +192,8 @@ const rootProps = {
 const rootEmits = ['update:modelValue', 'update:open', 'loadMore']
 
 export interface SelectRootOptions<Item extends ItemData>
-  extends Omit<SelectOptions<Item>, 'value'> {
+  extends Omit<SelectOptions<Item>, 'value'>,
+    GivenApi<UseSelectReturn<Item>> {
   /** The selected value, for `v-model`. `null` for none. */
   modelValue?: Item['value'] | null | undefined
   /** The second argument has the whole item, with your extra fields. */
@@ -204,7 +208,7 @@ export interface SelectRootOptions<Item extends ItemData>
 
 export type SelectRootProps<Item extends ItemData = ItemData> = PartProps<
   'div',
-  SelectRootOptions<Item>
+  OptionsOrApi<SelectRootOptions<Item>, UseSelectReturn<Item>>
 >
 
 /** Holds the state. Renders a `<div>` around the label and the trigger. */
@@ -215,17 +219,23 @@ export const SelectRoot: <Item extends ItemData>(
   rootProps,
   rootEmits,
   (props, { attrs, slots, emit }) => {
-    const select = useSelect(() => {
-      const { as: _as, modelValue, modelModifiers: _modifiers, ...options } = props
-      return {
-        ...(options as unknown as SelectOptions),
-        value: modelValue as ItemValue | null | undefined,
-        onValueChange: (value, details) => emit('update:modelValue', value, details),
-        onOpenChange: (open) => emit('update:open', open),
-        onLoadMore: (details) => emit('loadMore', details),
-      }
-    })
-    provide(selectKey, { select, items: () => props.items as ItemData[] })
+    const select = useGiven(
+      'SelectRoot',
+      props,
+      () =>
+        useSelect(() => {
+          const { as: _as, api: _api, modelValue, modelModifiers: _modifiers, ...options } = props
+          return {
+            ...(options as unknown as SelectOptions),
+            value: modelValue as ItemValue | null | undefined,
+            onValueChange: (value, details) => emit('update:modelValue', value, details),
+            onOpenChange: (open) => emit('update:open', open),
+            onLoadMore: (details) => emit('loadMore', details),
+          }
+        }),
+      ['items'],
+    )
+    provide(selectKey, { select, items: () => itemsOf<ItemData>(select.value) ?? [] })
     return () => {
       // The choice stands on the options: a form reset does not look at the <select> itself.
       // `defaultValue` is no property of <select>: Vue would write it as an attribute.
@@ -408,7 +418,7 @@ export const SelectLoading: PartComponent<'div'> = /* @__PURE__ */ define(
 
 export type SelectProps<Item extends ItemData = ItemData> = PartProps<
   'div',
-  SelectRootOptions<Item> & {
+  OptionsOrApi<SelectRootOptions<Item>, UseSelectReturn<Item>> & {
     /** Leave it out inside a `Field`, which has its own. */
     label?: string | undefined
     /** Shown while nothing is selected. */
@@ -474,7 +484,7 @@ export const Select: <Item extends ItemData>(
               null,
               (itemSlot || loadingSlot) && {
                 default: () => [
-                  ...root.items.map((item) =>
+                  ...(itemsOf<ItemData>(root.api) ?? root.items ?? []).map((item) =>
                     h(
                       SelectItem,
                       { key: item.value, item },

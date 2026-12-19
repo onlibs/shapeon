@@ -41,6 +41,7 @@ import {
 } from 'react'
 import { useControlled } from './internal/controlled'
 import { FieldContext } from './internal/field-context'
+import { type GivenApi, madeIn, useGiven } from './internal/given'
 import { isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 import { type PopupContentOptions, type PortalTarget, usePopup } from './internal/popup'
@@ -187,7 +188,7 @@ function useEngine(
   })
   // The engine does not follow resets: the inputs and the value come back here.
   useEffect(() => trackGroupReset(() => live.current, { current: false }), [])
-  return api
+  return madeIn(api, field, options)
 }
 
 /** The date picker without components: spread the attributes on your own elements. */
@@ -233,7 +234,8 @@ function renderRoot(picker: UseDatePickerReturn, attrs: object, ref: never, chil
 }
 
 export type DatePickerRootProps = UseDatePickerOptions &
-  Omit<ComponentPropsWithRef<'div'>, keyof UseDatePickerOptions>
+  GivenApi<UseDatePickerReturn> &
+  Omit<ComponentPropsWithRef<'div'>, keyof UseDatePickerOptions | 'api'>
 
 const rootKeys: Record<keyof UseDatePickerOptions, true> = {
   ...datePickerOptionKeys,
@@ -242,15 +244,20 @@ const rootKeys: Record<keyof UseDatePickerOptions, true> = {
 }
 
 /** Holds the state of one day. Renders a `<div>` with the hidden input that sends it. */
-export const DatePickerRoot: PartComponent<'div', UseDatePickerOptions> =
-  /* @__PURE__ */ definePart('DatePickerRoot', (props, ref) => {
-    const [options, rest] = splitProps<UseDatePickerOptions>(props, rootKeys)
-    const { children, ...attrs } = rest as { children?: ReactNode }
-    return renderRoot(useDatePicker(options), attrs, ref as never, children)
-  }) as never
+export const DatePickerRoot: PartComponent<
+  'div',
+  UseDatePickerOptions & GivenApi<UseDatePickerReturn>
+> = /* @__PURE__ */ definePart('DatePickerRoot', (props, ref) => {
+  const { api: given, ...own } = props
+  const [options, rest] = splitProps<UseDatePickerOptions>(own, rootKeys)
+  const { children, ...attrs } = rest as { children?: ReactNode }
+  const picker = useGiven('DatePickerRoot', given, useDatePicker, options)
+  return renderRoot(picker, attrs, ref as never, children)
+}) as never
 
 export type DateRangePickerRootProps = UseDateRangePickerOptions &
-  Omit<ComponentPropsWithRef<'div'>, keyof UseDateRangePickerOptions>
+  GivenApi<UseDatePickerReturn> &
+  Omit<ComponentPropsWithRef<'div'>, keyof UseDateRangePickerOptions | 'api'>
 
 const rangeRootKeys: Record<keyof UseDateRangePickerOptions, true> = {
   ...dateRangePickerOptionKeys,
@@ -259,12 +266,16 @@ const rangeRootKeys: Record<keyof UseDateRangePickerOptions, true> = {
 }
 
 /** Holds the state of a range. The parts of DatePicker work inside it. */
-export const DateRangePickerRoot: PartComponent<'div', UseDateRangePickerOptions> =
-  /* @__PURE__ */ definePart('DateRangePickerRoot', (props, ref) => {
-    const [options, rest] = splitProps<UseDateRangePickerOptions>(props, rangeRootKeys)
-    const { children, ...attrs } = rest as { children?: ReactNode }
-    return renderRoot(useDateRangePicker(options), attrs, ref as never, children)
-  }) as never
+export const DateRangePickerRoot: PartComponent<
+  'div',
+  UseDateRangePickerOptions & GivenApi<UseDatePickerReturn>
+> = /* @__PURE__ */ definePart('DateRangePickerRoot', (props, ref) => {
+  const { api: given, ...own } = props
+  const [options, rest] = splitProps<UseDateRangePickerOptions>(own, rangeRootKeys)
+  const { children, ...attrs } = rest as { children?: ReactNode }
+  const picker = useGiven('DateRangePickerRoot', given, useDateRangePicker, options)
+  return renderRoot(picker, attrs, ref as never, children)
+}) as never
 
 export type DatePickerLabelProps = PartProps<'label'>
 

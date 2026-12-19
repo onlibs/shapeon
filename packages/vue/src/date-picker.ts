@@ -43,6 +43,7 @@ import {
 } from 'vue'
 import { useControlled } from './internal/controlled'
 import { fieldKey } from './internal/field-context'
+import { type GivenApi, madeIn, useGiven } from './internal/given'
 import { controlProps, shownSlot } from './internal/input'
 import {
   anyProp,
@@ -235,7 +236,7 @@ function useEngine(range: boolean, options: MaybeRefOrGetter<EngineOptions>): Us
     )
   })
   onBeforeUnmount(() => stop?.())
-  return api
+  return madeIn(api, field, () => toValue(options))
 }
 
 /** The date picker without components: bind the attributes to your own elements with `v-bind`. */
@@ -264,6 +265,7 @@ function usePicker(part: string): UseDatePickerReturn {
 const raw = (attrs: HTMLAttributes) => attrs as Record<string, unknown>
 
 const commonProps = {
+  api: anyProp,
   ...controlProps,
   modelValue: anyProp,
   modelModifiers: anyProp,
@@ -289,7 +291,9 @@ const rangeProps = { startName: anyProp, endName: anyProp, startLabel: anyProp, 
 
 const rootEmits = ['update:modelValue', 'update:open']
 
-export interface DatePickerRootOptions extends Omit<DatePickerOptions, 'value'> {
+export interface DatePickerRootOptions
+  extends Omit<DatePickerOptions, 'value'>,
+    GivenApi<UseDatePickerReturn> {
   /** The chosen day as `2026-12-18`, for `v-model`. `null` for none. */
   modelValue?: IsoDate | null | undefined
   /** Called with the chosen day, or `null` when the input is emptied. */
@@ -298,7 +302,9 @@ export interface DatePickerRootOptions extends Omit<DatePickerOptions, 'value'> 
   'onUpdate:open'?: ((open: boolean) => void) | undefined
 }
 
-export interface DateRangePickerRootOptions extends Omit<DateRangePickerOptions, 'value'> {
+export interface DateRangePickerRootOptions
+  extends Omit<DateRangePickerOptions, 'value'>,
+    GivenApi<UseDatePickerReturn> {
   /** The chosen range, for `v-model`. `null` for none. */
   modelValue?: DateRange | null | undefined
   /** Called with the chosen range once both days are there, or `null` when it is emptied. */
@@ -317,15 +323,17 @@ function defineRoot(name: string, range: boolean) {
     rootEmits,
     (props, { attrs, slots, emit }) => {
       const engine = range ? useDateRangePicker : useDatePicker
-      const picker = engine(() => {
-        const { as: _as, modelValue, modelModifiers: _modifiers, ...options } = props
-        return {
-          ...(options as object),
-          value: modelValue,
-          onValueChange: (value: unknown) => emit('update:modelValue', value),
-          onOpenChange: (open: boolean) => emit('update:open', open),
-        } as never
-      })
+      const picker = useGiven(name, props, () =>
+        engine(() => {
+          const { as: _as, api: _api, modelValue, modelModifiers: _modifiers, ...options } = props
+          return {
+            ...(options as object),
+            value: modelValue,
+            onValueChange: (value: unknown) => emit('update:modelValue', value),
+            onOpenChange: (open: boolean) => emit('update:open', open),
+          } as never
+        }),
+      )
       provide(pickerKey, picker)
       return () =>
         renderPart('div', props.as, attrs, raw(picker.value.getRootProps()), () => [

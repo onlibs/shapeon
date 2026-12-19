@@ -41,6 +41,7 @@ import {
 } from 'vue'
 import { useControlled } from './internal/controlled'
 import { fieldKey } from './internal/field-context'
+import { type GivenApi, madeIn, useGiven } from './internal/given'
 import { controlProps, shownSlot } from './internal/input'
 import { anyProp, define, type PartComponent, type PartProps, renderPart } from './internal/part'
 import { useTexts } from './internal/texts'
@@ -160,7 +161,7 @@ export function useNumberInput(
     )
   })
   onBeforeUnmount(() => stop?.())
-  return api
+  return madeIn(api, field, () => toValue(options))
 }
 
 const numberInputKey: InjectionKey<UseNumberInputReturn> =
@@ -170,6 +171,7 @@ const numberInputKey: InjectionKey<UseNumberInputReturn> =
 const raw = (attrs: HTMLAttributes) => attrs as Record<string, unknown>
 
 const rootProps = {
+  api: anyProp,
   ...controlProps,
   modelValue: anyProp,
   modelModifiers: anyProp,
@@ -184,7 +186,9 @@ const rootProps = {
   decrementLabel: anyProp,
 }
 
-export interface NumberInputRootOptions extends Omit<NumberInputOptions, 'value'> {
+export interface NumberInputRootOptions
+  extends Omit<NumberInputOptions, 'value'>,
+    GivenApi<UseNumberInputReturn> {
   /** The number, for `v-model`; `null` is empty. */
   modelValue?: number | null | undefined
   'onUpdate:modelValue'?: ((value: number | null) => void) | undefined
@@ -198,14 +202,16 @@ export const NumberInputRoot: PartComponent<'div', NumberInputRootOptions> = /* 
   rootProps,
   ['update:modelValue'],
   (props, { attrs, slots, emit }) => {
-    const api = useNumberInput(() => {
-      const { as: _as, modelValue, modelModifiers: _modifiers, ...options } = props
-      return {
-        ...(options as NumberInputOptions),
-        value: modelValue as number | null | undefined,
-        onValueChange: (value) => emit('update:modelValue', value),
-      }
-    })
+    const api = useGiven('NumberInputRoot', props, () =>
+      useNumberInput(() => {
+        const { as: _as, api: _api, modelValue, modelModifiers: _modifiers, ...options } = props
+        return {
+          ...(options as NumberInputOptions),
+          value: modelValue as number | null | undefined,
+          onValueChange: (value) => emit('update:modelValue', value),
+        }
+      }),
+    )
     provide(numberInputKey, api)
     return () =>
       renderPart('div', props.as, attrs, raw(api.value.getRootProps()), () => [
