@@ -1,0 +1,49 @@
+/*
+ * PREVIEW ONLY: three looks made of the same components, only the tokens differ.
+ * The kit keeps the one that is chosen as its default and drops the other two.
+ */
+@layer shapeon {
+  /* Soft: round shapes, filled fields, softer shadows, a little more room. */
+  :where([data-shapeon-style="soft"]) {
+    --shapeon-space: 0.275rem;
+    --shapeon-text-md: 0.9375rem;
+    --shapeon-control-sm: 2.125rem;
+    --shapeon-control-md: 2.5rem;
+    --shapeon-control-lg: 3rem;
+    --shapeon-control-padding: 1rem;
+    --shapeon-radius-sm: 0.5rem;
+    --shapeon-radius-md: 0.75rem;
+    --shapeon-radius-lg: 1.25rem;
+    --shapeon-radius-button: 999px;
+    --shapeon-radius-tag: 999px;
+    --shapeon-color-muted: light-dark(#f1f2f6, #25262d);
+    --shapeon-input-bg: var(--shapeon-color-muted);
+    --shapeon-input-border: transparent;
+    --shapeon-color-border: light-dark(#ebecf0, #2a2b32);
+    --shapeon-shadow-sm: 0 2px 8px rgb(30 34 60 / 6%);
+    --shapeon-shadow-md: 0 8px 24px rgb(30 34 60 / 10%);
+    --shapeon-shadow-lg: 0 20px 48px rgb(30 34 60 / 16%);
+    --shapeon-weight-medium: 600;
+  }
+
+  /* Corporate: dense, square, clear lines, for tables and admin panels. */
+  :where([data-shapeon-style="corporate"]) {
+    --shapeon-space: 0.2rem;
+    --shapeon-text-sm: 0.75rem;
+    --shapeon-text-md: 0.8125rem;
+    --shapeon-control-sm: 1.625rem;
+    --shapeon-control-md: 2rem;
+    --shapeon-control-lg: 2.5rem;
+    --shapeon-control-padding: 0.75rem;
+    --shapeon-radius-sm: 0.125rem;
+    --shapeon-radius-md: 0.25rem;
+    --shapeon-radius-lg: 0.375rem;
+    --shapeon-color-bg: light-dark(#f5f6f8, #0d0e11);
+    --shapeon-color-border: light-dark(#dcdfe5, #30323a);
+    --shapeon-color-border-strong: light-dark(#8a909c, #6b6f7a);
+    --shapeon-shadow-sm: 0 1px 2px rgb(0 0 0 / 5%);
+    --shapeon-shadow-md: 0 3px 8px rgb(0 0 0 / 10%);
+    --shapeon-shadow-lg: 0 6px 18px rgb(0 0 0 / 14%);
+    --shapeon-weight-medium: 500;
+  }
+}

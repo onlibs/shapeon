@@ -1,0 +1,61 @@
+/* The page around the components: not part of the kit. */
+body {
+  margin: 0;
+  background: var(--shapeon-color-bg);
+  color: var(--shapeon-color-fg);
+  font: var(--shapeon-text-md) / 1.5 var(--shapeon-font);
+}
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  align-items: end;
+  padding: 12px 24px;
+  border-block-end: 1px solid var(--shapeon-color-border);
+  background: color-mix(in oklab, var(--shapeon-color-surface) 88%, transparent);
+  backdrop-filter: blur(8px);
+}
+.bar h1 {
+  margin: 0 auto 0 0;
+  font-size: 15px;
+}
+.page {
+  display: grid;
+  gap: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+.stack {
+  display: grid;
+  gap: 16px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.muted {
+  color: var(--shapeon-color-fg-muted);
+  font-size: var(--shapeon-text-sm);
+}
+.sw {
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 50%;
+}
