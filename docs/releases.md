@@ -8,6 +8,7 @@ Each release lists what is new, what is fixed and, while in 0.x, how to update c
 
 ## Next
 
+- **The kit**: `@shapeon/kit`, a ready look for every component in one CSS file, black and white by default, with a dark mode and colour themes (`blue`, `green`, `violet`, `orange`, `rose`). Your classes and Tailwind win over it. See [the kit](/guide/kit).
 - **Card, Tag, Skeleton and EmptyState**: components that are only a look, with no behaviour. Card has a title, a description and a footer; Tag a colour (`accent`, `info`, `success`, `warning`, `error`); Skeleton stands for content that loads and is hidden from screen readers; EmptyState has a title from the [texts](/guide/texts) ("Nothing here yet", in Uzbek and Russian too), an icon and actions.
 
 ### How to update

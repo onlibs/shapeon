@@ -4,7 +4,7 @@ description: Headless, accessible UI components on one framework-free core. Adap
 hero:
   name: Shapeon
   text: Accessible UI components, built for any framework
-  tagline: Behaviour without styles, on a core that knows no framework. Adapters for React and Vue today render the same DOM from it, and more can follow. Your CSS decides how it looks.
+  tagline: Behaviour without styles, on a core that knows no framework. Adapters for React and Vue today render the same DOM from it, and more can follow. Your CSS decides how it looks, or the kit does.
   actions:
     - theme: brand
       text: Get started
@@ -26,6 +26,8 @@ features:
     details: Behaviour lives in a core without any framework, and each adapter renders the same attributes, ids and parts from it. One stylesheet works with React and with Vue, and a test compares them on every change.
   - title: Server rendering
     details: Works in Next.js server components and Nuxt. The content is in the server's HTML, and hydration gives no warnings.
+  - title: A ready look, if you want one
+    details: The kit is one CSS file for every component, in light and dark mode, with colour themes. Your classes and Tailwind win over it with no <code>!important</code>.
   - title: Small
     details: Every component is its own entry point. What you do not import is not in your bundle, and size limits run in CI.
 ---
