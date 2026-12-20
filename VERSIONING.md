@@ -81,13 +81,24 @@ xavfsizlik va jiddiy xato tuzatishlarini oladi.
 ## Reliz qanday chiqadi
 
 1. `dev`ga reliz PR'i: `pnpm changeset` bilan o'zgarish yoziladi, `pnpm changeset version` versiyani
-   ko'taradi va har paketning `CHANGELOG.md`'ini yozadi. `docs/releases.md` shu PR'da yangilanadi.
+   ko'taradi va har paketning `CHANGELOG.md`'ini yozadi. `docs/releases.md` shu PR'da yangilanadi:
+   "## Next" bo'limi versiya nomini oladi (`## 0.3.0`), GitHub relizi matni shu bo'limdan olinadi.
 2. PR merge bo'lgach, `Release` workflow'i (`.github/workflows/release.yml`) paketlarni yig'adi,
    `pnpm pack:smoke` bilan foydalanuvchi oladigan tarball'ni tekshiradi va npm'da yo'q versiyani
    chiqaradi, har paketga git tegi bilan. npm'da bor versiya o'tkazib yuboriladi: boshqa
    `package.json` o'zgarishi hech narsa chiqarmaydi.
 3. Token yo'q: npm trusted publishing (OIDC). Har paket shu repo va `release.yml`ga ishonadi
-   (`scripts/npm-trust.sh`, bir marta). Repo private, shuning uchun npm provenance qo'shmaydi.
+   (`scripts/npm-trust.sh`, bir marta). Repo public, shuning uchun npm provenance qo'shadi.
+4. Keyin shu workflow versiyaga bitta GitHub relizi yaratadi (`v0.3.0`, matni
+   `node scripts/release-notes.mjs 0.3.0`) va `main`ni reliz commit'iga suradi (faqat oldinga). Shunday
+   qilib `main` doim npm'dagi oxirgi versiya; `dev` ish branch'i. Pre-reliz (`0.3.0-rc.0`) faqat GitHub
+   relizini oladi, `main` joyida qoladi.
+5. Docs hozircha `dev`dan chiqadi. 0.3.0 reliz PR'ida u `main`ga o'tadi: `docs.yml` `main`dan quradi,
+   `release.yml` `main`ni surgach docs'ni ishga tushiradi (`gh workflow run docs.yml --ref main`,
+   `actions: write` bilan; workflow push'i boshqa workflow'ni o'zi boshlamaydi). Shundan keyin sayt
+   npm'dagi versiyani ko'rsatadi.
+   Bu qadam yiqilsa (masalan `## 0.3.0` yo'q), npm'ga chiqqani qoladi: tuzatib, workflow'ni qayta
+   ishga tushirish kifoya, bajarilgani o'tkazib yuboriladi.
 
 Yangi paketning birinchi versiyasi qo'lda chiqadi, chunki npm ishonchni faqat bor paketga beradi
 (`0.2.0` 2026-12-19 da shunday chiqdi):

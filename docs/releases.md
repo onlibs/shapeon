@@ -4,7 +4,7 @@ description: What each Shapeon version brings, and how to update from the one be
 
 # Releases
 
-Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
+Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. The same notes are on [GitHub](https://github.com/onlibs/shapeon/releases), one release for each version. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
 
 ## Next
 
