@@ -8,7 +8,8 @@ name: Release
 # Publishing uses npm trusted publishing (OIDC): no token. Each @shapeon
 # package trusts this repository and this file (set up once with
 # scripts/npm-trust.sh, after the first version was published by hand). The
-# repository is private, so npm adds no provenance.
+# repository is public, so npm adds provenance: it checks that `repository`
+# in each package.json names this repository.
 on:
   push:
     branches: [dev]

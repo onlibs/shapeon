@@ -47,6 +47,7 @@ export default defineConfig({
       { text: 'Roadmap', link: '/roadmap' },
       { text: 'Releases', link: '/releases' },
     ],
+    socialLinks: [{ icon: 'github', link: 'https://github.com/onlibs/shapeon' }],
     sidebar: {
       '/': [
         {

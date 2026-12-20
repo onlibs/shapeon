@@ -2,9 +2,9 @@ name: Docs
 
 # Builds the docs from `dev` and publishes them at https://shapeon.onlibs.dev.
 #
-# This repository is private, and GitHub Pages on a free organization serves only public
-# repositories. So the built site (HTML, CSS, JS) goes to the public repository
-# onlibs/shapeon-docs, whose Pages serve the domain. The sources stay here.
+# The built site (HTML, CSS, JS) goes to the public repository onlibs/shapeon-docs, whose
+# Pages serve the domain; the sources stay here. Set up while this repository was private:
+# GitHub Pages on a free organization serves only public repositories.
 #
 # DOCS_DEPLOY_KEY: the private half of a deploy key with write access on onlibs/shapeon-docs.
 
