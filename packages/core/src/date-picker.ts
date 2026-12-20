@@ -55,6 +55,12 @@ export interface DatePickerBaseOptions extends Omit<ControlOptions, 'name'> {
   startOfWeek?: number | undefined
   /** Closes the calendar once a day (or a range) is chosen. Default true. */
   closeOnSelect?: boolean | undefined
+  /**
+   * The shape of the text: `dd`, `mm` and `yyyy` once each, with any signs between them, such
+   * as `dd/mm/yyyy`, `yyyy-mm-dd` or `dd | mm | yyyy`. Typing, the placeholder and the reading of
+   * typed text follow it; the value and the form stay ISO. Default: the shape of `locale`.
+   */
+  format?: string | undefined
   /** Shown while the input is empty. Default: the shape of a date in `locale`, `mm/dd/yyyy`. */
   placeholder?: string | undefined
   /** Default `bottom-start`. */
@@ -105,6 +111,7 @@ const baseKeys = {
   locale: true,
   startOfWeek: true,
   closeOnSelect: true,
+  format: true,
   placeholder: true,
   placement: true,
   offset: true,
@@ -210,6 +217,33 @@ function shapeOf(locale: string, format: string | undefined): ShapePart[] {
     )
 }
 
+/**
+ * A `format` that the app gave, if it has `dd`, `mm` and `yyyy` once each and no digit; else,
+ * after a warning in development, none: the shape of the locale then.
+ *
+ * @internal
+ */
+export function dateFormatOf(format: string | undefined): string | undefined {
+  if (format === undefined) return undefined
+  const tokens = format.match(/dd|mm|yyyy/g) ?? []
+  const signs = format.replace(/dd|mm|yyyy/g, '')
+  const each = ['dd', 'mm', 'yyyy'].every(
+    (token) => tokens.filter((one) => one === token).length === 1,
+  )
+  // No digit, and no letter of a part left over: `ddd` or `yyyyy` is no format.
+  if (tokens.length === 3 && each && !/[\ddmy]/.test(signs)) return format
+  if (process.env.NODE_ENV !== 'production' && !wrongFormats.has(format)) {
+    wrongFormats.add(format)
+    warn(
+      `DatePicker: \`format\` must have dd, mm and yyyy once each, not ${JSON.stringify(format)}.`,
+    )
+  }
+  return undefined
+}
+
+/** Formats already warned about: once each, not on every render. */
+const wrongFormats = /* @__PURE__ */ new Set<string>()
+
 /** The shape of a day in letters: `mm/dd/yyyy`, `kk.oo.yyyy` in Uzbek. */
 function placeholderOf(
   locale: string,
@@ -249,8 +283,17 @@ export function formatIsoDate(day: IsoDate, locale: string, format?: string): st
  */
 export function parseTypedDate(text: string, locale: string, format?: string): IsoDate | undefined {
   const typed = text.trim()
-  if (isoShape.test(typed)) return toCalendarDate(typed) ? typed : undefined
-  if (/[^\d\s./-]/.test(typed)) return undefined
+  // The shape's own reading first: in a `yyyy-dd-mm` format, `2026-03-12` is the 3rd of December.
+  const own = readByShape(typed, locale, format)
+  if (own) return own
+  return isoShape.test(typed) && toCalendarDate(typed) ? typed : undefined
+}
+
+/** The day that typed text names in the order and signs of the shape, if any. */
+function readByShape(typed: string, locale: string, format?: string): IsoDate | undefined {
+  // The signs of `format`, such as `|`, count as the usual ones.
+  const signs = format ? [...new Set(format.replace(/dd|mm|yyyy/g, ''))] : []
+  if ([...typed].some((char) => !/[\d\s./-]/.test(char) && !signs.includes(char))) return undefined
   const numbers = typed.match(/\d+/g)
   if (!numbers || numbers.length !== 3) return undefined
   const order = shapeOf(locale, format)
@@ -337,7 +380,8 @@ function readParts(after: string, caretAt: number, shape: DateShape, whole: bool
   const groups = ['']
   let caretGroup = -1
   let caretOffset = 0
-  const signs = shape.signs.filter(Boolean)
+  // The longest first: in `dd.mm. yyyy`, `. ` is one sign, not `.` and a space.
+  const signs = shape.signs.filter(Boolean).sort((a, b) => b.length - a.length)
   const lead = shape.signs[0] ?? ''
   let at = lead && after.startsWith(lead) ? lead.length : 0
   let afterSign = false
@@ -386,9 +430,10 @@ export function editDateText(
   /** Whether the edit deleted text, as Backspace does. */
   deleting = false,
 ): { text: string; caret: number } {
-  // An ISO day, also with a time after it, as copied from elsewhere.
+  // An ISO day, also with a time after it, as copied from elsewhere; not a day that the shape
+  // reads itself, as `2026-03-12` in a `yyyy-dd-mm` format.
   const iso = /^(\d{4}-\d{2}-\d{2})(?:[T\s].*)?$/.exec(after.trim())?.[1]
-  if (iso && toCalendarDate(iso)) {
+  if (iso && toCalendarDate(iso) && !readByShape(iso, locale, format)) {
     const text = formatIsoDate(iso, locale, format)
     return { text, caret: text.length }
   }
@@ -623,6 +668,7 @@ export function datePickerMachineProps(
   } = options as DatePickerBaseOptions & Partial<DateRangePickerOptions> & { name?: string }
   const locale = rest.locale ?? 'en-US'
   const { words } = texts
+  const format = dateFormatOf(rest.format) ?? words?.format
   if (process.env.NODE_ENV !== 'production')
     for (const [key, day] of [
       ['min', min],
@@ -648,11 +694,11 @@ export function datePickerMachineProps(
     locale,
     timeZone: localZone(),
     // Read and written the same way as the inputs: strictly, in the Gregorian calendar.
-    format: (date: DateValue) => formatIsoDate(toIsoDate(date), locale, words?.format),
-    parse: (text: string) => toCalendarDate(parseTypedDate(text, locale, words?.format)),
+    format: (date: DateValue) => formatIsoDate(toIsoDate(date), locale, format),
+    parse: (text: string) => toCalendarDate(parseTypedDate(text, locale, format)),
     startOfWeek: rest.startOfWeek ?? weekStartOf(locale),
     // The shape of the text that the input writes and reads, not the engine's own.
-    placeholder: rest.placeholder ?? placeholderOf(locale, words?.format, texts.placeholder),
+    placeholder: rest.placeholder ?? placeholderOf(locale, format, texts.placeholder),
     translations: {
       trigger: (open: boolean) => triggerLabel ?? texts.trigger(open),
       prevTrigger: (view: CalendarView) => prevLabel ?? texts.prev(view),
@@ -784,6 +830,8 @@ export interface DatePickerForm {
   days: readonly IsoDate[]
   /** The names of the two inputs of a range. */
   labels?: readonly (string | undefined)[] | undefined
+  /** The app's `format`, as it gave it. */
+  format?: string | undefined
 }
 
 export function connectDatePicker<Props = Attrs>(
@@ -795,6 +843,7 @@ export function connectDatePicker<Props = Attrs>(
 ): DatePickerApi<Props> {
   const api = connect(service, plain)
   const { words } = texts
+  const format = dateFormatOf(form.format) ?? words?.format
   const part = partsOf<Props>('date-picker', normalize)
   const days = api.value.map(toIsoDate)
   const range = api.selectionMode === 'range'
@@ -811,7 +860,7 @@ export function connectDatePicker<Props = Attrs>(
   /** The day that a text names: ISO text, `''` for an empty text, `undefined` for neither. */
   const dayOf = (text: string): IsoDate | '' | undefined => {
     if (text.trim() === '') return ''
-    const parsed = parseTypedDate(text, service.prop('locale'), texts.words?.format)
+    const parsed = parseTypedDate(text, service.prop('locale'), format)
     if (!parsed) return undefined
     // Into the range first: the engine counts a day outside it as unavailable.
     const min = service.prop('min')
@@ -993,7 +1042,7 @@ export function connectDatePicker<Props = Attrs>(
       const shapeText = (target: HTMLInputElement, inputType?: string, data?: string | null) => {
         const next = editDateText(
           service.prop('locale'),
-          words?.format,
+          format,
           target.value,
           target.selectionStart ?? target.value.length,
           // A paste, a drop, autofill, more than one sign typed at once: a text at once.
@@ -1032,10 +1081,13 @@ export function connectDatePicker<Props = Attrs>(
         },
         onBeforeInput: (event: TypedEvent) => {
           // The engine lets through only the signs that the browser writes in this language,
-          // and some browsers do not know it: with the calendar's own words, these signs go.
-          if (!words) return input.onBeforeInput(event)
+          // and some browsers do not know it: with the calendar's own words, these signs go,
+          // and with a format of the app, its signs too.
+          if (!words && !dateFormatOf(form.format)) return input.onBeforeInput(event)
           const { data } = event.nativeEvent ?? event
-          if (data && !typedSigns.test(data)) event.preventDefault()
+          const signs = format?.replace(/dd|mm|yyyy/g, '') ?? ''
+          if (data && [...data].some((char) => !typedSigns.test(char) && !signs.includes(char)))
+            event.preventDefault()
         },
         onInput: (event: TypedEvent & { currentTarget: HTMLInputElement }) => {
           const native = (event.nativeEvent ?? event) as {

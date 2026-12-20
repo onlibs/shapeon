@@ -8,6 +8,7 @@ import {
   connectMenu,
   connectRadioGroup,
   connectSelect,
+  dateFormatOf,
   datePickerDays,
   datePickerTexts,
   editDateText,
@@ -340,6 +341,33 @@ it('typed dates are read strictly, in the order of the locale', () => {
   expect(formatIsoDate('2026-12-18', 'de-DE')).toBe('18.12.2026')
   expect(formatIsoDate('2026-12-18', 'fa-IR')).toBe('2026/12/18')
   expect(parseTypedDate(formatIsoDate('2026-12-18', 'fa-IR'), 'fa-IR')).toBe('2026-12-18')
+})
+
+it('a date in the format of the app: any signs, any order', () => {
+  expect(formatIsoDate('2026-12-18', 'en-US', 'dd | mm | yyyy')).toBe('18 | 12 | 2026')
+  expect(formatIsoDate('2026-12-18', 'uz', 'yyyy-mm-dd')).toBe('2026-12-18')
+  expect(parseTypedDate('18 | 12 | 2026', 'en-US', 'dd | mm | yyyy')).toBe('2026-12-18')
+  expect(parseTypedDate('18*12*2026', 'en-US', 'dd*mm*yyyy')).toBe('2026-12-18')
+  // A sign that is not in the format is still no date.
+  expect(parseTypedDate('18*12*2026', 'en-US', 'dd/mm/yyyy')).toBeUndefined()
+  expect(editDateText('en-US', 'dd | mm | yyyy', '18122026').text).toBe('18 | 12 | 2026')
+  expect(editDateText('en-US', 'yyyy-mm-dd', '20261218').text).toBe('2026-12-18')
+  // The format's own reading comes before ISO: here `2026-03-12` is the 3rd of December.
+  expect(parseTypedDate('2026-03-12', 'en-US', 'yyyy-dd-mm')).toBe('2026-12-03')
+  expect(editDateText('en-US', 'yyyy-dd-mm', '2026-03-12').text).toBe('2026-03-12')
+  // A sign of more than one character is one sign.
+  expect(editDateText('en-US', 'dd.mm. yyyy', '18.12. 2026').text).toBe('18.12. 2026')
+  // A format without its three parts is none: the shape of the locale then.
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+  expect(dateFormatOf('dd.mm')).toBeUndefined()
+  expect(dateFormatOf('dd.mm')).toBeUndefined()
+  expect(dateFormatOf('dd.mm.yyyy.yyyy')).toBeUndefined()
+  expect(dateFormatOf('ddd/mm/yyyy')).toBeUndefined()
+  expect(dateFormatOf('yyyyy/mm/dd')).toBeUndefined()
+  expect(dateFormatOf('dd/mm/2026')).toBeUndefined()
+  expect(error).toHaveBeenCalledTimes(5)
+  error.mockRestore()
+  expect(dateFormatOf('dd.mm.yyyy')).toBe('dd.mm.yyyy')
 })
 
 it('typing in a date keeps its shape', () => {
