@@ -18,10 +18,6 @@ Shapeon's components come with no look. The kit, `@shapeon/kit`, is a ready one:
 
 :::
 
-::: info On npm from 0.2.2
-The kit is in the repository now and goes to npm with the next release.
-:::
-
 ## Start
 
 ```sh
