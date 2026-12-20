@@ -22,6 +22,16 @@ for (const name of ['@shapeon/core', '@shapeon/react', '@shapeon/vue']) {
   console.log(`${name}@${pkg.version}: ${entries.length} entry points load`)
 }
 
+// The kit is CSS: each file is there, one file with no @import left, all in its layer.
+const kit = JSON.parse(readFileSync(require.resolve('@shapeon/kit/package.json'), 'utf8'))
+for (const subpath of Object.keys(kit.exports).filter((one) => one.endsWith('.css'))) {
+  const css = readFileSync(require.resolve(`@shapeon/kit${subpath.slice(1)}`), 'utf8')
+  if (css.includes('@import')) problems.push(`@shapeon/kit${subpath.slice(1)}: an @import is left`)
+  if (!css.includes('@layer shapeon'))
+    problems.push(`@shapeon/kit${subpath.slice(1)}: not in @layer shapeon`)
+}
+console.log(`@shapeon/kit@${kit.version}: its CSS files are whole`)
+
 const { createElement } = await import('react')
 const { renderToString: reactToString } = await import('react-dom/server')
 const { Button: ReactButton } = await import('@shapeon/react/button')

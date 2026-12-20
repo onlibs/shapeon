@@ -8,7 +8,7 @@
 #   sh scripts/npm-trust.sh              every package
 #   sh scripts/npm-trust.sh react vue    only these
 set -e
-[ $# -gt 0 ] || set -- core react vue
+[ $# -gt 0 ] || set -- core react vue kit
 for p in "$@"; do
   echo "== @shapeon/$p"
   list=$(npm trust list "@shapeon/$p" 2>&1)

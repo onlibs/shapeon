@@ -1,7 +1,6 @@
 {
   "name": "@shapeon/kit",
-  "version": "0.2.1",
-  "private": true,
+  "version": "0.2.2",
   "description": "A ready look for Shapeon components: one CSS file, any framework",
   "license": "MIT",
   "author": "Ma'ruf Sheraliyev (https://github.com/mfs1011)",

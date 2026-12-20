@@ -6,7 +6,7 @@ description: What each Shapeon version brings, and how to update from the one be
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
 
-## Next
+## 0.2.2
 
 - **The kit**: `@shapeon/kit`, a ready look for every component in one CSS file, black and white by default, with a dark mode and colour themes (`blue`, `green`, `violet`, `orange`, `rose`). Your classes and Tailwind win over it. See [the kit](/guide/kit).
 - **Typing a date keeps its shape**: DatePicker and DateRangePicker take only digits, put the signs between the parts in by themselves and stop after the year. Each part keeps its place while you edit in the middle, and a month or a day cannot be typed past its last (`13`, `32`, `31` in April). A sign after one digit closes the part (`1/5/2026` is `01/05/2026`, typed or pasted), and pasted ISO text becomes its day.
