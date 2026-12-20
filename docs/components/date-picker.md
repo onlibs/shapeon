@@ -48,6 +48,28 @@ Typed text is read when focus leaves the input or on <kbd>Enter</kbd>: the day, 
 - an empty input makes the value `null`;
 - a day that does not exist (`02/31/2026`), a part of a date (`12/18`) or other text puts back the text of the old value.
 
+### Your own format
+
+`format` sets the shape of the text: `dd`, `mm` and `yyyy` once each, in any order, with any signs between them. Typing, the placeholder and the reading of typed text follow it. The value and the form stay ISO.
+
+::: code-group
+
+```tsx [React]
+<DatePicker label="Delivery" format="dd/mm/yyyy" />     {/* 18/12/2026 */}
+<DatePicker label="Delivery" format="yyyy-mm-dd" />     {/* 2026-12-18 */}
+<DatePicker label="Delivery" format="dd | mm | yyyy" /> {/* 18 | 12 | 2026 */}
+```
+
+```vue [Vue]
+<DatePicker label="Delivery" format="dd/mm/yyyy" />     <!-- 18/12/2026 -->
+<DatePicker label="Delivery" format="yyyy-mm-dd" />     <!-- 2026-12-18 -->
+<DatePicker label="Delivery" format="dd | mm | yyyy" /> <!-- 18 | 12 | 2026 -->
+```
+
+:::
+
+A format without its three parts is no format: development says so in the console, and the shape of `locale` stays.
+
 ### Limits
 
 `min` and `max` are ISO dates. `isDateUnavailable` gets each day as an ISO date and returns `true` for one that cannot be chosen, such as a holiday. Such days are marked in the calendar and cannot be picked.

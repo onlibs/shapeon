@@ -176,7 +176,7 @@ function useEngine(
     service,
     normalizeProps,
     field,
-    { names, days: (datePickerDays(value) ?? []).map(String), labels },
+    { names, days: (datePickerDays(value) ?? []).map(String), labels, format: rest.format },
     pickerTexts,
   )
   const reset: GroupReset = {

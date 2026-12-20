@@ -1081,6 +1081,22 @@ it('multi-select: every value in the form, in the order of the items; refused, r
   expect(warn).not.toHaveBeenCalled()
 })
 
+it('date picker: in the format of the app', async () => {
+  await render(() =>
+    h('form', [
+      h(DatePicker, {
+        label: 'Day',
+        name: 'day',
+        format: 'dd | mm | yyyy',
+        defaultValue: '2026-12-18',
+      }),
+    ]),
+  )
+  const input = find('[data-shapeon~="date-picker-input"]') as HTMLInputElement
+  expect([input.value, input.placeholder]).toEqual(['18 | 12 | 2026', 'dd | mm | yyyy'])
+  expect([...new FormData(find('form') as HTMLFormElement)]).toEqual([['day', '2026-12-18']])
+})
+
 it('date picker: text on the server, ISO in the form, a refused day goes back', async () => {
   stubResizeObserver()
   const change = vi.fn()

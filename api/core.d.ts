@@ -344,6 +344,7 @@ interface DatePickerBaseOptions extends Omit<ControlOptions, "name"> {
     locale?: string | undefined;
     startOfWeek?: number | undefined;
     closeOnSelect?: boolean | undefined;
+    format?: string | undefined;
     placeholder?: string | undefined;
     placement?: Placement | undefined;
     offset?: number | undefined;
@@ -366,6 +367,7 @@ interface DatePickerForm {
     names: readonly (string | undefined)[];
     days: readonly IsoDate[];
     labels?: readonly (string | undefined)[] | undefined;
+    format?: string | undefined;
 }
 
 interface DatePickerHandlers {

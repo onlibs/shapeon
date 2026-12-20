@@ -206,7 +206,7 @@
   {
     "name": "vue: everything",
     "path": "packages/vue/dist/*.js",
-    "limit": "126.95 kB",
+    "limit": "127.2 kB",
     "ignore": ["vue"]
   },
   {

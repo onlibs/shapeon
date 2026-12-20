@@ -221,6 +221,7 @@ function useEngine(range: boolean, options: MaybeRefOrGetter<EngineOptions>): Pi
         names: range ? [given.startName, given.endName] : [given.name],
         days: (datePickerDays(value.value) ?? []).map(String),
         labels: range ? [given.startLabel, given.endLabel] : undefined,
+        format: given.format,
       },
       datePickerTexts(texts.value, settings().locale),
     )
@@ -284,6 +285,7 @@ const commonProps = {
   locale: anyProp,
   startOfWeek: anyProp,
   closeOnSelect: optionalBoolean,
+  format: anyProp,
   placeholder: anyProp,
   placement: anyProp,
   offset: anyProp,
