@@ -22,6 +22,7 @@ import {
   missingRoot,
   type SortDirection,
   searchIndex,
+  selectedRowsOf,
   splitProps,
 } from '@shapeon/core'
 import { normalizeProps } from '@zag-js/react'
@@ -29,6 +30,7 @@ import {
   type ComponentPropsWithRef,
   createContext,
   type HTMLAttributes,
+  type InputHTMLAttributes,
   type ReactNode,
   useContext,
   useEffect,
@@ -59,6 +61,8 @@ export interface UseDataTableOptions<Row = unknown> extends Omit<DataTableOption
   columns: readonly DataTableColumn<Row>[]
   /** Called with the new query: a sort, a search, a filter, a page. */
   onQueryChange?: ((query: DataTableQuery) => void) | undefined
+  /** Called with the keys of the selected rows. */
+  onSelectedChange?: ((keys: string[]) => void) | undefined
 }
 
 /** State and attributes of a data table, for your own markup. */
@@ -71,6 +75,7 @@ export type UseDataTableReturn<Row = unknown> = DataTableApi<Row, HTMLAttributes
 export function useDataTable<Row>(options: UseDataTableOptions<Row>): UseDataTableReturn<Row> {
   const texts = useTexts()
   const [own, setOwn] = useState(() => dataTableQuery(options.defaultQuery))
+  const [ownSelected, setOwnSelected] = useState(options.defaultSelected ?? [])
   const given = options.query
   const query = useMemo(() => (given ? dataTableQuery(given) : own), [given, own])
   const { rows, columns } = options
@@ -87,6 +92,13 @@ export function useDataTable<Row>(options: UseDataTableOptions<Row>): UseDataTab
     () => matchRows(rows, columns, { sort, search, filters }, locale, index),
     [rows, columns, sort, search, filters, locale, index],
   )
+  // The selected rows, worked out again only when the rows or the keys change.
+  const selectedKeys = options.selected ?? ownSelected
+  const { rowKey } = options
+  const selected = useMemo(
+    () => selectedRowsOf(rows, selectedKeys, rowKey),
+    [rows, selectedKeys, rowKey],
+  )
   const change = (next: DataTableQuery) => {
     setOwn(next)
     options.onQueryChange?.(next)
@@ -98,6 +110,14 @@ export function useDataTable<Row>(options: UseDataTableOptions<Row>): UseDataTab
     change,
     normalizeProps,
     texts.dataTable,
+    {
+      keys: selectedKeys,
+      selected,
+      onChange: (keys) => {
+        setOwnSelected(keys)
+        options.onSelectedChange?.(keys)
+      },
+    },
   )
   // Fewer rows than before: the page that is shown is the last, and the query says so too, so
   // that an address made from it opens a page that is there.
@@ -144,6 +164,7 @@ export type DataTableRootProps<Row = unknown> = OptionsOrApi<
 const rootKeys: Record<keyof UseDataTableOptions, true> = {
   ...dataTableOptionKeys,
   onQueryChange: true,
+  onSelectedChange: true,
 }
 
 /**
@@ -172,6 +193,9 @@ export const DataTableRoot: <Row>(props: DataTableRootProps<Row>) => ReactNode =
               </>
             )}
             <span {...table.getStatusProps()}>{said}</span>
+            {table.hiddenInputs.map((field) => (
+              <input key={field.value} type="hidden" name={field.name} value={field.value} />
+            ))}
           </>,
         )}
       </DataTableContext.Provider>
@@ -218,8 +242,14 @@ export const DataTableHead: PartComponent<'thead'> = /* @__PURE__ */ definePart<
       { ...table.getHeadProps() },
       ref,
       <tr {...table.getHeaderRowProps()}>
-        {children ??
-          table.columns.map((column) => <DataTableHeaderCell key={column.key} column={column} />)}
+        {children ?? (
+          <>
+            {table.selectable && <DataTableSelectAll />}
+            {table.columns.map((column) => (
+              <DataTableHeaderCell key={column.key} column={column} />
+            ))}
+          </>
+        )}
       </tr>,
     )
   },
@@ -304,7 +334,12 @@ export const DataTableRow: PartComponent<'tr', DataTableRowOptions> = /* @__PURE
     props,
     { ...table.getRowProps(row, index as number) },
     ref,
-    table.columns.map((column) => <DataTableCell key={column.key} column={column} row={row} />),
+    <>
+      {table.selectable && <DataTableRowSelect row={row} index={index as number} />}
+      {table.columns.map((column) => (
+        <DataTableCell key={column.key} column={column} row={row} />
+      ))}
+    </>,
   )
 })
 
@@ -333,6 +368,62 @@ export const DataTableCell: PartComponent<'td', DataTableCellOptions> = /* @__PU
     one.cell ? one.cell(row, value) : asText(value),
   )
 })
+
+export type DataTableSelectAllProps = PartProps<'th'>
+
+/** The header cell with the box that selects every row of the page, or none. */
+export const DataTableSelectAll: PartComponent<'th'> = /* @__PURE__ */ definePart<'th'>(
+  'DataTableSelectAll',
+  (props, ref) => {
+    const table = useDataTableContext('DataTableSelectAll')
+    const partly = table.allSelected === 'indeterminate'
+    const box = table.getSelectAllProps() as InputHTMLAttributes<HTMLInputElement>
+    return renderPart(
+      'th',
+      props,
+      { ...table.getSelectAllCellProps() },
+      ref,
+      <input
+        {...box}
+        // A box can show "some" only through the DOM.
+        ref={(input) => {
+          if (input) input.indeterminate = partly
+        }}
+        onChange={(event) => {
+          box.onChange?.(event)
+          // A click clears "some"; when the selection stays as it was, nothing draws it again.
+          event.currentTarget.indeterminate = partly
+        }}
+      />,
+    )
+  },
+)
+
+export interface DataTableRowSelectOptions {
+  /** The row that this box selects. */
+  row: unknown
+  /** Its place in all the rows that match, from 0. */
+  index?: number | undefined
+}
+
+export type DataTableRowSelectProps = PartProps<'td', DataTableRowSelectOptions>
+
+/** The cell with the box that selects one row. */
+export const DataTableRowSelect: PartComponent<'td', DataTableRowSelectOptions> =
+  /* @__PURE__ */ definePart<'td', DataTableRowSelectOptions>(
+    'DataTableRowSelect',
+    ({ row, index = 0, ...props }, ref) => {
+      const table = useDataTableContext('DataTableRowSelect')
+      const key = table.keyOf(row, index as number)
+      return renderPart(
+        'td',
+        props,
+        { ...table.getSelectCellProps() },
+        ref,
+        <input {...table.getSelectProps(row, key)} />,
+      )
+    },
+  )
 
 /** A value as a cell shows it by default. */
 const asText = (value: unknown): string =>

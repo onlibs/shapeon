@@ -21,6 +21,7 @@ import {
   missingRoot,
   type SortDirection,
   searchIndex,
+  selectedRowsOf,
 } from '@shapeon/core'
 import { normalizeProps } from '@zag-js/vue'
 import {
@@ -31,6 +32,7 @@ import {
   type InjectionKey,
   inject,
   type MaybeRefOrGetter,
+  nextTick,
   onBeforeUnmount,
   provide,
   type Ref,
@@ -38,6 +40,7 @@ import {
   toValue,
   type VNodeChild,
   watch,
+  watchPostEffect,
 } from 'vue'
 import { type GivenApi, type OptionsOrApi, useGiven } from './internal/given'
 import {
@@ -64,6 +67,8 @@ export interface UseDataTableOptions<Row = unknown> extends Omit<DataTableOption
   columns: readonly DataTableColumn<Row>[]
   /** Called with the new query: a sort, a search, a filter, a page. */
   onQueryChange?: ((query: DataTableQuery) => void) | undefined
+  /** Called with the keys of the selected rows. */
+  onSelectedChange?: ((keys: string[]) => void) | undefined
 }
 
 /** State and attributes of a data table, for your own markup. */
@@ -86,6 +91,9 @@ export function useDataTable<Row>(
 ): UseDataTableReturn<Row> {
   const texts = useTexts()
   const own = shallowRef(dataTableQuery(toValue(options).defaultQuery))
+  const ownSelected = shallowRef<readonly (string | number)[]>(
+    toValue(options).defaultSelected ?? [],
+  )
   const query = computed(() => {
     const given = toValue(options).query
     return given ? dataTableQuery(given) : own.value
@@ -111,6 +119,10 @@ export function useDataTable<Row>(
       index.value,
     ),
   )
+  // The selected rows, worked out again only when the rows or the keys change.
+  const selectedKeys = computed(() => toValue(options).selected ?? ownSelected.value)
+  const rowKey = computed(() => toValue(options).rowKey)
+  const selected = computed(() => selectedRowsOf(rows.value, selectedKeys.value, rowKey.value))
   const change = (next: DataTableQuery) => {
     own.value = next
     toValue(options).onQueryChange?.(next)
@@ -123,6 +135,14 @@ export function useDataTable<Row>(
       change,
       normalizeProps,
       texts.value.dataTable,
+      {
+        keys: selectedKeys.value,
+        selected: selected.value,
+        onChange: (keys) => {
+          ownSelected.value = keys
+          toValue(options).onSelectedChange?.(keys)
+        },
+      },
     ),
     columns: columns.value,
   }))
@@ -202,13 +222,17 @@ const rootProps = {
   locale: anyProp,
   label: anyProp,
   searchLabel: anyProp,
+  selectable: { type: Boolean, default: false },
+  selected: anyProp,
+  defaultSelected: anyProp,
+  name: anyProp,
 }
 
 /** The setup of the root, which the simple form shares. */
 function setupRoot(
   props: Record<string, unknown>,
   slots: DataTableSlots,
-  emit: (event: 'update:query', query: DataTableQuery) => void,
+  emit: (event: 'update:query' | 'update:selected', value: unknown) => void,
   name: string,
 ) {
   const table = useGiven(
@@ -218,6 +242,7 @@ function setupRoot(
       useDataTable(() => ({
         ...(props as unknown as UseDataTableOptions),
         onQueryChange: (query) => emit('update:query', query),
+        onSelectedChange: (keys) => emit('update:selected', keys),
       })),
     ['rows', 'columns'],
   ) as ComputedRef<AnyTable>
@@ -235,7 +260,7 @@ export const DataTableRoot: <Row>(
 ) => GenericResult<DataTableRootProps<Row>, DataTableSlots<Row>> = /* @__PURE__ */ define(
   'DataTableRoot',
   rootProps,
-  ['update:query'],
+  ['update:query', 'update:selected'],
   (props, { attrs, slots, emit }) => {
     const { table, said } = setupRoot(
       props,
@@ -247,6 +272,9 @@ export const DataTableRoot: <Row>(
       renderPart('div', props.as, attrs, raw(table.value.getRootProps()), () => [
         slots.default ? slots.default() : [h(DataTableTable), h(DataTablePagination)],
         h('span', raw(table.value.getStatusProps()), said.value),
+        ...table.value.hiddenInputs.map((field) =>
+          h('input', { key: field.value, type: 'hidden', name: field.name, value: field.value }),
+        ),
       ])
   },
 ) as never
@@ -300,9 +328,12 @@ export const DataTableHead: PartComponent<'thead'> = /* @__PURE__ */ define(
           raw(table.value.getHeaderRowProps()),
           slots.default
             ? slots.default()
-            : table.value.columns.map((column) =>
-                h(DataTableHeaderCell as never, { key: column.key, column }),
-              ),
+            : [
+                table.value.selectable ? h(DataTableSelectAll) : null,
+                ...table.value.columns.map((column) =>
+                  h(DataTableHeaderCell as never, { key: column.key, column }),
+                ),
+              ],
         ),
       )
   },
@@ -398,10 +429,14 @@ export const DataTableRow: PartComponent<'tr', DataTableRowOptions> = /* @__PURE
         attrs,
         raw(table.value.getRowProps(props.row, (props.index as number | undefined) ?? 0)),
         slots.default ??
-          (() =>
-            table.value.columns.map((column) =>
+          (() => [
+            table.value.selectable
+              ? h(DataTableRowSelect as never, { row: props.row, index: props.index })
+              : null,
+            ...table.value.columns.map((column) =>
               h(DataTableCell as never, { key: column.key, column, row: props.row }),
-            )),
+            ),
+          ]),
       )
   },
 )
@@ -436,6 +471,71 @@ export const DataTableCell: PartComponent<'td', DataTableCellOptions> = /* @__PU
     }
   },
 )
+
+export type DataTableSelectAllProps = PartProps<'th'>
+
+/** The header cell with the box that selects every row of the page, or none. */
+export const DataTableSelectAll: PartComponent<'th'> = /* @__PURE__ */ define(
+  'DataTableSelectAll',
+  {},
+  [],
+  (props, { attrs }) => {
+    const { table } = useDataTableContext('DataTableSelectAll')
+    const box = shallowRef<HTMLInputElement>()
+    // A box can show "some" only through the DOM: a property, never an attribute in the HTML.
+    watchPostEffect(() => {
+      if (box.value) box.value.indeterminate = table.value.allSelected === 'indeterminate'
+    })
+    return () =>
+      renderPart('th', props.as, attrs, raw(table.value.getSelectAllCellProps()), () =>
+        h('input', {
+          ...raw(table.value.getSelectAllProps()),
+          ref: box,
+          // A selection that the app keeps as it was draws nothing again: show it once more.
+          onChange: async () => {
+            await nextTick()
+            if (!box.value) return
+            box.value.checked = table.value.allSelected === true
+            box.value.indeterminate = table.value.allSelected === 'indeterminate'
+          },
+        }),
+      )
+  },
+)
+
+export interface DataTableRowSelectOptions {
+  /** The row that this box selects. */
+  row: unknown
+  /** Its place in all the rows that match, from 0. */
+  index?: number | undefined
+}
+
+export type DataTableRowSelectProps = PartProps<'td', DataTableRowSelectOptions>
+
+/** The cell with the box that selects one row. */
+export const DataTableRowSelect: PartComponent<'td', DataTableRowSelectOptions> =
+  /* @__PURE__ */ define(
+    'DataTableRowSelect',
+    { row: anyProp, index: anyProp },
+    [],
+    (props, { attrs }) => {
+      const { table } = useDataTableContext('DataTableRowSelect')
+      return () => {
+        const key = table.value.keyOf(props.row, (props.index as number | undefined) ?? 0)
+        return renderPart('td', props.as, attrs, raw(table.value.getSelectCellProps()), () =>
+          h('input', {
+            ...raw(table.value.getSelectProps(props.row, key)),
+            // A selection that the app keeps as it was draws nothing again: show it once more.
+            onChange: async (event: Event) => {
+              const input = event.target as HTMLInputElement
+              await nextTick()
+              input.checked = table.value.isSelected(key)
+            },
+          }),
+        )
+      }
+    },
+  )
 
 /** A value as a cell shows it by default. */
 const asText = (value: unknown): string =>
@@ -514,7 +614,7 @@ export const DataTable: <Row>(
 ) => GenericResult<DataTableProps<Row>, DataTableSlots<Row>> = /* @__PURE__ */ define(
   'DataTable',
   { ...rootProps, searchable: { type: Boolean, default: false } },
-  ['update:query'],
+  ['update:query', 'update:selected'],
   (props, { attrs, slots, emit }) => {
     const { table, said } = setupRoot(props, slots as DataTableSlots, emit as never, 'DataTable')
     return () =>
@@ -523,6 +623,9 @@ export const DataTable: <Row>(
         h(DataTableTable),
         h(DataTablePagination),
         h('span', raw(table.value.getStatusProps()), said.value),
+        ...table.value.hiddenInputs.map((field) =>
+          h('input', { key: field.value, type: 'hidden', name: field.name, value: field.value }),
+        ),
       ])
   },
 ) as never

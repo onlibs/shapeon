@@ -13,6 +13,7 @@ import {
   searchFor,
   searchIndex,
   searchText,
+  selectedRowsOf,
   sortBy,
   withPageSize,
 } from './data-table'
@@ -321,5 +322,147 @@ describe('the parts of a table', () => {
       emptyText: 'Nothing found',
     })
     expect(at({}, [])).toMatchObject({ emptyText: 'No rows yet' })
+  })
+
+  describe('selection', () => {
+    // A table whose selection is kept here, as an adapter keeps it.
+    const make = (
+      start: (string | number)[],
+      query = dataTableQuery({ pageSize: 2 }),
+      more = {},
+    ) => {
+      let keys: (string | number)[] = start
+      const connect = () =>
+        connectDataTable(
+          { rows: orders, columns, selectable: true, ...more },
+          query,
+          orders,
+          () => {},
+          plain,
+          undefined,
+          { keys, onChange: (next) => (keys = next) },
+        )
+      return { connect, keys: () => keys }
+    }
+
+    it('selects one row, and takes it out', () => {
+      const table = make([])
+      const first = table.connect()
+      expect(first.selected).toEqual([])
+      expect(first.allSelected).toBe(false)
+      expect(first.getSelectProps(orders[0] as Order, '1')).toMatchObject({
+        type: 'checkbox',
+        checked: false,
+        'aria-label': 'Select Item 10',
+      })
+      first.toggleSelected('1')
+      expect(table.keys()).toEqual(['1'])
+      const second = table.connect()
+      expect(second.isSelected('1')).toBe(true)
+      expect(second.selectedRows).toEqual([orders[0]])
+      expect(second.allSelected).toBe('indeterminate')
+      expect(second.getRowProps(orders[0] as Order, 0)).toMatchObject({ 'data-selected': '' })
+      expect(second.getRowProps(orders[1] as Order, 1)).not.toHaveProperty('data-selected', '')
+      second.toggleSelected('1')
+      expect(table.keys()).toEqual([])
+    })
+
+    it('the box in the header selects the rows of the page, and keeps those of other pages', () => {
+      const table = make([5], dataTableQuery({ pageSize: 2 }))
+      table.connect().toggleAllSelected()
+      expect(table.keys()).toEqual(['1', '2', '5'])
+      const all = table.connect()
+      expect(all.allSelected).toBe(true)
+      expect(all.getSelectAllProps()).toMatchObject({ checked: true, 'data-state': 'checked' })
+      all.toggleAllSelected()
+      expect(table.keys()).toEqual(['5'])
+      expect(make(['2']).connect().getSelectAllProps()).toMatchObject({
+        checked: false,
+        'data-state': 'indeterminate',
+        'aria-label': 'Select the rows of this page',
+      })
+    })
+
+    it('keeps only keys of rows that are still there, in the order of the rows, each once', () => {
+      const made = make([4, 'gone', '2', 2])
+      const table = made.connect()
+      expect(table.selected).toEqual(['2', '4'])
+      expect(table.selectedRows.map((row) => row.id)).toEqual([2, 4])
+      table.setSelected([3, '3', 1])
+      expect(made.keys()).toEqual(['1', '3'])
+      table.clearSelection()
+      expect(made.keys()).toEqual([])
+    })
+
+    it('sends the keys with a form under a name, and only with one', () => {
+      expect(make([1, 3]).connect().hiddenInputs).toEqual([])
+      expect(make([1, 3], undefined, { name: 'orders' }).connect().hiddenInputs).toEqual([
+        { name: 'orders', value: '1' },
+        { name: 'orders', value: '3' },
+      ])
+    })
+
+    it('a row with no key of its own keeps its place in all rows, whatever the order', () => {
+      const rows = [{ name: 'b' }, { name: 'a' }]
+      const named: DataTableColumn<{ name: string }>[] = [{ key: 'name', sortable: true }]
+      const query = dataTableQuery({ sort: { key: 'name', direction: 'asc' } })
+      const table = connectDataTable(
+        { rows, columns: named, selectable: true },
+        query,
+        matchRows(rows, named, query),
+        () => {},
+        plain,
+        undefined,
+        { keys: ['#1'], onChange: () => {} },
+      )
+      expect(table.keys).toEqual(['#1', '#0'])
+      expect(table.selectedRows).toEqual([{ name: 'a' }])
+    })
+
+    it('takes keys as numbers too, and a key of a row that is not there is not selected', () => {
+      const made = make([1, 'gone'])
+      const table = made.connect()
+      expect(table.isSelected(1)).toBe(true)
+      expect(table.isSelected('gone')).toBe(false)
+      table.toggleSelected(1)
+      expect(made.keys()).toEqual([])
+      table.toggleSelected(3)
+      expect(made.keys()).toEqual(['1', '3'])
+    })
+
+    it('the same row twice, with no key of its own, is one key; a box with no first cell says its number', () => {
+      const same = { name: '' }
+      const rows = [same, { name: 'b' }, same]
+      const named: DataTableColumn<{ name: string }>[] = [{ key: 'name' }]
+      expect(selectedRowsOf(rows, ['#0'])).toEqual({ keys: ['#0'], rows: [same, same] })
+      let keys: string[] = []
+      const table = connectDataTable(
+        { rows, columns: named, selectable: true },
+        dataTableQuery(),
+        rows,
+        () => {},
+        plain,
+        undefined,
+        { keys: [], onChange: (next) => (keys = next) },
+      )
+      expect(table.keys).toEqual(['#0', '#1', '#0#2'])
+      expect(table.getSelectProps(same, table.keyOf(same, 2))).toMatchObject({
+        'aria-label': 'Select row 1',
+      })
+      table.toggleAllSelected()
+      expect(keys).toEqual(['#0', '#1'])
+    })
+
+    it('a page with no rows has a box that cannot be checked, and the empty row spans it', () => {
+      const table = connectDataTable(
+        { rows: [], columns, selectable: true },
+        dataTableQuery(),
+        [],
+        () => {},
+        plain,
+      )
+      expect(table.getSelectAllProps()).toMatchObject({ disabled: true, checked: false })
+      expect(table.getEmptyCellProps()).toMatchObject({ colSpan: columns.length + 1 })
+    })
   })
 })

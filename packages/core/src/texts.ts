@@ -80,6 +80,12 @@ export interface Texts {
     results: (count: number) => string
     /** The name of the pages of a table, from the table's own name when it has one. */
     pages: (table: string | undefined) => string
+    /** The box in the header that selects the rows of the page. */
+    selectAll: string
+    /** The box of a row, named by its first cell. */
+    selectRow: (row: string) => string
+    /** A row by its number, for a box when its first cell is empty. */
+    row: (n: number) => string
   }
   datePicker: {
     /** The button that opens or closes the calendar. */
@@ -239,6 +245,9 @@ export const en: Texts = {
     noResults: 'Nothing found',
     results: (count) => (count === 1 ? '1 row' : `${count} rows`),
     pages: (table) => (table ? `Pages of ${table}` : 'Pages of the table'),
+    selectAll: 'Select the rows of this page',
+    selectRow: (row) => `Select ${row}`,
+    row: (n) => `row ${n}`,
   },
   datePicker: {
     trigger: (open) => (open ? 'Close calendar' : 'Open calendar'),
@@ -314,6 +323,9 @@ export const uz: Texts = {
     noResults: 'Hech narsa topilmadi',
     results: (count) => `${count} ta qator`,
     pages: (table) => (table ? `${table}: sahifalar` : 'Jadval sahifalari'),
+    selectAll: 'Sahifadagi qatorlarni tanlash',
+    selectRow: (row) => `${row}: tanlash`,
+    row: (n) => `${n}-qator`,
   },
   datePicker: {
     trigger: (open) => (open ? 'Kalendarni yopish' : 'Kalendarni ochish'),
@@ -427,6 +439,9 @@ export const ru: Texts = {
     noResults: 'Ничего не найдено',
     results: (count) => `${count} ${forCount(count, 'строка', 'строки', 'строк')}`,
     pages: (table) => (table ? `${table}: страницы` : 'Страницы таблицы'),
+    selectAll: 'Выбрать строки на странице',
+    selectRow: (row) => `Выбрать: ${row}`,
+    row: (n) => `строка ${n}`,
   },
   datePicker: {
     trigger: (open) => (open ? 'Закрыть календарь' : 'Открыть календарь'),
