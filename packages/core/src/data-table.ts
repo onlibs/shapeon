@@ -1,0 +1,479 @@
+/**
+ * The state of a data table and the rows it shows, with no framework: one query shape for the
+ * browser and for a server, the rows of a query worked out in the browser, and the query in the
+ * address of the page.
+ *
+ * Every function here is pure and keeps nothing between calls. The adapters keep what is worth
+ * keeping with their framework, which knows when rows change, also in place: the rows that match
+ * (`matchRows`) while only the page changes, and the search texts (`searchIndex`) while the rows
+ * stay the same.
+ */
+
+/** The order of a column: up or down. */
+export type SortDirection = 'asc' | 'desc'
+
+/** The column that orders the rows, and which way. One column at a time. */
+export interface DataTableSort {
+  key: string
+  direction: SortDirection
+}
+
+/**
+ * What the table shows: the same shape when the browser works out the rows and when a server
+ * does. A change of what is shown (sort, search, filters, page size) goes back to the first page.
+ */
+export interface DataTableQuery {
+  /** The column that orders the rows, or `null` for the order they came in. */
+  sort: DataTableSort | null
+  /** The text to find, as typed. Empty finds every row. */
+  search: string
+  /**
+   * The value of each filter, by column key, as the app's own fields set it. `undefined`, `null`,
+   * `''`, `[]` and a range with no side filter nothing.
+   */
+  filters: Readonly<Record<string, unknown>>
+  /** The page, from 1. */
+  page: number
+  /** Rows on a page. */
+  pageSize: number
+  /**
+   * For a server that pages with a cursor instead of numbers: the cursor of the page, as the
+   * server gave it, or `null` for the first.
+   */
+  cursor: string | null
+}
+
+/** A column, as far as the rows go: how to read, order, find and filter its value. */
+export interface DataTableColumn<Row = unknown> {
+  /** The key of the column, and of its value in a row unless `value` reads it. */
+  key: string
+  /** The value of the column in a row. Default: the row's own field `key`. */
+  value?: ((row: Row) => unknown) | undefined
+  /** Whether the rows can be ordered by this column. Default `false`. */
+  sortable?: boolean | undefined
+  /** Orders two values; a negative number puts `a` first. Default: numbers, dates, then text. */
+  compare?: ((a: unknown, b: unknown) => number) | undefined
+  /** Whether the search looks in this column. Default `true`. */
+  searchable?: boolean | undefined
+  /**
+   * Whether a row stays for the column's filter value. Default: the same value, one of a list,
+   * or within `{ from, to }`.
+   */
+  filter?: ((value: unknown, filter: unknown, row: Row) => boolean) | undefined
+}
+
+/** One page of the rows that match. */
+export interface DataTablePage<Row> {
+  /** The rows of the page. */
+  rows: Row[]
+  /** How many rows match, on every page. */
+  total: number
+  /** How many pages there are: 1 at least. */
+  pageCount: number
+  /** The page shown, within 1 and `pageCount`. */
+  page: number
+}
+
+/** A whole number from 1 up to a safe size; anything else is 1. */
+const atLeastOne = (value: unknown): number =>
+  typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(Math.max(1, Math.trunc(value)), Number.MAX_SAFE_INTEGER)
+    : 1
+
+/** The first query of a table, with what the app gave over it. */
+export function dataTableQuery(given: Partial<DataTableQuery> = {}): DataTableQuery {
+  return {
+    sort: given.sort ?? null,
+    search: given.search ?? '',
+    filters: given.filters ?? {},
+    page: atLeastOne(given.page ?? 1),
+    pageSize: given.pageSize === undefined ? 20 : atLeastOne(given.pageSize),
+    cursor: given.cursor ?? null,
+  }
+}
+
+/** Back to the first page: the rows on the page before are no longer where they were. */
+const fromStart = (query: DataTableQuery): DataTableQuery => ({ ...query, page: 1, cursor: null })
+
+/**
+ * The query after a click on a column's header: up, then down, then the order the rows came in.
+ * Another column starts up.
+ */
+export function sortBy(query: DataTableQuery, key: string): DataTableQuery {
+  const sort = query.sort
+  const next: DataTableSort | null =
+    sort?.key !== key
+      ? { key, direction: 'asc' }
+      : sort.direction === 'asc'
+        ? { key, direction: 'desc' }
+        : null
+  return fromStart({ ...query, sort: next })
+}
+
+/** The query with another text to find. */
+export function searchFor(query: DataTableQuery, search: string): DataTableQuery {
+  return search === query.search ? query : fromStart({ ...query, search })
+}
+
+/** Sets a key as the object's own: `__proto__` is a key like any other here. */
+const setOwn = (target: Record<string, unknown>, key: string, value: unknown) =>
+  Object.defineProperty(target, key, {
+    value,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  })
+
+/** The query with another value of one filter; an empty value takes the filter off. */
+export function filterBy(query: DataTableQuery, key: string, value: unknown): DataTableQuery {
+  const filters: Record<string, unknown> = { ...query.filters }
+  if (isEmpty(value)) delete filters[key]
+  else setOwn(filters, key, value)
+  return fromStart({ ...query, filters })
+}
+
+/** The query on another page. A server that pages with a cursor gives it with the page. */
+export function goToPage(
+  query: DataTableQuery,
+  page: number,
+  cursor: string | null = null,
+): DataTableQuery {
+  return { ...query, page: atLeastOne(page), cursor }
+}
+
+/** The query with another number of rows on a page. */
+export function withPageSize(query: DataTableQuery, pageSize: number): DataTableQuery {
+  const size = atLeastOne(pageSize)
+  return size === query.pageSize ? query : fromStart({ ...query, pageSize: size })
+}
+
+/** A value that says nothing: no value, or a NaN or an invalid date. */
+const isBlank = (value: unknown): boolean =>
+  value === undefined ||
+  value === null ||
+  value === '' ||
+  (typeof value === 'number' && Number.isNaN(value)) ||
+  (value instanceof Date && Number.isNaN(value.getTime()))
+
+/** A range of a filter: `{ from, to }`, with one side or both. */
+const isRange = (value: unknown): value is { from?: unknown; to?: unknown } =>
+  typeof value === 'object' &&
+  value !== null &&
+  !Array.isArray(value) &&
+  !(value instanceof Date) &&
+  ('from' in value || 'to' in value)
+
+/** Whether a filter value filters nothing. */
+const isEmpty = (value: unknown): boolean =>
+  isBlank(value) ||
+  (Array.isArray(value) && value.length === 0) ||
+  (isRange(value) && isBlank(value.from) && isBlank(value.to))
+
+const collators = /* @__PURE__ */ new Map<string, Intl.Collator>()
+
+/**
+ * One collator for each language: text ordered as its readers expect, numbers in it as numbers.
+ * A language that `Intl` does not take orders as English.
+ */
+function collatorOf(locale: string): Intl.Collator {
+  let collator = collators.get(locale)
+  if (!collator) {
+    try {
+      collator = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' })
+    } catch {
+      collator = new Intl.Collator('en-US', { numeric: true, sensitivity: 'base' })
+    }
+    collators.set(locale, collator)
+  }
+  return collator
+}
+
+/**
+ * Text as the search compares it: one case, one form of each letter, and every apostrophe of
+ * Uzbek (`oʻ`, `o‘`, `o'`, `o’`, `o\``) the same.
+ */
+export const searchText = (text: string): string =>
+  text
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[ʻʼ‘’`´']/g, "'")
+
+const own = Object.prototype.hasOwnProperty
+
+/** The value of a column in a row: only the row's own field, never one it inherits. */
+const readValue = <Row>(column: DataTableColumn<Row>, row: Row): unknown => {
+  if (column.value) return column.value(row)
+  return typeof row === 'object' && row !== null && own.call(row, column.key)
+    ? (row as Record<string, unknown>)[column.key]
+    : undefined
+}
+
+const asText = (value: unknown): string =>
+  isBlank(value)
+    ? ''
+    : Array.isArray(value)
+      ? value.map(asText).join(' ')
+      : value instanceof Date
+        ? value.toISOString()
+        : String(value)
+
+/** A date as its time, also an ISO text against a date; else the value as it is. */
+const timeOf = (value: unknown, other: unknown): unknown => {
+  if (value instanceof Date) return value.getTime()
+  if (other instanceof Date && typeof value === 'string') {
+    const time = Date.parse(value)
+    return Number.isNaN(time) ? value : time
+  }
+  return value
+}
+
+/** The default order: numbers, dates (also against ISO text), true after false, then text. */
+function compareValues(a: unknown, b: unknown, collator: Intl.Collator): number {
+  const left = timeOf(a, b)
+  const right = timeOf(b, a)
+  if (typeof left === 'number' && typeof right === 'number')
+    return left < right ? -1 : left > right ? 1 : 0
+  if (typeof left === 'boolean' && typeof right === 'boolean') return Number(left) - Number(right)
+  return collator.compare(String(left), String(right))
+}
+
+/** Equal, also a number and its text, a date and its ISO text: a filter from an address is text. */
+function same(a: unknown, b: unknown): boolean {
+  if (a === b) return true
+  if (isBlank(a) || isBlank(b)) return false
+  const left = timeOf(a, b)
+  const right = timeOf(b, a)
+  return left === right || String(left) === String(right)
+}
+
+/** The default filter: the same value, one of a list, or within `{ from, to }`. */
+function keeps(value: unknown, filter: unknown, collator: Intl.Collator): boolean {
+  if (Array.isArray(filter)) {
+    const values = Array.isArray(value) ? value : [value]
+    return values.some((one) => filter.some((wanted) => same(one, wanted)))
+  }
+  if (isRange(filter)) {
+    if (isBlank(value)) return false
+    const { from, to } = filter
+    if (!isBlank(from) && compareValues(value, from, collator) < 0) return false
+    if (!isBlank(to) && compareValues(value, to, collator) > 0) return false
+    return true
+  }
+  return Array.isArray(value) ? value.some((one) => same(one, filter)) : same(value, filter)
+}
+
+/**
+ * The text of each row that the search looks in. Worth keeping while the rows and the columns
+ * stay the same, and giving to `matchRows`: each search then only compares.
+ */
+export function searchIndex<Row>(
+  rows: readonly Row[],
+  columns: readonly DataTableColumn<Row>[],
+): string[] {
+  const searched = columns.filter((column) => column.searchable !== false)
+  return rows.map((row) =>
+    searchText(searched.map((column) => asText(readValue(column, row))).join('\u0000')),
+  )
+}
+
+/**
+ * The rows that a query lets through, in its order: the filters, then the search, then the
+ * order. A filter of a key that no column has reads the row's own field of that name. Only a
+ * column that can be ordered orders the rows.
+ *
+ * @param index The texts of `searchIndex` for these rows and columns, kept by the adapter.
+ */
+export function matchRows<Row>(
+  rows: readonly Row[],
+  columns: readonly DataTableColumn<Row>[],
+  query: Pick<DataTableQuery, 'sort' | 'search' | 'filters'>,
+  locale = 'en-US',
+  index?: readonly string[],
+): Row[] {
+  const collator = collatorOf(locale)
+  const byKey = new Map(columns.map((column) => [column.key, column]))
+  const filters = Object.keys(query.filters)
+    .map((key) => [key, query.filters[key]] as const)
+    .filter(([, value]) => !isEmpty(value))
+  const words = searchText(query.search.trim()).split(/\s+/).filter(Boolean)
+  const texts = words.length ? (index ?? searchIndex(rows, columns)) : []
+  const out: Row[] = []
+  rows.forEach((row, at) => {
+    for (const [key, filter] of filters) {
+      const column = byKey.get(key) ?? { key }
+      const value = readValue(column, row)
+      if (!(column.filter ? column.filter(value, filter, row) : keeps(value, filter, collator)))
+        return
+    }
+    // Every word somewhere in the row, in any order.
+    if (words.length && !words.every((word) => (texts[at] ?? '').includes(word))) return
+    out.push(row)
+  })
+  const sort = query.sort
+  const column = sort && byKey.get(sort.key)
+  if (!sort || !column?.sortable) return out
+  const sign = sort.direction === 'desc' ? -1 : 1
+  const compare = column.compare ?? ((a: unknown, b: unknown) => compareValues(a, b, collator))
+  // Each value read once, not on every comparison.
+  const values = out.map((row) => readValue(column, row))
+  const order = out.map((_, at) => at)
+  order.sort((a, b) => {
+    const left = values[a]
+    const right = values[b]
+    // No value goes last both ways; equal values keep the order they came in.
+    if (isBlank(left) || isBlank(right)) return isBlank(left) ? (isBlank(right) ? a - b : 1) : -1
+    return sign * compare(left, right) || a - b
+  })
+  return order.map((at) => out[at] as Row)
+}
+
+/** One page of the rows that match: a page past the last shows the last. */
+export function pageRows<Row>(
+  matched: readonly Row[],
+  query: Pick<DataTableQuery, 'page' | 'pageSize'>,
+): DataTablePage<Row> {
+  const pageSize = atLeastOne(query.pageSize)
+  const total = matched.length
+  const pageCount = Math.max(1, Math.ceil(total / pageSize))
+  const page = Math.min(atLeastOne(query.page), pageCount)
+  const start = (page - 1) * pageSize
+  return { rows: matched.slice(start, start + pageSize), total, pageCount, page }
+}
+
+/** The page of a query, worked out in the browser at once: `matchRows`, then `pageRows`. */
+export function dataTableRows<Row>(
+  rows: readonly Row[],
+  columns: readonly DataTableColumn<Row>[],
+  query: DataTableQuery,
+  locale = 'en-US',
+): DataTablePage<Row> {
+  return pageRows(matchRows(rows, columns, query, locale), query)
+}
+
+/** The names of a query in the address of the page. */
+export interface DataTableParamNames {
+  /** Default `sort`: `name` up, `-name` down. A column key cannot start with `-`. */
+  sort?: string | undefined
+  /** Default `q`. */
+  search?: string | undefined
+  /** Default `page`. */
+  page?: string | undefined
+  /** Default `size`. */
+  pageSize?: string | undefined
+  /** Default `cursor`. */
+  cursor?: string | undefined
+  /** In front of each filter's key, not empty. Default `f.`: `f.city=1`, a list `f.city[]=1`. */
+  filter?: string | undefined
+}
+
+const names = (
+  given: DataTableParamNames = {},
+): { [Name in keyof DataTableParamNames]-?: string } => ({
+  sort: given.sort || 'sort',
+  search: given.search || 'q',
+  page: given.page || 'page',
+  pageSize: given.pageSize || 'size',
+  cursor: given.cursor || 'cursor',
+  filter: given.filter || 'f.',
+})
+
+/** A filter value as text: a date as ISO text, a range as JSON. */
+const toParam = (value: unknown): string =>
+  value instanceof Date
+    ? value.toISOString()
+    : isRange(value)
+      ? JSON.stringify(value)
+      : String(value)
+
+/**
+ * The query as the search part of an address, to keep it in the address of the page: a link
+ * then opens the same rows. What equals `defaults` is left out, so the first page has a short
+ * address; a default that was taken off is written empty, so it does not come back. A list of a
+ * filter goes as `f.key[]`, one parameter for each value.
+ */
+export function queryToSearchParams(
+  query: DataTableQuery,
+  defaults: Partial<DataTableQuery> = {},
+  paramNames?: DataTableParamNames,
+): URLSearchParams {
+  const name = names(paramNames)
+  const base = dataTableQuery(defaults)
+  const params = new URLSearchParams()
+  if (JSON.stringify(query.sort) !== JSON.stringify(base.sort))
+    params.set(
+      name.sort,
+      query.sort ? `${query.sort.direction === 'desc' ? '-' : ''}${query.sort.key}` : '',
+    )
+  if (query.search !== base.search) params.set(name.search, query.search)
+  for (const key of Object.keys(query.filters)) {
+    const value = query.filters[key]
+    if (isEmpty(value)) continue
+    if (Array.isArray(value)) {
+      for (const one of value) params.append(`${name.filter}${key}[]`, toParam(one))
+    } else params.set(`${name.filter}${key}`, toParam(value))
+  }
+  // A default filter taken off is written empty, so the default does not come back.
+  for (const key of Object.keys(base.filters)) {
+    if (!isEmpty(base.filters[key]) && isEmpty(query.filters[key]))
+      params.set(`${name.filter}${key}`, '')
+  }
+  if (query.page !== base.page) params.set(name.page, String(query.page))
+  if (query.pageSize !== base.pageSize) params.set(name.pageSize, String(query.pageSize))
+  if (query.cursor) params.set(name.cursor, query.cursor)
+  return params
+}
+
+/**
+ * The query in the search part of an address, over `defaults`. Filters come back as text, a list
+ * of text from `f.key[]`, or a range `{ from, to }`; the app turns text into numbers or dates if
+ * it needs them. An empty sort, search or filter takes off the default. A page or a size that is
+ * no whole number above 0 is left out.
+ */
+export function queryFromSearchParams(
+  params: URLSearchParams | string,
+  defaults: Partial<DataTableQuery> = {},
+  paramNames?: DataTableParamNames,
+): DataTableQuery {
+  const name = names(paramNames)
+  const read = typeof params === 'string' ? new URLSearchParams(params) : params
+  const query = dataTableQuery(defaults)
+  const sort = read.get(name.sort)
+  if (sort !== null) {
+    const key = sort.replace(/^-/, '')
+    query.sort = key ? { key, direction: sort.startsWith('-') ? 'desc' : 'asc' } : null
+  }
+  query.search = read.get(name.search) ?? query.search
+  const whole = (text: string | null) =>
+    text && /^[1-9]\d{0,14}$/.test(text) ? Number(text) : null
+  query.page = whole(read.get(name.page)) ?? query.page
+  query.pageSize = whole(read.get(name.pageSize)) ?? query.pageSize
+  query.cursor = read.get(name.cursor) || query.cursor
+  const filters: Record<string, unknown> = { ...query.filters }
+  for (const param of new Set(read.keys())) {
+    if (!param.startsWith(name.filter)) continue
+    const list = param.endsWith('[]')
+    const key = param.slice(name.filter.length, list ? -2 : undefined)
+    if (!key) continue
+    const values = read
+      .getAll(param)
+      .filter((value) => value !== '')
+      .map(fromParam)
+    if (list ? values.length > 0 : values[0] !== undefined)
+      setOwn(filters, key, list ? values : values[0])
+    else delete filters[key]
+  }
+  query.filters = filters
+  return query
+}
+
+/** A filter value from the address: a range as it was written, any other text as text. */
+function fromParam(text: string): unknown {
+  if (!text.startsWith('{')) return text
+  try {
+    const value = JSON.parse(text) as unknown
+    const keys = isRange(value) ? Object.keys(value) : []
+    return keys.length > 0 && keys.every((key) => key === 'from' || key === 'to') ? value : text
+  } catch {
+    return text
+  }
+}
