@@ -1,0 +1,62 @@
+{
+  "name": "@shapeon/kit",
+  "version": "0.2.1",
+  "private": true,
+  "description": "A ready look for Shapeon components: one CSS file, any framework",
+  "license": "MIT",
+  "author": "Ma'ruf Sheraliyev (https://github.com/mfs1011)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/onlibs/shapeon.git",
+    "directory": "packages/kit"
+  },
+  "homepage": "https://shapeon.onlibs.dev",
+  "bugs": {
+    "url": "https://github.com/onlibs/shapeon/issues"
+  },
+  "keywords": [
+    "css",
+    "theme",
+    "ui",
+    "components"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    "./kit.css": {
+      "@shapeon/source": "./src/kit.css",
+      "default": "./dist/kit.css"
+    },
+    "./tokens.css": {
+      "@shapeon/source": "./src/tokens.css",
+      "default": "./dist/tokens.css"
+    },
+    "./themes.css": {
+      "@shapeon/source": "./src/themes.css",
+      "default": "./dist/themes.css"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "publishConfig": {
+    "exports": {
+      "./kit.css": {
+        "default": "./dist/kit.css"
+      },
+      "./tokens.css": {
+        "default": "./dist/tokens.css"
+      },
+      "./themes.css": {
+        "default": "./dist/themes.css"
+      },
+      "./package.json": "./package.json"
+    }
+  }
+}

@@ -29,30 +29,23 @@ import { Toaster, toaster } from '@shapeon/vue/toast'
 import { Tooltip } from '@shapeon/vue/tooltip'
 import { ref, watchEffect } from 'vue'
 
-const looks = [
-  { value: 'neutral', label: 'Neytral' },
-  { value: 'soft', label: 'Yumshoq' },
-  { value: 'corporate', label: 'Korporativ' },
-]
 const modes = [
   { value: 'light', label: 'Yorugʻ' },
   { value: 'dark', label: 'Toʻq' },
 ]
 const themes = [
+  { value: 'mono', label: 'Qora-oq' },
   { value: 'blue', label: 'Koʻk' },
   { value: 'green', label: 'Yashil' },
   { value: 'violet', label: 'Binafsha' },
   { value: 'orange', label: 'Toʻq sariq' },
   { value: 'rose', label: 'Qizil' },
-  { value: 'mono', label: 'Qora-oq' },
 ]
 
-const look = ref('neutral')
 const mode = ref('light')
-const theme = ref('blue')
+const theme = ref('mono')
 watchEffect(() => {
   const root = document.documentElement.dataset
-  root.shapeonStyle = look.value
   root.shapeonMode = mode.value
   root.shapeonTheme = theme.value
 })
@@ -121,7 +114,6 @@ const page = ref(3)
   <ShapeonProvider :texts="uz">
     <header class="bar">
       <h1>Shapeon kit: koʻrinish namunasi</h1>
-      <RadioGroup v-model="look" label="Uslub" :items="looks" orientation="horizontal" />
       <RadioGroup v-model="mode" label="Rejim" :items="modes" orientation="horizontal" />
       <RadioGroup v-model="theme" label="Rang" :items="themes" orientation="horizontal" />
     </header>

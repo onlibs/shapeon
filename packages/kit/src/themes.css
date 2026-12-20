@@ -1,0 +1,39 @@
+/*
+ * Colour themes: each one sets only the accent. Without a theme the accent is black in light mode
+ * and white in dark (tokens.css); `mono` brings that back inside another theme.
+ * White text on every accent keeps a contrast of 4.5:1 or more (contrast.test.ts).
+ * Not inside :where(), unlike the rest of the kit: a theme must beat the defaults of tokens.css
+ * even when this file comes first. Your own CSS still wins, being outside @layer shapeon.
+ */
+@layer shapeon {
+  [data-shapeon-theme="mono"] {
+    --shapeon-accent: light-dark(#18181b, #f4f4f5);
+    --shapeon-accent-fg: light-dark(#fff, #18181b);
+    --shapeon-accent-text: light-dark(#18181b, #f4f4f5);
+  }
+  [data-shapeon-theme="blue"] {
+    --shapeon-accent: #2563eb;
+    --shapeon-accent-fg: #fff;
+    --shapeon-accent-text: light-dark(#1d4ed8, #93b4fd);
+  }
+  [data-shapeon-theme="green"] {
+    --shapeon-accent: #15803d;
+    --shapeon-accent-fg: #fff;
+    --shapeon-accent-text: light-dark(#166534, #86efac);
+  }
+  [data-shapeon-theme="violet"] {
+    --shapeon-accent: #7c3aed;
+    --shapeon-accent-fg: #fff;
+    --shapeon-accent-text: light-dark(#6d28d9, #c4b5fd);
+  }
+  [data-shapeon-theme="orange"] {
+    --shapeon-accent: #c2410c;
+    --shapeon-accent-fg: #fff;
+    --shapeon-accent-text: light-dark(#9a3412, #fdba74);
+  }
+  [data-shapeon-theme="rose"] {
+    --shapeon-accent: light-dark(#be123c, #e11d48);
+    --shapeon-accent-fg: #fff;
+    --shapeon-accent-text: light-dark(#be123c, #fda4af);
+  }
+}

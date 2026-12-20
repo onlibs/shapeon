@@ -251,7 +251,7 @@
   ):focus-within {
     outline: none;
     border-color: var(--shapeon-color-focus);
-    box-shadow: var(--shapeon-ring);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--shapeon-color-focus) 30%, transparent);
   }
   :where(
     [data-shapeon~="input"],
@@ -718,6 +718,7 @@
   }
   :where([data-shapeon~="switch-thumb"][data-state="checked"]) {
     margin-inline-start: 1rem;
+    background-color: var(--shapeon-color-accent-fg);
   }
 
   /* ---- Alert and Toast ---- */
