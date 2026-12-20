@@ -9,6 +9,7 @@
     "typecheck": "vue-tsc --noEmit"
   },
   "dependencies": {
+    "@shapeon/kit": "workspace:*",
     "@shapeon/react": "workspace:*",
     "@shapeon/vue": "workspace:*",
     "vue": "3.5.46"

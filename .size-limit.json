@@ -213,6 +213,6 @@
     "name": "kit/kit.css",
     "path": "packages/kit/dist/kit.css",
     "rolldown": false,
-    "limit": "6.12 kB"
+    "limit": "6.33 kB"
   }
 ]

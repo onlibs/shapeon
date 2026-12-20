@@ -510,6 +510,16 @@
     padding: calc(var(--shapeon-space) * 2) calc(var(--shapeon-space) * 2.5);
     color: var(--shapeon-color-fg-muted);
   }
+  /* Held at the end of the list, where the eye is while it scrolls. */
+  :where(
+    [data-shapeon~="combobox-loading"],
+    [data-shapeon~="select-loading"],
+    [data-shapeon~="multi-select-loading"]
+  ) {
+    position: sticky;
+    inset-block-end: calc(var(--shapeon-space) * -1);
+    background-color: var(--shapeon-color-surface);
+  }
   :where([data-shapeon~="menu-group-label"]) {
     padding: calc(var(--shapeon-space) * 1.5) calc(var(--shapeon-space) * 2.5);
     color: var(--shapeon-color-fg-subtle);
@@ -584,6 +594,11 @@
   }
   :where([data-shapeon~="dialog-content"], [data-shapeon~="dialog-backdrop"])[data-state="closed"] {
     animation: shapeon-fade-out var(--shapeon-duration) forwards;
+  }
+  /* A button right inside a dialog, not in a row of its own, goes to the end, where actions are. */
+  :where([data-shapeon~="dialog-content"])
+    > :where([data-shapeon~="button"], [data-shapeon="dialog-close"]) {
+    justify-self: end;
   }
   :where([data-shapeon~="dialog-title"]) {
     margin: 0;
@@ -1133,6 +1148,12 @@
     border: 1px solid var(--shapeon-color-border);
     border-radius: var(--shapeon-radius-md);
     font-size: var(--shapeon-text-md);
+  }
+  :where([data-shapeon~="file-upload-item-preview-image"]) {
+    inline-size: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--shapeon-radius-sm);
+    object-fit: cover;
   }
   :where([data-shapeon~="file-upload-item-name"]) {
     flex: 1;

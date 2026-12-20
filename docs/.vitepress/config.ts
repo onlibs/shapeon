@@ -57,6 +57,7 @@ export default defineConfig({
             { text: 'Forms', link: '/guide/forms' },
             { text: 'Control from outside', link: '/guide/outside' },
             { text: 'Styling', link: '/guide/styling' },
+            { text: 'The kit', link: '/guide/kit' },
             { text: 'Texts and languages', link: '/guide/texts' },
             { text: 'Server rendering', link: '/guide/ssr' },
             { text: 'Accessibility', link: '/guide/accessibility' },

@@ -18,7 +18,7 @@ A box that groups one thing on the page: an order, a setting, a person.
 
 ## When to use
 
-Use `Card` to set one thing apart from the rest of the page. It has no behaviour: it is only a look. The [kit](/roadmap) draws it; without the kit it is a plain element with names for your CSS.
+Use `Card` to set one thing apart from the rest of the page. It has no behaviour: it is only a look. The [kit](/guide/kit) draws it; without the kit it is a plain element with names for your CSS.
 
 ## Examples
 

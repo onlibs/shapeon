@@ -218,6 +218,9 @@ importers:
 
   docs:
     dependencies:
+      '@shapeon/kit':
+        specifier: workspace:*
+        version: link:../packages/kit
       '@shapeon/react':
         specifier: workspace:*
         version: link:../packages/react

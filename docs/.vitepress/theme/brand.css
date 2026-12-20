@@ -1,19 +1,29 @@
-/* Shapeon's indigo as the docs accent. Both shades keep at least 4.5:1 contrast for links and
-   buttons on the page background. */
+/* The docs in the kit's own colours: black on white, white on black in dark mode. Links keep
+   their underline, so they stay links without a colour. */
 :root {
-  --vp-c-brand-1: #4338ca;
-  --vp-c-brand-2: #4f46e5;
-  --vp-c-brand-3: #4338ca;
-  --vp-c-brand-soft: rgb(79 70 229 / 0.14);
-  --vp-home-hero-name-color: #4338ca;
+  --vp-c-brand-1: #18181b;
+  --vp-c-brand-2: #3f3f46;
+  --vp-c-brand-3: #18181b;
+  --vp-c-brand-soft: rgb(24 24 27 / 0.08);
+  --vp-home-hero-name-color: #18181b;
+  --vp-button-brand-text: #fff;
+  --vp-button-brand-hover-text: #fff;
+  --vp-button-brand-active-text: #fff;
+  --vp-button-brand-hover-bg: #3f3f46;
+  --vp-button-brand-active-bg: #52525b;
 }
 
 .dark {
-  --vp-c-brand-1: #a5b4fc;
-  --vp-c-brand-2: #818cf8;
-  --vp-c-brand-3: #4f46e5;
-  --vp-c-brand-soft: rgb(165 180 252 / 0.16);
-  --vp-home-hero-name-color: #a5b4fc;
+  --vp-c-brand-1: #f4f4f5;
+  --vp-c-brand-2: #d4d4d8;
+  --vp-c-brand-3: #f4f4f5;
+  --vp-c-brand-soft: rgb(244 244 245 / 0.12);
+  --vp-home-hero-name-color: #f4f4f5;
+  --vp-button-brand-text: #18181b;
+  --vp-button-brand-hover-text: #18181b;
+  --vp-button-brand-active-text: #18181b;
+  --vp-button-brand-hover-bg: #d4d4d8;
+  --vp-button-brand-active-bg: #a1a1aa;
 }
 
 /* Generated prop tables: the type column stays readable. */

@@ -12,7 +12,7 @@ const Example = defineAsyncComponent(load)
 </script>
 
 <template>
-  <div class="demo" role="group" aria-label="Example">
+  <div class="demo vp-raw" role="group" aria-label="Example">
     <Example />
   </div>
 </template>
