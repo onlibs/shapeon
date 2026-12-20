@@ -305,6 +305,49 @@ function createNumberSpinner(): NumberSpinner;
 
 function createToastStore<Content>(): ToastStore<Content>;
 
+interface DataTableColumn<Row = unknown> {
+    key: string;
+    value?: ((row: Row) => unknown) | undefined;
+    sortable?: boolean | undefined;
+    compare?: ((a: unknown, b: unknown) => number) | undefined;
+    searchable?: boolean | undefined;
+    filter?: ((value: unknown, filter: unknown, row: Row) => boolean) | undefined;
+}
+
+interface DataTablePage<Row> {
+    rows: Row[];
+    total: number;
+    pageCount: number;
+    page: number;
+}
+
+interface DataTableParamNames {
+    sort?: string | undefined;
+    search?: string | undefined;
+    page?: string | undefined;
+    pageSize?: string | undefined;
+    cursor?: string | undefined;
+    filter?: string | undefined;
+}
+
+function dataTableQuery(given?: Partial<DataTableQuery>): DataTableQuery;
+
+interface DataTableQuery {
+    sort: DataTableSort | null;
+    search: string;
+    filters: Readonly<Record<string, unknown>>;
+    page: number;
+    pageSize: number;
+    cursor: string | null;
+}
+
+function dataTableRows<Row>(rows: readonly Row[], columns: readonly DataTableColumn<Row>[], query: DataTableQuery, locale?: string): DataTablePage<Row>;
+
+interface DataTableSort {
+    key: string;
+    direction: SortDirection;
+}
+
 interface DatePickerApi<Props = Attrs, Value extends IsoDate | DateRange = IsoDate | DateRange> {
     open: boolean;
     setOpen(open: boolean): void;
@@ -564,6 +607,8 @@ interface FileUploadOptions extends ControlOptions {
     locale?: string | undefined;
 }
 
+function filterBy(query: DataTableQuery, key: string, value: unknown): DataTableQuery;
+
 function findItem<Item extends {
     value: ItemValue;
 }>(items: readonly Item[], key: string | null | undefined): Item | null;
@@ -575,6 +620,8 @@ function formatIsoDate(day: IsoDate, locale: string, format?: string): string;
 function formatMask(mask: Mask, value: string): string;
 
 function formatNumber(value: number | null, options: Pick<NumberInputOptions, "locale" | "formatOptions">, words?: NumberWords): string;
+
+function goToPage(query: DataTableQuery, page: number, cursor?: string | null): DataTableQuery;
 
 interface GroupReset {
     rootId: string;
@@ -673,6 +720,8 @@ interface MaskKeeper {
 }
 
 function maskValue(mask: Mask, value: unknown): string;
+
+function matchRows<Row>(rows: readonly Row[], columns: readonly DataTableColumn<Row>[], query: Pick<DataTableQuery, "sort" | "search" | "filters">, locale?: string, index?: readonly string[]): Row[];
 
 interface MenuApi<Props = Attrs> {
     open: boolean;
@@ -919,6 +968,8 @@ function openTab<Item extends ItemData>(items: readonly Item[], value: ItemValue
 
 function pageItems(page: number, count: number, siblings: number, boundaries: number): PaginationItem[];
 
+function pageRows<Row>(matched: readonly Row[], query: Pick<DataTableQuery, "page" | "pageSize">): DataTablePage<Row>;
+
 interface PaginationApi<Props = Attrs> {
     page: number;
     pageCount: number;
@@ -1034,6 +1085,10 @@ interface ProgressOptions {
 
 type ProgressState = "indeterminate" | "loading" | "complete";
 
+function queryFromSearchParams(params: URLSearchParams | string, defaults?: Partial<DataTableQuery>, paramNames?: DataTableParamNames): DataTableQuery;
+
+function queryToSearchParams(query: DataTableQuery, defaults?: Partial<DataTableQuery>, paramNames?: DataTableParamNames): URLSearchParams;
+
 interface RadioGroupApi<Item extends ItemData = ItemData, Props = Attrs> {
     value: Item["value"] | null;
     item: Item | null;
@@ -1083,6 +1138,12 @@ function restoreMaskCaret(id: string, caret: {
 function restorePinCells(service: Service): void;
 
 const ru: Texts
+
+function searchFor(query: DataTableQuery, search: string): DataTableQuery;
+
+function searchIndex<Row>(rows: readonly Row[], columns: readonly DataTableColumn<Row>[]): string[];
+
+const searchText: (text: string) => string
 
 interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     open: boolean;
@@ -1149,6 +1210,10 @@ interface SelectOptions<Item extends ItemData = ItemData> extends ControlOptions
 }
 
 type SelectPlacement = "top" | "top-start" | "top-end" | "bottom" | "bottom-start" | "bottom-end";
+
+function sortBy(query: DataTableQuery, key: string): DataTableQuery;
+
+type SortDirection = "asc" | "desc";
 
 function splitFocusAttrs(attrs: Attrs): [
     focus: Attrs,
@@ -1415,6 +1480,8 @@ const visuallyHidden: Readonly<Record<string, string | number>>
 function warn(message: string): void;
 
 function weekStartOf(locale: string): number;
+
+function withPageSize(query: DataTableQuery, pageSize: number): DataTableQuery;
 
 function withTexts(base: Texts, over: TextsOverride | undefined): Texts;
 
