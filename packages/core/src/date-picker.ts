@@ -19,6 +19,7 @@ import {
 } from './attrs'
 import { type ControlOptions, controlOptionKeys } from './control'
 import type { FieldControl } from './field'
+import { formatMask, type Mask, maskValue, readMask } from './mask-input'
 import { keepOpenForToasts } from './outside'
 import { type Placement, positionerStyle } from './popup'
 import { type CalendarView, en, type Texts, weekStartOf } from './texts'
@@ -282,6 +283,255 @@ export function datePickerTexts(texts: Texts, locale: string | undefined): Texts
 
 /** What may be typed in a date: digits and the signs between them. */
 const typedSigns = /^[\d\s./-]*$/
+
+/** The parts of the text of a day in its order, and the signs around and between them. */
+interface DateShape {
+  parts: { type: 'day' | 'month' | 'year'; size: number }[]
+  /** Before the first part, between each two, and after the last: one more than the parts. */
+  signs: string[]
+  /** For text of digits only, as a server or autofill may give it. */
+  mask: Mask
+}
+
+const dateShapes = /* @__PURE__ */ new Map<string, DateShape>()
+
+/** The shape of the text of a day: `mm/dd/yyyy` in en-US, `dd.mm.yyyy` in Uzbek. */
+function dateShapeOf(locale: string, format: string | undefined): DateShape {
+  const key = `${locale}|${format ?? ''}`
+  let found = dateShapes.get(key)
+  if (!found) {
+    const parts: DateShape['parts'] = []
+    const signs = ['']
+    let mask = ''
+    for (const part of shapeOf(locale, format)) {
+      if (part.type === 'literal') {
+        signs[signs.length - 1] += part.value
+        mask += part.value.replace(/[#A*\\]/g, '\\$&')
+      } else {
+        parts.push({ type: part.type, size: part.value.length })
+        signs.push('')
+        mask += '#'.repeat(part.value.length)
+      }
+    }
+    found = { parts, signs, mask: readMask(mask) }
+    dateShapes.set(key, found)
+  }
+  return found
+}
+
+/** The days of each month, February with the 29th of a leap year. */
+const monthDays = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+
+/** The last day a day part may take: of its month when the month comes first and is whole. */
+function daysUpTo(parts: DateShape['parts'], groups: string[], day: number): number {
+  const month = parts.findIndex((part) => part.type === 'month')
+  const typed = groups[month] ?? ''
+  return month < day && typed.length === 2 ? (monthDays[Number(typed) - 1] ?? 31) : 31
+}
+
+/**
+ * The parts of a typed text, and the part and place of the caret. A sign of the shape, or any
+ * other sign, ends a part; in a paste, signs in a row end only one.
+ */
+function readParts(after: string, caretAt: number, shape: DateShape, whole: boolean) {
+  const groups = ['']
+  let caretGroup = -1
+  let caretOffset = 0
+  const signs = shape.signs.filter(Boolean)
+  const lead = shape.signs[0] ?? ''
+  let at = lead && after.startsWith(lead) ? lead.length : 0
+  let afterSign = false
+  while (at < after.length) {
+    if (caretGroup < 0 && at >= caretAt) {
+      caretGroup = groups.length - 1
+      caretOffset = (groups[caretGroup] as string).length
+    }
+    const char = after[at] as string
+    if (/\d/.test(char)) {
+      groups[groups.length - 1] += char
+      afterSign = false
+      at++
+      continue
+    }
+    const sign = signs.find((one) => after.startsWith(one, at))
+    at += sign ? sign.length : 1
+    if (whole && (afterSign || (groups.length === 1 && !groups[0]))) continue
+    groups.push('')
+    afterSign = true
+  }
+  if (caretGroup < 0) {
+    caretGroup = groups.length - 1
+    caretOffset = (groups[caretGroup] as string).length
+  }
+  return { groups, caretGroup, caretOffset }
+}
+
+/**
+ * The text of a date input after an edit, and where the caret goes: the text keeps the shape of
+ * a day. Each part keeps its place: a digit deleted in the middle leaves a gap to type into, a
+ * deleted sign comes back with the caret moved over it, and a digit typed into a full part takes
+ * the place of the next one. A sign typed after one digit of a day or a month closes that part
+ * (`1/` is `01/`), and so does each sign of pasted text (`1/5/2026` is `01/05/2026`). Nothing
+ * goes past the last part. ISO text becomes the text of its day.
+ *
+ * @param caretAt Where the caret is in `after`, as the browser left it.
+ * @param whole Whether the edit put in a text at once, such as a paste or autofill.
+ */
+export function editDateText(
+  locale: string,
+  format: string | undefined,
+  after: string,
+  caretAt: number = after.length,
+  whole = false,
+  /** Whether the edit deleted text, as Backspace does. */
+  deleting = false,
+): { text: string; caret: number } {
+  // An ISO day, also with a time after it, as copied from elsewhere.
+  const iso = /^(\d{4}-\d{2}-\d{2})(?:[T\s].*)?$/.exec(after.trim())?.[1]
+  if (iso && toCalendarDate(iso)) {
+    const text = formatIsoDate(iso, locale, format)
+    return { text, caret: text.length }
+  }
+  // Signs alone are no start of a day.
+  if (!/\d/.test(after)) return { text: '', caret: 0 }
+  const shape = dateShapeOf(locale, format)
+  const { parts, signs } = shape
+  let input = after
+  let at = Math.min(caretAt, after.length)
+  // Backspace into the signs after the last part, such as ` г.`, takes the digit before them:
+  // the signs alone would only come back.
+  const trailing = signs[parts.length] ?? ''
+  if (deleting && trailing && at >= input.length) {
+    let cut = false
+    for (let size = trailing.length - 1; size > 0 && !cut; size--) {
+      if (input.endsWith(trailing.slice(0, size))) {
+        input = input.slice(0, -size)
+        cut = true
+      }
+    }
+    const total = parts.reduce((sum, part) => sum + part.size, 0)
+    if (cut || input.replace(/\D/g, '').length === total) input = input.replace(/\d(\D*)$/, '$1')
+    at = input.length
+  }
+  // A sign typed in front of a sign that is there already: one sign, which closes the part.
+  let closeHere = false
+  if (!whole && !deleting && at > 0 && at < input.length) {
+    if (/\D/.test(input[at - 1] as string) && /\D/.test(input[at] as string)) {
+      input = input.slice(0, at - 1) + input.slice(at)
+      at--
+      closeHere = true
+    }
+  }
+  const atEnd = at >= input.length
+  const read = readParts(input, at, shape, whole)
+  const { groups } = read
+  let { caretGroup, caretOffset } = read
+  // A sign at the end closes the part before it; signs past the last part are dropped.
+  let closed = false
+  while (groups.length > parts.length && groups[groups.length - 1] === '') {
+    groups.pop()
+    closed = true
+  }
+  if (groups.length > 1 && groups[groups.length - 1] === '' && caretGroup === groups.length - 1) {
+    groups.pop()
+    closed = true
+  }
+  if (closeHere) {
+    const part = parts[caretGroup]
+    const value = groups[caretGroup] ?? ''
+    if (part && part.type !== 'year' && value.length === 1) groups[caretGroup] = `0${value}`
+    if (caretGroup + 1 < groups.length) {
+      caretGroup++
+      caretOffset = 0
+    }
+  }
+  // A paste: a time or more after the day goes, and pasted digits take the place of the ones
+  // after them, as typed digits do. Bare digits with no sign fill the parts in turn, below.
+  if (whole && groups.length > 1) {
+    groups.length = Math.min(groups.length, parts.length)
+    groups.forEach((value, index) => {
+      const size = parts[index]?.size ?? 0
+      if (value.length <= size) return
+      if (index !== caretGroup) {
+        groups[index] = value.slice(0, size)
+        return
+      }
+      const over = value.length - size
+      const next = Math.min(over, value.length - caretOffset)
+      let kept = value.slice(0, caretOffset) + value.slice(caretOffset + next)
+      if (over > next) {
+        kept = kept.slice(0, caretOffset - (over - next)) + kept.slice(caretOffset)
+        caretOffset -= over - next
+      }
+      groups[index] = kept
+    })
+  }
+  // A digit typed into a full part takes the place of the next digit, or of the first digit of
+  // the next part when it was typed at the end.
+  if (!whole) {
+    const value = groups[caretGroup] ?? ''
+    const size = parts[caretGroup]?.size ?? 0
+    if (value.length === size + 1) {
+      if (caretOffset < value.length) {
+        groups[caretGroup] = value.slice(0, caretOffset) + value.slice(caretOffset + 1)
+      } else if (caretGroup + 1 < parts.length) {
+        const next = groups[caretGroup + 1]
+        groups[caretGroup] = value.slice(0, size)
+        groups[caretGroup + 1] = (value[size] as string) + (next === undefined ? '' : next.slice(1))
+        if (next === undefined) closed = false
+        caretGroup++
+        caretOffset = 1
+      }
+    }
+    // The part being typed stays a real month or day: a first digit that no second digit can
+    // follow goes in with its zero and closes the part (`7` is `07/`), a second digit that
+    // makes no month or day is not taken (`13`, `00`, `32`; `30` after February).
+    const part = parts[caretGroup]
+    const typed = groups[caretGroup] ?? ''
+    if (part && part.type !== 'year' && caretOffset > 0 && /^\d{1,2}$/.test(typed)) {
+      const max = part.type === 'month' ? 12 : daysUpTo(parts, groups, caretGroup)
+      if (typed.length === 1 && Number(typed) > Math.floor(max / 10)) {
+        groups[caretGroup] = `0${typed}`
+        caretOffset = 2
+        if (caretGroup === groups.length - 1 && caretGroup < parts.length - 1) closed = true
+      } else if (typed.length === 2 && (Number(typed) > max || typed === '00')) {
+        groups[caretGroup] = typed.slice(0, caretOffset - 1) + typed.slice(caretOffset)
+        caretOffset--
+      }
+    }
+  }
+  const fits =
+    groups.length <= parts.length &&
+    groups.every((group, index) => group.length <= (parts[index]?.size ?? 0))
+  if (!fits) {
+    // Digits with no place of their own, as a paste of bare digits: they fill the parts in turn.
+    const text = formatMask(shape.mask, maskValue(shape.mask, input.replace(/\D/g, '')))
+    if (atEnd) return { text, caret: text.length }
+    // The caret after as many digits as stood before it: a deleted sign only moves it.
+    let count = input.slice(0, at).replace(/\D/g, '').length
+    let caret = count ? 0 : (signs[0] ?? '').length
+    while (count && caret < text.length) if (/\d/.test(text[caret++] as string)) count--
+    return { text, caret }
+  }
+  let text = signs[0] ?? ''
+  let caret = -1
+  groups.forEach((value, index) => {
+    const part = parts[index] as DateShape['parts'][number]
+    const isLast = index === groups.length - 1
+    const closes = !isLast || closed
+    const pad = part.type !== 'year' && value.length === 1 && closes && (whole || (isLast && atEnd))
+    const shown = pad ? `0${value}` : value
+    if (index === caretGroup)
+      caret = text.length + Math.min(caretOffset + (pad ? 1 : 0), shown.length)
+    text += shown
+    if (!isLast || (closed && value && index < parts.length - 1)) text += signs[index + 1] ?? ''
+    // The sign after the last part, such as ` г.`, once the day is whole.
+    else if (index === parts.length - 1 && shown.length === part.size)
+      text += signs[index + 1] ?? ''
+  })
+  if (atEnd || caret < 0) caret = text.length
+  return { text, caret }
+}
 
 interface TypedEvent {
   data?: string | null
@@ -739,9 +989,26 @@ export function connectDatePicker<Props = Attrs>(
           : undefined,
       ),
     getInputProps: (index = 0) => {
+      /** Puts the text of the input in the shape of a day, and the caret where it belongs. */
+      const shapeText = (target: HTMLInputElement, inputType?: string, data?: string | null) => {
+        const next = editDateText(
+          service.prop('locale'),
+          words?.format,
+          target.value,
+          target.selectionStart ?? target.value.length,
+          // A paste, a drop, autofill, more than one sign typed at once: a text at once.
+          !inputType || /^insertFrom|ReplacementText$/.test(inputType) || (data?.length ?? 0) > 1,
+          /^delete/.test(inputType ?? ''),
+        )
+        if (next.text === target.value) return
+        target.value = next.text
+        if (target.ownerDocument.activeElement === target)
+          target.setSelectionRange(next.caret, next.caret)
+      }
       const input = api.getInputProps({ index, fixOnBlur: false }) as Attrs & {
         onBlur: (event: unknown) => void
         onKeyDown: (event: unknown) => void
+        onBeforeInput: (event: unknown) => void
       }
       return part('input', input, {
         'aria-describedby': joinIds(field?.describedBy),
@@ -763,20 +1030,27 @@ export function connectDatePicker<Props = Attrs>(
           }
           input.onKeyDown(event)
         },
-        // The engine lets through only the signs that the browser writes in this language,
-        // and some browsers do not know it: with the calendar's own words, these signs go.
-        ...(words && {
-          onBeforeInput: (event: TypedEvent) => {
-            const { data } = event.nativeEvent ?? event
-            if (data && !typedSigns.test(data)) event.preventDefault()
-          },
-          onInput: (event: TypedEvent) =>
-            service.send({
-              type: 'INPUT.CHANGE',
-              value: event.currentTarget.value.replace(/[^\d\s./-]/g, ''),
-              index,
-            }),
-        }),
+        onBeforeInput: (event: TypedEvent) => {
+          // The engine lets through only the signs that the browser writes in this language,
+          // and some browsers do not know it: with the calendar's own words, these signs go.
+          if (!words) return input.onBeforeInput(event)
+          const { data } = event.nativeEvent ?? event
+          if (data && !typedSigns.test(data)) event.preventDefault()
+        },
+        onInput: (event: TypedEvent & { currentTarget: HTMLInputElement }) => {
+          const native = (event.nativeEvent ?? event) as {
+            isComposing?: boolean
+            inputType?: string
+            data?: string | null
+          }
+          // The keyboard writes a composition itself: it is put in shape when it ends.
+          if (!native.isComposing) shapeText(event.currentTarget, native.inputType, native.data)
+          service.send({ type: 'INPUT.CHANGE', value: event.currentTarget.value, index })
+        },
+        onCompositionEnd: (event: { currentTarget: HTMLInputElement }) => {
+          shapeText(event.currentTarget)
+          service.send({ type: 'INPUT.CHANGE', value: event.currentTarget.value, index })
+        },
       })
     },
     getTriggerProps: () => part('trigger', api.getTriggerProps()),

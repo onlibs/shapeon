@@ -461,6 +461,11 @@ interface DialogOptions {
     dir?: "ltr" | "rtl" | undefined;
 }
 
+function editDateText(locale: string, format: string | undefined, after: string, caretAt?: number, whole?: boolean, deleting?: boolean): {
+    text: string;
+    caret: number;
+};
+
 function editMask(mask: Mask, before: string, after: string, inputType?: string): MaskEdit;
 
 const en: Texts
