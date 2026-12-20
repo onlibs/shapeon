@@ -90,9 +90,13 @@ xavfsizlik va jiddiy xato tuzatishlarini oladi.
 3. Token yo'q: npm trusted publishing (OIDC). Har paket shu repo va `release.yml`ga ishonadi
    (`scripts/npm-trust.sh`, bir marta). Repo public, shuning uchun npm provenance qo'shadi.
 4. Keyin shu workflow versiyaga bitta GitHub relizi yaratadi (`v0.3.0`, matni
-   `node scripts/release-notes.mjs 0.3.0`), `main`ni reliz commit'iga suradi (faqat oldinga) va docs'ni
-   `main`dan quradi. Shunday qilib `main` va https://shapeon.onlibs.dev doim npm'dagi oxirgi versiya;
-   `dev` ish branch'i. Pre-reliz (`0.3.0-rc.0`) faqat GitHub relizini oladi, `main` va docs joyida qoladi.
+   `node scripts/release-notes.mjs 0.3.0`) va `main`ni reliz commit'iga suradi (faqat oldinga). Shunday
+   qilib `main` doim npm'dagi oxirgi versiya; `dev` ish branch'i. Pre-reliz (`0.3.0-rc.0`) faqat GitHub
+   relizini oladi, `main` joyida qoladi.
+5. Docs hozircha `dev`dan chiqadi. 0.3.0 reliz PR'ida u `main`ga o'tadi: `docs.yml` `main`dan quradi,
+   `release.yml` `main`ni surgach docs'ni ishga tushiradi (`gh workflow run docs.yml --ref main`,
+   `actions: write` bilan; workflow push'i boshqa workflow'ni o'zi boshlamaydi). Shundan keyin sayt
+   npm'dagi versiyani ko'rsatadi.
    Bu qadam yiqilsa (masalan `## 0.3.0` yo'q), npm'ga chiqqani qoladi: tuzatib, workflow'ni qayta
    ishga tushirish kifoya, bajarilgani o'tkazib yuboriladi.
 
