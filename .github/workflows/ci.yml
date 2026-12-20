@@ -39,9 +39,9 @@ jobs:
       - name: Docs (props tables, links, anchors, llms.txt)
         run: pnpm --filter docs build
 
-  # The browser tests run before each push, on the computer that pushes (.githooks/pre-push):
-  # a private repository has a monthly limit of minutes. Here, on demand: by hand, or for a pull
-  # request with the label `all browsers`.
+  # The browser tests run before each push, on the computer that pushes (.githooks/pre-push),
+  # since the time the repository was private and had a monthly limit of minutes. Here, on
+  # demand: by hand, or for a pull request with the label `all browsers`.
   e2e:
     # Once per need: when the label is added (also with a new pull request, which sends `labeled`
     # after `opened`), and for each new push while it is on.

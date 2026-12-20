@@ -485,6 +485,8 @@ it('toasts follow the store and leave nothing behind', async () => {
   await nextTick()
   expect(toaster.getState()).toMatchObject({ toasts: [], region: undefined })
   toaster.dismiss()
+  // `chat` keeps its toast with no Toaster: it would warn two seconds later, in another test.
+  chat.dismiss()
   expect(warn).not.toHaveBeenCalled()
 })
 
