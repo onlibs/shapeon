@@ -64,6 +64,50 @@ test('a day from the calendar or typed; the form gets ISO dates, never the text'
   await expect(state(page)).toContainText('"delivery":null')
 })
 
+test('typing keeps the shape of a date: signs come by themselves, nothing past the year', async ({
+  page,
+}) => {
+  const delivery = section(page).getByLabel('Delivery')
+  await delivery.pressSequentially('1225202699ab')
+  await expect(delivery).toHaveValue('12/25/2026')
+  await delivery.press('Enter')
+  await expect(state(page)).toContainText('"delivery":"2026-12-25"')
+  // A sign after one digit closes the part. The engine empties the input again a frame after
+  // the value is cleared: no person types that fast, so wait for it.
+  await delivery.fill('')
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  )
+  await delivery.pressSequentially('1/5/2026')
+  await expect(delivery).toHaveValue('01/05/2026')
+  // A month and a day stay real: no 31st of April, no 13th month.
+  await delivery.fill('')
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  )
+  await delivery.pressSequentially('0431')
+  await expect(delivery).toHaveValue('04/3')
+  await delivery.pressSequentially('0')
+  await expect(delivery).toHaveValue('04/30')
+  await delivery.fill('')
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  )
+  await delivery.pressSequentially('1/5/2026')
+  // A deleted digit in the middle: the caret stays where it was, the rest does not move.
+  await delivery.evaluate((el: HTMLInputElement) => el.setSelectionRange(2, 2))
+  await delivery.press('Backspace')
+  // Each part keeps its place: the gap waits for a digit.
+  await expect(delivery).toHaveValue('0/05/2026')
+  await delivery.pressSequentially('2')
+  await expect(delivery).toHaveValue('02/05/2026')
+  // A paste: ISO text is its day, a date with no zeros gets them.
+  await delivery.fill('2026-12-18')
+  await expect(delivery).toHaveValue('12/18/2026')
+  await delivery.fill('1/5/2026')
+  await expect(delivery).toHaveValue('01/05/2026')
+})
+
 test('a range: two days in either order; half a range is never the value', async ({ page }) => {
   // Delivery is required: filled, so that the form can go at the end.
   await section(page).getByLabel('Delivery').fill('12/01/2026')

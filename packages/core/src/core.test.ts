@@ -10,6 +10,7 @@ import {
   connectSelect,
   datePickerDays,
   datePickerTexts,
+  editDateText,
   en,
   fileSizeText,
   findItem,
@@ -339,6 +340,64 @@ it('typed dates are read strictly, in the order of the locale', () => {
   expect(formatIsoDate('2026-12-18', 'de-DE')).toBe('18.12.2026')
   expect(formatIsoDate('2026-12-18', 'fa-IR')).toBe('2026/12/18')
   expect(parseTypedDate(formatIsoDate('2026-12-18', 'fa-IR'), 'fa-IR')).toBe('2026-12-18')
+})
+
+it('typing in a date keeps its shape', () => {
+  const type = (keys: string, locale = 'en-US', format?: string) => {
+    let text = ''
+    for (const key of keys) text = editDateText(locale, format, text + key).text
+    return text
+  }
+  const paste = (text: string, locale = 'en-US', format?: string) =>
+    editDateText(locale, format, text, text.length, true).text
+  /** An edit in the middle: the text after it and where the caret stands, `|`. */
+  const edit = (after: string) => {
+    const caret = after.indexOf('|')
+    const next = editDateText('en-US', undefined, after.replace('|', ''), caret)
+    return `${next.text.slice(0, next.caret)}|${next.text.slice(next.caret)}`
+  }
+  // The signs between the parts come by themselves; nothing goes past the year.
+  expect(type('12182026')).toBe('12/18/2026')
+  expect(type('121820269')).toBe('12/18/2026')
+  expect(type('ab')).toBe('')
+  // A sign after one digit closes the part; after two, it only shows; not in the year.
+  expect(type('1/5/2026')).toBe('01/05/2026')
+  expect(type('12/')).toBe('12/')
+  expect(type('2026/1/5', 'ja-JP')).toBe('2026/01/05')
+  expect(type('2/', 'ja-JP')).toBe('2/')
+  // In the shape of the calendar's own words.
+  expect(type('18122026', 'uz', 'dd.mm.yyyy')).toBe('18.12.2026')
+  expect(type('1.5.2026', 'uz', 'dd.mm.yyyy')).toBe('01.05.2026')
+  // A month and a day stay real: a digit that can start none goes in with its zero, a second
+  // digit that makes none is not taken; a day after its month knows how long the month is.
+  expect(type('7')).toBe('07/')
+  expect(type('13')).toBe('1')
+  expect(type('00')).toBe('0')
+  expect(type('1301')).toBe('10/1')
+  expect(type('0230')).toBe('02/03/0')
+  expect(type('0431')).toBe('04/3')
+  expect(type('77', 'uz', 'dd.mm.yyyy')).toBe('07.07.')
+  expect(type('3213', 'uz', 'dd.mm.yyyy')).toBe('31.03.')
+  // A paste: signs close the parts, bare digits fill them in turn, ISO is its day, a time goes.
+  expect(paste('1/5/2026')).toBe('01/05/2026')
+  expect(paste('12182026')).toBe('12/18/2026')
+  expect(paste('2026-12-25')).toBe('12/25/2026')
+  expect(paste('12/18/2026 10:30')).toBe('12/18/2026')
+  // Each part keeps its place: a deleted digit leaves a gap, a deleted sign comes back.
+  expect(edit('0|/05/2026')).toBe('0|/05/2026')
+  expect(edit('02|/05/2026')).toBe('02|/05/2026')
+  expect(edit('12|18/2026')).toBe('12|/18/2026')
+  // A sign typed in front of a sign closes the part; it does not make one more.
+  expect(edit('12/1/|/2026')).toBe('12/01/|2026')
+  expect(edit('12//|/2026')).toBe('12//|2026')
+  // A paste in the middle takes the place of the digits after it; nothing moves along.
+  expect(editDateText('en-US', undefined, '12/1998/2026', 6, true).text).toBe('12/19/2026')
+  expect(paste('2026-12-25 10:30')).toBe('12/25/2026')
+  // Backspace into the signs after the last part takes the digit before them.
+  expect(editDateText('bg', undefined, '18.12.2026 г', 12, false, true).text).toBe('18.12.202')
+  // A digit typed into a full part takes the place of the next one.
+  expect(edit('12/2|18/2026')).toBe('12/2|8/2026')
+  expect(edit('12/183|/2026')).toBe('12/18/3|026')
 })
 
 it('file sizes and the reasons for a file not taken, as text', () => {

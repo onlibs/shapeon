@@ -86,7 +86,7 @@
   {
     "name": "react/date-picker",
     "path": "packages/react/dist/date-picker.js",
-    "limit": "40.66 kB",
+    "limit": "42.45 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -152,7 +152,7 @@
   {
     "name": "react: everything",
     "path": "packages/react/dist/*.js",
-    "limit": "121.16 kB",
+    "limit": "122.4 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -176,7 +176,7 @@
   {
     "name": "vue/date-picker",
     "path": "packages/vue/dist/date-picker.js",
-    "limit": "40.8 kB",
+    "limit": "42.73 kB",
     "ignore": ["vue"]
   },
   {
@@ -206,7 +206,7 @@
   {
     "name": "vue: everything",
     "path": "packages/vue/dist/*.js",
-    "limit": "125.82 kB",
+    "limit": "126.95 kB",
     "ignore": ["vue"]
   },
   {

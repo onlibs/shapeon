@@ -28,7 +28,21 @@ The value is an ISO date, `'2026-12-18'`, or `null` for none. It has no time and
 
 ### Typing a date
 
-The input shows the day in the order of `locale` (default `en-US`, `12/18/2026`), in the Gregorian calendar with Latin digits. In Uzbek and Russian it is `18.12.2026`, the same in every browser (see [Texts and languages](/guide/texts#dates-in-every-browser)). Typed text is read when focus leaves the input or on <kbd>Enter</kbd>: the day, month and four-digit year in the order of `locale`, or an ISO date. Read strictly, nothing is guessed:
+The input shows the day in the order of `locale` (default `en-US`, `12/18/2026`), in the Gregorian calendar with Latin digits. In Uzbek and Russian it is `18.12.2026`, the same in every browser (see [Texts and languages](/guide/texts#dates-in-every-browser)). While you type, the input keeps the shape of a date: only digits go in, the signs between the parts come by themselves (`12182026` is `12/18/2026`), and nothing goes past the year. Each part keeps its place: a digit deleted in the middle leaves a gap to type into, and a digit typed into a full part takes the place of the next one. A month and a day stay real while you type: `7` goes in as `07/`, and a second digit that makes no month or day (`13`, `32`, `00`, or `31` in April) is not taken. A sign typed after one digit closes that part, so `1/5/2026` is `01/05/2026`, also when pasted; pasted ISO text such as `2026-12-18` becomes the text of its day.
+
+In Uzbek, from `ShapeonProvider` with `uz`, the day comes first and the signs are dots: `18.12.2026`, with the calendar in Uzbek too.
+
+<Demo name="date-picker-uz" />
+
+::: code-group
+
+<<< @/snippets/date-picker-uz.tsx [React]
+
+<<< @/snippets/date-picker-uz.vue [Vue]
+
+:::
+
+Typed text is read when focus leaves the input or on <kbd>Enter</kbd>: the day, month and four-digit year in the order of `locale`, or an ISO date. Read strictly, nothing is guessed:
 
 - a real day becomes the value, moved inside `min` and `max`;
 - an empty input makes the value `null`;
