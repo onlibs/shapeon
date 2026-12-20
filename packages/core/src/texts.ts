@@ -93,6 +93,10 @@ export interface Texts {
     /** The calendar's own words; without them, the browser's `Intl` names months and days. */
     words?: CalendarWords | undefined
   }
+  emptyState: {
+    /** The title of an EmptyState that has none of its own. */
+    title: string
+  }
   fileUpload: {
     /** The text of the drop zone, before its button. */
     drop: (many: boolean) => string
@@ -241,6 +245,7 @@ export const en: Texts = {
     end: 'End date',
     placeholder: { day: 'dd', month: 'mm', year: 'yyyy' },
   },
+  emptyState: { title: 'Nothing here yet' },
   fileUpload: {
     drop: (many) => (many ? 'Drop files here, or' : 'Drop a file here, or'),
     choose: (many) => (many ? 'Choose files' : 'Choose a file'),
@@ -338,6 +343,7 @@ export const uz: Texts = {
         `${uzDays[weekday] ?? ''}, ${day}-${uzMonths[month - 1] ?? ''}, ${year}`,
     },
   },
+  emptyState: { title: 'Hozircha hech narsa yo‘q' },
   fileUpload: {
     drop: (many) => (many ? 'Fayllarni shu yerga tashlang yoki' : 'Faylni shu yerga tashlang yoki'),
     choose: (many) => (many ? 'fayllarni tanlang' : 'faylni tanlang'),
@@ -447,6 +453,7 @@ export const ru: Texts = {
         `${ruDays[weekday] ?? ''}, ${day} ${ruOfMonths[month - 1] ?? ''} ${year} г.`,
     },
   },
+  emptyState: { title: 'Здесь пока ничего нет' },
   fileUpload: {
     drop: (many) => (many ? 'Перетащите файлы сюда или' : 'Перетащите файл сюда или'),
     choose: (many) => (many ? 'выберите файлы' : 'выберите файл'),

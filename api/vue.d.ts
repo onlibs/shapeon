@@ -150,6 +150,43 @@ interface ButtonOptions {
 
 type ButtonProps = PartProps<"button", ButtonOptions>;
 
+// @shapeon/vue/card
+
+const Card: PartComponent<"div", CardSimpleOptions, CardSlots>
+
+const CardDescription: PartComponent<"div">
+
+type CardDescriptionProps = PartProps<"div">;
+
+const CardFooter: PartComponent<"div">
+
+type CardFooterProps = PartProps<"div">;
+
+const CardHeader: PartComponent<"div">
+
+type CardHeaderProps = PartProps<"div">;
+
+type CardProps = PartProps<"div", CardSimpleOptions>;
+
+const CardRoot: PartComponent<"div">
+
+type CardRootProps = PartProps<"div">;
+
+interface CardSimpleOptions {
+    title?: string | undefined;
+    description?: string | undefined;
+}
+
+interface CardSlots extends DefaultSlot {
+    title?: (() => VNodeChild) | undefined;
+    description?: (() => VNodeChild) | undefined;
+    footer?: (() => VNodeChild) | undefined;
+}
+
+const CardTitle: PartComponent<"div">
+
+type CardTitleProps = PartProps<"div">;
+
 // @shapeon/vue/checkbox
 
 const Checkbox: PartComponent<"label", CheckboxRootOptions, CheckboxSlots>
@@ -681,6 +718,39 @@ interface UseDialogOptions extends DialogOptions {
 }
 
 type UseDialogReturn = ComputedRef<DialogApi<HTMLAttributes>>;
+
+// @shapeon/vue/empty-state
+
+const EmptyState: PartComponent<"div", EmptyStateSimpleOptions, EmptyStateSlots>
+
+const EmptyStateDescription: PartComponent<"div">
+
+type EmptyStateDescriptionProps = PartProps<"div">;
+
+const EmptyStateIcon: PartComponent<"div">
+
+type EmptyStateIconProps = PartProps<"div">;
+
+type EmptyStateProps = PartProps<"div", EmptyStateSimpleOptions>;
+
+const EmptyStateRoot: PartComponent<"div">
+
+type EmptyStateRootProps = PartProps<"div">;
+
+interface EmptyStateSimpleOptions {
+    title?: string | null | undefined;
+    description?: string | undefined;
+}
+
+interface EmptyStateSlots extends DefaultSlot {
+    icon?: (() => VNodeChild) | undefined;
+    title?: (() => VNodeChild) | undefined;
+    description?: (() => VNodeChild) | undefined;
+}
+
+const EmptyStateTitle: PartComponent<"div">
+
+type EmptyStateTitleProps = PartProps<"div">;
 
 // @shapeon/vue/field
 
@@ -1669,6 +1739,12 @@ interface UseSelectOptions<Item extends ItemData = ItemData> extends SelectOptio
 
 type UseSelectReturn<Item extends ItemData = ItemData> = ComputedRef<SelectApi<Item, HTMLAttributes>>;
 
+// @shapeon/vue/skeleton
+
+const Skeleton: PartComponent<"span">
+
+type SkeletonProps = PartProps<"span">;
+
 // @shapeon/vue/switch
 
 const Switch: PartComponent<"label", SwitchRootOptions>
@@ -1866,6 +1942,9 @@ interface Texts {
         };
         words?: CalendarWords | undefined;
     };
+    emptyState: {
+        title: string;
+    };
     fileUpload: {
         drop: (many: boolean) => string;
         choose: (many: boolean) => string;
@@ -1911,6 +1990,18 @@ interface TextsRef {
 const useTexts: () => TextsRef
 
 const uz: Texts
+
+// @shapeon/vue/tag
+
+const Tag: PartComponent<"span", TagOptions>
+
+interface TagOptions {
+    type?: TagType | undefined;
+}
+
+type TagProps = PartProps<"span", TagOptions>;
+
+type TagType = "accent" | "info" | "success" | "warning" | "error";
 
 // @shapeon/vue/textarea
 

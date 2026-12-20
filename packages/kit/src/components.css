@@ -1216,6 +1216,10 @@
     --shapeon-tone: var(--shapeon-color-accent);
     --shapeon-tone-text: var(--shapeon-color-accent-text);
   }
+  :where([data-shapeon~="tag"][data-type="info"]) {
+    --shapeon-tone: var(--shapeon-color-info);
+    --shapeon-tone-text: var(--shapeon-color-info-text);
+  }
   :where([data-shapeon~="tag"][data-type="success"]) {
     --shapeon-tone: var(--shapeon-color-success);
     --shapeon-tone-text: var(--shapeon-color-success-text);

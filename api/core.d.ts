@@ -1241,6 +1241,9 @@ interface Texts {
         };
         words?: CalendarWords | undefined;
     };
+    emptyState: {
+        title: string;
+    };
     fileUpload: {
         drop: (many: boolean) => string;
         choose: (many: boolean) => string;

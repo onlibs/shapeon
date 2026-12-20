@@ -38,6 +38,7 @@ import { Choices } from './choice-controls'
 import { Searches } from './combobox-controls'
 import { Dates } from './date-controls'
 import { Files } from './file-controls'
+import { Looks } from './look-controls'
 import { Masks } from './mask-controls'
 import { Messages } from './message-controls'
 import { Picks } from './multi-controls'
@@ -272,6 +273,7 @@ export function App() {
       <Popups />
       <Messages />
       <Navigation />
+      <Looks />
       <Lifecycle />
     </main>
   )

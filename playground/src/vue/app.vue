@@ -39,6 +39,7 @@ import Choices from './choice-controls.vue'
 import Searches from './combobox-controls.vue'
 import Dates from './date-controls.vue'
 import Files from './file-controls.vue'
+import Looks from './look-controls.vue'
 import Masks from './mask-controls.vue'
 import Messages from './message-controls.vue'
 import Picks from './multi-controls.vue'
@@ -194,6 +195,7 @@ const mount = () => {
 
     <Messages />
     <Navigation />
+    <Looks />
 
     <section aria-label="Lifecycle">
       <Button @click="mount">Mount</Button>

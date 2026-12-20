@@ -3,12 +3,14 @@ import { Alert } from '@shapeon/vue/alert'
 import { Avatar } from '@shapeon/vue/avatar'
 import { Breadcrumbs } from '@shapeon/vue/breadcrumbs'
 import { Button } from '@shapeon/vue/button'
+import { Card } from '@shapeon/vue/card'
 import { Checkbox } from '@shapeon/vue/checkbox'
 import { CheckboxGroup } from '@shapeon/vue/checkbox-group'
 import { Combobox } from '@shapeon/vue/combobox'
 import { ConfirmDialog } from '@shapeon/vue/confirm-dialog'
 import { DatePicker } from '@shapeon/vue/date-picker'
 import { Dialog } from '@shapeon/vue/dialog'
+import { EmptyState } from '@shapeon/vue/empty-state'
 import { Field } from '@shapeon/vue/field'
 import { FileUpload } from '@shapeon/vue/file-upload'
 import { Input } from '@shapeon/vue/input'
@@ -21,8 +23,10 @@ import { PinInput } from '@shapeon/vue/pin-input'
 import { Progress } from '@shapeon/vue/progress'
 import { RadioGroup } from '@shapeon/vue/radio-group'
 import { Select } from '@shapeon/vue/select'
+import { Skeleton } from '@shapeon/vue/skeleton'
 import { Switch } from '@shapeon/vue/switch'
 import { Tabs } from '@shapeon/vue/tabs'
+import { Tag } from '@shapeon/vue/tag'
 import { Textarea } from '@shapeon/vue/textarea'
 import { ShapeonProvider, uz } from '@shapeon/vue/texts'
 import { Toaster, toaster } from '@shapeon/vue/toast'
@@ -122,11 +126,7 @@ const page = ref(3)
       <Breadcrumbs :items="path" />
 
       <div class="grid">
-        <section data-shapeon="card">
-          <div data-shapeon="card-header">
-            <h2 data-shapeon="card-title">Yangi buyurtma</h2>
-            <p data-shapeon="card-description">Mijoz va yetkazib berish maʼlumotlari.</p>
-          </div>
+        <Card as="section" title="Yangi buyurtma" description="Mijoz va yetkazib berish maʼlumotlari.">
           <Field label="Ism" required>
             <Input name="name" placeholder="Ali Valiyev" />
           </Field>
@@ -154,18 +154,14 @@ const page = ref(3)
           </Field>
           <Checkbox name="terms" :default-checked="true">Shartlarga roziman</Checkbox>
           <Switch name="sms" :default-checked="true">SMS orqali xabar berish</Switch>
-          <div data-shapeon="card-footer">
+          <template #footer>
             <Button>Bekor qilish</Button>
             <Button data-variant="primary" :loading="saving" @click="save">Saqlash</Button>
-          </div>
-        </section>
+          </template>
+        </Card>
 
         <div class="stack">
-          <section data-shapeon="card">
-            <div data-shapeon="card-header">
-              <h2 data-shapeon="card-title">Tugmalar</h2>
-              <p data-shapeon="card-description">Turi, oʻlchami va holati.</p>
-            </div>
+          <Card as="section" title="Tugmalar" description="Turi, oʻlchami va holati.">
             <div class="row">
               <Button data-variant="primary">Asosiy</Button>
               <Button>Oddiy</Button>
@@ -194,22 +190,19 @@ const page = ref(3)
               <Button @click="toaster.error({ title: 'Xato', description: 'Internet aloqasi yoʻq.' })">Xabar: xato</Button>
               <Button @click="toaster.show({ title: 'Yangi buyurtma keldi' })">Xabar: oddiy</Button>
             </div>
-          </section>
+          </Card>
 
-          <section data-shapeon="card">
-            <div data-shapeon="card-header">
-              <h2 data-shapeon="card-title">Holatlar</h2>
-            </div>
+          <Card as="section" title="Holatlar">
             <Alert type="info" title="Eslatma" description="Narxlar QQS bilan koʻrsatilgan." />
             <Alert type="success" title="Toʻlandi" description="Toʻlov qabul qilindi." />
             <Alert type="warning" title="Kechikish" description="Ob-havo sababli yetkazish 1 kunga surildi." />
             <Alert type="error" title="Rad etildi" description="Karta balansi yetarli emas." />
             <div class="row">
-              <span data-shapeon="tag">Oddiy</span>
-              <span data-shapeon="tag" data-type="accent">Yangi</span>
-              <span data-shapeon="tag" data-type="success">Yetkazildi</span>
-              <span data-shapeon="tag" data-type="warning">Kutilmoqda</span>
-              <span data-shapeon="tag" data-type="error">Bekor qilingan</span>
+              <Tag>Oddiy</Tag>
+              <Tag type="accent">Yangi</Tag>
+              <Tag type="success">Yetkazildi</Tag>
+              <Tag type="warning">Kutilmoqda</Tag>
+              <Tag type="error">Bekor qilingan</Tag>
             </div>
             <Progress label="Yuklanmoqda" :value="64" />
             <Progress aria-label="Kutilmoqda" />
@@ -219,43 +212,35 @@ const page = ref(3)
               <Avatar name="Jasur" />
               <span class="muted">3 ta kuryer ishda</span>
             </div>
-          </section>
+          </Card>
         </div>
 
-        <section data-shapeon="card">
+        <Card as="section">
           <Tabs aria-label="Buyurtma" :items="tabs" default-value="main" />
           <Pagination v-model:page="page" :page-count="12" />
-        </section>
+        </Card>
 
-        <section data-shapeon="card">
-          <div data-shapeon="card-header">
-            <h2 data-shapeon="card-title">Tanlovlar</h2>
-          </div>
+        <Card as="section" title="Tanlovlar">
           <MultiSelect label="Ish kunlari" :items="days" :default-value="[1, 3]" placeholder="Tanlang" />
           <Combobox label="Viloyat" :items="regions" placeholder="Qidiring" />
           <CheckboxGroup label="Qoʻshimcha xizmatlar" :items="extras" :default-value="['call']" />
           <PinInput label="Tasdiqlash kodi" :count="4" otp />
           <FileUpload label="Hujjatlar" :accept="['.pdf', '.jpg']" :max-files="3" />
-        </section>
+        </Card>
 
-        <section data-shapeon="card">
-          <div data-shapeon="card-header">
-            <h2 data-shapeon="card-title">Boʻsh va yuklanayotgan holat</h2>
-          </div>
-          <div data-shapeon="empty-state">
-            <span data-shapeon="empty-state-icon" aria-hidden="true">☐</span>
-            <p data-shapeon="empty-state-title">Hali buyurtma yoʻq</p>
-            <p data-shapeon="empty-state-description">Birinchi buyurtma kelganda shu yerda koʻrinadi.</p>
+        <Card as="section" title="Boʻsh va yuklanayotgan holat">
+          <EmptyState title="Hali buyurtma yoʻq" description="Birinchi buyurtma kelganda shu yerda koʻrinadi.">
+            <template #icon>☐</template>
             <Button data-variant="primary" data-size="sm">Buyurtma qoʻshish</Button>
-          </div>
+          </EmptyState>
           <div class="row" aria-hidden="true">
-            <span data-shapeon="skeleton" style="inline-size: 2.25rem; block-size: 2.25rem; border-radius: 50%" />
+            <Skeleton style="inline-size: 2.25rem; block-size: 2.25rem; border-radius: 50%" />
             <div class="stack" style="flex: 1; gap: 8px">
-              <span data-shapeon="skeleton" style="inline-size: 60%" />
-              <span data-shapeon="skeleton" style="inline-size: 90%" />
+              <Skeleton style="inline-size: 60%" />
+              <Skeleton style="inline-size: 90%" />
             </div>
           </div>
-        </section>
+        </Card>
       </div>
     </main>
     <Toaster />

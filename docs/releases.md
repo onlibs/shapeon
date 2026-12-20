@@ -6,6 +6,14 @@ description: What each Shapeon version brings, and how to update from the one be
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
 
+## Next
+
+- **Card, Tag, Skeleton and EmptyState**: components that are only a look, with no behaviour. Card has a title, a description and a footer; Tag a colour (`accent`, `info`, `success`, `warning`, `error`); Skeleton stands for content that loads and is hidden from screen readers; EmptyState has a title from the [texts](/guide/texts) ("Nothing here yet", in Uzbek and Russian too), an icon and actions.
+
+### How to update
+
+A language of your own, written as a whole `Texts` object, needs one more word: `emptyState: { title: '…' }`. TypeScript names it. Words put over `en`, `uz` or `ru` with `withTexts` or `ShapeonProvider` need nothing.
+
 ## 0.2.1
 
 - **Your style wins**: a `style` you give a part goes over the few inline styles Shapeon sets to make it work, property by property. The [styling guide](/guide/styling#the-styles-shapeon-sets) lists them.
