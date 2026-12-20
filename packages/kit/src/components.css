@@ -1314,7 +1314,7 @@
     font-size: var(--shapeon-text-md);
     font-variant-numeric: tabular-nums;
   }
-  :where([data-shapeon~="data-table-header-cell"]) {
+  :where([data-shapeon~="data-table-header-cell"], [data-shapeon~="data-table-select-all-cell"]) {
     padding: calc(var(--shapeon-space) * 2) calc(var(--shapeon-space) * 3);
     border-block-end: 1px solid var(--shapeon-color-border);
     color: var(--shapeon-color-fg-muted);
@@ -1323,7 +1323,7 @@
     text-align: start;
     white-space: nowrap;
   }
-  :where([data-shapeon~="data-table-cell"]) {
+  :where([data-shapeon~="data-table-cell"], [data-shapeon~="data-table-select-cell"]) {
     padding: calc(var(--shapeon-space) * 2.5) calc(var(--shapeon-space) * 3);
     border-block-end: 1px solid var(--shapeon-color-border);
     text-align: start;
@@ -1384,6 +1384,25 @@
     --shapeon-icon-sort: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5M7 9l5-5 5 5'/%3E%3C/svg%3E");
     --shapeon-icon-sort-up: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5m-6 6 6-6 6 6'/%3E%3C/svg%3E");
     --shapeon-icon-sort-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14m6-6-6 6-6-6'/%3E%3C/svg%3E");
+  }
+  /* The boxes that select rows: a narrow first column, the accent of the theme. */
+  :where([data-shapeon~="data-table-select-all-cell"], [data-shapeon~="data-table-select-cell"]) {
+    inline-size: 1%;
+    padding-inline-end: 0;
+  }
+  :where([data-shapeon~="data-table-select"]) {
+    display: block;
+    inline-size: 1rem;
+    block-size: 1rem;
+    margin: 0;
+    accent-color: var(--shapeon-accent);
+    cursor: pointer;
+  }
+  :where([data-shapeon~="data-table-select"]):disabled {
+    cursor: default;
+  }
+  :where([data-shapeon~="data-table-row"][data-selected]) {
+    background-color: var(--shapeon-color-accent-soft);
   }
   :where([data-shapeon~="data-table-empty-cell"]) {
     padding: calc(var(--shapeon-space) * 8) calc(var(--shapeon-space) * 3);

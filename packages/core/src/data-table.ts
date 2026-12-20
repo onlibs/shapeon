@@ -494,8 +494,19 @@ export interface DataTableOptions<Row = unknown> {
   rows: readonly Row[]
   /** The columns: how to read, order, find and filter each value. */
   columns: readonly DataTableColumn<Row>[]
-  /** What tells the rows apart: the key of a field, or a function. Default: `id`, else the place. */
+  /**
+   * What tells the rows apart: the key of a field, or a function. Default: `id`, else the place of
+   * the row in `rows`. The selection keeps these keys: give one that stays when rows change.
+   */
   rowKey?: string | ((row: Row) => string | number) | undefined
+  /** Shows a box to select each row, and one in the header for the rows of the page. */
+  selectable?: boolean | undefined
+  /** The keys of the selected rows, to control them: set them with the change handler. */
+  selected?: readonly (string | number)[] | undefined
+  /** The keys of the rows selected at first, when `selected` is not set. */
+  defaultSelected?: readonly (string | number)[] | undefined
+  /** Sends the keys of the selected rows with a form, one field each under this name. */
+  name?: string | undefined
   /** The query, to control it: set it with the change handler. */
   query?: Partial<DataTableQuery> | undefined
   /** The query at first, when `query` is not set: a sort, a page size, filters. */
@@ -512,6 +523,10 @@ export const dataTableOptionKeys: Record<keyof DataTableOptions, true> = {
   rows: true,
   columns: true,
   rowKey: true,
+  selectable: true,
+  selected: true,
+  defaultSelected: true,
+  name: true,
   query: true,
   defaultQuery: true,
   locale: true,
@@ -542,6 +557,30 @@ export interface DataTableApi<Row = unknown, Props = Attrs> extends DataTablePag
   keyOf(row: Row, index: number): string
   /** The keys of the rows of the page, in order, each one once: a repeated key gets its place. */
   keys: string[]
+  /** Whether each row has a box to select it. */
+  selectable: boolean
+  /** The keys of the selected rows, on every page, that are still in `rows`, in their order. */
+  selected: string[]
+  /** The selected rows, in the order of `rows`. */
+  selectedRows: Row[]
+  /** Whether the row of a key is selected. */
+  isSelected(key: string | number): boolean
+  /** Selects the row of a key, or takes it out of the selection. */
+  toggleSelected(key: string | number): void
+  /** Selects every row of the page, or none of them when all already are. */
+  toggleAllSelected(): void
+  /** Sets the selection: the keys of the rows. The change handler gets them in the order of the rows. */
+  setSelected(keys: readonly (string | number)[]): void
+  /** Selects no row. */
+  clearSelection(): void
+  /** All rows of the page are selected (`true`), some (`'indeterminate'`), or none (`false`). */
+  allSelected: boolean | 'indeterminate'
+  /** The fields that send the selection with a form: render them in the root. */
+  hiddenInputs: { name: string; value: string }[]
+  getSelectAllCellProps(): Props
+  getSelectAllProps(): Props
+  getSelectCellProps(): Props
+  getSelectProps(row: Row, key: string): Props
   /** What screen readers hear after the search or a filter changes; render it in the root. */
   statusText: string
   /** What the table shows when no row is there or none matches; empty while there are rows. */
@@ -575,6 +614,67 @@ const narrows = (query: DataTableQuery) =>
   query.search.trim() !== '' ||
   Object.keys(query.filters).some((key) => !isEmpty(query.filters[key]))
 
+/** The key that a row brings itself, if any. */
+function ownKeyOf<Row>(
+  row: Row,
+  rowKey: DataTableOptions<Row>['rowKey'] = 'id',
+): string | undefined {
+  const key =
+    typeof rowKey === 'function'
+      ? rowKey(row)
+      : typeof row === 'object' && row !== null && own.call(row, rowKey)
+        ? (row as Record<string, unknown>)[rowKey]
+        : undefined
+  return key === undefined || key === null ? undefined : String(key)
+}
+
+/** The selected rows that are still there, and their keys. */
+export interface DataTableSelected<Row = unknown> {
+  /** In the order of the rows, each once. */
+  keys: string[]
+  /** In their order. */
+  rows: Row[]
+}
+
+/**
+ * The selected rows that are still in `rows`, and their keys, each once, in the order of the
+ * rows. A row with no key of its own is keyed by its first place in the rows (`#4`), which stays
+ * when they are ordered, found or paged; the same row twice shares one key, as two rows with one
+ * id do. Pure, like `matchRows`: the adapter keeps it while the rows and the keys stay.
+ */
+export function selectedRowsOf<Row>(
+  rows: readonly Row[],
+  keys: readonly (string | number)[],
+  rowKey?: DataTableOptions<Row>['rowKey'],
+): DataTableSelected<Row> {
+  const chosen = new Set(keys.map(String))
+  const found = new Set<string>()
+  const picked: Row[] = []
+  if (chosen.size === 0) return { keys: [], rows: picked }
+  const first = new Map<Row, number>()
+  rows.forEach((row, place) => {
+    let key = ownKeyOf(row, rowKey)
+    if (key === undefined) {
+      if (!first.has(row)) first.set(row, place)
+      key = `#${first.get(row)}`
+    }
+    if (!chosen.has(key)) return
+    picked.push(row)
+    found.add(key)
+  })
+  return { keys: [...found], rows: picked }
+}
+
+/** The selection of a table, as the adapter keeps it. */
+export interface DataTableSelection<Row = unknown> {
+  /** The keys selected now. */
+  keys: readonly (string | number)[]
+  /** Called with the new keys. */
+  onChange(keys: string[]): void
+  /** `selectedRowsOf` of the rows and the keys, kept by the adapter; worked out when not given. */
+  selected?: DataTableSelected<Row> | undefined
+}
+
 /**
  * A data table: its query, the page of rows, and the attributes of its parts. `matched` comes
  * from `matchRows`, kept by the adapter while the rows, the columns and what is shown stay.
@@ -586,6 +686,7 @@ export function connectDataTable<Row, Props = Attrs>(
   onQueryChange: (query: DataTableQuery) => void,
   normalize: Normalize,
   texts: Texts['dataTable'] = en.dataTable,
+  selection: DataTableSelection<Row> = { keys: [], onChange: () => {} },
 ): DataTableApi<Row, Props> {
   const part = partsOf<Props>('data-table', normalize)
   const page = pageRows(matched, query)
@@ -595,17 +696,27 @@ export function connectDataTable<Row, Props = Attrs>(
   const toggleSort = (key: string) => set(sortBy(query, key))
   const directionOf = (column: DataTableColumn<Row>) =>
     query.sort?.key === column.key ? query.sort.direction : undefined
-  const { rowKey = 'id' } = options
+  const { rowKey } = options
+  /** Else the first place of the row in all rows, as `selectedRowsOf` keys it. */
   const keyOf = (row: Row, index: number) => {
-    const key =
-      typeof rowKey === 'function'
-        ? rowKey(row)
-        : typeof row === 'object' && row !== null && own.call(row, rowKey)
-          ? (row as Record<string, unknown>)[rowKey]
-          : undefined
-    return key === undefined || key === null ? `#${index}` : String(key)
+    const key = ownKeyOf(row, rowKey)
+    if (key !== undefined) return key
+    const place = options.rows.indexOf(row)
+    return `#${place < 0 ? index : place}`
   }
+
   const searched = narrows(query)
+  // The selection: only keys of rows that are still there count.
+  const found = selection.selected ?? selectedRowsOf(options.rows, selection.keys, rowKey)
+  const selected = found.keys
+  const picked = new Set(selected)
+  // Always in the order of the rows, each key once, and only keys of rows that are there.
+  const setSelected = (keys: readonly (string | number)[]) =>
+    selection.onChange(selectedRowsOf(options.rows, keys, rowKey).keys)
+  const toggleSelected = (key: string | number) => {
+    const one = String(key)
+    setSelected(picked.has(one) ? selected.filter((other) => other !== one) : [...selected, one])
+  }
   const start = (page.page - 1) * atLeastOne(query.pageSize)
   const keys: string[] = []
   const seen = new Set<string>()
@@ -621,6 +732,33 @@ export function connectDataTable<Row, Props = Attrs>(
     seen.add(key)
     keys.push(key)
   })
+  // The keys that the boxes of the page select: a repeated key is one box's worth.
+  const onPageSet = new Set(page.rows.map((row, at) => keyOf(row, start + at)))
+  const pageKeys = [...onPageSet]
+  const onPage = pageKeys.filter((key) => picked.has(key)).length
+  const allSelected: boolean | 'indeterminate' =
+    pageKeys.length > 0 && onPage === pageKeys.length ? true : onPage > 0 ? 'indeterminate' : false
+  const toggleAllSelected = () =>
+    setSelected(
+      allSelected === true
+        ? selected.filter((key) => !onPageSet.has(key))
+        : [...selected, ...pageKeys.filter((key) => !picked.has(key))],
+    )
+  const firstColumn = options.columns[0]
+  /** A row by its first column, to name its box: "Select Ali Valiyev"; else by its number. */
+  const nameOf = (row: Row) => {
+    const value = firstColumn ? columnValue(firstColumn, row) : undefined
+    return asText(value) || texts.row(start + Math.max(0, page.rows.indexOf(row)) + 1)
+  }
+  const box = (checked: boolean, label: string, onChange: () => void, disabled?: boolean) =>
+    part('select', {
+      type: 'checkbox',
+      checked,
+      disabled,
+      'aria-label': label,
+      'data-state': checked ? 'checked' : 'unchecked',
+      onChange,
+    })
   return {
     ...page,
     query,
@@ -634,6 +772,28 @@ export function connectDataTable<Row, Props = Attrs>(
     setPageSize: (size) => set(withPageSize(query, size)),
     keyOf,
     keys,
+    selectable: options.selectable === true,
+    selected,
+    selectedRows: found.rows,
+    isSelected: (key) => picked.has(String(key)),
+    toggleSelected,
+    toggleAllSelected,
+    setSelected,
+    clearSelection: () => setSelected([]),
+    allSelected,
+    hiddenInputs: options.name
+      ? selected.map((value) => ({ name: options.name as string, value }))
+      : [],
+    getSelectAllCellProps: () => part('select-all-cell', { scope: 'col' }),
+    getSelectAllProps: () =>
+      ({
+        ...box(allSelected === true, texts.selectAll, toggleAllSelected, pageKeys.length === 0),
+        'data-state':
+          allSelected === 'indeterminate' ? 'indeterminate' : allSelected ? 'checked' : 'unchecked',
+      }) as Props,
+    getSelectCellProps: () => part('select-cell', {}),
+    getSelectProps: (row, key) =>
+      box(picked.has(key), texts.selectRow(nameOf(row)), () => toggleSelected(key)),
     statusText: searched ? texts.results(page.total) : '',
     emptyText: page.total > 0 ? '' : searched ? texts.noResults : texts.empty,
     pagesLabel: texts.pages(options.label),
@@ -681,9 +841,13 @@ export function connectDataTable<Row, Props = Attrs>(
         'data-direction': directionOf(column) ?? 'none',
       }),
     getBodyProps: () => part('body', {}),
-    getRowProps: () => part('row', {}),
+    getRowProps: (row, index) =>
+      part('row', { 'data-selected': picked.has(keyOf(row, index)) ? '' : undefined }),
     getCellProps: (column) => part('cell', { 'data-align': column.align }),
     getEmptyProps: () => part('empty', {}),
-    getEmptyCellProps: () => part('empty-cell', { colSpan: Math.max(1, options.columns.length) }),
+    getEmptyCellProps: () =>
+      part('empty-cell', {
+        colSpan: Math.max(1, options.columns.length + (options.selectable ? 1 : 0)),
+      }),
   }
 }

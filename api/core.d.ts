@@ -254,7 +254,7 @@ function connectCheckboxGroup<Item extends ItemData, Props = Attrs>(id: string, 
 
 function connectCombobox<Item extends ItemData, Props = Attrs>(service: Service, options: Pick<ComboboxOptions<Item>, "name" | "form" | "disabled" | "emptyLabel" | "loadingLabel" | "hasMore">, state: ComboboxState<Item>, handlers: Pick<ComboboxHandlers<Item>, "onValueChange" | "onType" | "onLeave">, normalize: Normalize, field: FieldControl | undefined, texts?: Texts["combobox"], more?: MoreLoader): ComboboxApi<Item, Props>;
 
-function connectDataTable<Row, Props = Attrs>(options: DataTableOptions<Row>, query: DataTableQuery, matched: readonly Row[], onQueryChange: (query: DataTableQuery) => void, normalize: Normalize, texts?: Texts["dataTable"]): DataTableApi<Row, Props>;
+function connectDataTable<Row, Props = Attrs>(options: DataTableOptions<Row>, query: DataTableQuery, matched: readonly Row[], onQueryChange: (query: DataTableQuery) => void, normalize: Normalize, texts?: Texts["dataTable"], selection?: DataTableSelection<Row>): DataTableApi<Row, Props>;
 
 function connectDatePicker<Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined, form: DatePickerForm, texts?: Texts["datePicker"]): DatePickerApi<Props>;
 
@@ -321,6 +321,23 @@ interface DataTableApi<Row = unknown, Props = Attrs> extends DataTablePage<Row> 
     setPageSize(pageSize: number): void;
     keyOf(row: Row, index: number): string;
     keys: string[];
+    selectable: boolean;
+    selected: string[];
+    selectedRows: Row[];
+    isSelected(key: string | number): boolean;
+    toggleSelected(key: string | number): void;
+    toggleAllSelected(): void;
+    setSelected(keys: readonly (string | number)[]): void;
+    clearSelection(): void;
+    allSelected: boolean | "indeterminate";
+    hiddenInputs: {
+        name: string;
+        value: string;
+    }[];
+    getSelectAllCellProps(): Props;
+    getSelectAllProps(): Props;
+    getSelectCellProps(): Props;
+    getSelectProps(row: Row, key: string): Props;
     statusText: string;
     emptyText: string;
     pagesLabel: string;
@@ -356,6 +373,10 @@ interface DataTableOptions<Row = unknown> {
     rows: readonly Row[];
     columns: readonly DataTableColumn<Row>[];
     rowKey?: string | ((row: Row) => string | number) | undefined;
+    selectable?: boolean | undefined;
+    selected?: readonly (string | number)[] | undefined;
+    defaultSelected?: readonly (string | number)[] | undefined;
+    name?: string | undefined;
     query?: Partial<DataTableQuery> | undefined;
     defaultQuery?: Partial<DataTableQuery> | undefined;
     locale?: string | undefined;
@@ -391,6 +412,17 @@ interface DataTableQuery {
 }
 
 function dataTableRows<Row>(rows: readonly Row[], columns: readonly DataTableColumn<Row>[], query: DataTableQuery, locale?: string): DataTablePage<Row>;
+
+interface DataTableSelected<Row = unknown> {
+    keys: string[];
+    rows: Row[];
+}
+
+interface DataTableSelection<Row = unknown> {
+    keys: readonly (string | number)[];
+    onChange(keys: string[]): void;
+    selected?: DataTableSelected<Row> | undefined;
+}
 
 interface DataTableSort {
     key: string;
@@ -1232,6 +1264,8 @@ function selectCollection(items: readonly ItemData[], component?: string): Selec
 
 type SelectCollection = Props["collection"];
 
+function selectedRowsOf<Row>(rows: readonly Row[], keys: readonly (string | number)[], rowKey?: DataTableOptions<Row>["rowKey"]): DataTableSelected<Row>;
+
 interface SelectHandlers<Item extends ItemData = ItemData> {
     onValueChange(value: Item["value"] | null, details: {
         item: Item | null;
@@ -1353,6 +1387,9 @@ interface Texts {
         noResults: string;
         results: (count: number) => string;
         pages: (table: string | undefined) => string;
+        selectAll: string;
+        selectRow: (row: string) => string;
+        row: (n: number) => string;
     };
     datePicker: {
         trigger: (open: boolean) => string;

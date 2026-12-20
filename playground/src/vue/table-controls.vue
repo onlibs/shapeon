@@ -12,6 +12,7 @@ const columns: DataTableColumn<Order>[] = [
   { key: 'total', label: 'Total', sortable: true, align: 'end' },
 ]
 const city = ref('')
+const picked = ref<string[]>([])
 // A value here, not only in the template: the linter would make the import a type.
 const rows = orders
 </script>
@@ -37,5 +38,17 @@ const rows = orders
       :default-query="{ pageSize: 50 }"
       :query="city ? { pageSize: 50, filters: { city } } : undefined"
     />
+    <form aria-label="Picked orders form">
+      <DataTable
+        v-model:selected="picked"
+        :rows="rows"
+        :columns="columns"
+        label="Picked orders"
+        selectable
+        name="orders"
+        :default-query="{ pageSize: 5 }"
+      />
+      <p>Picked: {{ picked.join(', ') || 'none' }}</p>
+    </form>
   </section>
 </template>

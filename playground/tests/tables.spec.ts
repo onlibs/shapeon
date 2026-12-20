@@ -49,3 +49,31 @@ test("a data table filtered by the app's own field", async ({ page }) => {
   await section(page).getByLabel('City filter').fill('')
   await expect(firstCells(page, 'Filtered orders')).toHaveCount(12)
 })
+
+test('a data table with boxes: rows, the page, other pages, and a form', async ({ page }) => {
+  const picked = table(page, 'Picked orders')
+  const form = section(page).getByRole('form', { name: 'Picked orders form' })
+  const said = form.getByText(/^Picked:/)
+  await expect(said).toHaveText('Picked: none')
+  await picked.getByRole('checkbox', { name: 'Select Ali Valiyev' }).check()
+  await expect(said).toHaveText('Picked: 1')
+  await expect(picked.locator('tr[data-selected]')).toHaveCount(1)
+  // The header box is partly checked; a click selects the rest of the page.
+  const all = picked.getByRole('checkbox', { name: 'Select the rows of this page' })
+  await expect(all).toHaveJSProperty('indeterminate', true)
+  await all.check()
+  await expect(said).toHaveText('Picked: 1, 2, 3, 4, 5')
+  await expect(all).toHaveJSProperty('indeterminate', false)
+  // The next page has none of them; the first keeps them.
+  await form
+    .getByRole('navigation', { name: 'Pages of Picked orders' })
+    .getByRole('button', { name: 'Page 2' })
+    .click()
+  await expect(all).not.toBeChecked()
+  await picked.getByRole('checkbox').nth(1).press('Space')
+  await expect(said).toHaveText('Picked: 1, 2, 3, 4, 5, 6')
+  const sent = await form.evaluate((element) =>
+    new FormData(element as HTMLFormElement).getAll('orders'),
+  )
+  expect(sent).toEqual(['1', '2', '3', '4', '5', '6'])
+})

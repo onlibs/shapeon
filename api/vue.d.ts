@@ -549,9 +549,22 @@ interface DataTableRowOptions {
 
 type DataTableRowProps = PartProps<"tr", DataTableRowOptions>;
 
+const DataTableRowSelect: PartComponent<"td", DataTableRowSelectOptions>
+
+interface DataTableRowSelectOptions {
+    row: unknown;
+    index?: number | undefined;
+}
+
+type DataTableRowSelectProps = PartProps<"td", DataTableRowSelectOptions>;
+
 const DataTableSearch: PartComponent<"input">
 
 type DataTableSearchProps = PartProps<"input">;
+
+const DataTableSelectAll: PartComponent<"th">
+
+type DataTableSelectAllProps = PartProps<"th">;
 
 interface DataTableSlots<Row = unknown> extends DefaultSlot {
     empty?: (() => VNodeChild) | undefined;
@@ -578,6 +591,7 @@ function useDataTable<Row>(options: MaybeRefOrGetter<UseDataTableOptions<Row>>):
 interface UseDataTableOptions<Row = unknown> extends Omit<DataTableOptions<Row>, "columns"> {
     columns: readonly DataTableColumn<Row>[];
     onQueryChange?: ((query: DataTableQuery) => void) | undefined;
+    onSelectedChange?: ((keys: string[]) => void) | undefined;
 }
 
 type UseDataTableReturn<Row = unknown> = ComputedRef<DataTableApi<Row, HTMLAttributes> & {
@@ -2043,6 +2057,9 @@ interface Texts {
         noResults: string;
         results: (count: number) => string;
         pages: (table: string | undefined) => string;
+        selectAll: string;
+        selectRow: (row: string) => string;
+        row: (n: number) => string;
     };
     datePicker: {
         trigger: (open: boolean) => string;

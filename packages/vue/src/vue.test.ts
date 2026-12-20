@@ -600,6 +600,72 @@ it('data table: pages, the query from the app, and the words of the texts', asyn
   expect(texts('table[aria-label="Empty"] tbody td')).toEqual(['Hozircha qator yo‘q'])
 })
 
+it('data table: boxes select rows, the header box the page, and a form gets the keys', async () => {
+  const change = vi.fn()
+  await render(() =>
+    h('form', [
+      h(DataTable as never, {
+        rows: people,
+        columns: peopleColumns,
+        label: 'Pick',
+        selectable: true,
+        name: 'people',
+        defaultSelected: [2],
+        'onUpdate:selected': change,
+      }),
+    ]),
+  )
+  const boxes = () => [
+    ...document.querySelectorAll<HTMLInputElement>('tbody input[type="checkbox"]'),
+  ]
+  const all = find('thead input[type="checkbox"]') as HTMLInputElement
+  await nextTick()
+  expect(boxes().map((box) => box.checked)).toEqual([false, true, false])
+  expect(boxes()[0]?.getAttribute('aria-label')).toBe('Select Ali')
+  expect(all.indeterminate).toBe(true)
+  expect(find('tbody tr[data-selected]').textContent).toContain('Oʻrol')
+  boxes()[0]?.click()
+  await nextTick()
+  expect(change).toHaveBeenLastCalledWith(['1', '2'])
+  all.click()
+  await nextTick()
+  expect(change).toHaveBeenLastCalledWith(['1', '2', '3'])
+  expect(all.checked).toBe(true)
+  expect(all.indeterminate).toBe(false)
+  expect(new FormData(find('form') as HTMLFormElement).getAll('people')).toEqual(['1', '2', '3'])
+  all.click()
+  await nextTick()
+  expect(change).toHaveBeenLastCalledWith([])
+  expect(document.querySelectorAll('input[type="hidden"]')).toHaveLength(0)
+})
+
+it('data table: a selection that the app keeps as it was shows as it was', async () => {
+  const change = vi.fn()
+  await render(() =>
+    h(DataTable as never, {
+      rows: people,
+      columns: peopleColumns,
+      label: 'Kept',
+      selectable: true,
+      selected: [1],
+      'onUpdate:selected': change,
+    }),
+  )
+  const row = find('tbody input[type="checkbox"]') as HTMLInputElement
+  const all = find('thead input[type="checkbox"]') as HTMLInputElement
+  row.click()
+  await nextTick()
+  await nextTick()
+  expect(change).toHaveBeenLastCalledWith([])
+  expect(row.checked).toBe(true)
+  all.click()
+  await nextTick()
+  await nextTick()
+  expect(change).toHaveBeenLastCalledWith(['1', '2', '3'])
+  expect(all.checked).toBe(false)
+  expect(all.indeterminate).toBe(true)
+})
+
 it('looks: a card, a tag, a skeleton, and an empty state with the words of the texts', async () => {
   await render(() =>
     h(ShapeonProvider, { texts: uz }, () => [
