@@ -1,5 +1,11 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vitepress'
 import frameworks from '../frameworks.json'
+
+/** The version on npm: every @shapeon package has the same one. */
+const version: string = JSON.parse(
+  readFileSync(new URL('../../packages/core/package.json', import.meta.url), 'utf8'),
+).version
 
 const site = 'https://shapeon.onlibs.dev'
 const keys = frameworks.map((item) => item.key)
@@ -46,6 +52,13 @@ export default defineConfig({
       { text: 'Components', link: '/components/', activeMatch: '^/components/' },
       { text: 'Roadmap', link: '/roadmap' },
       { text: 'Releases', link: '/releases' },
+      {
+        text: `v${version}`,
+        items: [
+          { text: 'npm', link: 'https://www.npmjs.com/org/shapeon' },
+          { text: 'GitHub releases', link: 'https://github.com/onlibs/shapeon/releases' },
+        ],
+      },
     ],
     socialLinks: [{ icon: 'github', link: 'https://github.com/onlibs/shapeon' }],
     sidebar: {

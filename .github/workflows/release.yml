@@ -10,6 +10,11 @@ name: Release
 # scripts/npm-trust.sh, after the first version was published by hand). The
 # repository is public, so npm adds provenance: it checks that `repository`
 # in each package.json names this repository.
+#
+# Then the version gets one GitHub release (`v0.3.0`, its notes from
+# docs/releases.md), `main` moves to its commit, and the docs are built from
+# `main`: `main` is always the last version on npm, and so is the site. A
+# pre-release (`0.3.0-rc.0`) gets its GitHub release only.
 on:
   push:
     branches: [dev]
@@ -19,7 +24,8 @@ on:
 concurrency: release
 
 permissions:
-  contents: write # the tags
+  contents: write # the tags, the GitHub release, main
+  actions: write # starts the docs workflow: a push by this workflow would not
   id-token: write # npm trusted publishing (OIDC)
 
 jobs:
@@ -30,6 +36,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The whole history: main moves only forward, which needs both commits.
+          fetch-depth: 0
 
       - uses: pnpm/action-setup@v4
 
@@ -67,3 +76,27 @@ jobs:
             fi
           done
           git push origin --tags
+
+      # Once the version is on npm: its GitHub release, then main on its commit
+      # and the docs from main. A rerun finds them done and changes nothing.
+      - name: GitHub release, main and docs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./packages/core/package.json').version")
+          npm view "@shapeon/core@$version" version >/dev/null 2>&1 || exit 0
+          tag="v$version"
+          case "$version" in *-*) kind=--prerelease ;; *) kind=--latest ;; esac
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            node scripts/release-notes.mjs "$version" > notes.md
+            gh release create "$tag" --target "$GITHUB_SHA" --title "$version" --notes-file notes.md "$kind"
+          fi
+          [ "$kind" = --latest ] || exit 0
+          git fetch -q origin main --tags
+          target=$(git rev-list -n 1 "refs/tags/$tag")
+          # Forward only: main is never rewritten.
+          if [ "$(git rev-parse origin/main)" != "$target" ] &&
+            git merge-base --is-ancestor origin/main "$target"; then
+            git push origin "$target:refs/heads/main"
+            gh workflow run docs.yml --ref main
+          fi

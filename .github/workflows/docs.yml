@@ -1,6 +1,8 @@
 name: Docs
 
-# Builds the docs from `dev` and publishes them at https://shapeon.onlibs.dev.
+# Builds the docs from `main`, the last version on npm, and publishes them at
+# https://shapeon.onlibs.dev. The release workflow starts it after it moves `main`: a push made
+# by a workflow starts no other workflow.
 #
 # The built site (HTML, CSS, JS) goes to the public repository onlibs/shapeon-docs, whose
 # Pages serve the domain; the sources stay here. Set up while this repository was private:
@@ -10,7 +12,7 @@ name: Docs
 
 on:
   push:
-    branches: [dev]
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -22,8 +24,8 @@ permissions:
 
 jobs:
   publish:
-    # Only what is merged goes public, also when the workflow is started by hand.
-    if: github.ref == 'refs/heads/dev'
+    # Only a released version goes public, also when the workflow is started by hand.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
