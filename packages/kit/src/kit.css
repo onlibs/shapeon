@@ -1,0 +1,4 @@
+/* Shapeon kit: the tokens, the colour themes and the look of every component. */
+@import "./tokens.css";
+@import "./themes.css";
+@import "./components.css";

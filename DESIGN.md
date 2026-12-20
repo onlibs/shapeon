@@ -17,6 +17,7 @@ tayyor kit yoki dasturchining o'z CSS'i beradi. Writeon bilan bitta oila, lekin 
 | Avval hamma stilsiz komponentlar tugaydi, tayyor kit undan keyin alohida muhokama qilinadi | Qabul qilindi |
 | Ungacha sinov stillari faqat lokal playground'da turadi, npm'ga chiqmaydi | Qabul qilindi |
 | Faqat ko'rinishdan iborat komponentlar (Card, Tag, Skeleton, EmptyState) kit bosqichida | Qabul qilindi |
+| Kit: bitta uslub (neytral), standart rangi qora-oq, rangli temalar va to'q rejim bilan (87-qoida) | Qabul qilindi, 2026-12-20 |
 | 1.0 gacha API o'zgarishi mumkin, keyin faqat major'da: [VERSIONING.md](VERSIONING.md) | Qabul qilindi |
 | Quyidagi hamma narsa | Taklif, prototipda sinalgan joylari 10-bo'limda |
 
@@ -34,7 +35,7 @@ tayyor kit yoki dasturchining o'z CSS'i beradi. Writeon bilan bitta oila, lekin 
 | `@shapeon/react` | React 18+ komponentlari va hook'lari |
 | `@shapeon/vue` | Vue 3.5+ komponentlari va composable'lari (3.5: SSR'da barqaror `useId`) |
 | `@shapeon/mcp` | AI agentlar uchun MCP server |
-| `@shapeon/kit` (keyin) | Chiroyli tayyor ko'rinish. Stilsiz qism tugagach boshlanadi |
+| `@shapeon/kit` | Tayyor ko'rinish: bitta CSS fayl (`@shapeon/kit/kit.css`), har qanday frameworkda. O'z kit'i uchun `tokens.css` va `themes.css` alohida |
 | `playground/` (npm'ga chiqmaydi) | React va Vue'da sinov sahifalari va vaqtinchalik stillar |
 
 Kompaniya yoki loyihaning o'z kit'i alohida repo'da, shu paketlar ustiga quriladi.
@@ -153,6 +154,7 @@ const select = useSelect({ items: cities })
 84. Komponent o'zi chizadigan har bir tugma va ikonka part bo'ladi; part'ga children berilmasa, o'zining standart ichini chizadi. Shuning uchun faqat keraklisi almashtiriladi, qolgani o'zicha qoladi. Simple form'da shu part'ning ichi part nomi bilan almashtiriladi: React'da `ReactNode` prop, Vue'da kebab nomli slot (`indicator` → `CheckboxIndicator`, `prevTrigger` / `#prev-trigger` → `DatePickerPrevTrigger`, `increment` → `NumberInputIncrement`, `previous`/`next`/`ellipsis` → Pagination, `close` → `ToastClose`, `separator`). Shapeon qo'yadigan inline stil faqat ishlash uchun kerak bo'lganda (styling qo'llanmasida ro'yxat), va foydalanuvchining `style`i undan ustun: `attrsOver` uni xususiyatma-xususiyat ustiga qo'yadi (Vue'da avval `normalizeStyle`). Ikonkali tugmaning nomi ekran o'quvchi uchun texts'dan keladi, ikonkaga so'z kerak emas.
 85. Tashqaridan boshqarishning yagona yo'li `api`: holati bor har komponent Root'ida va simple form'ida hook qaytargan narsani oladi. Komponent shu holat bilan chiziladi, sahifa esa uni o'qiydi va amallarini (`setOpen`, `setValue`, `focus`…) istalgan joydan chaqiradi; holat reaktiv, obuna kerak emas. `api` bilan sozlamalar (Vue'da `v-model` va hodisalar ham) hook'da. Majburiy sozlamasi bor komponentlarda (`items`, `mask`, `pageCount`) turlar sozlamani yoki `api`ni oladi, ikkalasini emas; hammasida dasturchi rejimida konsol `api` yonida berilgan sozlamani aytadi. Hook o'zi qaysi Field ichida chaqirilganini va o'z sozlamalarini belgilab qo'yadi: Root va simple form ro'yxatni, katak sonini, fayl chegarasini undan oladi; boshqa Field ichidagi Root ogohlantiradi. `api` birinchi render'dan beriladi yoki umuman berilmaydi: React'da hook'lar tartibi uchun, o'zgarsa aniq xato; Vue'da konsol aytadi. Submenu `api` olmaydi. Toaster store orqali (`toaster.show`), ConfirmDialog `open`/`onOpenChange` orqali boshqariladi: ConfirmDialog `api` olmaydi, chunki holatini o'zi ushlaydi.
 86. Umumiy narsalar hamma komponentda bir xil nomlanadi: `open`/`setOpen`, `value`/`setValue`/`clear`, ko'pdan bittasi `remove`, `checked`/`setChecked`, `focus`, kalendar `goToPrev`/`goToNext`/`canGoPrev`/`canGoNext`, uzun ro'yxat `hasMore`/`loading`/`loadMore`. `open` faqat popup ochiq-yopiqligi (FileUpload'dagi fayl oynasi `openFilePicker`). Nom o'zgarsa, eskisi `@deprecated` bo'lib ishlayveradi, dasturchi rejimida bir marta yangi nomini aytadi (`deprecated()` core'da) va keyingi minor versiyada olib tashlanadi; releases sahifasi eski va yangisini yonma-yon ko'rsatadi.
+87. Kit bitta uslubda: neytral (oq fon, nozik chiziqlar, o'rtacha radius). Uch uslub (neytral, yumshoq, korporativ) haqiqiy komponentlarda solishtirildi (#44), foydalanuvchi neytralni tanladi. Standart asosiy rang qora-oq (yorug' rejimda qora, to'q rejimda oq); rangli temalar: `blue`, `green`, `violet`, `orange`, `rose`, qaytarish uchun `mono`. Har temada oq matn asosiy rang ustida 4.5:1 dan kam emas, shuning uchun to'q rejimda ham bir xil to'q rang. Tugma turi va o'lchami yangi prop emas, atribut: `data-variant="primary|ghost|danger"`, `data-size="sm|lg"`. Kit CSS'i bitta fayl, build `@import`larni joyiga qo'yadi (bitta so'rov). Paket hozircha `private`: birinchi nashr reliz PR'ida qo'lda, keyin trusted publishing.
 
 ## 5. Stil shartnomasi
 
@@ -169,9 +171,9 @@ const select = useSelect({ items: cities })
 - Faqat mantiqiy xossalar (`margin-inline`, `inset-inline`): RTL keyin qayta yozishsiz qo'shiladi.
 - `prefers-reduced-motion` va `forced-colors` qo'llanadi.
 
-## 6. Tokenlar (kit bosqichi uchun qoralama)
+## 6. Tokenlar
 
-Stilsiz komponentlarga token kerak emas. Bu ro'yxat kit muhokamasida qayta ko'riladi.
+Stilsiz komponentlarga token kerak emas: tokenlar `@shapeon/kit`da (`tokens.css`).
 
 Prefiks `--shapeon-`. Komponent faqat ma'noli nomni ishlatadi, aniq rangni emas.
 
@@ -186,7 +188,8 @@ Prefiks `--shapeon-`. Komponent faqat ma'noli nomni ishlatadi, aniq rangni emas.
 | O'lcham | `control-sm/md/lg`, `space-1…8` |
 | Matn o'lchami | `font`, `text-xs…2xl` |
 
-- Yorug' va to'q rejim bir xil nomlar bilan. Kontrast 4.5:1 dan past bo'lsa, test o'tmaydi.
+- Yorug' va to'q rejim bir xil nomlar bilan: rang `light-dark()` bilan yoziladi, rejimni elementning `color-scheme`i tanlaydi (`data-shapeon-mode="light|dark|system"` yoki ilovaning o'zi). Matn kontrasti 4.5:1, maydon chizig'i 3:1 dan past bo'lsa, `contrast.test.ts` o'tmaydi.
+- Asosiy rang bitta: `--shapeon-accent` (yonida `-fg` va `-text`). Hover, och fon va fokus halqasi undan `color-mix()` bilan yasaladi. Tema (`data-shapeon-theme`) faqat shu uchtasini almashtiradi.
 - Zichlik `data-density`: `compact` (zich jadval va panellar), `normal` (oddiy sahifalar), `touch` (sensorli ekran).
 - Kit ixtiyoriy ravishda `--writeon-*`ni ham to'ldiradi, muharrir bir xil ko'rinadi.
 

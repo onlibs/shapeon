@@ -345,6 +345,8 @@ importers:
         specifier: 1.49.0
         version: 1.49.0
 
+  packages/kit: {}
+
   packages/react:
     dependencies:
       '@shapeon/core':
@@ -382,6 +384,9 @@ importers:
 
   playground:
     dependencies:
+      '@shapeon/kit':
+        specifier: workspace:*
+        version: link:../packages/kit
       '@shapeon/react':
         specifier: workspace:*
         version: link:../packages/react

@@ -137,7 +137,10 @@ if (!check) mkdirSync(out, { recursive: true })
 for (const dir of readdirSync(join(repo, 'packages')).sort()) {
   const root = join(repo, 'packages', dir)
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
-  const text = report(pkg, entries(root, pkg))
+  const list = entries(root, pkg)
+  // A package with no types, such as the CSS of the kit, has no API to report.
+  if (list.length === 0) continue
+  const text = report(pkg, list)
   const file = join(out, `${dir}.d.ts`)
   const current = existsSync(file) ? readFileSync(file, 'utf8') : null
   if (current === text) continue
