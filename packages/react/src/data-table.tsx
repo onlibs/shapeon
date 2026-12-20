@@ -1,0 +1,411 @@
+/**
+ * A table of rows: ordered by a column, found by a search, filtered by the app's own fields, on
+ * pages. The rows are worked out in the browser.
+ *
+ * @packageDocumentation
+ */
+
+import {
+  type DataTableColumn as CoreColumn,
+  columnValue,
+  connectDataTable,
+  type DataTableApi,
+  type DataTableOptions,
+  type DataTablePage,
+  type DataTableQuery,
+  type DataTableSort,
+  dataTableOptionKeys,
+  dataTableQuery,
+  dataTableStatusDelay,
+  goToPage,
+  matchRows,
+  missingRoot,
+  type SortDirection,
+  searchIndex,
+  splitProps,
+} from '@shapeon/core'
+import { normalizeProps } from '@zag-js/react'
+import {
+  type ComponentPropsWithRef,
+  createContext,
+  type HTMLAttributes,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import { type OptionsOrApi, useGiven } from './internal/given'
+import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
+import { useTexts } from './internal/texts'
+import { Pagination } from './pagination'
+
+export type { DataTablePage, DataTableQuery, DataTableSort, SortDirection }
+
+/** A column: its header, what its cells show, and how its value is read, ordered and found. */
+export interface DataTableColumn<Row = unknown> extends CoreColumn<Row> {
+  /** The header. Default: the key. */
+  label?: ReactNode
+  /** What a cell shows. Default: the value as text. */
+  cell?: ((row: Row, value: unknown) => ReactNode) | undefined
+}
+
+export interface UseDataTableOptions<Row = unknown> extends Omit<DataTableOptions<Row>, 'columns'> {
+  /**
+   * The columns. Keep the array the same between renders (outside the component, or in
+   * `useMemo`): a new one works the rows out again.
+   */
+  columns: readonly DataTableColumn<Row>[]
+  /** Called with the new query: a sort, a search, a filter, a page. */
+  onQueryChange?: ((query: DataTableQuery) => void) | undefined
+}
+
+/** State and attributes of a data table, for your own markup. */
+export type UseDataTableReturn<Row = unknown> = DataTableApi<Row, HTMLAttributes<HTMLElement>> & {
+  /** The columns, as given. */
+  columns: readonly DataTableColumn<Row>[]
+}
+
+/** The data table without components: spread the attributes on your own elements. */
+export function useDataTable<Row>(options: UseDataTableOptions<Row>): UseDataTableReturn<Row> {
+  const texts = useTexts()
+  const [own, setOwn] = useState(() => dataTableQuery(options.defaultQuery))
+  const given = options.query
+  const query = useMemo(() => (given ? dataTableQuery(given) : own), [given, own])
+  const { rows, columns } = options
+  const locale = options.locale ?? texts.locale
+  const searching = query.search.trim() !== ''
+  // The texts of the search, once for these rows and columns; only when a search needs them.
+  const index = useMemo(
+    () => (searching ? searchIndex(rows, columns) : undefined),
+    [rows, columns, searching],
+  )
+  // Not the page: another page of the same rows works out nothing again.
+  const { sort, search, filters } = query
+  const matched = useMemo(
+    () => matchRows(rows, columns, { sort, search, filters }, locale, index),
+    [rows, columns, sort, search, filters, locale, index],
+  )
+  const change = (next: DataTableQuery) => {
+    setOwn(next)
+    options.onQueryChange?.(next)
+  }
+  const table = connectDataTable<Row, HTMLAttributes<HTMLElement>>(
+    options,
+    query,
+    matched,
+    change,
+    normalizeProps,
+    texts.dataTable,
+  )
+  // Fewer rows than before: the page that is shown is the last, and the query says so too, so
+  // that an address made from it opens a page that is there.
+  const shown = table.page
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when the two pages part, not on every new handler.
+  useEffect(() => {
+    if (shown !== query.page) change(goToPage(query, shown))
+  }, [shown, query.page])
+  return { ...table, columns }
+}
+
+/**
+ * The count of rows for screen readers, a moment after the search or a filter stops changing:
+ * not on every key, and not on the first render.
+ */
+function useSaidLater(text: string): string {
+  const [said, setSaid] = useState('')
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current) {
+      first.current = false
+      return
+    }
+    const timer = setTimeout(() => setSaid(text), dataTableStatusDelay)
+    return () => clearTimeout(timer)
+  }, [text])
+  return said
+}
+
+const DataTableContext = /* @__PURE__ */ createContext<UseDataTableReturn | null>(null)
+
+function useDataTableContext(part: string): UseDataTableReturn {
+  const context = useContext(DataTableContext)
+  if (!context) throw missingRoot(part, 'DataTableRoot')
+  return context
+}
+
+export type DataTableRootProps<Row = unknown> = OptionsOrApi<
+  UseDataTableOptions<Row>,
+  UseDataTableReturn<Row>
+> &
+  Omit<ComponentPropsWithRef<'div'>, keyof UseDataTableOptions | 'api'>
+
+const rootKeys: Record<keyof UseDataTableOptions, true> = {
+  ...dataTableOptionKeys,
+  onQueryChange: true,
+}
+
+/**
+ * Holds the state. Renders a `<div>` around the table and what goes with it; without children,
+ * the table and its pages.
+ */
+export const DataTableRoot: <Row>(props: DataTableRootProps<Row>) => ReactNode =
+  /* @__PURE__ */ definePart('DataTableRoot', (props, ref) => {
+    const { api: given, ...own } = props as DataTableRootProps
+    const [options, rest] = splitProps<UseDataTableOptions>(own, rootKeys)
+    const { children, ...attrs } = rest as { children?: ReactNode }
+    const table = useGiven('DataTableRoot', given, useDataTable, options) as UseDataTableReturn
+    const said = useSaidLater(table.statusText)
+    return (
+      <DataTableContext.Provider value={table}>
+        {renderPart(
+          'div',
+          attrs,
+          { ...table.getRootProps() },
+          ref,
+          <>
+            {children ?? (
+              <>
+                <DataTableTable />
+                <DataTablePagination />
+              </>
+            )}
+            <span {...table.getStatusProps()}>{said}</span>
+          </>,
+        )}
+      </DataTableContext.Provider>
+    )
+  }) as never
+
+export type DataTableSearchProps = PartProps<'input'>
+
+/** The search field. Each word is found in any column that is searched. */
+export const DataTableSearch: PartComponent<'input'> = /* @__PURE__ */ definePart<'input'>(
+  'DataTableSearch',
+  (props, ref) =>
+    renderPart('input', props, { ...useDataTableContext('DataTableSearch').getSearchProps() }, ref),
+)
+
+export type DataTableTableProps = PartProps<'table'>
+
+/** The `<table>`. Without children, its head and its body. */
+export const DataTableTable: PartComponent<'table'> = /* @__PURE__ */ definePart<'table'>(
+  'DataTableTable',
+  (props, ref) =>
+    renderPart(
+      'table',
+      props,
+      { ...useDataTableContext('DataTableTable').getTableProps() },
+      ref,
+      <>
+        <DataTableHead />
+        <DataTableBody />
+      </>,
+    ),
+)
+
+export type DataTableHeadProps = PartProps<'thead'>
+
+/** The `<thead>` with its row. Without children, a header cell for each column. */
+export const DataTableHead: PartComponent<'thead'> = /* @__PURE__ */ definePart<'thead'>(
+  'DataTableHead',
+  ({ children, ...props }, ref) => {
+    const table = useDataTableContext('DataTableHead')
+    return renderPart(
+      'thead',
+      props,
+      { ...table.getHeadProps() },
+      ref,
+      <tr {...table.getHeaderRowProps()}>
+        {children ??
+          table.columns.map((column) => <DataTableHeaderCell key={column.key} column={column} />)}
+      </tr>,
+    )
+  },
+)
+
+export interface DataTableHeaderCellOptions {
+  /** The column of this header. */
+  column: DataTableColumn<never>
+}
+
+export type DataTableHeaderCellProps = PartProps<'th', DataTableHeaderCellOptions>
+
+/**
+ * The header of a column, `aria-sort` on it. A column that can be ordered gets a button: a click
+ * orders by it, up, down, then as the rows came. Children take the place of the label.
+ */
+export const DataTableHeaderCell: PartComponent<'th', DataTableHeaderCellOptions> =
+  /* @__PURE__ */ definePart<'th', DataTableHeaderCellOptions>(
+    'DataTableHeaderCell',
+    ({ column, children, ...props }, ref) => {
+      const table = useDataTableContext('DataTableHeaderCell')
+      const one = column as DataTableColumn
+      const label = children ?? one.label ?? one.key
+      return renderPart(
+        'th',
+        props,
+        { ...table.getHeaderCellProps(one) },
+        ref,
+        one.sortable ? (
+          <button {...table.getSortTriggerProps(one)}>
+            {label}
+            <span {...table.getSortIndicatorProps(one)} />
+          </button>
+        ) : (
+          label
+        ),
+      )
+    },
+  )
+
+export type DataTableBodyProps = PartProps<'tbody'>
+
+/** The `<tbody>`. Without children, the rows of the page, or the empty row when there are none. */
+export const DataTableBody: PartComponent<'tbody'> = /* @__PURE__ */ definePart<'tbody'>(
+  'DataTableBody',
+  (props, ref) => {
+    const table = useDataTableContext('DataTableBody')
+    const start = (table.page - 1) * table.query.pageSize
+    return renderPart(
+      'tbody',
+      props,
+      { ...table.getBodyProps() },
+      ref,
+      table.rows.length > 0 ? (
+        table.rows.map((row, index) => (
+          <DataTableRow key={table.keys[index] ?? index} row={row} index={start + index} />
+        ))
+      ) : (
+        <DataTableEmpty />
+      ),
+    )
+  },
+)
+
+export interface DataTableRowOptions {
+  /** The row of data. */
+  row: unknown
+  /** Its place in all the rows that match, from 0. */
+  index?: number | undefined
+}
+
+export type DataTableRowProps = PartProps<'tr', DataTableRowOptions>
+
+/** One row. Without children, a cell for each column. */
+export const DataTableRow: PartComponent<'tr', DataTableRowOptions> = /* @__PURE__ */ definePart<
+  'tr',
+  DataTableRowOptions
+>('DataTableRow', ({ row, index = 0, ...props }, ref) => {
+  const table = useDataTableContext('DataTableRow')
+  return renderPart(
+    'tr',
+    props,
+    { ...table.getRowProps(row, index as number) },
+    ref,
+    table.columns.map((column) => <DataTableCell key={column.key} column={column} row={row} />),
+  )
+})
+
+export interface DataTableCellOptions {
+  /** The column of this cell. */
+  column: DataTableColumn<never>
+  /** The row of this cell. */
+  row: unknown
+}
+
+export type DataTableCellProps = PartProps<'td', DataTableCellOptions>
+
+/** One cell. Without children, the column's `cell`, else its value as text. */
+export const DataTableCell: PartComponent<'td', DataTableCellOptions> = /* @__PURE__ */ definePart<
+  'td',
+  DataTableCellOptions
+>('DataTableCell', ({ column, row, ...props }, ref) => {
+  const table = useDataTableContext('DataTableCell')
+  const one = column as DataTableColumn
+  const value = columnValue(one, row)
+  return renderPart(
+    'td',
+    props,
+    { ...table.getCellProps(one, row) },
+    ref,
+    one.cell ? one.cell(row, value) : asText(value),
+  )
+})
+
+/** A value as a cell shows it by default. */
+const asText = (value: unknown): string =>
+  value === null || value === undefined
+    ? ''
+    : Array.isArray(value)
+      ? value.map(asText).join(', ')
+      : String(value)
+
+export type DataTableEmptyProps = PartProps<'tr'>
+
+/**
+ * The row in the place of the rows when there are none: one cell across the columns. Without
+ * children, the texts: "No rows yet", or "Nothing found" after a search or a filter.
+ */
+export const DataTableEmpty: PartComponent<'tr'> = /* @__PURE__ */ definePart<'tr'>(
+  'DataTableEmpty',
+  ({ children, ...props }, ref) => {
+    const table = useDataTableContext('DataTableEmpty')
+    return renderPart(
+      'tr',
+      props,
+      { ...table.getEmptyProps() },
+      ref,
+      <td {...table.getEmptyCellProps()}>{children ?? table.emptyText}</td>,
+    )
+  },
+)
+
+export type DataTablePaginationProps = Omit<
+  ComponentPropsWithRef<typeof Pagination>,
+  'pageCount' | 'page' | 'onPageChange' | 'api'
+>
+
+/** The pages of the table: a `Pagination` on its state. Nothing while all rows fit on one page. */
+export function DataTablePagination(props: DataTablePaginationProps): ReactNode {
+  const table = useDataTableContext('DataTablePagination')
+  if (table.pageCount <= 1) return null
+  return (
+    <Pagination
+      label={table.pagesLabel}
+      {...(props as object)}
+      pageCount={table.pageCount}
+      page={table.page}
+      onPageChange={table.setPage}
+    />
+  )
+}
+
+export type DataTableProps<Row = unknown> = DataTableRootProps<Row> & {
+  /** Shows a search field over the table. */
+  searchable?: boolean | undefined
+}
+
+/**
+ * A whole data table in one element: the search when `searchable`, the table, its pages.
+ *
+ * @example
+ * ```tsx
+ * const columns = [
+ *   { key: 'name', label: 'Name', sortable: true },
+ *   { key: 'total', label: 'Total', sortable: true, align: 'end' },
+ * ]
+ * <DataTable rows={orders} columns={columns} label="Orders" searchable />
+ * ```
+ */
+export const DataTable: <Row>(props: DataTableProps<Row>) => ReactNode = /* @__PURE__ */ definePart(
+  'DataTable',
+  ({ searchable, ...props }, ref) => (
+    <DataTableRoot {...(props as DataTableRootProps)} ref={ref as never}>
+      {searchable ? <DataTableSearch /> : null}
+      <DataTableTable />
+      <DataTablePagination />
+    </DataTableRoot>
+  ),
+) as never

@@ -153,6 +153,8 @@ function checkItems(component: string, items: readonly {
 
 function checkPicture(image: HTMLImageElement, done: (loaded: boolean) => void): void;
 
+const columnValue: <Row>(column: DataTableColumn<Row>, row: Row) => unknown
+
 interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
     open: boolean;
     setOpen(open: boolean): void;
@@ -252,6 +254,8 @@ function connectCheckboxGroup<Item extends ItemData, Props = Attrs>(id: string, 
 
 function connectCombobox<Item extends ItemData, Props = Attrs>(service: Service, options: Pick<ComboboxOptions<Item>, "name" | "form" | "disabled" | "emptyLabel" | "loadingLabel" | "hasMore">, state: ComboboxState<Item>, handlers: Pick<ComboboxHandlers<Item>, "onValueChange" | "onType" | "onLeave">, normalize: Normalize, field: FieldControl | undefined, texts?: Texts["combobox"], more?: MoreLoader): ComboboxApi<Item, Props>;
 
+function connectDataTable<Row, Props = Attrs>(options: DataTableOptions<Row>, query: DataTableQuery, matched: readonly Row[], onQueryChange: (query: DataTableQuery) => void, normalize: Normalize, texts?: Texts["dataTable"]): DataTableApi<Row, Props>;
+
 function connectDatePicker<Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined, form: DatePickerForm, texts?: Texts["datePicker"]): DatePickerApi<Props>;
 
 function connectDialog<Props = Attrs>(service: Service, normalize: Normalize): DialogApi<Props>;
@@ -305,6 +309,37 @@ function createNumberSpinner(): NumberSpinner;
 
 function createToastStore<Content>(): ToastStore<Content>;
 
+interface DataTableApi<Row = unknown, Props = Attrs> extends DataTablePage<Row> {
+    query: DataTableQuery;
+    matched: readonly Row[];
+    setQuery(query: DataTableQuery): void;
+    toggleSort(key: string): void;
+    setSort(sort: DataTableSort | null): void;
+    setSearch(search: string): void;
+    setFilter(key: string, value: unknown): void;
+    setPage(page: number): void;
+    setPageSize(pageSize: number): void;
+    keyOf(row: Row, index: number): string;
+    keys: string[];
+    statusText: string;
+    emptyText: string;
+    pagesLabel: string;
+    getRootProps(): Props;
+    getSearchProps(): Props;
+    getStatusProps(): Props;
+    getTableProps(): Props;
+    getHeadProps(): Props;
+    getHeaderRowProps(): Props;
+    getHeaderCellProps(column: DataTableColumn<Row>): Props;
+    getSortTriggerProps(column: DataTableColumn<Row>): Props;
+    getSortIndicatorProps(column: DataTableColumn<Row>): Props;
+    getBodyProps(): Props;
+    getRowProps(row: Row, index: number): Props;
+    getCellProps(column: DataTableColumn<Row>, row: Row): Props;
+    getEmptyProps(): Props;
+    getEmptyCellProps(): Props;
+}
+
 interface DataTableColumn<Row = unknown> {
     key: string;
     value?: ((row: Row) => unknown) | undefined;
@@ -312,6 +347,20 @@ interface DataTableColumn<Row = unknown> {
     compare?: ((a: unknown, b: unknown) => number) | undefined;
     searchable?: boolean | undefined;
     filter?: ((value: unknown, filter: unknown, row: Row) => boolean) | undefined;
+    align?: "start" | "center" | "end" | undefined;
+}
+
+const dataTableOptionKeys: Record<keyof DataTableOptions, true>
+
+interface DataTableOptions<Row = unknown> {
+    rows: readonly Row[];
+    columns: readonly DataTableColumn<Row>[];
+    rowKey?: string | ((row: Row) => string | number) | undefined;
+    query?: Partial<DataTableQuery> | undefined;
+    defaultQuery?: Partial<DataTableQuery> | undefined;
+    locale?: string | undefined;
+    label?: string | undefined;
+    searchLabel?: string | undefined;
 }
 
 interface DataTablePage<Row> {
@@ -347,6 +396,8 @@ interface DataTableSort {
     key: string;
     direction: SortDirection;
 }
+
+const dataTableStatusDelay = 500
 
 interface DatePickerApi<Props = Attrs, Value extends IsoDate | DateRange = IsoDate | DateRange> {
     open: boolean;
@@ -1295,6 +1346,13 @@ interface Texts {
     confirmDialog: {
         confirm: string;
         cancel: string;
+    };
+    dataTable: {
+        search: string;
+        empty: string;
+        noResults: string;
+        results: (count: number) => string;
+        pages: (table: string | undefined) => string;
     };
     datePicker: {
         trigger: (open: boolean) => string;

@@ -70,3 +70,26 @@ export function placesAfter(
     })
   })
 }
+
+export interface Order {
+  id: number
+  customer: string
+  city: string
+  total: number
+}
+
+/** Orders for the data table: twelve, so that five on a page make three pages. */
+export const orders: Order[] = [
+  { id: 1, customer: 'Ali Valiyev', city: 'Tashkent', total: 120 },
+  { id: 2, customer: 'Oʻrol Karimov', city: 'Bukhara', total: 45 },
+  { id: 3, customer: 'Dilnoza Rahimova', city: 'Samarkand', total: 310 },
+  { id: 4, customer: 'Jasur Tursunov', city: 'Tashkent', total: 80 },
+  { id: 5, customer: 'Nigora Aliyeva', city: 'Khiva', total: 15 },
+  { id: 6, customer: 'Bekzod Qodirov', city: 'Nukus', total: 260 },
+  { id: 7, customer: 'Malika Usmonova', city: 'Tashkent', total: 95 },
+  { id: 8, customer: 'Sardor Ergashev', city: 'Bukhara', total: 175 },
+  { id: 9, customer: 'Zarina Nazarova', city: 'Samarkand', total: 60 },
+  { id: 10, customer: 'Otabek Yusupov', city: 'Andijan', total: 420 },
+  { id: 11, customer: 'Feruza Mirzayeva', city: 'Tashkent', total: 35 },
+  { id: 12, customer: 'Ulugʻbek Hasanov', city: 'Fergana', total: 150 },
+]

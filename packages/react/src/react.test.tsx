@@ -11,6 +11,7 @@ import { Checkbox, type UseCheckboxReturn, useCheckbox } from './checkbox'
 import { CheckboxGroup, useCheckboxGroup } from './checkbox-group'
 import { Combobox, type UseComboboxReturn, useCombobox } from './combobox'
 import { ConfirmDialog } from './confirm-dialog'
+import { DataTable, type DataTableColumn, type DataTableQuery } from './data-table'
 import {
   DatePicker,
   DateRangePicker,
@@ -318,6 +319,93 @@ it('an alert takes another role', async () => {
   expect(find('[role=note]').outerHTML).toBe(
     '<div role="note" class="a" data-shapeon="alert-root" data-type="warning"><div data-shapeon="alert-title">0</div></div>',
   )
+})
+
+const people = [
+  { id: 1, name: 'Ali', city: 'Toshkent', age: 31 },
+  { id: 2, name: 'Oʻrol', city: 'Buxoro', age: 24 },
+  { id: 3, name: 'Dilnoza', city: 'Toshkent', age: 45 },
+]
+const peopleColumns: DataTableColumn<(typeof people)[number]>[] = [
+  { key: 'name', label: 'Name', sortable: true },
+  { key: 'city', label: 'City' },
+  { key: 'age', label: 'Age', sortable: true, align: 'end', cell: (row) => <b>{row.age}</b> },
+]
+const texts = (selector: string) =>
+  [...document.querySelectorAll(selector)].map((element) => element.textContent)
+
+it('data table: the rows, a sort on a header, a search, and nothing found', async () => {
+  await render(<DataTable rows={people} columns={peopleColumns} label="People" searchable />)
+  const table = find('table')
+  expect(table.getAttribute('aria-label')).toBe('People')
+  expect(texts('th')).toEqual(['Name', 'City', 'Age'])
+  expect(texts('tbody tr td:first-child')).toEqual(['Ali', 'Oʻrol', 'Dilnoza'])
+  expect(find('td[data-align="end"]').innerHTML).toBe('<b>31</b>')
+  const [byName, byAge] = document.querySelectorAll<HTMLButtonElement>('th button')
+  expect(document.querySelectorAll('th')[1]?.getAttribute('aria-sort')).toBeNull()
+  // Up, down, then as they came.
+  await act(async () => byAge?.click())
+  expect(byAge?.closest('th')?.getAttribute('aria-sort')).toBe('ascending')
+  expect(texts('tbody td:first-child')).toEqual(['Oʻrol', 'Ali', 'Dilnoza'])
+  await act(async () => byAge?.click())
+  expect(texts('tbody td:first-child')).toEqual(['Dilnoza', 'Ali', 'Oʻrol'])
+  await act(async () => byAge?.click())
+  expect(byAge?.closest('th')?.getAttribute('aria-sort')).toBe('none')
+  expect(byName?.textContent).toBe('Name')
+  // The search: every word, any Uzbek apostrophe; the status says how many.
+  const search = find('input[type="search"]') as HTMLInputElement
+  expect(search.getAttribute('aria-label')).toBe('Search')
+  await act(async () => typeInto(search, "o'rol"))
+  expect(texts('tbody td:first-child')).toEqual(['Oʻrol'])
+  // Said a moment after the search stops changing.
+  await vi.waitFor(() => expect(find('[role="status"]').textContent).toBe('1 row'))
+  await act(async () => typeInto(search, 'nobody'))
+  expect(find('tbody td').getAttribute('colspan')).toBe('3')
+  expect(find('tbody td').textContent).toBe('Nothing found')
+  expect(find('[data-shapeon~="data-table-pagination"], nav')).toBeNull()
+})
+
+it('data table: pages, the query from the app, and the words of the texts', async () => {
+  const change = vi.fn()
+  const query: Partial<DataTableQuery> = {
+    pageSize: 2,
+    page: 2,
+    sort: { key: 'name', direction: 'asc' },
+  }
+  await render(
+    <ShapeonProvider texts={uz}>
+      <DataTable
+        rows={people}
+        columns={peopleColumns}
+        label="Paged"
+        query={query}
+        onQueryChange={change}
+      />
+      <DataTable rows={[]} columns={peopleColumns} label="Empty" />
+    </ShapeonProvider>,
+  )
+  // Ali, Dilnoza on the first page; Oʻrol on the second.
+  expect(texts('table[aria-label="Paged"] tbody td:first-child')).toEqual(['Oʻrol'])
+  const pages = find('nav')
+  expect(pages.getAttribute('aria-current')).toBeNull()
+  expect(texts('nav [aria-current="page"]')).toEqual(['2'])
+  await act(async () =>
+    (
+      find(
+        'nav button[aria-label="1-sahifa"], nav [data-shapeon~="pagination-page"]',
+      ) as HTMLElement
+    ).click(),
+  )
+  expect(change).toHaveBeenLastCalledWith({
+    ...query,
+    search: '',
+    filters: {},
+    cursor: null,
+    page: 1,
+  })
+  // Controlled: the page stays until the app gives the new one.
+  expect(texts('table[aria-label="Paged"] tbody td:first-child')).toEqual(['Oʻrol'])
+  expect(texts('table[aria-label="Empty"] tbody td')).toEqual(['Hozircha qator yo‘q'])
 })
 
 it('looks: a card, a tag, a skeleton, and an empty state with the words of the texts', async () => {

@@ -1296,6 +1296,101 @@
     padding-inline-start: 1rem;
   }
 
+  /* ---- Data table ---- */
+
+  :where([data-shapeon~="data-table-root"]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(var(--shapeon-space) * 3);
+    align-content: start;
+  }
+  :where([data-shapeon~="data-table-search"]) {
+    max-inline-size: 20rem;
+  }
+  :where([data-shapeon~="data-table-table"]) {
+    inline-size: 100%;
+    border-collapse: collapse;
+    color: var(--shapeon-color-fg);
+    font-size: var(--shapeon-text-md);
+    font-variant-numeric: tabular-nums;
+  }
+  :where([data-shapeon~="data-table-header-cell"]) {
+    padding: calc(var(--shapeon-space) * 2) calc(var(--shapeon-space) * 3);
+    border-block-end: 1px solid var(--shapeon-color-border);
+    color: var(--shapeon-color-fg-muted);
+    font-size: var(--shapeon-text-sm);
+    font-weight: var(--shapeon-weight-medium);
+    text-align: start;
+    white-space: nowrap;
+  }
+  :where([data-shapeon~="data-table-cell"]) {
+    padding: calc(var(--shapeon-space) * 2.5) calc(var(--shapeon-space) * 3);
+    border-block-end: 1px solid var(--shapeon-color-border);
+    text-align: start;
+  }
+  :where(
+    [data-shapeon~="data-table-header-cell"],
+    [data-shapeon~="data-table-cell"]
+  )[data-align="end"] {
+    text-align: end;
+  }
+  :where(
+    [data-shapeon~="data-table-header-cell"],
+    [data-shapeon~="data-table-cell"]
+  )[data-align="center"] {
+    text-align: center;
+  }
+  :where([data-shapeon~="data-table-row"]):hover {
+    background-color: var(--shapeon-color-hover);
+  }
+  /* The button of a header that orders: it looks like the header, with an arrow after it. */
+  :where([data-shapeon~="data-table-sort-trigger"]) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--shapeon-space);
+    margin: calc(var(--shapeon-space) * -1) calc(var(--shapeon-space) * -1.5);
+    padding: var(--shapeon-space) calc(var(--shapeon-space) * 1.5);
+    border: 0;
+    border-radius: var(--shapeon-radius-sm);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: inherit;
+    cursor: pointer;
+  }
+  :where([data-shapeon~="data-table-sort-trigger"]):hover,
+  :where([data-shapeon~="data-table-sort-trigger"]):not([data-direction="none"]) {
+    color: var(--shapeon-color-fg);
+  }
+  :where([data-shapeon~="data-table-sort-trigger"]):hover {
+    background-color: var(--shapeon-color-hover);
+  }
+  :where([data-shapeon~="data-table-sort-indicator"]) {
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+    background-color: currentColor;
+    mask: var(--shapeon-icon-sort) center / contain no-repeat;
+    opacity: 0.45;
+  }
+  :where([data-shapeon~="data-table-sort-indicator"][data-direction="asc"]) {
+    mask-image: var(--shapeon-icon-sort-up);
+    opacity: 1;
+  }
+  :where([data-shapeon~="data-table-sort-indicator"][data-direction="desc"]) {
+    mask-image: var(--shapeon-icon-sort-down);
+    opacity: 1;
+  }
+  :where(:root) {
+    --shapeon-icon-sort: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5M7 9l5-5 5 5'/%3E%3C/svg%3E");
+    --shapeon-icon-sort-up: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5m-6 6 6-6 6 6'/%3E%3C/svg%3E");
+    --shapeon-icon-sort-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14m6-6-6 6-6-6'/%3E%3C/svg%3E");
+  }
+  :where([data-shapeon~="data-table-empty-cell"]) {
+    padding: calc(var(--shapeon-space) * 8) calc(var(--shapeon-space) * 3);
+    color: var(--shapeon-color-fg-muted);
+    text-align: center;
+  }
+
   /* ---- Looks only: Card, Tag, Skeleton, EmptyState ---- */
 
   :where([data-shapeon~="card"]) {

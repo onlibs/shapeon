@@ -9,6 +9,11 @@
  * stay the same.
  */
 
+import { type Attrs, type Normalize, partsOf, visuallyHidden, warn } from './attrs'
+import { en, type Texts } from './texts'
+
+declare const process: { env: { NODE_ENV?: string } }
+
 /** The order of a column: up or down. */
 export type SortDirection = 'asc' | 'desc'
 
@@ -60,6 +65,8 @@ export interface DataTableColumn<Row = unknown> {
    * or within `{ from, to }`.
    */
   filter?: ((value: unknown, filter: unknown, row: Row) => boolean) | undefined
+  /** Where the text of the column stands, for your CSS as `data-align`. Numbers often `end`. */
+  align?: 'start' | 'center' | 'end' | undefined
 }
 
 /** One page of the rows that match. */
@@ -201,6 +208,9 @@ export const searchText = (text: string): string =>
 const own = Object.prototype.hasOwnProperty
 
 /** The value of a column in a row: only the row's own field, never one it inherits. */
+export const columnValue = <Row>(column: DataTableColumn<Row>, row: Row): unknown =>
+  readValue(column, row)
+
 const readValue = <Row>(column: DataTableColumn<Row>, row: Row): unknown => {
   if (column.value) return column.value(row)
   return typeof row === 'object' && row !== null && own.call(row, column.key)
@@ -475,5 +485,205 @@ function fromParam(text: string): unknown {
     return keys.length > 0 && keys.every((key) => key === 'from' || key === 'to') ? value : text
   } catch {
     return text
+  }
+}
+
+/** What the app gives a data table, as far as the core goes. */
+export interface DataTableOptions<Row = unknown> {
+  /** All rows, in the order they came. Give a new array when they change, or change them in place in Vue. */
+  rows: readonly Row[]
+  /** The columns: how to read, order, find and filter each value. */
+  columns: readonly DataTableColumn<Row>[]
+  /** What tells the rows apart: the key of a field, or a function. Default: `id`, else the place. */
+  rowKey?: string | ((row: Row) => string | number) | undefined
+  /** The query, to control it: set it with the change handler. */
+  query?: Partial<DataTableQuery> | undefined
+  /** The query at first, when `query` is not set: a sort, a page size, filters. */
+  defaultQuery?: Partial<DataTableQuery> | undefined
+  /** The language of the order of text. Default: the provider's, else `en-US`. */
+  locale?: string | undefined
+  /** The name of the table for screen readers, when no heading names it. */
+  label?: string | undefined
+  /** The name of the search field. Default: the provider's texts, else `Search`. */
+  searchLabel?: string | undefined
+}
+
+export const dataTableOptionKeys: Record<keyof DataTableOptions, true> = {
+  rows: true,
+  columns: true,
+  rowKey: true,
+  query: true,
+  defaultQuery: true,
+  locale: true,
+  label: true,
+  searchLabel: true,
+}
+
+export interface DataTableApi<Row = unknown, Props = Attrs> extends DataTablePage<Row> {
+  /** The query now. */
+  query: DataTableQuery
+  /** The rows that match on every page, in order. */
+  matched: readonly Row[]
+  /** Sets the whole query: the change handler is called. */
+  setQuery(query: DataTableQuery): void
+  /** Orders by a column: up, down, then as the rows came. */
+  toggleSort(key: string): void
+  /** Sets the order, or `null` for the order the rows came in. */
+  setSort(sort: DataTableSort | null): void
+  /** Sets the text to find. */
+  setSearch(search: string): void
+  /** Sets one filter; an empty value takes it off. */
+  setFilter(key: string, value: unknown): void
+  /** Goes to a page. */
+  setPage(page: number): void
+  /** Sets the number of rows on a page. */
+  setPageSize(pageSize: number): void
+  /** The key of a row, from `rowKey`. */
+  keyOf(row: Row, index: number): string
+  /** The keys of the rows of the page, in order, each one once: a repeated key gets its place. */
+  keys: string[]
+  /** What screen readers hear after the search or a filter changes; render it in the root. */
+  statusText: string
+  /** What the table shows when no row is there or none matches; empty while there are rows. */
+  emptyText: string
+  /** The name of the table's pages for screen readers: each landmark has a name of its own. */
+  pagesLabel: string
+  getRootProps(): Props
+  getSearchProps(): Props
+  getStatusProps(): Props
+  getTableProps(): Props
+  getHeadProps(): Props
+  getHeaderRowProps(): Props
+  getHeaderCellProps(column: DataTableColumn<Row>): Props
+  getSortTriggerProps(column: DataTableColumn<Row>): Props
+  getSortIndicatorProps(column: DataTableColumn<Row>): Props
+  getBodyProps(): Props
+  getRowProps(row: Row, index: number): Props
+  getCellProps(column: DataTableColumn<Row>, row: Row): Props
+  getEmptyProps(): Props
+  getEmptyCellProps(): Props
+}
+
+/** Keys already warned about: once each. */
+const repeated = /* @__PURE__ */ new Set<string>()
+
+/** How long screen readers wait after the last change of the search before hearing the count. */
+export const dataTableStatusDelay = 500
+
+/** Whether a query lets through less than every row: a search or a filter is set. */
+const narrows = (query: DataTableQuery) =>
+  query.search.trim() !== '' ||
+  Object.keys(query.filters).some((key) => !isEmpty(query.filters[key]))
+
+/**
+ * A data table: its query, the page of rows, and the attributes of its parts. `matched` comes
+ * from `matchRows`, kept by the adapter while the rows, the columns and what is shown stay.
+ */
+export function connectDataTable<Row, Props = Attrs>(
+  options: DataTableOptions<Row>,
+  query: DataTableQuery,
+  matched: readonly Row[],
+  onQueryChange: (query: DataTableQuery) => void,
+  normalize: Normalize,
+  texts: Texts['dataTable'] = en.dataTable,
+): DataTableApi<Row, Props> {
+  const part = partsOf<Props>('data-table', normalize)
+  const page = pageRows(matched, query)
+  const set = (next: DataTableQuery) => {
+    if (next !== query) onQueryChange(next)
+  }
+  const toggleSort = (key: string) => set(sortBy(query, key))
+  const directionOf = (column: DataTableColumn<Row>) =>
+    query.sort?.key === column.key ? query.sort.direction : undefined
+  const { rowKey = 'id' } = options
+  const keyOf = (row: Row, index: number) => {
+    const key =
+      typeof rowKey === 'function'
+        ? rowKey(row)
+        : typeof row === 'object' && row !== null && own.call(row, rowKey)
+          ? (row as Record<string, unknown>)[rowKey]
+          : undefined
+    return key === undefined || key === null ? `#${index}` : String(key)
+  }
+  const searched = narrows(query)
+  const start = (page.page - 1) * atLeastOne(query.pageSize)
+  const keys: string[] = []
+  const seen = new Set<string>()
+  page.rows.forEach((row, at) => {
+    let key = keyOf(row, start + at)
+    if (seen.has(key)) {
+      if (process.env.NODE_ENV !== 'production' && !repeated.has(key)) {
+        repeated.add(key)
+        warn(`DataTable: two rows have the key "${key}": give \`rowKey\` a field that is unique.`)
+      }
+      for (let extra = start + at; seen.has(key); extra++) key = `${key}#${extra}`
+    }
+    seen.add(key)
+    keys.push(key)
+  })
+  return {
+    ...page,
+    query,
+    matched,
+    setQuery: set,
+    toggleSort,
+    setSort: (sort) => set(fromStart({ ...query, sort })),
+    setSearch: (search) => set(searchFor(query, search)),
+    setFilter: (key, value) => set(filterBy(query, key, value)),
+    setPage: (target) => set(goToPage(query, Math.min(atLeastOne(target), page.pageCount))),
+    setPageSize: (size) => set(withPageSize(query, size)),
+    keyOf,
+    keys,
+    statusText: searched ? texts.results(page.total) : '',
+    emptyText: page.total > 0 ? '' : searched ? texts.noResults : texts.empty,
+    pagesLabel: texts.pages(options.label),
+    getRootProps: () => part('root', {}),
+    getSearchProps: () =>
+      normalize.element({
+        'data-shapeon': 'input data-table-search',
+        type: 'search',
+        autoComplete: 'off',
+        value: query.search,
+        'aria-label': options.searchLabel ?? texts.search,
+        onChange: (event: { currentTarget: { value: string } }) =>
+          set(searchFor(query, event.currentTarget.value)),
+      } as Attrs) as Props,
+    getStatusProps: () => part('status', { role: 'status', style: visuallyHidden }),
+    getTableProps: () => part('table', { 'aria-label': options.label }),
+    getHeadProps: () => part('head', {}),
+    getHeaderRowProps: () => part('header-row', {}),
+    getHeaderCellProps: (column) => {
+      const direction = directionOf(column)
+      return part('header-cell', {
+        scope: 'col',
+        'aria-sort': column.sortable
+          ? direction === 'asc'
+            ? 'ascending'
+            : direction === 'desc'
+              ? 'descending'
+              : 'none'
+          : undefined,
+        'data-align': column.align,
+        'data-sortable': column.sortable ? '' : undefined,
+      })
+    },
+    getSortTriggerProps: (column) =>
+      part('sort-trigger', {
+        type: 'button',
+        'data-direction': directionOf(column) ?? 'none',
+        onClick: (event: { defaultPrevented?: boolean }) => {
+          if (!event.defaultPrevented) toggleSort(column.key)
+        },
+      }),
+    getSortIndicatorProps: (column) =>
+      part('sort-indicator', {
+        'aria-hidden': true,
+        'data-direction': directionOf(column) ?? 'none',
+      }),
+    getBodyProps: () => part('body', {}),
+    getRowProps: () => part('row', {}),
+    getCellProps: (column) => part('cell', { 'data-align': column.align }),
+    getEmptyProps: () => part('empty', {}),
+    getEmptyCellProps: () => part('empty-cell', { colSpan: Math.max(1, options.columns.length) }),
   }
 }

@@ -48,6 +48,7 @@ import { Outside } from './outside-controls'
 import { Pages } from './page-controls'
 import { Codes } from './pin-controls'
 import { Popups } from './popup-controls'
+import { Tables } from './table-controls'
 import { Languages } from './text-controls'
 
 function Buttons() {
@@ -274,6 +275,7 @@ export function App() {
       <Messages />
       <Navigation />
       <Looks />
+      <Tables />
       <Lifecycle />
     </main>
   )

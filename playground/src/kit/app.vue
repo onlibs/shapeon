@@ -8,6 +8,7 @@ import { Checkbox } from '@shapeon/vue/checkbox'
 import { CheckboxGroup } from '@shapeon/vue/checkbox-group'
 import { Combobox } from '@shapeon/vue/combobox'
 import { ConfirmDialog } from '@shapeon/vue/confirm-dialog'
+import { DataTable, type DataTableColumn } from '@shapeon/vue/data-table'
 import { DatePicker } from '@shapeon/vue/date-picker'
 import { Dialog } from '@shapeon/vue/dialog'
 import { EmptyState } from '@shapeon/vue/empty-state'
@@ -32,6 +33,7 @@ import { ShapeonProvider, uz } from '@shapeon/vue/texts'
 import { Toaster, toaster } from '@shapeon/vue/toast'
 import { Tooltip } from '@shapeon/vue/tooltip'
 import { ref, watchEffect } from 'vue'
+import { orders } from '../data'
 
 const modes = [
   { value: 'light', label: 'Yorugʻ' },
@@ -46,6 +48,13 @@ const themes = [
   { value: 'rose', label: 'Qizil' },
 ]
 
+const orderColumns: DataTableColumn<(typeof orders)[number]>[] = [
+  { key: 'customer', label: 'Mijoz', sortable: true },
+  { key: 'city', label: 'Shahar', sortable: true },
+  { key: 'total', label: 'Summa', sortable: true, align: 'end' },
+]
+// A value here, not only in the template: the linter would make the import a type.
+const orderRows = orders
 const mode = ref('light')
 const theme = ref('mono')
 watchEffect(() => {
@@ -214,6 +223,18 @@ const page = ref(3)
             </div>
           </Card>
         </div>
+
+        <Card as="section" title="Buyurtmalar" class="wide">
+          <DataTable
+            :rows="orderRows"
+            :columns="orderColumns"
+            label="Buyurtmalar"
+            searchable
+            :default-query="{ pageSize: 5 }"
+          >
+            <template #cell-total="{ value }">{{ value }} ming soʻm</template>
+          </DataTable>
+        </Card>
 
         <Card as="section">
           <Tabs aria-label="Buyurtma" :items="tabs" default-value="main" />

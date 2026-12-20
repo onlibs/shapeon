@@ -69,6 +69,18 @@ export interface Texts {
     confirm: string
     cancel: string
   }
+  dataTable: {
+    /** The name of the search field. */
+    search: string
+    /** Shown when there are no rows at all. */
+    empty: string
+    /** Shown when the search or the filters let no row through. */
+    noResults: string
+    /** Said when the search or a filter changes. */
+    results: (count: number) => string
+    /** The name of the pages of a table, from the table's own name when it has one. */
+    pages: (table: string | undefined) => string
+  }
   datePicker: {
     /** The button that opens or closes the calendar. */
     trigger: (open: boolean) => string
@@ -221,6 +233,13 @@ export const en: Texts = {
     results: (count) => (count === 1 ? '1 result' : `${count} results`),
   },
   confirmDialog: { confirm: 'Confirm', cancel: 'Cancel' },
+  dataTable: {
+    search: 'Search',
+    empty: 'No rows yet',
+    noResults: 'Nothing found',
+    results: (count) => (count === 1 ? '1 row' : `${count} rows`),
+    pages: (table) => (table ? `Pages of ${table}` : 'Pages of the table'),
+  },
   datePicker: {
     trigger: (open) => (open ? 'Close calendar' : 'Open calendar'),
     prev: (view) =>
@@ -289,6 +308,13 @@ export const uz: Texts = {
     results: (count) => `${count} ta natija`,
   },
   confirmDialog: { confirm: 'Tasdiqlash', cancel: 'Bekor qilish' },
+  dataTable: {
+    search: 'Qidirish',
+    empty: 'Hozircha qator yo‘q',
+    noResults: 'Hech narsa topilmadi',
+    results: (count) => `${count} ta qator`,
+    pages: (table) => (table ? `${table}: sahifalar` : 'Jadval sahifalari'),
+  },
   datePicker: {
     trigger: (open) => (open ? 'Kalendarni yopish' : 'Kalendarni ochish'),
     prev: (view) =>
@@ -395,6 +421,13 @@ export const ru: Texts = {
     results: (count) => `${count} ${forCount(count, 'результат', 'результата', 'результатов')}`,
   },
   confirmDialog: { confirm: 'Подтвердить', cancel: 'Отмена' },
+  dataTable: {
+    search: 'Поиск',
+    empty: 'Пока нет строк',
+    noResults: 'Ничего не найдено',
+    results: (count) => `${count} ${forCount(count, 'строка', 'строки', 'строк')}`,
+    pages: (table) => (table ? `${table}: страницы` : 'Страницы таблицы'),
+  },
   datePicker: {
     trigger: (open) => (open ? 'Закрыть календарь' : 'Открыть календарь'),
     prev: (view) =>

@@ -91,3 +91,19 @@ export const drawing =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'%3E%3Cpath d='M0 0h1v1H0z'/%3E%3C/svg%3E"
 /** Loads, but is no picture. */
 export const brokenPhoto = 'data:image/png;base64,AAAA'
+
+/** Orders for the data table: twelve, so that five on a page make three pages. */
+export const orders = [
+  { id: 1, customer: 'Ali Valiyev', city: 'Toshkent', total: 120 },
+  { id: 2, customer: 'Oʻrol Karimov', city: 'Buxoro', total: 45 },
+  { id: 3, customer: 'Dilnoza Rahimova', city: 'Samarqand', total: 310 },
+  { id: 4, customer: 'Jasur Tursunov', city: 'Toshkent', total: 80 },
+  { id: 5, customer: 'Nigora Aliyeva', city: 'Xiva', total: 15 },
+  { id: 6, customer: 'Bekzod Qodirov', city: 'Nukus', total: 260 },
+  { id: 7, customer: 'Malika Usmonova', city: 'Toshkent', total: 95 },
+  { id: 8, customer: 'Sardor Ergashev', city: 'Buxoro', total: 175 },
+  { id: 9, customer: 'Zarina Nazarova', city: 'Samarqand', total: 60 },
+  { id: 10, customer: 'Otabek Yusupov', city: 'Andijon', total: 420 },
+  { id: 11, customer: 'Feruza Mirzayeva', city: 'Toshkent', total: 35 },
+  { id: 12, customer: 'Ulugʻbek Hasanov', city: 'Fargʻona', total: 150 },
+]

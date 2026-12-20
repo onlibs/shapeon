@@ -95,6 +95,7 @@ export default defineConfig({
             { text: 'Breadcrumbs', link: '/components/breadcrumbs' },
             { text: 'Avatar', link: '/components/avatar' },
             { text: 'Progress', link: '/components/progress' },
+            { text: 'DataTable', link: '/components/data-table' },
             { text: 'Card', link: '/components/card' },
             { text: 'Tag', link: '/components/tag' },
             { text: 'Skeleton', link: '/components/skeleton' },

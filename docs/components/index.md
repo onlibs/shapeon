@@ -52,6 +52,7 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 | [Breadcrumbs](./breadcrumbs) | `breadcrumbs` | Where the page is in the site. |
 | [Avatar](./avatar) | `avatar` | A photo, or initials when there is none. |
 | [Progress](./progress) | `progress` | How much of a task is done. |
+| [DataTable](./data-table) | `data-table` | Rows ordered, searched, filtered and on pages. |
 
 ## Looks
 

@@ -49,6 +49,7 @@ import Outside from './outside-controls.vue'
 import Pages from './page-controls.vue'
 import Codes from './pin-controls.vue'
 import Popups from './popup-controls.vue'
+import Tables from './table-controls.vue'
 import Languages from './text-controls.vue'
 
 const clicks = ref(0)
@@ -196,6 +197,7 @@ const mount = () => {
     <Messages />
     <Navigation />
     <Looks />
+    <Tables />
 
     <section aria-label="Lifecycle">
       <Button @click="mount">Mount</Button>

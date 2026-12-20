@@ -6,6 +6,10 @@ description: What each Shapeon version brings, and how to update from the one be
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
 
+## Next
+
+- **DataTable**, the first step of 0.3: rows ordered by a column, found by a search (every word, any Uzbek apostrophe), filtered by your own fields, on pages; the query in the address of the page with `queryToSearchParams` and `queryFromSearchParams`. Selection, a server and virtual scrolling come next.
+
 ## 0.2.2
 
 - **The kit**: `@shapeon/kit`, a ready look for every component in one CSS file, black and white by default, with a dark mode and colour themes (`blue`, `green`, `violet`, `orange`, `rose`). Your classes and Tailwind win over it. See [the kit](/guide/kit).
