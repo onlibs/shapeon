@@ -301,6 +301,8 @@ it('toasts survive StrictMode, follow the store and leave nothing behind', async
   await render(null)
   expect(toaster.getState()).toMatchObject({ toasts: [], region: undefined })
   toaster.dismiss()
+  // `chat` keeps its toast with no Toaster: it would warn two seconds later, in another test.
+  chat.dismiss()
   expect(error).not.toHaveBeenCalled()
 })
 
