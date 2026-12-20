@@ -53,4 +53,15 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 | [Avatar](./avatar) | `avatar` | A photo, or initials when there is none. |
 | [Progress](./progress) | `progress` | How much of a task is done. |
 
+## Looks
+
+Only a look, with no behaviour: the kit draws them. Without the kit they are plain elements with names for your CSS.
+
+| Component | Entry | For |
+|---|---|---|
+| [Card](./card) | `card` | A box around one thing, with a title and actions. |
+| [Tag](./tag) | `tag` | A short label, such as a status. |
+| [Skeleton](./skeleton) | `skeleton` | A shape in the place of content that is loading. |
+| [EmptyState](./empty-state) | `empty-state` | What a list shows when it has nothing. |
+
 What comes next is on the [roadmap](/roadmap).

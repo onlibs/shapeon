@@ -17,12 +17,14 @@ import { Alert } from './alert'
 import { Avatar } from './avatar'
 import { Breadcrumbs } from './breadcrumbs'
 import { Button } from './button'
+import { Card } from './card'
 import { Checkbox, useCheckbox } from './checkbox'
 import { CheckboxGroup, useCheckboxGroup } from './checkbox-group'
 import { Combobox, useCombobox } from './combobox'
 import { ConfirmDialog } from './confirm-dialog'
 import { DatePicker, DateRangePicker, useDatePicker, useDateRangePicker } from './date-picker'
 import { Dialog, DialogTrigger, useDialog } from './dialog'
+import { EmptyState } from './empty-state'
 import { Field } from './field'
 import { FileUpload, useFileUpload } from './file-upload'
 import { Input } from './input'
@@ -35,8 +37,10 @@ import { PinInput, usePinInput } from './pin-input'
 import { Progress } from './progress'
 import { RadioGroup, useRadioGroup } from './radio-group'
 import { Select, useSelect } from './select'
+import { Skeleton } from './skeleton'
 import { Switch, useSwitch } from './switch'
 import { Tabs, useTabs } from './tabs'
+import { Tag } from './tag'
 import { Textarea } from './textarea'
 import { ShapeonProvider, uz } from './texts'
 import { createToaster, Toaster, ToastRoot, toaster } from './toast'
@@ -508,6 +512,37 @@ it('an alert takes another role, and slots', async () => {
   )
   expect(withoutComments(find('[role=note]').outerHTML)).toBe(
     '<div role="note" class="a" data-shapeon="alert-root" data-type="warning"><div data-shapeon="alert-title"><b>Slot</b></div></div>',
+  )
+})
+
+it('looks: a card, a tag, a skeleton, and an empty state with the words of the texts', async () => {
+  await render(() =>
+    h(ShapeonProvider, { texts: uz }, () => [
+      h(
+        Card,
+        { title: 'Order', description: '', class: 'c' },
+        { default: () => 'Body', footer: () => h('b', 'Save') },
+      ),
+      h(Tag, { type: 'success' }, () => 'Paid'),
+      h(Skeleton, { style: 'inline-size: 40px' }),
+      h(EmptyState, { description: 'Later' }, { icon: () => h('i'), default: () => h('b', 'Add') }),
+      h(EmptyState, { as: 'section', title: null }),
+    ]),
+  )
+  expect(withoutComments(find('[data-shapeon~="card"]').outerHTML)).toBe(
+    '<div class="c" data-shapeon="card"><div data-shapeon="card-header"><div data-shapeon="card-title">Order</div></div>Body<div data-shapeon="card-footer"><b>Save</b></div></div>',
+  )
+  expect(find('[data-shapeon~="tag"]').outerHTML).toBe(
+    '<span data-shapeon="tag" data-type="success">Paid</span>',
+  )
+  expect(find('[data-shapeon~="skeleton"]').outerHTML).toBe(
+    '<span style="inline-size: 40px;" data-shapeon="skeleton" aria-hidden="true"></span>',
+  )
+  expect(withoutComments(find('div[data-shapeon~="empty-state"]').outerHTML)).toBe(
+    '<div data-shapeon="empty-state"><div data-shapeon="empty-state-icon" aria-hidden="true"><i></i></div><div data-shapeon="empty-state-title">Hozircha hech narsa yo‘q</div><div data-shapeon="empty-state-description">Later</div><b>Add</b></div>',
+  )
+  expect(withoutComments(find('section').outerHTML)).toBe(
+    '<section data-shapeon="empty-state"></section>',
   )
 })
 

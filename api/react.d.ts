@@ -136,6 +136,38 @@ interface ButtonOptions {
 
 type ButtonProps = PartProps<"button", ButtonOptions>;
 
+// @shapeon/react/card
+
+const Card: PartComponent<"div", CardSimpleOptions>
+
+const CardDescription: PartComponent<"div">
+
+type CardDescriptionProps = PartProps<"div">;
+
+const CardFooter: PartComponent<"div">
+
+type CardFooterProps = PartProps<"div">;
+
+const CardHeader: PartComponent<"div">
+
+type CardHeaderProps = PartProps<"div">;
+
+type CardProps = PartProps<"div", CardSimpleOptions>;
+
+const CardRoot: PartComponent<"div">
+
+type CardRootProps = PartProps<"div">;
+
+interface CardSimpleOptions {
+    title?: ReactNode;
+    description?: ReactNode;
+    footer?: ReactNode;
+}
+
+const CardTitle: PartComponent<"div">
+
+type CardTitleProps = PartProps<"div">;
+
 // @shapeon/react/checkbox
 
 const Checkbox: PartComponent<"label", CheckboxSimpleOptions>
@@ -625,6 +657,34 @@ interface UseDialogOptions extends DialogOptions {
 }
 
 type UseDialogReturn = DialogApi<HTMLAttributes<HTMLElement>>;
+
+// @shapeon/react/empty-state
+
+const EmptyState: PartComponent<"div", EmptyStateSimpleOptions>
+
+const EmptyStateDescription: PartComponent<"div">
+
+type EmptyStateDescriptionProps = PartProps<"div">;
+
+const EmptyStateIcon: PartComponent<"div">
+
+type EmptyStateIconProps = PartProps<"div">;
+
+type EmptyStateProps = PartProps<"div", EmptyStateSimpleOptions>;
+
+const EmptyStateRoot: PartComponent<"div">
+
+type EmptyStateRootProps = PartProps<"div">;
+
+interface EmptyStateSimpleOptions {
+    icon?: ReactNode;
+    title?: ReactNode;
+    description?: ReactNode;
+}
+
+const EmptyStateTitle: PartComponent<"div">
+
+type EmptyStateTitleProps = PartProps<"div">;
 
 // @shapeon/react/field
 
@@ -1569,6 +1629,12 @@ interface UseSelectOptions<Item extends ItemData = ItemData> extends SelectOptio
 
 type UseSelectReturn<Item extends ItemData = ItemData> = SelectApi<Item, HTMLAttributes<HTMLElement>>;
 
+// @shapeon/react/skeleton
+
+const Skeleton: PartComponent<"span">
+
+type SkeletonProps = PartProps<"span">;
+
 // @shapeon/react/switch
 
 const Switch: PartComponent<"label", SwitchRootOptions>
@@ -1748,6 +1814,9 @@ interface Texts {
         };
         words?: CalendarWords | undefined;
     };
+    emptyState: {
+        title: string;
+    };
     fileUpload: {
         drop: (many: boolean) => string;
         choose: (many: boolean) => string;
@@ -1789,6 +1858,18 @@ type TextsOverride = {
 const useTexts: () => Texts
 
 const uz: Texts
+
+// @shapeon/react/tag
+
+const Tag: PartComponent<"span", TagOptions>
+
+interface TagOptions {
+    type?: TagType | undefined;
+}
+
+type TagProps = PartProps<"span", TagOptions>;
+
+type TagType = "accent" | "info" | "success" | "warning" | "error";
 
 // @shapeon/react/textarea
 

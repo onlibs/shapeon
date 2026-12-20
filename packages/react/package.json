@@ -43,6 +43,11 @@
       "types": "./dist/button.d.ts",
       "import": "./dist/button.js"
     },
+    "./card": {
+      "@shapeon/source": "./src/card.tsx",
+      "types": "./dist/card.d.ts",
+      "import": "./dist/card.js"
+    },
     "./checkbox": {
       "@shapeon/source": "./src/checkbox.tsx",
       "types": "./dist/checkbox.d.ts",
@@ -72,6 +77,11 @@
       "@shapeon/source": "./src/dialog.tsx",
       "types": "./dist/dialog.d.ts",
       "import": "./dist/dialog.js"
+    },
+    "./empty-state": {
+      "@shapeon/source": "./src/empty-state.tsx",
+      "types": "./dist/empty-state.d.ts",
+      "import": "./dist/empty-state.js"
     },
     "./field": {
       "@shapeon/source": "./src/field.tsx",
@@ -133,6 +143,11 @@
       "types": "./dist/select.d.ts",
       "import": "./dist/select.js"
     },
+    "./skeleton": {
+      "@shapeon/source": "./src/skeleton.tsx",
+      "types": "./dist/skeleton.d.ts",
+      "import": "./dist/skeleton.js"
+    },
     "./switch": {
       "@shapeon/source": "./src/switch.tsx",
       "types": "./dist/switch.d.ts",
@@ -147,6 +162,11 @@
       "@shapeon/source": "./src/texts.tsx",
       "types": "./dist/texts.d.ts",
       "import": "./dist/texts.js"
+    },
+    "./tag": {
+      "@shapeon/source": "./src/tag.tsx",
+      "types": "./dist/tag.d.ts",
+      "import": "./dist/tag.js"
     },
     "./textarea": {
       "@shapeon/source": "./src/textarea.tsx",
@@ -205,6 +225,10 @@
         "types": "./dist/button.d.ts",
         "import": "./dist/button.js"
       },
+      "./card": {
+        "types": "./dist/card.d.ts",
+        "import": "./dist/card.js"
+      },
       "./checkbox": {
         "types": "./dist/checkbox.d.ts",
         "import": "./dist/checkbox.js"
@@ -228,6 +252,10 @@
       "./dialog": {
         "types": "./dist/dialog.d.ts",
         "import": "./dist/dialog.js"
+      },
+      "./empty-state": {
+        "types": "./dist/empty-state.d.ts",
+        "import": "./dist/empty-state.js"
       },
       "./field": {
         "types": "./dist/field.d.ts",
@@ -277,6 +305,10 @@
         "types": "./dist/select.d.ts",
         "import": "./dist/select.js"
       },
+      "./skeleton": {
+        "types": "./dist/skeleton.d.ts",
+        "import": "./dist/skeleton.js"
+      },
       "./switch": {
         "types": "./dist/switch.d.ts",
         "import": "./dist/switch.js"
@@ -288,6 +320,10 @@
       "./texts": {
         "types": "./dist/texts.d.ts",
         "import": "./dist/texts.js"
+      },
+      "./tag": {
+        "types": "./dist/tag.d.ts",
+        "import": "./dist/tag.js"
       },
       "./textarea": {
         "types": "./dist/textarea.d.ts",
