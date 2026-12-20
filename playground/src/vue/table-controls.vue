@@ -1,8 +1,10 @@
 <script setup lang="ts">
 // A data table: the same DOM as in React.
+
+import type { DataTableQuery } from '@shapeon/vue/data-table'
 import { DataTable, type DataTableColumn } from '@shapeon/vue/data-table'
-import { ref } from 'vue'
-import { orders } from '../data'
+import { ref, shallowRef, watch } from 'vue'
+import { orders, ordersFrom } from '../data'
 
 type Order = (typeof orders)[number]
 
@@ -13,6 +15,28 @@ const columns: DataTableColumn<Order>[] = [
 ]
 const city = ref('')
 const picked = ref<string[]>([])
+const query = ref<Partial<DataTableQuery>>({ pageSize: 5 })
+const page = shallowRef<{ rows: Order[]; total: number }>({ rows: [], total: 0 })
+const loading = ref(true)
+const asked = ref(0)
+watch(
+  query,
+  (now, _, onCleanup) => {
+    const asking = new AbortController()
+    onCleanup(() => asking.abort())
+    loading.value = true
+    ordersFrom(now, asking.signal).then(
+      (next) => {
+        // Answers only: a query that changed before its answer is dropped.
+        asked.value++
+        page.value = next
+        loading.value = false
+      },
+      () => {},
+    )
+  },
+  { immediate: true },
+)
 // A value here, not only in the template: the linter would make the import a type.
 const rows = orders
 </script>
@@ -50,5 +74,16 @@ const rows = orders
       />
       <p>Picked: {{ picked.join(', ') || 'none' }}</p>
     </form>
+    <DataTable
+      v-model:query="query"
+      :rows="page.rows"
+      :columns="columns"
+      label="Server orders"
+      searchable
+      search-label="Search the server"
+      :server="{ total: page.total }"
+      :loading="loading"
+    />
+    <p>Answers from the server: {{ asked }}</p>
   </section>
 </template>

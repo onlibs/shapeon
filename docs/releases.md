@@ -8,7 +8,7 @@ Each release lists what is new, what is fixed and, while in 0.x, how to update c
 
 ## Next
 
-- **DataTable**, the first step of 0.3: rows ordered by a column, found by a search (every word, any Uzbek apostrophe), filtered by your own fields, on pages; the query in the address of the page with `queryToSearchParams` and `queryFromSearchParams`. Rows selected with boxes (`selectable`), kept across pages and sent with a form (`name`). A server and virtual scrolling come next.
+- **DataTable**, the first step of 0.3: rows ordered by a column, found by a search (every word, any Uzbek apostrophe), filtered by your own fields, on pages; the query in the address of the page with `queryToSearchParams` and `queryFromSearchParams`. Rows selected with boxes (`selectable`), kept across pages and sent with a form (`name`). Rows from a server (`server`: a total, or a cursor), with `loading` and a `signal` for each query. Virtual scrolling comes next.
 
 ## 0.2.2
 

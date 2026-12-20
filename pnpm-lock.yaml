@@ -218,6 +218,9 @@ importers:
 
   docs:
     dependencies:
+      '@shapeon/core':
+        specifier: workspace:*
+        version: link:../packages/core
       '@shapeon/kit':
         specifier: workspace:*
         version: link:../packages/kit
@@ -387,6 +390,9 @@ importers:
 
   playground:
     dependencies:
+      '@shapeon/core':
+        specifier: workspace:*
+        version: link:../packages/core
       '@shapeon/kit':
         specifier: workspace:*
         version: link:../packages/kit

@@ -31,7 +31,7 @@ test('a data table: pages, a sort by click and by keyboard, a search', async ({ 
   await expect(firstCells(page, 'Orders').first()).toHaveText('Otabek Yusupov')
 
   // The search: every word, any Uzbek apostrophe; the status says how many.
-  const search = section(page).getByRole('searchbox', { name: 'Search' })
+  const search = section(page).getByRole('searchbox', { name: 'Search', exact: true })
   await search.fill('toshkent')
   await expect(firstCells(page, 'Orders')).toHaveCount(4)
   await expect(section(page).getByRole('status').first()).toHaveText('4 rows')
@@ -76,4 +76,35 @@ test('a data table with boxes: rows, the page, other pages, and a form', async (
     new FormData(element as HTMLFormElement).getAll('orders'),
   )
   expect(sent).toEqual(['1', '2', '3', '4', '5', '6'])
+})
+
+test('a data table on a server: rows come, a sort and a page ask again, a search asks once', async ({
+  page,
+}) => {
+  const server = table(page, 'Server orders')
+  const asked = section(page).getByText(/^Answers from the server:/)
+  await expect(server).not.toHaveAttribute('aria-busy')
+  await expect(firstCells(page, 'Server orders')).toHaveCount(5)
+  await expect(firstCells(page, 'Server orders').first()).toHaveText('Ali Valiyev')
+  await expect(asked).toHaveText('Answers from the server: 1')
+
+  const total = server.getByRole('columnheader', { name: 'Total' })
+  await total.getByRole('button').click()
+  await expect(server).toHaveAttribute('aria-busy', 'true')
+  await expect(server).not.toHaveAttribute('aria-busy')
+  await expect(firstCells(page, 'Server orders').first()).toHaveText('Nigora Aliyeva')
+
+  const pages = section(page).getByRole('navigation', { name: 'Pages of Server orders' })
+  await pages.getByRole('button', { name: 'Page 3' }).click()
+  await expect(firstCells(page, 'Server orders')).toHaveText(['Dilnoza Rahimova', 'Otabek Yusupov'])
+  await expect(asked).toHaveText('Answers from the server: 3')
+
+  // Typed fast, the earlier texts are dropped: one answer, to the last.
+  await section(page)
+    .getByRole('searchbox', { name: 'Search the server' })
+    .pressSequentially('tosh')
+  await expect(server).not.toHaveAttribute('aria-busy')
+  await expect(firstCells(page, 'Server orders')).toHaveCount(4)
+  await expect(section(page).getByRole('status').last()).toHaveText('4 rows')
+  await expect(asked).toHaveText('Answers from the server: 4')
 })

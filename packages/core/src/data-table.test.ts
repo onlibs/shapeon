@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   connectDataTable,
   type DataTableColumn,
+  type DataTableCursors,
   dataTableQuery,
   dataTableRows,
   filterBy,
@@ -463,6 +464,185 @@ describe('the parts of a table', () => {
       )
       expect(table.getSelectAllProps()).toMatchObject({ disabled: true, checked: false })
       expect(table.getEmptyCellProps()).toMatchObject({ colSpan: columns.length + 1 })
+    })
+  })
+
+  describe('with a server', () => {
+    const connect = (
+      more: Partial<Parameters<typeof connectDataTable<Order>>[0]>,
+      query = dataTableQuery({ pageSize: 2 }),
+      keys: (string | number)[] = [],
+      onChange: (next: string[]) => void = () => {},
+      cursors: DataTableCursors = { of: '', pages: new Map() },
+      onQueryChange: (next: ReturnType<typeof dataTableQuery>) => void = () => {},
+    ) =>
+      connectDataTable(
+        { rows: orders.slice(2, 4), columns, ...more },
+        query,
+        orders,
+        onQueryChange,
+        plain,
+        undefined,
+        { keys, onChange },
+        cursors,
+      )
+
+    it('shows the rows as they came, with pages from the total', () => {
+      const query = dataTableQuery({
+        pageSize: 2,
+        page: 2,
+        sort: { key: 'name', direction: 'asc' },
+      })
+      const table = connect({ server: { total: 5 } }, query)
+      expect(table.rows.map((row) => row.id)).toEqual([3, 4])
+      expect(table.matched.map((row) => row.id)).toEqual([3, 4])
+      expect(table).toMatchObject({ total: 5, pageCount: 3, page: 2, loading: false })
+      // Before the first answer the total is 0: the page asked is shown when the rows come.
+      expect(
+        connect({ server: { total: 0 }, rows: [] }, dataTableQuery({ page: 9 })),
+      ).toMatchObject({
+        pageCount: 1,
+        page: 1,
+      })
+      // A count that is no count: at least the rows up to these.
+      expect(connect({ server: { total: Number.NaN } }).total).toBe(2)
+      expect(
+        connect({ server: { total: -4 } }, dataTableQuery({ pageSize: 2, page: 3 })).total,
+      ).toBe(6)
+    })
+
+    it('says it is busy while rows are on its way, and counts what the server found', () => {
+      const searched = dataTableQuery({ pageSize: 2, search: 'o' })
+      const busy = connect({ server: { total: 7 }, loading: true }, searched)
+      expect(busy.statusText).toBe('')
+      expect(busy.getTableProps()).toMatchObject({ 'aria-busy': true })
+      expect(busy.getRootProps()).toMatchObject({ 'data-loading': '' })
+      expect(connect({ server: { total: 0 }, rows: [], loading: true }).emptyText).toBe('Loading…')
+      const done = connect({ server: { total: 7 } }, searched)
+      expect(done.statusText).toBe('7 rows')
+      expect(done.getTableProps()).not.toHaveProperty('aria-busy', true)
+      expect(connect({ server: { total: 0 }, rows: [] }, searched).emptyText).toBe('Nothing found')
+    })
+
+    it('pages with a cursor: the next page from the server, others from those seen, else the first', () => {
+      const asked: ReturnType<typeof dataTableQuery>[] = []
+      const last = <Item>(items: Item[]) => items[items.length - 1]
+      const cursors: DataTableCursors = { of: '', pages: new Map() }
+      const at = (page: number, cursor: string | null, nextCursor: string | null) =>
+        connect(
+          { server: { nextCursor } },
+          dataTableQuery({ pageSize: 2, page, cursor }),
+          [],
+          () => {},
+          cursors,
+          (next) => asked.push(next),
+        )
+      const first = at(1, null, 'c2')
+      expect(first).toMatchObject({ page: 1, pageCount: 2 })
+      expect(first.total).toBeNaN()
+      first.setPage(2)
+      expect(last(asked)).toMatchObject({ page: 2, cursor: 'c2' })
+      at(2, 'c2', 'c3').setPage(3)
+      expect(last(asked)).toMatchObject({ page: 3, cursor: 'c3' })
+      const third = at(3, 'c3', null)
+      expect(third).toMatchObject({ page: 3, pageCount: 3 })
+      third.setPage(2)
+      expect(last(asked)).toMatchObject({ page: 2, cursor: 'c2' })
+      third.setPage(1)
+      expect(last(asked)).toMatchObject({ page: 1, cursor: null })
+      // From an address, with no page seen before it: back to the first.
+      at(5, 'c5', 'c6').setPage(4)
+      expect(last(asked)).toMatchObject({ page: 1, cursor: null })
+      expect(at(1, null, 'x').statusText).toBe('')
+      // Another order: the cursors seen are of other rows.
+      at(2, 'c2', 'c3')
+      connect(
+        { server: { nextCursor: 'd2' } },
+        dataTableQuery({ pageSize: 2, sort: { key: 'name', direction: 'asc' } }),
+        [],
+        () => {},
+        cursors,
+      )
+      expect(cursors.pages.size).toBe(0)
+    })
+
+    it('with a cursor: no cursor is the first page, and the count is said only when none is found', () => {
+      const searched = (rows: Order[]) =>
+        connect(
+          { server: { nextCursor: 'next' }, rows },
+          dataTableQuery({ pageSize: 2, page: 4, cursor: null, search: 'x' }),
+        )
+      expect(searched(orders.slice(0, 2))).toMatchObject({ page: 1, pageCount: 2, statusText: '' })
+      expect(searched([]).statusText).toBe('0 rows')
+    })
+
+    it('before the first answer, a page past the count is still asked for', () => {
+      const asked: ReturnType<typeof dataTableQuery>[] = []
+      connect(
+        { server: { total: 0 }, rows: [] },
+        undefined,
+        [],
+        () => {},
+        undefined,
+        (next) => asked.push(next),
+      ).setPage(3)
+      expect(asked[0]).toMatchObject({ page: 3 })
+      connect(
+        { server: { total: 4 } },
+        undefined,
+        [],
+        () => {},
+        undefined,
+        (next) => asked.push(next),
+      ).setPage(3)
+      expect(asked[1]).toMatchObject({ page: 2 })
+    })
+
+    it('keeps the selected keys of other pages, and selects the rows of this one', () => {
+      let keys: string[] = []
+      const table = connect(
+        { server: { total: 5 }, selectable: true },
+        undefined,
+        [1, '5', 3, 1],
+        (next) => (keys = next),
+      )
+      expect(table.selected).toEqual(['1', '5', '3'])
+      expect(table.selectedRows.map((row) => row.id)).toEqual([3])
+      expect(table.allSelected).toBe('indeterminate')
+      table.toggleAllSelected()
+      expect(keys).toEqual(['1', '5', '3', '4'])
+      table.toggleSelected(5)
+      expect(keys).toEqual(['1', '3'])
+    })
+
+    it('a row from a server with no key of its own cannot be selected, and that is said once', () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const rows = [{ id: 7, name: 'a' }, { name: 'b' }] as { id?: number; name: string }[]
+      const named: DataTableColumn<{ id?: number; name: string }>[] = [{ key: 'name' }]
+      let keys: string[] = []
+      const table = connectDataTable(
+        { rows, columns: named, server: { total: 9 }, selectable: true },
+        dataTableQuery(),
+        rows,
+        () => {},
+        plain,
+        undefined,
+        { keys: ['#1', '3'], onChange: (next) => (keys = next) },
+      )
+      expect(
+        table.getSelectProps(rows[1] as never, table.keyOf(rows[1] as never, 1)),
+      ).toMatchObject({
+        disabled: true,
+        checked: false,
+      })
+      expect(table.getRowProps(rows[1] as never, 1)).not.toHaveProperty('data-selected', '')
+      expect(table.selectedRows).toEqual([])
+      table.toggleAllSelected()
+      expect(keys).toEqual(['#1', '3', '7'])
+      // Said once, in development: give `rowKey`.
+      table.keyOf(rows[1] as never, 1)
+      expect(error).toHaveBeenCalledTimes(1)
+      error.mockRestore()
     })
   })
 })

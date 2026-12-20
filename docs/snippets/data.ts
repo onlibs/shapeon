@@ -1,3 +1,9 @@
+import {
+  type DataTableColumn,
+  type DataTableQuery,
+  dataTableQuery,
+  dataTableRows,
+} from '@shapeon/core'
 export interface City {
   value: number
   label: string
@@ -93,3 +99,29 @@ export const orders: Order[] = [
   { id: 11, customer: 'Feruza Mirzayeva', city: 'Tashkent', total: 35 },
   { id: 12, customer: 'Ulugʻbek Hasanov', city: 'Fergana', total: 150 },
 ]
+
+const orderColumns: DataTableColumn<Order>[] = [
+  { key: 'customer', sortable: true },
+  { key: 'city', sortable: true },
+  { key: 'total', sortable: true },
+]
+
+/**
+ * A page of the orders that match a query, from a pretend server, after a moment; ends early when
+ * `signal` does. The server runs the same `dataTableRows` as the browser, as Node can.
+ */
+export function ordersFrom(
+  query: Partial<DataTableQuery>,
+  signal: AbortSignal,
+): Promise<{ rows: Order[]; total: number }> {
+  return new Promise((done, fail) => {
+    const timer = setTimeout(() => {
+      const { rows, total } = dataTableRows(orders, orderColumns, dataTableQuery(query))
+      done({ rows, total })
+    }, 400)
+    signal.addEventListener('abort', () => {
+      clearTimeout(timer)
+      fail(signal.reason)
+    })
+  })
+}

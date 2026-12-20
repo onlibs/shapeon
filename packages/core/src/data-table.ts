@@ -73,7 +73,7 @@ export interface DataTableColumn<Row = unknown> {
 export interface DataTablePage<Row> {
   /** The rows of the page. */
   rows: Row[]
-  /** How many rows match, on every page. */
+  /** How many rows match, on every page; `NaN` when a server pages with a cursor and does not say. */
   total: number
   /** How many pages there are: 1 at least. */
   pageCount: number
@@ -489,6 +489,19 @@ function fromParam(text: string): unknown {
 }
 
 /** What the app gives a data table, as far as the core goes. */
+/** What a server says of the rows that match, besides the page of them. */
+export type DataTableServer =
+  | {
+      /** How many rows match, on every page. */
+      total: number
+      nextCursor?: undefined
+    }
+  | {
+      /** The cursor of the next page, as the server gave it, or `null` on the last page. */
+      nextCursor: string | null
+      total?: undefined
+    }
+
 export interface DataTableOptions<Row = unknown> {
   /** All rows, in the order they came. Give a new array when they change, or change them in place in Vue. */
   rows: readonly Row[]
@@ -507,6 +520,14 @@ export interface DataTableOptions<Row = unknown> {
   defaultSelected?: readonly (string | number)[] | undefined
   /** Sends the keys of the selected rows with a form, one field each under this name. */
   name?: string | undefined
+  /**
+   * The rows come from a server, already ordered, found, filtered and paged for the query, and
+   * are shown as they came. `total`: how many rows match, for numbered pages. `nextCursor`: for a
+   * server that pages with a cursor, that of the next page, or `null` on the last.
+   */
+  server?: DataTableServer | undefined
+  /** Rows are on their way: the table says it is busy, and its pages wait. */
+  loading?: boolean | undefined
   /** The query, to control it: set it with the change handler. */
   query?: Partial<DataTableQuery> | undefined
   /** The query at first, when `query` is not set: a sort, a page size, filters. */
@@ -527,6 +548,8 @@ export const dataTableOptionKeys: Record<keyof DataTableOptions, true> = {
   selected: true,
   defaultSelected: true,
   name: true,
+  server: true,
+  loading: true,
   query: true,
   defaultQuery: true,
   locale: true,
@@ -537,8 +560,10 @@ export const dataTableOptionKeys: Record<keyof DataTableOptions, true> = {
 export interface DataTableApi<Row = unknown, Props = Attrs> extends DataTablePage<Row> {
   /** The query now. */
   query: DataTableQuery
-  /** The rows that match on every page, in order. */
+  /** The rows that match on every page, in order; with a server, the rows it gave. */
   matched: readonly Row[]
+  /** Rows are on their way from a server. */
+  loading: boolean
   /** Sets the whole query: the change handler is called. */
   setQuery(query: DataTableQuery): void
   /** Orders by a column: up, down, then as the rows came. */
@@ -605,6 +630,32 @@ export interface DataTableApi<Row = unknown, Props = Attrs> extends DataTablePag
 
 /** Keys already warned about: once each. */
 const repeated = /* @__PURE__ */ new Set<string>()
+/** Said once: rows from a server with no key of their own cannot be selected across pages. */
+let keyless = false
+
+/** The page that a server gave, with the count of pages from what it says. */
+function serverPage<Row>(
+  rows: readonly Row[],
+  query: DataTableQuery,
+  server: DataTableServer,
+): DataTablePage<Row> {
+  const size = atLeastOne(query.pageSize)
+  if (server.total === undefined) {
+    // A cursor: no count; the next page is there while the server gives its cursor. With no
+    // cursor, the server gives the first page, whatever number the query says.
+    const asked = query.cursor === null ? 1 : atLeastOne(query.page)
+    const pageCount = asked + (server.nextCursor === null ? 0 : 1)
+    return { rows: [...rows], total: Number.NaN, pageCount, page: asked }
+  }
+  const asked = atLeastOne(query.page)
+  // A count that is no count: at least the rows up to these.
+  const total =
+    Number.isFinite(server.total) && server.total >= 0
+      ? Math.trunc(server.total)
+      : (asked - 1) * size + rows.length
+  const pageCount = Math.max(1, Math.ceil(total / size))
+  return { rows: [...rows], total, pageCount, page: Math.min(asked, pageCount) }
+}
 
 /** How long screen readers wait after the last change of the search before hearing the count. */
 export const dataTableStatusDelay = 500
@@ -640,17 +691,28 @@ export interface DataTableSelected<Row = unknown> {
  * The selected rows that are still in `rows`, and their keys, each once, in the order of the
  * rows. A row with no key of its own is keyed by its first place in the rows (`#4`), which stays
  * when they are ordered, found or paged; the same row twice shares one key, as two rows with one
- * id do. Pure, like `matchRows`: the adapter keeps it while the rows and the keys stay.
+ * id do. With `server`, `rows` are one page: every key stays, in the order given, and `rows` are
+ * the selected ones of that page. Pure, like `matchRows`: the adapter keeps it while the rows and
+ * the keys stay.
  */
 export function selectedRowsOf<Row>(
   rows: readonly Row[],
   keys: readonly (string | number)[],
   rowKey?: DataTableOptions<Row>['rowKey'],
+  server?: boolean,
 ): DataTableSelected<Row> {
   const chosen = new Set(keys.map(String))
   const found = new Set<string>()
   const picked: Row[] = []
   if (chosen.size === 0) return { keys: [], rows: picked }
+  if (server) {
+    // A row with no key of its own has none that holds on another page: it is never selected.
+    for (const row of rows) {
+      const key = ownKeyOf(row, rowKey)
+      if (key !== undefined && chosen.has(key)) picked.push(row)
+    }
+    return { keys: [...chosen], rows: picked }
+  }
   const first = new Map<Row, number>()
   rows.forEach((row, place) => {
     let key = ownKeyOf(row, rowKey)
@@ -663,6 +725,14 @@ export function selectedRowsOf<Row>(
     found.add(key)
   })
   return { keys: [...found], rows: picked }
+}
+
+/** The cursors of the pages seen, kept by the adapter while the query orders and finds the same. */
+export interface DataTableCursors {
+  /** The order, search, filters and page size that the cursors are of. */
+  of: string
+  /** The cursor that opens each page seen. */
+  pages: Map<number, string | null>
 }
 
 /** The selection of a table, as the adapter keeps it. */
@@ -687,9 +757,21 @@ export function connectDataTable<Row, Props = Attrs>(
   normalize: Normalize,
   texts: Texts['dataTable'] = en.dataTable,
   selection: DataTableSelection<Row> = { keys: [], onChange: () => {} },
+  /** With a server that pages with a cursor: the cursor of each page seen, kept by the adapter. */
+  cursors: DataTableCursors = { of: '', pages: new Map() },
 ): DataTableApi<Row, Props> {
   const part = partsOf<Props>('data-table', normalize)
-  const page = pageRows(matched, query)
+  const { server } = options
+  if (server?.nextCursor !== undefined) {
+    // Another order, search, filter or page size: the cursors seen are of other rows.
+    const of = JSON.stringify([query.sort, query.search, query.filters, query.pageSize])
+    if (cursors.of !== of) {
+      cursors.of = of
+      cursors.pages.clear()
+    }
+  }
+  const loading = options.loading === true
+  const page = server ? serverPage(options.rows, query, server) : pageRows(matched, query)
   const set = (next: DataTableQuery) => {
     if (next !== query) onQueryChange(next)
   }
@@ -701,18 +783,24 @@ export function connectDataTable<Row, Props = Attrs>(
   const keyOf = (row: Row, index: number) => {
     const key = ownKeyOf(row, rowKey)
     if (key !== undefined) return key
+    if (server && options.selectable && process.env.NODE_ENV !== 'production' && !keyless) {
+      keyless = true
+      warn('DataTable: rows from a server need a key of their own to be selected: give `rowKey`.')
+    }
     const place = options.rows.indexOf(row)
     return `#${place < 0 ? index : place}`
   }
 
   const searched = narrows(query)
   // The selection: only keys of rows that are still there count.
-  const found = selection.selected ?? selectedRowsOf(options.rows, selection.keys, rowKey)
+  const found =
+    selection.selected ?? selectedRowsOf(options.rows, selection.keys, rowKey, server !== undefined)
   const selected = found.keys
   const picked = new Set(selected)
-  // Always in the order of the rows, each key once, and only keys of rows that are there.
+  // Always in the order of the rows, each key once, and only keys of rows that are there; with a
+  // server, every key, as the rows of other pages are not here.
   const setSelected = (keys: readonly (string | number)[]) =>
-    selection.onChange(selectedRowsOf(options.rows, keys, rowKey).keys)
+    selection.onChange(selectedRowsOf(options.rows, keys, rowKey, server !== undefined).keys)
   const toggleSelected = (key: string | number) => {
     const one = String(key)
     setSelected(picked.has(one) ? selected.filter((other) => other !== one) : [...selected, one])
@@ -733,7 +821,13 @@ export function connectDataTable<Row, Props = Attrs>(
     keys.push(key)
   })
   // The keys that the boxes of the page select: a repeated key is one box's worth.
-  const onPageSet = new Set(page.rows.map((row, at) => keyOf(row, start + at)))
+  /** The key that selects a row: with a server, only one of its own, which holds on every page. */
+  const pickKey = (row: Row, index: number) => (server ? ownKeyOf(row, rowKey) : keyOf(row, index))
+  const onPageSet = new Set<string>()
+  page.rows.forEach((row, at) => {
+    const key = pickKey(row, start + at)
+    if (key !== undefined) onPageSet.add(key)
+  })
   const pageKeys = [...onPageSet]
   const onPage = pageKeys.filter((key) => picked.has(key)).length
   const allSelected: boolean | 'indeterminate' =
@@ -762,13 +856,29 @@ export function connectDataTable<Row, Props = Attrs>(
   return {
     ...page,
     query,
-    matched,
+    matched: server ? options.rows : matched,
+    loading,
     setQuery: set,
     toggleSort,
     setSort: (sort) => set(fromStart({ ...query, sort })),
     setSearch: (search) => set(searchFor(query, search)),
     setFilter: (key, value) => set(filterBy(query, key, value)),
-    setPage: (target) => set(goToPage(query, Math.min(atLeastOne(target), page.pageCount))),
+    setPage: (target) => {
+      // Before a server's first answer, its count is not known: no last page yet.
+      const next =
+        server?.total !== undefined && page.total === 0
+          ? atLeastOne(target)
+          : Math.min(atLeastOne(target), page.pageCount)
+      if (server?.total !== undefined || !server) return set(goToPage(query, next))
+      // A cursor: the next page's from the server, a page seen before from the memory, else the
+      // first page, whose cursor is none.
+      if (next === page.page + 1 && server.nextCursor !== null) {
+        cursors.pages.set(next, server.nextCursor)
+        return set(goToPage(query, next, server.nextCursor))
+      }
+      const known = cursors.pages.get(next)
+      set(next === 1 || known === undefined ? goToPage(query, 1) : goToPage(query, next, known))
+    },
     setPageSize: (size) => set(withPageSize(query, size)),
     keyOf,
     keys,
@@ -792,12 +902,37 @@ export function connectDataTable<Row, Props = Attrs>(
           allSelected === 'indeterminate' ? 'indeterminate' : allSelected ? 'checked' : 'unchecked',
       }) as Props,
     getSelectCellProps: () => part('select-cell', {}),
-    getSelectProps: (row, key) =>
-      box(picked.has(key), texts.selectRow(nameOf(row)), () => toggleSelected(key)),
-    statusText: searched ? texts.results(page.total) : '',
-    emptyText: page.total > 0 ? '' : searched ? texts.noResults : texts.empty,
+    getSelectProps: (row, key) => {
+      const own = !server || ownKeyOf(row, rowKey) !== undefined
+      return box(
+        own && picked.has(key),
+        texts.selectRow(nameOf(row)),
+        () => {
+          if (own) toggleSelected(key)
+        },
+        !own,
+      )
+    },
+    // Nothing while rows are on their way: the count would be of the rows before.
+    // With a cursor there is no count: only that nothing was found.
+    statusText:
+      !searched || loading
+        ? ''
+        : !Number.isNaN(page.total)
+          ? texts.results(page.total)
+          : page.rows.length === 0
+            ? texts.results(0)
+            : '',
+    emptyText:
+      page.rows.length > 0
+        ? ''
+        : loading
+          ? texts.loading
+          : searched
+            ? texts.noResults
+            : texts.empty,
     pagesLabel: texts.pages(options.label),
-    getRootProps: () => part('root', {}),
+    getRootProps: () => part('root', { 'data-loading': loading ? '' : undefined }),
     getSearchProps: () =>
       normalize.element({
         'data-shapeon': 'input data-table-search',
@@ -809,7 +944,8 @@ export function connectDataTable<Row, Props = Attrs>(
           set(searchFor(query, event.currentTarget.value)),
       } as Attrs) as Props,
     getStatusProps: () => part('status', { role: 'status', style: visuallyHidden }),
-    getTableProps: () => part('table', { 'aria-label': options.label }),
+    getTableProps: () =>
+      part('table', { 'aria-label': options.label, 'aria-busy': loading || undefined }),
     getHeadProps: () => part('head', {}),
     getHeaderRowProps: () => part('header-row', {}),
     getHeaderCellProps: (column) => {
@@ -842,7 +978,9 @@ export function connectDataTable<Row, Props = Attrs>(
       }),
     getBodyProps: () => part('body', {}),
     getRowProps: (row, index) =>
-      part('row', { 'data-selected': picked.has(keyOf(row, index)) ? '' : undefined }),
+      part('row', {
+        'data-selected': picked.has(pickKey(row, index) ?? '') ? '' : undefined,
+      }),
     getCellProps: (column) => part('cell', { 'data-align': column.align }),
     getEmptyProps: () => part('empty', {}),
     getEmptyCellProps: () =>

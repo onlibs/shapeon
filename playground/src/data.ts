@@ -1,3 +1,10 @@
+import {
+  type DataTableColumn,
+  type DataTableQuery,
+  dataTableQuery,
+  dataTableRows,
+} from '@shapeon/core'
+
 export interface City {
   value: number
   label: string
@@ -107,3 +114,27 @@ export const orders = [
   { id: 11, customer: 'Feruza Mirzayeva', city: 'Toshkent', total: 35 },
   { id: 12, customer: 'Ulugʻbek Hasanov', city: 'Fargʻona', total: 150 },
 ]
+
+type Order = (typeof orders)[number]
+const orderColumns: DataTableColumn<Order>[] = [
+  { key: 'customer', sortable: true },
+  { key: 'city', sortable: true },
+  { key: 'total', sortable: true },
+]
+
+/** A page of the orders that match a query, from a pretend server, after a moment. */
+export function ordersFrom(
+  query: Partial<DataTableQuery>,
+  signal: AbortSignal,
+): Promise<{ rows: Order[]; total: number }> {
+  return new Promise((done, fail) => {
+    const timer = setTimeout(() => {
+      const { rows, total } = dataTableRows(orders, orderColumns, dataTableQuery(query))
+      done({ rows, total })
+    }, 150)
+    signal.addEventListener('abort', () => {
+      clearTimeout(timer)
+      fail(signal.reason)
+    })
+  })
+}

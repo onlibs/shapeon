@@ -10,6 +10,7 @@
     "e2e:ssr": "playwright test --config playwright.ssr.config.ts"
   },
   "dependencies": {
+    "@shapeon/core": "workspace:*",
     "@shapeon/react": "workspace:*",
     "@shapeon/kit": "workspace:*",
     "@shapeon/vue": "workspace:*",

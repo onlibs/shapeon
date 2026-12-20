@@ -1,6 +1,7 @@
+import type { DataTableQuery } from '@shapeon/react/data-table'
 import { DataTable, type DataTableColumn } from '@shapeon/react/data-table'
-import { useState } from 'react'
-import { orders } from '../data'
+import { useEffect, useState } from 'react'
+import { orders, ordersFrom } from '../data'
 
 type Order = (typeof orders)[number]
 
@@ -14,6 +15,24 @@ const columns: DataTableColumn<Order>[] = [
 export function Tables() {
   const [city, setCity] = useState('')
   const [picked, setPicked] = useState<string[]>([])
+  const [query, setQuery] = useState<Partial<DataTableQuery>>({ pageSize: 5 })
+  const [page, setPage] = useState<{ rows: Order[]; total: number }>({ rows: [], total: 0 })
+  const [loading, setLoading] = useState(true)
+  const [asked, setAsked] = useState(0)
+  useEffect(() => {
+    const asking = new AbortController()
+    setLoading(true)
+    ordersFrom(query, asking.signal).then(
+      (next) => {
+        // Answers only: a query that changed before its answer is dropped.
+        setAsked((count) => count + 1)
+        setPage(next)
+        setLoading(false)
+      },
+      () => {},
+    )
+    return () => asking.abort()
+  }, [query])
   return (
     <section aria-label="Tables">
       <h2>DataTable</h2>
@@ -47,6 +66,18 @@ export function Tables() {
         />
         <p>Picked: {picked.join(', ') || 'none'}</p>
       </form>
+      <DataTable
+        rows={page.rows}
+        columns={columns}
+        label="Server orders"
+        searchable
+        searchLabel="Search the server"
+        server={{ total: page.total }}
+        loading={loading}
+        query={query}
+        onQueryChange={setQuery}
+      />
+      <p>Answers from the server: {asked}</p>
     </section>
   )
 }
