@@ -2,7 +2,7 @@ import type { Theme } from 'vitepress'
 import DefaultTheme from 'vitepress/theme'
 import { h, nextTick } from 'vue'
 import FrameworkBlock from './FrameworkBlock.vue'
-import FrameworkSwitch from './FrameworkSwitch.vue'
+import FrameworkMemory from './FrameworkMemory.vue'
 import { startFramework, syncCodeGroups } from './framework'
 import KitThemes from './KitThemes.vue'
 import { setKitTheme, storedKitTheme } from './kit'
@@ -13,7 +13,8 @@ import './demo.css'
 
 export default {
   extends: DefaultTheme,
-  Layout: () => h(DefaultTheme.Layout, null, { 'nav-bar-content-after': () => h(FrameworkSwitch) }),
+  // Shapeon is for any framework: no switch in the bar. The code tabs choose, for every page.
+  Layout: () => h(DefaultTheme.Layout, null, { 'layout-bottom': () => h(FrameworkMemory) }),
   enhanceApp({ app, router }) {
     // Short names: pages use them often.
     app.component('Demo', LiveDemo)

@@ -24,7 +24,7 @@ pnpm add @shapeon/vue
 
 React 18 and newer, and Vue 3.5 and newer, are supported. The behaviour lives in `@shapeon/core`, which needs no framework: adapters for others can follow on it (see the [roadmap](/roadmap)).
 
-Pick your framework in the bar at the top: the code tabs and the API tables follow it.
+Pick your framework on any code tab: every example and the API tables on the site follow it, and the choice is kept for your next visit.
 
 ## Import a component
 
