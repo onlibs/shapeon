@@ -21,3 +21,5 @@ test-results/
 .vscode/*
 !.vscode/extensions.json
 *.log
+# Tarballs from `pnpm pack`, as made for a first publish by hand.
+*.tgz

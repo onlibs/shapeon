@@ -11,7 +11,14 @@ set -e
 [ $# -gt 0 ] || set -- core react vue kit
 for p in "$@"; do
   echo "== @shapeon/$p"
-  list=$(npm trust list "@shapeon/$p" 2>&1)
+  # npm's message goes to the screen when it fails, such as its 2FA link (EOTP).
+  if ! list=$(npm trust list "@shapeon/$p" 2>&1); then
+    echo "$list"
+    case "$list" in
+    *EOTP* | *one-time*) echo "npm wants 2FA: open the link above, approve, and run this again." ;;
+    esac
+    exit 1
+  fi
   echo "$list"
   if echo "$list" | grep -q 'repository: onlibs/shapeon' && echo "$list" | grep -q 'file: release.yml'; then
     echo "Already trusts onlibs/shapeon: nothing to do."
