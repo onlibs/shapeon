@@ -105,6 +105,54 @@ test('a data table on a server: rows come, a sort and a page ask again, a search
     .pressSequentially('tosh')
   await expect(server).not.toHaveAttribute('aria-busy')
   await expect(firstCells(page, 'Server orders')).toHaveCount(4)
-  await expect(section(page).getByRole('status').last()).toHaveText('4 rows')
+  // The inner locator is looked for inside the root, so it starts from the page.
+  const root = section(page).locator('[data-shapeon~="data-table-root"]', {
+    has: page.getByRole('table', { name: 'Server orders', exact: true }),
+  })
+  await expect(root.getByRole('status')).toHaveText('4 rows')
   await expect(asked).toHaveText('Answers from the server: 4')
+})
+
+test('a virtual data table: a hundred thousand rows, a few drawn, the focus kept, quick to order', async ({
+  page,
+}) => {
+  const many = table(page, 'Many orders')
+  const box = section(page).getByRole('region', { name: 'Many orders' })
+  const drawn = many.locator('tbody tr[aria-rowindex]')
+  await expect(many).toHaveAttribute('aria-rowcount', '100001')
+  await expect(drawn.first()).toHaveAttribute('aria-rowindex', '2')
+  expect(await drawn.count()).toBeLessThan(60)
+
+  // Far down: the rows there are drawn, and still only a few.
+  await box.evaluate((element) => {
+    element.scrollTop = element.scrollHeight / 2
+  })
+  await expect(drawn.first()).not.toHaveAttribute('aria-rowindex', '2')
+  const middle = Number(await drawn.first().getAttribute('aria-rowindex'))
+  expect(middle).toBeGreaterThan(40_000)
+  expect(await drawn.count()).toBeLessThan(60)
+
+  // The box of a row has the focus; scrolled away, the row stays and so does the focus.
+  const firstBox = many.locator(`tbody tr[aria-rowindex="${middle}"]`).getByRole('checkbox')
+  await firstBox.focus()
+  await box.evaluate((element) => {
+    element.scrollTop = 0
+  })
+  await expect(many.locator(`tbody tr[aria-rowindex="${middle}"]`)).toHaveCount(1)
+  await expect(firstBox).toBeFocused()
+
+  // Ordering a hundred thousand rows: up, then down, by two clicks.
+  const sort = many.getByRole('columnheader', { name: 'Total' }).getByRole('button')
+  const started = Date.now()
+  await sort.click()
+  await sort.click()
+  await expect(many.locator('tbody tr[aria-rowindex] td:nth-child(2)').first()).toHaveText(
+    'Jasur Tursunov 28',
+  )
+  expect(Date.now() - started).toBeLessThan(3000)
+
+  // A search: the count of rows shrinks, the drawn ones stay few.
+  await section(page).getByRole('searchbox', { name: 'Search many orders' }).fill('nukus')
+  await expect(many).not.toHaveAttribute('aria-rowcount', '100001')
+  expect(await drawn.count()).toBeLessThan(60)
 })

@@ -528,6 +528,61 @@ it('data table: once a server has answered, a page past its count goes to the la
   expect(change).toHaveBeenCalledWith(expect.objectContaining({ page: 2 }), expect.anything())
 })
 
+it('data table: virtual, the rows in view drawn, the one with the focus kept', async () => {
+  const many = Array.from({ length: 1000 }, (_, at) => ({ id: at + 1, name: `Row ${at + 1}` }))
+  await render(
+    <DataTable
+      rows={many}
+      columns={[{ key: 'name', label: 'Name' }]}
+      label="Many"
+      selectable
+      virtual={{ rowHeight: 40, overscan: 2 }}
+    />,
+  )
+  const box = find('[data-shapeon~="data-table-viewport"]')
+  expect(box.getAttribute('role')).toBe('region')
+  expect(find('table').getAttribute('aria-rowcount')).toBe('1001')
+  // Before the box is measured: a box 600 pixels high, and two more rows.
+  const places = () =>
+    [...document.querySelectorAll('tbody tr[aria-rowindex]')].map((row) =>
+      Number(row.getAttribute('aria-rowindex')),
+    )
+  expect(places()).toHaveLength(17)
+  expect(find('tbody tr[aria-hidden]').style.height).toBe(`${(1000 - 17) * 40}px`)
+  // The focus on the first row's box; then far down.
+  const first = find('tbody input[type="checkbox"]') as HTMLInputElement
+  await act(async () => first.focus())
+  box.scrollTop = 20_000
+  await act(async () => box.dispatchEvent(new Event('scroll')))
+  expect(places()[0]).toBe(2)
+  expect(places().slice(1, 3)).toEqual([500, 501])
+  expect(document.activeElement).toBe(first)
+  expect(nav()).toBeNull()
+})
+
+const nav = () => document.querySelector('nav')
+
+it('data table: virtual, the row with the focus is kept where an order moves it', async () => {
+  const many = Array.from({ length: 1000 }, (_, at) => ({ id: at + 1, name: `Row ${at + 1}` }))
+  const view = (rows: typeof many) => (
+    <DataTable
+      rows={rows}
+      columns={[{ key: 'name', label: 'Name' }]}
+      label="Moved"
+      selectable
+      virtual={{ rowHeight: 40, overscan: 2 }}
+    />
+  )
+  await render(view(many))
+  const first = find('tbody input[type="checkbox"]') as HTMLInputElement
+  await act(async () => first.focus())
+  // The same rows the other way round: the first is now the last.
+  await render(view([...many].reverse()))
+  expect(first.isConnected).toBe(true)
+  expect(document.activeElement).toBe(first)
+  expect(first.closest('tr')?.getAttribute('aria-rowindex')).toBe('1001')
+})
+
 it('looks: a card, a tag, a skeleton, and an empty state with the words of the texts', async () => {
   await render(
     <ShapeonProvider texts={uz}>

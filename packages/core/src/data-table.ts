@@ -528,6 +528,12 @@ export interface DataTableOptions<Row = unknown> {
   server?: DataTableServer | undefined
   /** Rows are on their way: the table says it is busy, and its pages wait. */
   loading?: boolean | undefined
+  /**
+   * All rows that match in one box that scrolls, with only those in view drawn: for many
+   * thousands of rows, in place of pages. Rows have one height, measured from the first one
+   * drawn; `rowHeight` is the guess before that. Not with `server`, which gives pages.
+   */
+  virtual?: boolean | { rowHeight?: number | undefined; overscan?: number | undefined } | undefined
   /** The query, to control it: set it with the change handler. */
   query?: Partial<DataTableQuery> | undefined
   /** The query at first, when `query` is not set: a sort, a page size, filters. */
@@ -550,6 +556,7 @@ export const dataTableOptionKeys: Record<keyof DataTableOptions, true> = {
   name: true,
   server: true,
   loading: true,
+  virtual: true,
   query: true,
   defaultQuery: true,
   locale: true,
@@ -564,6 +571,10 @@ export interface DataTableApi<Row = unknown, Props = Attrs> extends DataTablePag
   matched: readonly Row[]
   /** Rows are on their way from a server. */
   loading: boolean
+  /** All rows scroll in one box, and only those in view are drawn. */
+  virtual: boolean
+  /** The place of each row of the page among the rows that match, from 0. */
+  rowIndexes: number[]
   /** Sets the whole query: the change handler is called. */
   setQuery(query: DataTableQuery): void
   /** Orders by a column: up, down, then as the rows came. */
@@ -613,6 +624,11 @@ export interface DataTableApi<Row = unknown, Props = Attrs> extends DataTablePag
   /** The name of the table's pages for screen readers: each landmark has a name of its own. */
   pagesLabel: string
   getRootProps(): Props
+  /** The box that a virtual table scrolls in. */
+  getViewportProps(): Props
+  /** Empty space for the rows of a virtual table that are not drawn, in pixels. */
+  getSpaceProps(height: number): Props
+  getSpaceCellProps(): Props
   getSearchProps(): Props
   getStatusProps(): Props
   getTableProps(): Props
@@ -632,6 +648,29 @@ export interface DataTableApi<Row = unknown, Props = Attrs> extends DataTablePag
 const repeated = /* @__PURE__ */ new Set<string>()
 /** Said once: rows from a server with no key of their own cannot be selected across pages. */
 let keyless = false
+/** Said once: `virtual` with `server`, which pages. */
+let paged = false
+
+/** The keys of all rows that match in a virtual table, by the array of them and `rowKey`. */
+const keysOfMatched = /* @__PURE__ */ new WeakMap<object, { by: unknown; keys: Set<string> }>()
+function cachedKeys(
+  matched: readonly unknown[],
+  by: unknown,
+  read: () => Set<string>,
+): Set<string> {
+  const known = keysOfMatched.get(matched)
+  if (known && known.by === by) return known.keys
+  const keys = read()
+  keysOfMatched.set(matched, { by, keys })
+  return keys
+}
+
+/** The rows of a virtual table to draw, by their places among those that match. */
+function virtualPage<Row>(matched: readonly Row[], drawn: readonly number[]): DataTablePage<Row> {
+  const rows: Row[] = []
+  for (const index of drawn) if (index < matched.length) rows.push(matched[index] as Row)
+  return { rows, total: matched.length, pageCount: 1, page: 1 }
+}
 
 /** The page that a server gave, with the count of pages from what it says. */
 function serverPage<Row>(
@@ -759,9 +798,16 @@ export function connectDataTable<Row, Props = Attrs>(
   selection: DataTableSelection<Row> = { keys: [], onChange: () => {} },
   /** With a server that pages with a cursor: the cursor of each page seen, kept by the adapter. */
   cursors: DataTableCursors = { of: '', pages: new Map() },
+  /** With `virtual`: the places of the rows to draw (`virtualIndexes`), kept by the adapter. */
+  drawn: readonly number[] = [],
 ): DataTableApi<Row, Props> {
   const part = partsOf<Props>('data-table', normalize)
   const { server } = options
+  const virtual = Boolean(options.virtual) && !server
+  if (options.virtual && server && process.env.NODE_ENV !== 'production' && !paged) {
+    paged = true
+    warn('DataTable: `virtual` is for rows in the browser; with `server`, the table has pages.')
+  }
   if (server?.nextCursor !== undefined) {
     // Another order, search, filter or page size: the cursors seen are of other rows.
     const of = JSON.stringify([query.sort, query.search, query.filters, query.pageSize])
@@ -771,7 +817,11 @@ export function connectDataTable<Row, Props = Attrs>(
     }
   }
   const loading = options.loading === true
-  const page = server ? serverPage(options.rows, query, server) : pageRows(matched, query)
+  const page = server
+    ? serverPage(options.rows, query, server)
+    : virtual
+      ? virtualPage(matched, drawn)
+      : pageRows(matched, query)
   const set = (next: DataTableQuery) => {
     if (next !== query) onQueryChange(next)
   }
@@ -806,16 +856,19 @@ export function connectDataTable<Row, Props = Attrs>(
     setSelected(picked.has(one) ? selected.filter((other) => other !== one) : [...selected, one])
   }
   const start = (page.page - 1) * atLeastOne(query.pageSize)
+  const rowIndexes = virtual
+    ? drawn.filter((index) => index < matched.length)
+    : page.rows.map((_, at) => start + at)
   const keys: string[] = []
   const seen = new Set<string>()
   page.rows.forEach((row, at) => {
-    let key = keyOf(row, start + at)
+    let key = keyOf(row, rowIndexes[at] ?? at)
     if (seen.has(key)) {
       if (process.env.NODE_ENV !== 'production' && !repeated.has(key)) {
         repeated.add(key)
         warn(`DataTable: two rows have the key "${key}": give \`rowKey\` a field that is unique.`)
       }
-      for (let extra = start + at; seen.has(key); extra++) key = `${key}#${extra}`
+      for (let extra = rowIndexes[at] ?? at; seen.has(key); extra++) key = `${key}#${extra}`
     }
     seen.add(key)
     keys.push(key)
@@ -823,26 +876,43 @@ export function connectDataTable<Row, Props = Attrs>(
   // The keys that the boxes of the page select: a repeated key is one box's worth.
   /** The key that selects a row: with a server, only one of its own, which holds on every page. */
   const pickKey = (row: Row, index: number) => (server ? ownKeyOf(row, rowKey) : keyOf(row, index))
-  const onPageSet = new Set<string>()
-  page.rows.forEach((row, at) => {
-    const key = pickKey(row, start + at)
-    if (key !== undefined) onPageSet.add(key)
-  })
-  const pageKeys = [...onPageSet]
-  const onPage = pageKeys.filter((key) => picked.has(key)).length
+  // The rows that the box in the header selects: those of the page, or all of a virtual table.
+  const scope = virtual ? matched : page.rows
+  const scopeKeys = () => {
+    const found = new Set<string>()
+    scope.forEach((row, at) => {
+      const key = pickKey(row, virtual ? at : (rowIndexes[at] ?? at))
+      if (key !== undefined) found.add(key)
+    })
+    return found
+  }
+  // A virtual table has many rows: their keys are read only while something is selected, and
+  // once for the same rows that match.
+  const onPageSet = !virtual
+    ? scopeKeys()
+    : picked.size === 0
+      ? undefined
+      : cachedKeys(matched, rowKey, scopeKeys)
+  const onPage = onPageSet ? [...onPageSet].filter((key) => picked.has(key)).length : 0
   const allSelected: boolean | 'indeterminate' =
-    pageKeys.length > 0 && onPage === pageKeys.length ? true : onPage > 0 ? 'indeterminate' : false
-  const toggleAllSelected = () =>
+    onPageSet && onPageSet.size > 0 && onPage === onPageSet.size
+      ? true
+      : onPage > 0
+        ? 'indeterminate'
+        : false
+  const toggleAllSelected = () => {
+    const all = onPageSet ?? cachedKeys(matched, rowKey, scopeKeys)
     setSelected(
       allSelected === true
-        ? selected.filter((key) => !onPageSet.has(key))
-        : [...selected, ...pageKeys.filter((key) => !picked.has(key))],
+        ? selected.filter((key) => !all.has(key))
+        : [...selected, ...[...all].filter((key) => !picked.has(key))],
     )
+  }
   const firstColumn = options.columns[0]
   /** A row by its first column, to name its box: "Select Ali Valiyev"; else by its number. */
   const nameOf = (row: Row) => {
     const value = firstColumn ? columnValue(firstColumn, row) : undefined
-    return asText(value) || texts.row(start + Math.max(0, page.rows.indexOf(row)) + 1)
+    return asText(value) || texts.row((rowIndexes[page.rows.indexOf(row)] ?? 0) + 1)
   }
   const box = (checked: boolean, label: string, onChange: () => void, disabled?: boolean) =>
     part('select', {
@@ -858,6 +928,8 @@ export function connectDataTable<Row, Props = Attrs>(
     query,
     matched: server ? options.rows : matched,
     loading,
+    virtual,
+    rowIndexes,
     setQuery: set,
     toggleSort,
     setSort: (sort) => set(fromStart({ ...query, sort })),
@@ -897,7 +969,13 @@ export function connectDataTable<Row, Props = Attrs>(
     getSelectAllCellProps: () => part('select-all-cell', { scope: 'col' }),
     getSelectAllProps: () =>
       ({
-        ...box(allSelected === true, texts.selectAll, toggleAllSelected, pageKeys.length === 0),
+        ...box(
+          allSelected === true,
+          virtual ? texts.selectAllRows : texts.selectAll,
+          toggleAllSelected,
+          // No row that can be selected: none, or rows from a server with no key of their own.
+          virtual ? scope.length === 0 : onPageSet?.size === 0,
+        ),
         'data-state':
           allSelected === 'indeterminate' ? 'indeterminate' : allSelected ? 'checked' : 'unchecked',
       }) as Props,
@@ -945,9 +1023,30 @@ export function connectDataTable<Row, Props = Attrs>(
       } as Attrs) as Props,
     getStatusProps: () => part('status', { role: 'status', style: visuallyHidden }),
     getTableProps: () =>
-      part('table', { 'aria-label': options.label, 'aria-busy': loading || undefined }),
+      part('table', {
+        'aria-label': options.label,
+        'aria-busy': loading || undefined,
+        // Of a virtual table only some rows are there: screen readers hear how many in all.
+        'aria-rowcount': virtual ? matched.length + 1 : undefined,
+      }),
+    getViewportProps: () =>
+      // Scrolls by keyboard too; named after the table. A box with no height would draw every
+      // row: its height is the variable's, which your CSS sets.
+      part('viewport', {
+        role: 'region',
+        tabIndex: 0,
+        'aria-label': options.label,
+        style: { overflow: 'auto', maxBlockSize: 'var(--shapeon-data-table-height, 30rem)' },
+      }),
+    getSpaceProps: (height) =>
+      part('space', { 'aria-hidden': true, style: { height: `${Math.max(0, height)}px` } }),
+    getSpaceCellProps: () =>
+      part('space-cell', {
+        colSpan: Math.max(1, options.columns.length + (options.selectable ? 1 : 0)),
+        style: { padding: 0, border: 0 },
+      }),
     getHeadProps: () => part('head', {}),
-    getHeaderRowProps: () => part('header-row', {}),
+    getHeaderRowProps: () => part('header-row', { 'aria-rowindex': virtual ? 1 : undefined }),
     getHeaderCellProps: (column) => {
       const direction = directionOf(column)
       return part('header-cell', {
@@ -980,6 +1079,7 @@ export function connectDataTable<Row, Props = Attrs>(
     getRowProps: (row, index) =>
       part('row', {
         'data-selected': picked.has(pickKey(row, index) ?? '') ? '' : undefined,
+        'aria-rowindex': virtual ? index + 2 : undefined,
       }),
     getCellProps: (column) => part('cell', { 'data-align': column.align }),
     getEmptyProps: () => part('empty', {}),

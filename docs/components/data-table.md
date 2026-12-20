@@ -79,6 +79,22 @@ const query = queryFromSearchParams(location.search, { pageSize: 20 })
 history.replaceState(null, '', `?${queryToSearchParams(query, { pageSize: 20 })}`)
 ```
 
+### Virtual scrolling
+
+For many thousands of rows in the browser, `virtual` puts them all in one box that scrolls, in place of pages, and draws only those in view and a few around them: ten thousand rows or a hundred thousand scroll as lightly as fifty. Ordering, the search, filters and selection work as before; the box in the header then selects every row that matches. The header stays on top while the rows scroll.
+
+<Demo name="data-table-virtual" />
+
+::: code-group
+
+<<< @/snippets/data-table-virtual.tsx [React]
+
+<<< @/snippets/data-table-virtual.vue [Vue]
+
+:::
+
+The box is `30rem` high: set `--shapeon-data-table-height` in your CSS for another height, or `100%` in a container that has one. Rows have one height, measured from the first one drawn, so a cell keeps to one line; `virtual: { rowHeight, overscan }` gives the guess before that and how many rows are drawn around those in view. The row with the focus stays drawn when it scrolls away, so the keyboard never loses its place. With `DataTableRoot`, `DataTableTable` puts itself in a `DataTableViewport`, unless it is already in yours. With a server, the table has pages.
+
 ### With a server
 
 When the rows are many, a server orders, finds, filters and pages them. Give `server` with how many rows match, `{ total }`, and the rows of the page: the table shows them as they came, and its query (`query` with `onQueryChange`, `v-model:query` in Vue) says which page to ask for. `loading` tells screen readers the table is busy, holds the pages, and says "Loading…" while the table has no rows yet. Before the first answer the count is not known, so a page from the address is asked for as it is; once `loading` is `false` and the server has given its count, a page past the last goes to the last. The core's `dataTableRows` runs in Node too, so a server in JavaScript can answer with the same rules as the browser.
@@ -111,7 +127,7 @@ With a server, the selection keeps the keys of rows on other pages: give each ro
 
 ## Accessibility
 
-The table is a `<table>` with its head and its cells, named by `label`. A header that orders has a button and `aria-sort` on its cell. After a search or a filter, screen readers hear how many rows there are now. When no row is left, one cell across the columns says so: "No rows yet", or "Nothing found" after a search; both come from the [texts](/guide/texts). The box of a row is named after its first cell ("Select Ali Valiyev"), the one in the header "Select the rows of this page"; it shows "some" when part of the page is selected. The pages are a [Pagination](./pagination) named after the table, so that two tables on a page are told apart.
+The table is a `<table>` with its head and its cells, named by `label`. A header that orders has a button and `aria-sort` on its cell. After a search or a filter, screen readers hear how many rows there are now. When no row is left, one cell across the columns says so: "No rows yet", or "Nothing found" after a search; both come from the [texts](/guide/texts). The box of a row is named after its first cell ("Select Ali Valiyev"), the one in the header "Select the rows of this page"; it shows "some" when part of the page is selected. The pages are a [Pagination](./pagination) named after the table, so that two tables on a page are told apart. A virtual table says how many rows there are in all (`aria-rowcount`) and the place of each row drawn (`aria-rowindex`); its box is a region named after the table, which scrolls by keyboard too.
 
 | Key | Does |
 |---|---|
@@ -124,6 +140,7 @@ The table is a `<table>` with its head and its cells, named by `label`. A header
 | Part | Element | States |
 |---|---|---|
 | `data-table-root` | `<div>` | `data-loading` |
+| `data-table-viewport` | `<div>` | |
 | `input data-table-search` | `<input>` | |
 | `data-table-table` | `<table>` | `aria-busy` |
 | `data-table-head` | `<thead>` | |
@@ -136,6 +153,7 @@ The table is a `<table>` with its head and its cells, named by `label`. A header
 | `data-table-row` | `<tr>` | `data-selected` |
 | `data-table-cell` | `<td>` | `data-align` |
 | `data-table-empty`, `data-table-empty-cell` | `<tr>`, `<td>` | |
+| `data-table-space`, `data-table-space-cell` | `<tr>`, `<td>` | the room of the rows not drawn |
 
 ## API
 

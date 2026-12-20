@@ -125,3 +125,18 @@ export function ordersFrom(
     })
   })
 }
+
+let many: Order[] | undefined
+/** Ten thousand orders, for a virtual table: made once, when first asked for. */
+export function manyOrders(): Order[] {
+  many ??= Array.from({ length: 10_000 }, (_, at) => {
+    const like = orders[at % orders.length] as Order
+    return {
+      id: at + 1,
+      customer: `${like.customer} ${at + 1}`,
+      city: like.city,
+      total: (at * 37) % 1000,
+    }
+  })
+  return many
+}

@@ -636,6 +636,15 @@ describe('the parts of a table', () => {
         checked: false,
       })
       expect(table.getRowProps(rows[1] as never, 1)).not.toHaveProperty('data-selected', '')
+      // Only a row with no key of its own on the page: the box in the header has nothing to select.
+      const keyless = connectDataTable(
+        { rows: [rows[1] as never], columns: named, server: { total: 9 }, selectable: true },
+        dataTableQuery(),
+        [],
+        () => {},
+        plain,
+      )
+      expect(keyless.getSelectAllProps()).toMatchObject({ disabled: true })
       expect(table.selectedRows).toEqual([])
       table.toggleAllSelected()
       expect(keys).toEqual(['#1', '3', '7'])
@@ -644,5 +653,105 @@ describe('the parts of a table', () => {
       expect(error).toHaveBeenCalledTimes(1)
       error.mockRestore()
     })
+  })
+
+  describe('virtual', () => {
+    const many = Array.from({ length: 1000 }, (_, at) => ({ id: at + 1, name: `Row ${at + 1}` }))
+    const named: DataTableColumn<(typeof many)[number]>[] = [{ key: 'name' }]
+
+    it('draws the rows asked for, and says how many there are in all', () => {
+      const table = connectDataTable(
+        { rows: many, columns: named, virtual: true, selectable: true },
+        dataTableQuery({ page: 3 }),
+        many,
+        () => {},
+        plain,
+        undefined,
+        undefined,
+        undefined,
+        [4, 500, 501, 2000],
+      )
+      expect(table.rows.map((row) => row.id)).toEqual([5, 501, 502])
+      expect(table.rowIndexes).toEqual([4, 500, 501])
+      expect(table).toMatchObject({ virtual: true, pageCount: 1, page: 1, total: 1000 })
+      expect(table.getTableProps()).toMatchObject({ 'aria-rowcount': 1001 })
+      expect(table.getHeaderRowProps()).toMatchObject({ 'aria-rowindex': 1 })
+      expect(table.getRowProps(many[500] as never, 500)).toMatchObject({ 'aria-rowindex': 502 })
+      expect(table.getSelectAllProps()).toMatchObject({
+        'aria-label': 'Select all rows',
+        checked: false,
+      })
+      expect(table.getSpaceProps(120)).toMatchObject({
+        'aria-hidden': true,
+        style: { height: '120px' },
+      })
+      expect(table.getSpaceCellProps()).toMatchObject({ colSpan: 2 })
+    })
+
+    it('the box in the header selects every row that matches', () => {
+      let keys: string[] = []
+      const table = connectDataTable(
+        { rows: many, columns: named, virtual: true, selectable: true },
+        dataTableQuery(),
+        many.slice(0, 50),
+        () => {},
+        plain,
+        undefined,
+        { keys: ['7'], onChange: (next) => (keys = next) },
+        undefined,
+        [0, 1],
+      )
+      expect(table.allSelected).toBe('indeterminate')
+      table.toggleAllSelected()
+      expect(keys).toHaveLength(50)
+    })
+
+    it('not with a server, which pages: said once', () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const table = connectDataTable(
+        { rows: many.slice(0, 10), columns: named, virtual: true, server: { total: 1000 } },
+        dataTableQuery({ pageSize: 10 }),
+        [],
+        () => {},
+        plain,
+      )
+      expect(table).toMatchObject({ virtual: false, pageCount: 100 })
+      expect(table.getTableProps()).not.toHaveProperty('aria-rowcount', 1001)
+      expect(error).toHaveBeenCalledTimes(1)
+      error.mockRestore()
+    })
+  })
+})
+
+describe('a hundred thousand rows', () => {
+  // Bounds far above what a computer takes (sort ~20 ms, search ~5 ms, a page ~0.2 ms): they
+  // catch work that grows as the square of the rows, not a slow computer.
+  it('are ordered, found and paged in a moment', () => {
+    const cities = ['Toshkent', 'Buxoro', 'Samarqand', 'Xiva', 'Nukus']
+    const rows = Array.from({ length: 100_000 }, (_, at) => ({
+      id: at + 1,
+      name: `Order ${at + 1}`,
+      city: cities[at % cities.length] as string,
+      total: (at * 37) % 1000,
+    }))
+    const many: DataTableColumn<(typeof rows)[number]>[] = [
+      { key: 'name', sortable: true },
+      { key: 'city', sortable: true },
+      { key: 'total', sortable: true },
+    ]
+    const started = performance.now()
+    const sorted = matchRows(
+      rows,
+      many,
+      dataTableQuery({ sort: { key: 'total', direction: 'desc' } }),
+    )
+    const index = searchIndex(rows, many)
+    const found = matchRows(rows, many, dataTableQuery({ search: 'xiva 9' }), undefined, index)
+    const page = pageRows(sorted, dataTableQuery({ page: 500, pageSize: 50 }))
+    const spent = performance.now() - started
+    expect(sorted[0]?.total).toBe(999)
+    expect(found.length).toBeGreaterThan(0)
+    expect(page.rows).toHaveLength(50)
+    expect(spent).toBeLessThan(2000)
   })
 })

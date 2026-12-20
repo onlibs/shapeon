@@ -254,7 +254,7 @@ function connectCheckboxGroup<Item extends ItemData, Props = Attrs>(id: string, 
 
 function connectCombobox<Item extends ItemData, Props = Attrs>(service: Service, options: Pick<ComboboxOptions<Item>, "name" | "form" | "disabled" | "emptyLabel" | "loadingLabel" | "hasMore">, state: ComboboxState<Item>, handlers: Pick<ComboboxHandlers<Item>, "onValueChange" | "onType" | "onLeave">, normalize: Normalize, field: FieldControl | undefined, texts?: Texts["combobox"], more?: MoreLoader): ComboboxApi<Item, Props>;
 
-function connectDataTable<Row, Props = Attrs>(options: DataTableOptions<Row>, query: DataTableQuery, matched: readonly Row[], onQueryChange: (query: DataTableQuery) => void, normalize: Normalize, texts?: Texts["dataTable"], selection?: DataTableSelection<Row>, cursors?: DataTableCursors): DataTableApi<Row, Props>;
+function connectDataTable<Row, Props = Attrs>(options: DataTableOptions<Row>, query: DataTableQuery, matched: readonly Row[], onQueryChange: (query: DataTableQuery) => void, normalize: Normalize, texts?: Texts["dataTable"], selection?: DataTableSelection<Row>, cursors?: DataTableCursors, drawn?: readonly number[]): DataTableApi<Row, Props>;
 
 function connectDatePicker<Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined, form: DatePickerForm, texts?: Texts["datePicker"]): DatePickerApi<Props>;
 
@@ -313,6 +313,8 @@ interface DataTableApi<Row = unknown, Props = Attrs> extends DataTablePage<Row> 
     query: DataTableQuery;
     matched: readonly Row[];
     loading: boolean;
+    virtual: boolean;
+    rowIndexes: number[];
     setQuery(query: DataTableQuery): void;
     toggleSort(key: string): void;
     setSort(sort: DataTableSort | null): void;
@@ -343,6 +345,9 @@ interface DataTableApi<Row = unknown, Props = Attrs> extends DataTablePage<Row> 
     emptyText: string;
     pagesLabel: string;
     getRootProps(): Props;
+    getViewportProps(): Props;
+    getSpaceProps(height: number): Props;
+    getSpaceCellProps(): Props;
     getSearchProps(): Props;
     getStatusProps(): Props;
     getTableProps(): Props;
@@ -385,6 +390,10 @@ interface DataTableOptions<Row = unknown> {
     name?: string | undefined;
     server?: DataTableServer | undefined;
     loading?: boolean | undefined;
+    virtual?: boolean | {
+        rowHeight?: number | undefined;
+        overscan?: number | undefined;
+    } | undefined;
     query?: Partial<DataTableQuery> | undefined;
     defaultQuery?: Partial<DataTableQuery> | undefined;
     locale?: string | undefined;
@@ -1236,6 +1245,8 @@ function restoreMaskCaret(id: string, caret: {
 
 function restorePinCells(service: Service): void;
 
+function rowPitch(box: Element): number | undefined;
+
 const ru: Texts
 
 function searchFor(query: DataTableQuery, search: string): DataTableQuery;
@@ -1407,6 +1418,7 @@ interface Texts {
         selectRow: (row: string) => string;
         row: (n: number) => string;
         loading: string;
+        selectAllRows: string;
     };
     datePicker: {
         trigger: (open: boolean) => string;
@@ -1586,6 +1598,28 @@ function trackGroupReset(group: () => GroupReset, resetting: {
 }): () => void;
 
 const uz: Texts
+
+const virtualFirstViewport = 600
+
+function virtualIndexes(options: VirtualOptions): number[];
+
+type VirtualItem = {
+    index: number;
+} | {
+    space: number;
+    at: number;
+};
+
+function virtualItems(indexes: readonly number[], count: number, size: number): VirtualItem[];
+
+interface VirtualOptions {
+    count: number;
+    size: number;
+    viewport: number;
+    offset: number;
+    overscan?: number | undefined;
+    keep?: number | undefined;
+}
 
 const visuallyHidden: Readonly<Record<string, string | number>>
 

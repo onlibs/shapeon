@@ -733,6 +733,63 @@ it('data table: once a server has answered, a page past its count goes to the la
   expect(change).toHaveBeenCalledWith(expect.objectContaining({ page: 2 }), expect.anything())
 })
 
+it('data table: virtual, the rows in view drawn, the one with the focus kept', async () => {
+  const many = Array.from({ length: 1000 }, (_, at) => ({ id: at + 1, name: `Row ${at + 1}` }))
+  await render(() =>
+    h(DataTable as never, {
+      rows: many,
+      columns: [{ key: 'name', label: 'Name' }],
+      label: 'Many',
+      selectable: true,
+      virtual: { rowHeight: 40, overscan: 2 },
+    }),
+  )
+  await nextTick()
+  const box = find('[data-shapeon~="data-table-viewport"]')
+  expect(box.getAttribute('role')).toBe('region')
+  expect(find('table').getAttribute('aria-rowcount')).toBe('1001')
+  const places = () =>
+    [...document.querySelectorAll('tbody tr[aria-rowindex]')].map((row) =>
+      Number(row.getAttribute('aria-rowindex')),
+    )
+  expect(places()).toHaveLength(17)
+  expect(find('tbody tr[aria-hidden]').style.height).toBe(`${(1000 - 17) * 40}px`)
+  const first = find('tbody input[type="checkbox"]') as HTMLInputElement
+  first.focus()
+  await nextTick()
+  box.scrollTop = 20_000
+  box.dispatchEvent(new Event('scroll'))
+  await nextTick()
+  expect(places()[0]).toBe(2)
+  expect(places().slice(1, 3)).toEqual([500, 501])
+  expect(document.activeElement).toBe(first)
+  expect(document.querySelector('nav')).toBeNull()
+})
+
+it('data table: virtual, the row with the focus is kept where an order moves it', async () => {
+  const many = Array.from({ length: 1000 }, (_, at) => ({ id: at + 1, name: `Row ${at + 1}` }))
+  const rows = shallowRef(many)
+  await render(() =>
+    h(DataTable as never, {
+      rows: rows.value,
+      columns: [{ key: 'name', label: 'Name' }],
+      label: 'Moved',
+      selectable: true,
+      virtual: { rowHeight: 40, overscan: 2 },
+    }),
+  )
+  await nextTick()
+  const first = find('tbody input[type="checkbox"]') as HTMLInputElement
+  first.focus()
+  await nextTick()
+  rows.value = [...many].reverse()
+  await nextTick()
+  await nextTick()
+  expect(first.isConnected).toBe(true)
+  expect(document.activeElement).toBe(first)
+  expect(first.closest('tr')?.getAttribute('aria-rowindex')).toBe('1001')
+})
+
 it('looks: a card, a tag, a skeleton, and an empty state with the words of the texts', async () => {
   await render(() =>
     h(ShapeonProvider, { texts: uz }, () => [

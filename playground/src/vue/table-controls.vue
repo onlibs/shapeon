@@ -4,7 +4,7 @@
 import type { DataTableQuery } from '@shapeon/vue/data-table'
 import { DataTable, type DataTableColumn } from '@shapeon/vue/data-table'
 import { ref, shallowRef, watch } from 'vue'
-import { orders, ordersFrom } from '../data'
+import { manyOrders, orders, ordersFrom } from '../data'
 
 type Order = (typeof orders)[number]
 
@@ -39,6 +39,7 @@ watch(
 )
 // A value here, not only in the template: the linter would make the import a type.
 const rows = orders
+const many = manyOrders()
 </script>
 
 <template>
@@ -85,5 +86,14 @@ const rows = orders
       :loading="loading"
     />
     <p>Answers from the server: {{ asked }}</p>
+    <DataTable
+      :rows="many"
+      :columns="columns"
+      label="Many orders"
+      searchable
+      search-label="Search many orders"
+      selectable
+      virtual
+    />
   </section>
 </template>
