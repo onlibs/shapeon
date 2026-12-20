@@ -86,6 +86,8 @@ export interface Texts {
     selectRow: (row: string) => string
     /** A row by its number, for a box when its first cell is empty. */
     row: (n: number) => string
+    /** In the empty table while its first rows are on their way. */
+    loading: string
   }
   datePicker: {
     /** The button that opens or closes the calendar. */
@@ -248,6 +250,7 @@ export const en: Texts = {
     selectAll: 'Select the rows of this page',
     selectRow: (row) => `Select ${row}`,
     row: (n) => `row ${n}`,
+    loading: 'Loading…',
   },
   datePicker: {
     trigger: (open) => (open ? 'Close calendar' : 'Open calendar'),
@@ -326,6 +329,7 @@ export const uz: Texts = {
     selectAll: 'Sahifadagi qatorlarni tanlash',
     selectRow: (row) => `${row}: tanlash`,
     row: (n) => `${n}-qator`,
+    loading: 'Yuklanmoqda…',
   },
   datePicker: {
     trigger: (open) => (open ? 'Kalendarni yopish' : 'Kalendarni ochish'),
@@ -442,6 +446,7 @@ export const ru: Texts = {
     selectAll: 'Выбрать строки на странице',
     selectRow: (row) => `Выбрать: ${row}`,
     row: (n) => `строка ${n}`,
+    loading: 'Загрузка…',
   },
   datePicker: {
     trigger: (open) => (open ? 'Закрыть календарь' : 'Открыть календарь'),

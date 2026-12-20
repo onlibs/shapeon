@@ -254,7 +254,7 @@ function connectCheckboxGroup<Item extends ItemData, Props = Attrs>(id: string, 
 
 function connectCombobox<Item extends ItemData, Props = Attrs>(service: Service, options: Pick<ComboboxOptions<Item>, "name" | "form" | "disabled" | "emptyLabel" | "loadingLabel" | "hasMore">, state: ComboboxState<Item>, handlers: Pick<ComboboxHandlers<Item>, "onValueChange" | "onType" | "onLeave">, normalize: Normalize, field: FieldControl | undefined, texts?: Texts["combobox"], more?: MoreLoader): ComboboxApi<Item, Props>;
 
-function connectDataTable<Row, Props = Attrs>(options: DataTableOptions<Row>, query: DataTableQuery, matched: readonly Row[], onQueryChange: (query: DataTableQuery) => void, normalize: Normalize, texts?: Texts["dataTable"], selection?: DataTableSelection<Row>): DataTableApi<Row, Props>;
+function connectDataTable<Row, Props = Attrs>(options: DataTableOptions<Row>, query: DataTableQuery, matched: readonly Row[], onQueryChange: (query: DataTableQuery) => void, normalize: Normalize, texts?: Texts["dataTable"], selection?: DataTableSelection<Row>, cursors?: DataTableCursors): DataTableApi<Row, Props>;
 
 function connectDatePicker<Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined, form: DatePickerForm, texts?: Texts["datePicker"]): DatePickerApi<Props>;
 
@@ -312,6 +312,7 @@ function createToastStore<Content>(): ToastStore<Content>;
 interface DataTableApi<Row = unknown, Props = Attrs> extends DataTablePage<Row> {
     query: DataTableQuery;
     matched: readonly Row[];
+    loading: boolean;
     setQuery(query: DataTableQuery): void;
     toggleSort(key: string): void;
     setSort(sort: DataTableSort | null): void;
@@ -367,6 +368,11 @@ interface DataTableColumn<Row = unknown> {
     align?: "start" | "center" | "end" | undefined;
 }
 
+interface DataTableCursors {
+    of: string;
+    pages: Map<number, string | null>;
+}
+
 const dataTableOptionKeys: Record<keyof DataTableOptions, true>
 
 interface DataTableOptions<Row = unknown> {
@@ -377,6 +383,8 @@ interface DataTableOptions<Row = unknown> {
     selected?: readonly (string | number)[] | undefined;
     defaultSelected?: readonly (string | number)[] | undefined;
     name?: string | undefined;
+    server?: DataTableServer | undefined;
+    loading?: boolean | undefined;
     query?: Partial<DataTableQuery> | undefined;
     defaultQuery?: Partial<DataTableQuery> | undefined;
     locale?: string | undefined;
@@ -423,6 +431,14 @@ interface DataTableSelection<Row = unknown> {
     onChange(keys: string[]): void;
     selected?: DataTableSelected<Row> | undefined;
 }
+
+type DataTableServer = {
+    total: number;
+    nextCursor?: undefined;
+} | {
+    nextCursor: string | null;
+    total?: undefined;
+};
 
 interface DataTableSort {
     key: string;
@@ -1264,7 +1280,7 @@ function selectCollection(items: readonly ItemData[], component?: string): Selec
 
 type SelectCollection = Props["collection"];
 
-function selectedRowsOf<Row>(rows: readonly Row[], keys: readonly (string | number)[], rowKey?: DataTableOptions<Row>["rowKey"]): DataTableSelected<Row>;
+function selectedRowsOf<Row>(rows: readonly Row[], keys: readonly (string | number)[], rowKey?: DataTableOptions<Row>["rowKey"], server?: boolean): DataTableSelected<Row>;
 
 interface SelectHandlers<Item extends ItemData = ItemData> {
     onValueChange(value: Item["value"] | null, details: {
@@ -1390,6 +1406,7 @@ interface Texts {
         selectAll: string;
         selectRow: (row: string) => string;
         row: (n: number) => string;
+        loading: string;
     };
     datePicker: {
         trigger: (open: boolean) => string;

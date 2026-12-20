@@ -1404,6 +1404,12 @@
   :where([data-shapeon~="data-table-row"][data-selected]) {
     background-color: var(--shapeon-color-accent-soft);
   }
+  /* Rows on their way from a server: those before stay, faded. */
+  :where([data-shapeon~="data-table-table"][aria-busy="true"])
+    :where([data-shapeon~="data-table-body"]) {
+    opacity: 0.55;
+    cursor: progress;
+  }
   :where([data-shapeon~="data-table-empty-cell"]) {
     padding: calc(var(--shapeon-space) * 8) calc(var(--shapeon-space) * 3);
     color: var(--shapeon-color-fg-muted);

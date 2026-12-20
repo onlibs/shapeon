@@ -10,6 +10,7 @@ import {
   columnValue,
   connectDataTable,
   type DataTableApi,
+  type DataTableCursors,
   type DataTableOptions,
   type DataTablePage,
   type DataTableQuery,
@@ -27,6 +28,7 @@ import { normalizeProps } from '@zag-js/vue'
 import {
   type ComputedRef,
   computed,
+  getCurrentScope,
   type HTMLAttributes,
   h,
   type InjectionKey,
@@ -34,6 +36,7 @@ import {
   type MaybeRefOrGetter,
   nextTick,
   onBeforeUnmount,
+  onScopeDispose,
   provide,
   type Ref,
   shallowRef,
@@ -66,7 +69,7 @@ export interface DataTableColumn<Row = unknown> extends CoreColumn<Row> {
 export interface UseDataTableOptions<Row = unknown> extends Omit<DataTableOptions<Row>, 'columns'> {
   columns: readonly DataTableColumn<Row>[]
   /** Called with the new query: a sort, a search, a filter, a page. */
-  onQueryChange?: ((query: DataTableQuery) => void) | undefined
+  onQueryChange?: ((query: DataTableQuery, context: { signal: AbortSignal }) => void) | undefined
   /** Called with the keys of the selected rows. */
   onSelectedChange?: ((keys: string[]) => void) | undefined
 }
@@ -102,7 +105,9 @@ export function useDataTable<Row>(
   const sort = computed(() => query.value.sort)
   const search = computed(() => query.value.search)
   const filters = computed(() => query.value.filters)
-  const searching = computed(() => search.value.trim() !== '')
+  // A server orders, finds, filters and pages its rows itself.
+  const server = computed(() => toValue(options).server !== undefined)
+  const searching = computed(() => !server.value && search.value.trim() !== '')
   // Apart too: a change of another option, such as `label`, keeps the same rows and columns.
   const rows = computed(() => toValue(options).rows)
   const columns = computed(() => toValue(options).columns)
@@ -111,21 +116,30 @@ export function useDataTable<Row>(
     searching.value ? searchIndex(rows.value, columns.value) : undefined,
   )
   const matched = computed(() =>
-    matchRows(
-      rows.value,
-      columns.value,
-      { sort: sort.value, search: search.value, filters: filters.value },
-      locale.value,
-      index.value,
-    ),
+    server.value
+      ? rows.value
+      : matchRows(
+          rows.value,
+          columns.value,
+          { sort: sort.value, search: search.value, filters: filters.value },
+          locale.value,
+          index.value,
+        ),
   )
   // The selected rows, worked out again only when the rows or the keys change.
   const selectedKeys = computed(() => toValue(options).selected ?? ownSelected.value)
   const rowKey = computed(() => toValue(options).rowKey)
-  const selected = computed(() => selectedRowsOf(rows.value, selectedKeys.value, rowKey.value))
+  const selected = computed(() =>
+    selectedRowsOf(rows.value, selectedKeys.value, rowKey.value, server.value),
+  )
+  let asking: AbortController | undefined
+  if (getCurrentScope()) onScopeDispose(() => asking?.abort())
+  const cursors: DataTableCursors = { of: '', pages: new Map() }
   const change = (next: DataTableQuery) => {
     own.value = next
-    toValue(options).onQueryChange?.(next)
+    asking?.abort()
+    asking = new AbortController()
+    toValue(options).onQueryChange?.(next, { signal: asking.signal })
   }
   const table = computed(() => ({
     ...connectDataTable<Row, HTMLAttributes>(
@@ -143,6 +157,7 @@ export function useDataTable<Row>(
           toValue(options).onSelectedChange?.(keys)
         },
       },
+      cursors,
     ),
     columns: columns.value,
   }))
@@ -151,7 +166,11 @@ export function useDataTable<Row>(
   watch(
     () => [table.value.page, query.value.page] as const,
     ([shown, asked]) => {
-      if (shown !== asked) change(goToPage(query.value, shown))
+      // With a server, only once it has answered (`loading` is false) with a count: before, it
+      // has not said how many pages there are.
+      const answered =
+        !server.value || (toValue(options).loading === false && table.value.total > 0)
+      if (answered && shown !== asked) change(goToPage(query.value, shown))
     },
     { immediate: true },
   )
@@ -226,13 +245,16 @@ const rootProps = {
   selected: anyProp,
   defaultSelected: anyProp,
   name: anyProp,
+  server: anyProp,
+  // Left out, not `false`: only an app that says when its server has answered gets the page fixed.
+  loading: { type: Boolean, default: undefined },
 }
 
 /** The setup of the root, which the simple form shares. */
 function setupRoot(
   props: Record<string, unknown>,
   slots: DataTableSlots,
-  emit: (event: 'update:query' | 'update:selected', value: unknown) => void,
+  emit: (event: 'update:query' | 'update:selected', value: unknown, context?: unknown) => void,
   name: string,
 ) {
   const table = useGiven(
@@ -241,7 +263,7 @@ function setupRoot(
     () =>
       useDataTable(() => ({
         ...(props as unknown as UseDataTableOptions),
-        onQueryChange: (query) => emit('update:query', query),
+        onQueryChange: (query, context) => emit('update:query', query, context),
         onSelectedChange: (keys) => emit('update:selected', keys),
       })),
     ['rows', 'columns'],
@@ -582,6 +604,7 @@ export const DataTablePagination: PartComponent<'nav'> = /* @__PURE__ */ define(
             Pagination as never,
             {
               label: table.value.pagesLabel,
+              disabled: table.value.loading,
               ...attrs,
               as: props.as,
               pageCount: table.value.pageCount,

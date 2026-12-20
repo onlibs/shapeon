@@ -10,6 +10,7 @@ import {
   columnValue,
   connectDataTable,
   type DataTableApi,
+  type DataTableCursors,
   type DataTableOptions,
   type DataTablePage,
   type DataTableQuery,
@@ -59,8 +60,11 @@ export interface UseDataTableOptions<Row = unknown> extends Omit<DataTableOption
    * `useMemo`): a new one works the rows out again.
    */
   columns: readonly DataTableColumn<Row>[]
-  /** Called with the new query: a sort, a search, a filter, a page. */
-  onQueryChange?: ((query: DataTableQuery) => void) | undefined
+  /**
+   * Called with the new query: a sort, a search, a filter, a page. `signal` ends when the table
+   * asks for another query, and when it goes away: for the rows a server may still be sending.
+   */
+  onQueryChange?: ((query: DataTableQuery, context: { signal: AbortSignal }) => void) | undefined
   /** Called with the keys of the selected rows. */
   onSelectedChange?: ((keys: string[]) => void) | undefined
 }
@@ -80,7 +84,9 @@ export function useDataTable<Row>(options: UseDataTableOptions<Row>): UseDataTab
   const query = useMemo(() => (given ? dataTableQuery(given) : own), [given, own])
   const { rows, columns } = options
   const locale = options.locale ?? texts.locale
-  const searching = query.search.trim() !== ''
+  // A server orders, finds, filters and pages its rows itself.
+  const server = options.server !== undefined
+  const searching = !server && query.search.trim() !== ''
   // The texts of the search, once for these rows and columns; only when a search needs them.
   const index = useMemo(
     () => (searching ? searchIndex(rows, columns) : undefined),
@@ -89,19 +95,24 @@ export function useDataTable<Row>(options: UseDataTableOptions<Row>): UseDataTab
   // Not the page: another page of the same rows works out nothing again.
   const { sort, search, filters } = query
   const matched = useMemo(
-    () => matchRows(rows, columns, { sort, search, filters }, locale, index),
-    [rows, columns, sort, search, filters, locale, index],
+    () => (server ? rows : matchRows(rows, columns, { sort, search, filters }, locale, index)),
+    [server, rows, columns, sort, search, filters, locale, index],
   )
   // The selected rows, worked out again only when the rows or the keys change.
   const selectedKeys = options.selected ?? ownSelected
   const { rowKey } = options
   const selected = useMemo(
-    () => selectedRowsOf(rows, selectedKeys, rowKey),
-    [rows, selectedKeys, rowKey],
+    () => selectedRowsOf(rows, selectedKeys, rowKey, server),
+    [rows, selectedKeys, rowKey, server],
   )
+  const asking = useRef<AbortController | undefined>(undefined)
+  useEffect(() => () => asking.current?.abort(), [])
+  const cursors = useRef<DataTableCursors>({ of: '', pages: new Map() }).current
   const change = (next: DataTableQuery) => {
     setOwn(next)
-    options.onQueryChange?.(next)
+    asking.current?.abort()
+    asking.current = new AbortController()
+    options.onQueryChange?.(next, { signal: asking.current.signal })
   }
   const table = connectDataTable<Row, HTMLAttributes<HTMLElement>>(
     options,
@@ -118,13 +129,17 @@ export function useDataTable<Row>(options: UseDataTableOptions<Row>): UseDataTab
         options.onSelectedChange?.(keys)
       },
     },
+    cursors,
   )
   // Fewer rows than before: the page that is shown is the last, and the query says so too, so
   // that an address made from it opens a page that is there.
   const shown = table.page
   // biome-ignore lint/correctness/useExhaustiveDependencies: only when the two pages part, not on every new handler.
   useEffect(() => {
-    if (shown !== query.page) change(goToPage(query, shown))
+    // With a server, only once it has answered (`loading` is false) with a count: before, it has
+    // not said how many pages there are.
+    const answered = !server || (options.loading === false && table.total > 0)
+    if (answered && shown !== query.page) change(goToPage(query, shown))
   }, [shown, query.page])
   return { ...table, columns }
 }
@@ -465,6 +480,7 @@ export function DataTablePagination(props: DataTablePaginationProps): ReactNode 
   return (
     <Pagination
       label={table.pagesLabel}
+      disabled={table.loading}
       {...(props as object)}
       pageCount={table.pageCount}
       page={table.page}

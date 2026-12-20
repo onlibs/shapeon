@@ -1,11 +1,16 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 
-/** Two frames: the engines set some attributes a frame after a render (a tab panel's tabindex). */
-const settle = (page: Page) =>
-  page.evaluate(
+/**
+ * Rows from the pretend server are in, then two frames: the engines set some attributes a frame
+ * after a render (a tab panel's tabindex).
+ */
+const settle = async (page: Page) => {
+  await expect(page.locator('[data-loading]')).toHaveCount(0)
+  await page.evaluate(
     () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
   )
+}
 
 /** The DOM of the page without what may differ: ids, the order of attributes, positions. */
 const snapshot = async (page: Page) => {

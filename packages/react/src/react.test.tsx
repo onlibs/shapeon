@@ -398,13 +398,10 @@ it('data table: pages, the query from the app, and the words of the texts', asyn
       ) as HTMLElement
     ).click(),
   )
-  expect(change).toHaveBeenLastCalledWith({
-    ...query,
-    search: '',
-    filters: {},
-    cursor: null,
-    page: 1,
-  })
+  expect(change).toHaveBeenLastCalledWith(
+    { ...query, search: '', filters: {}, cursor: null, page: 1 },
+    { signal: expect.any(AbortSignal) },
+  )
   // Controlled: the page stays until the app gives the new one.
   expect(texts('table[aria-label="Paged"] tbody td:first-child')).toEqual(['Oʻrol'])
   expect(texts('table[aria-label="Empty"] tbody td')).toEqual(['Hozircha qator yo‘q'])
@@ -466,6 +463,69 @@ it('data table: a selection that the app keeps as it was shows as it was', async
   expect(change).toHaveBeenLastCalledWith(['1', '2', '3'])
   expect(all.checked).toBe(false)
   expect(all.indeterminate).toBe(true)
+})
+
+it('data table: rows from a server as they came, a signal per query, and its pages wait', async () => {
+  const change = vi.fn()
+  // The server's second page, in its own order.
+  const page = [people[2], people[0]] as typeof people
+  const view = (loading: boolean) => (
+    <DataTable
+      rows={page}
+      columns={peopleColumns}
+      label="Server"
+      server={{ total: 5 }}
+      loading={loading}
+      defaultQuery={{ pageSize: 2, page: 2 }}
+      onQueryChange={change}
+    />
+  )
+  await render(view(false))
+  expect(texts('tbody td:first-child')).toEqual(['Dilnoza', 'Ali'])
+  expect(texts('nav [aria-current="page"]')).toEqual(['2'])
+  await act(async () => (find('th button') as HTMLElement).click())
+  expect(change).toHaveBeenCalledTimes(1)
+  const [asked, { signal }] = change.mock.calls[0] as [DataTableQuery, { signal: AbortSignal }]
+  expect(asked).toMatchObject({ sort: { key: 'name', direction: 'asc' }, page: 1 })
+  // The server orders: the rows stay until it gives others.
+  expect(texts('tbody td:first-child')).toEqual(['Dilnoza', 'Ali'])
+  expect(signal.aborted).toBe(false)
+  await render(view(true))
+  expect(find('table').getAttribute('aria-busy')).toBe('true')
+  expect(find('nav [aria-current="page"]').getAttribute('aria-disabled')).toBe('true')
+  await act(async () => (find('th button') as HTMLElement).click())
+  expect(signal.aborted).toBe(true)
+  await render(
+    <DataTable
+      key="new"
+      rows={[]}
+      columns={peopleColumns}
+      label="Empty server"
+      server={{ total: 0 }}
+      loading
+      defaultQuery={{ page: 4 }}
+      onQueryChange={change}
+    />,
+  )
+  // Before the first answer: the page asked stays, and the empty table says rows are coming.
+  expect(change).toHaveBeenCalledTimes(2)
+  expect(texts('tbody td')).toEqual(['Loading…'])
+})
+
+it('data table: once a server has answered, a page past its count goes to the last', async () => {
+  const change = vi.fn()
+  await render(
+    <DataTable
+      rows={[]}
+      columns={peopleColumns}
+      label="Answered"
+      server={{ total: 3 }}
+      loading={false}
+      defaultQuery={{ pageSize: 2, page: 5 }}
+      onQueryChange={change}
+    />,
+  )
+  expect(change).toHaveBeenCalledWith(expect.objectContaining({ page: 2 }), expect.anything())
 })
 
 it('looks: a card, a tag, a skeleton, and an empty state with the words of the texts', async () => {

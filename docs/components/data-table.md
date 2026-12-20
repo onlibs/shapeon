@@ -79,6 +79,32 @@ const query = queryFromSearchParams(location.search, { pageSize: 20 })
 history.replaceState(null, '', `?${queryToSearchParams(query, { pageSize: 20 })}`)
 ```
 
+### With a server
+
+When the rows are many, a server orders, finds, filters and pages them. Give `server` with how many rows match, `{ total }`, and the rows of the page: the table shows them as they came, and its query (`query` with `onQueryChange`, `v-model:query` in Vue) says which page to ask for. `loading` tells screen readers the table is busy, holds the pages, and says "Loading…" while the table has no rows yet. Before the first answer the count is not known, so a page from the address is asked for as it is; once `loading` is `false` and the server has given its count, a page past the last goes to the last. The core's `dataTableRows` runs in Node too, so a server in JavaScript can answer with the same rules as the browser.
+
+<Demo name="data-table-server" />
+
+::: code-group
+
+<<< @/snippets/data-table-server.tsx [React]
+
+<<< @/snippets/data-table-server.vue [Vue]
+
+:::
+
+`onQueryChange` also gives a `signal` that ends when the query changes again: pass it to `fetch` when you ask from the handler. While a search is typed, wait a moment with the same signal before you ask, so that only the last text reaches the server.
+
+A server that pages with a cursor instead of numbers gives `{ nextCursor }`, `null` on the last page. The query then carries the `cursor` of the page to ask for. The table keeps the cursors of the pages it has seen, to go back, until the order, the search, a filter or the page size changes; from an address with no pages seen before it, it goes back to the first. With no cursor, the page is the first. There is no count to say, so screen readers hear only that nothing was found.
+
+```ts
+const answer = await fetch(`/api/orders?after=${query.cursor ?? ''}`, { signal })
+const { rows, next } = await answer.json()
+// The table gets `rows`, and `server: { nextCursor: next }`.
+```
+
+With a server, the selection keeps the keys of rows on other pages: give each row a key of its own (`rowKey`, by default `id`). A row without one cannot be selected, as its place on one page is another row's on the next.
+
 ### With the parts
 
 `DataTableRoot` holds the state; `DataTableSearch`, `DataTableTable`, `DataTableHead`, `DataTableSelectAll`, `DataTableHeaderCell`, `DataTableBody`, `DataTableRow`, `DataTableRowSelect`, `DataTableCell`, `DataTableEmpty` and `DataTablePagination` draw it, each with its default content when it has none of its own. `useDataTable` gives the state and the attributes for markup of your own.
@@ -97,9 +123,9 @@ The table is a `<table>` with its head and its cells, named by `label`. A header
 
 | Part | Element | States |
 |---|---|---|
-| `data-table-root` | `<div>` | |
+| `data-table-root` | `<div>` | `data-loading` |
 | `input data-table-search` | `<input>` | |
-| `data-table-table` | `<table>` | |
+| `data-table-table` | `<table>` | `aria-busy` |
 | `data-table-head` | `<thead>` | |
 | `data-table-header-cell` | `<th>` | `aria-sort`, `data-sortable`, `data-align` |
 | `data-table-sort-trigger` | `<button>` | `data-direction`: `asc`, `desc`, `none` |

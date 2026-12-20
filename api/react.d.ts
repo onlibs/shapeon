@@ -543,7 +543,9 @@ function useDataTable<Row>(options: UseDataTableOptions<Row>): UseDataTableRetur
 
 interface UseDataTableOptions<Row = unknown> extends Omit<DataTableOptions<Row>, "columns"> {
     columns: readonly DataTableColumn<Row>[];
-    onQueryChange?: ((query: DataTableQuery) => void) | undefined;
+    onQueryChange?: ((query: DataTableQuery, context: {
+        signal: AbortSignal;
+    }) => void) | undefined;
     onSelectedChange?: ((keys: string[]) => void) | undefined;
 }
 
@@ -1921,6 +1923,7 @@ interface Texts {
         selectAll: string;
         selectRow: (row: string) => string;
         row: (n: number) => string;
+        loading: string;
     };
     datePicker: {
         trigger: (open: boolean) => string;
