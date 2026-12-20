@@ -436,6 +436,107 @@ interface ConfirmDialogOptions {
 
 type ConfirmDialogProps = ConfirmDialogOptions & Omit<DialogProps, keyof ConfirmDialogOptions | "role" | "api">;
 
+// @shapeon/react/data-table
+
+const DataTable: <Row>(props: DataTableProps<Row>) => ReactNode
+
+const DataTableBody: PartComponent<"tbody">
+
+type DataTableBodyProps = PartProps<"tbody">;
+
+const DataTableCell: PartComponent<"td", DataTableCellOptions>
+
+interface DataTableCellOptions {
+    column: DataTableColumn<never>;
+    row: unknown;
+}
+
+type DataTableCellProps = PartProps<"td", DataTableCellOptions>;
+
+interface DataTableColumn<Row = unknown> extends DataTableColumn<Row> {
+    label?: ReactNode;
+    cell?: ((row: Row, value: unknown) => ReactNode) | undefined;
+}
+
+const DataTableEmpty: PartComponent<"tr">
+
+type DataTableEmptyProps = PartProps<"tr">;
+
+const DataTableHead: PartComponent<"thead">
+
+const DataTableHeaderCell: PartComponent<"th", DataTableHeaderCellOptions>
+
+interface DataTableHeaderCellOptions {
+    column: DataTableColumn<never>;
+}
+
+type DataTableHeaderCellProps = PartProps<"th", DataTableHeaderCellOptions>;
+
+type DataTableHeadProps = PartProps<"thead">;
+
+interface DataTablePage<Row> {
+    rows: Row[];
+    total: number;
+    pageCount: number;
+    page: number;
+}
+
+function DataTablePagination(props: DataTablePaginationProps): ReactNode;
+
+type DataTablePaginationProps = Omit<ComponentPropsWithRef<typeof Pagination>, "pageCount" | "page" | "onPageChange" | "api">;
+
+type DataTableProps<Row = unknown> = DataTableRootProps<Row> & {
+    searchable?: boolean | undefined;
+};
+
+interface DataTableQuery {
+    sort: DataTableSort | null;
+    search: string;
+    filters: Readonly<Record<string, unknown>>;
+    page: number;
+    pageSize: number;
+    cursor: string | null;
+}
+
+const DataTableRoot: <Row>(props: DataTableRootProps<Row>) => ReactNode
+
+type DataTableRootProps<Row = unknown> = OptionsOrApi<UseDataTableOptions<Row>, UseDataTableReturn<Row>> & Omit<ComponentPropsWithRef<"div">, keyof UseDataTableOptions | "api">;
+
+const DataTableRow: PartComponent<"tr", DataTableRowOptions>
+
+interface DataTableRowOptions {
+    row: unknown;
+    index?: number | undefined;
+}
+
+type DataTableRowProps = PartProps<"tr", DataTableRowOptions>;
+
+const DataTableSearch: PartComponent<"input">
+
+type DataTableSearchProps = PartProps<"input">;
+
+interface DataTableSort {
+    key: string;
+    direction: SortDirection;
+}
+
+const DataTableTable: PartComponent<"table">
+
+type DataTableTableProps = PartProps<"table">;
+
+type SortDirection = "asc" | "desc";
+
+function useDataTable<Row>(options: UseDataTableOptions<Row>): UseDataTableReturn<Row>;
+
+interface UseDataTableOptions<Row = unknown> extends Omit<DataTableOptions<Row>, "columns"> {
+    columns: readonly DataTableColumn<Row>[];
+    onQueryChange?: ((query: DataTableQuery) => void) | undefined;
+}
+
+type UseDataTableReturn<Row = unknown> = DataTableApi<Row, HTMLAttributes<HTMLElement>> & {
+    columns: readonly DataTableColumn<Row>[];
+};
+
 // @shapeon/react/date-picker
 
 function DatePicker({ label, prevTrigger, nextTrigger, ...root }: DatePickerProps): ReactNode;
@@ -1796,6 +1897,13 @@ interface Texts {
     confirmDialog: {
         confirm: string;
         cancel: string;
+    };
+    dataTable: {
+        search: string;
+        empty: string;
+        noResults: string;
+        results: (count: number) => string;
+        pages: (table: string | undefined) => string;
     };
     datePicker: {
         trigger: (open: boolean) => string;

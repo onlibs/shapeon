@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
+  connectDataTable,
   type DataTableColumn,
   dataTableQuery,
   dataTableRows,
@@ -281,5 +282,44 @@ describe('the query in the address of the page', () => {
     const params = queryToSearchParams(query, {}, names)
     expect(params.toString()).toBe('o=day&filter_city=Nukus&p=2')
     expect(queryFromSearchParams(params, {}, names)).toEqual(query)
+  })
+})
+
+describe('the parts of a table', () => {
+  const plain = { element: (attrs: object) => attrs } as never
+
+  it('each row of the page has a key of its own, also when two rows share one', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const rows = [{ id: 1 }, { id: 1 }, { id: 2 }, { name: 'no id' }]
+    const table = connectDataTable({ rows, columns: [] }, dataTableQuery(), rows, () => {}, plain)
+    expect(table.keys).toEqual(['1', '1#1', '2', '#3'])
+    expect(error).toHaveBeenCalledTimes(1)
+    error.mockRestore()
+    const byName = connectDataTable(
+      { rows: orders, columns, rowKey: (row) => row.name },
+      dataTableQuery({ pageSize: 2, page: 2 }),
+      orders,
+      () => {},
+      plain,
+    )
+    expect(byName.keys).toEqual(['Oʻrik', 'olma'])
+  })
+
+  it('says how many rows after a search or a filter, and what is shown when none is left', () => {
+    const at = (query: Partial<Parameters<typeof dataTableQuery>[0]>, rows = orders) =>
+      connectDataTable(
+        { rows, columns, label: 'Orders' },
+        dataTableQuery(query),
+        matchRows(rows, columns, dataTableQuery(query)),
+        () => {},
+        plain,
+      )
+    expect(at({})).toMatchObject({ statusText: '', emptyText: '', pagesLabel: 'Pages of Orders' })
+    expect(at({ search: 'toshkent' })).toMatchObject({ statusText: '2 rows', emptyText: '' })
+    expect(at({ search: 'nobody' })).toMatchObject({
+      statusText: '0 rows',
+      emptyText: 'Nothing found',
+    })
+    expect(at({}, [])).toMatchObject({ emptyText: 'No rows yet' })
   })
 })

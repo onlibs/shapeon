@@ -472,6 +472,118 @@ interface ConfirmDialogOptions {
 
 type ConfirmDialogProps = ConfirmDialogOptions & Omit<DialogProps, keyof ConfirmDialogOptions | "role" | "api">;
 
+// @shapeon/vue/data-table
+
+const DataTable: <Row>(props: DataTableProps<Row>) => GenericResult<DataTableProps<Row>, DataTableSlots<Row>>
+
+const DataTableBody: PartComponent<"tbody">
+
+type DataTableBodyProps = PartProps<"tbody">;
+
+const DataTableCell: PartComponent<"td", DataTableCellOptions>
+
+interface DataTableCellOptions {
+    column: DataTableColumn<never>;
+    row: unknown;
+}
+
+type DataTableCellProps = PartProps<"td", DataTableCellOptions>;
+
+interface DataTableColumn<Row = unknown> extends DataTableColumn<Row> {
+    label?: string | undefined;
+}
+
+const DataTableEmpty: PartComponent<"tr">
+
+type DataTableEmptyProps = PartProps<"tr">;
+
+const DataTableHead: PartComponent<"thead">
+
+const DataTableHeaderCell: PartComponent<"th", DataTableHeaderCellOptions>
+
+interface DataTableHeaderCellOptions {
+    column: DataTableColumn<never>;
+}
+
+type DataTableHeaderCellProps = PartProps<"th", DataTableHeaderCellOptions>;
+
+type DataTableHeadProps = PartProps<"thead">;
+
+interface DataTablePage<Row> {
+    rows: Row[];
+    total: number;
+    pageCount: number;
+    page: number;
+}
+
+const DataTablePagination: PartComponent<"nav">
+
+type DataTableProps<Row = unknown> = DataTableRootProps<Row> & {
+    searchable?: boolean | undefined;
+};
+
+interface DataTableQuery {
+    sort: DataTableSort | null;
+    search: string;
+    filters: Readonly<Record<string, unknown>>;
+    page: number;
+    pageSize: number;
+    cursor: string | null;
+}
+
+const DataTableRoot: <Row>(props: DataTableRootProps<Row>) => GenericResult<DataTableRootProps<Row>, DataTableSlots<Row>>
+
+type DataTableRootOptions<Row = unknown> = OptionsOrApi<DataTableOptions<Row> & GivenApi<UseDataTableReturn<Row>>, UseDataTableReturn<Row>> & {
+    columns?: readonly DataTableColumn<Row>[] | undefined;
+    "onUpdate:query"?: ((query: DataTableQuery) => void) | undefined;
+};
+
+type DataTableRootProps<Row = unknown> = PartProps<"div", DataTableRootOptions<Row>>;
+
+const DataTableRow: PartComponent<"tr", DataTableRowOptions>
+
+interface DataTableRowOptions {
+    row: unknown;
+    index?: number | undefined;
+}
+
+type DataTableRowProps = PartProps<"tr", DataTableRowOptions>;
+
+const DataTableSearch: PartComponent<"input">
+
+type DataTableSearchProps = PartProps<"input">;
+
+interface DataTableSlots<Row = unknown> extends DefaultSlot {
+    empty?: (() => VNodeChild) | undefined;
+    [slot: `cell-${string}`]: ((scope: {
+        row: Row;
+        value: unknown;
+    }) => VNodeChild) | undefined;
+    [slot: `header-${string}`]: (() => VNodeChild) | undefined;
+}
+
+interface DataTableSort {
+    key: string;
+    direction: SortDirection;
+}
+
+const DataTableTable: PartComponent<"table">
+
+type DataTableTableProps = PartProps<"table">;
+
+type SortDirection = "asc" | "desc";
+
+function useDataTable<Row>(options: MaybeRefOrGetter<UseDataTableOptions<Row>>): UseDataTableReturn<Row>;
+
+interface UseDataTableOptions<Row = unknown> extends Omit<DataTableOptions<Row>, "columns"> {
+    columns: readonly DataTableColumn<Row>[];
+    onQueryChange?: ((query: DataTableQuery) => void) | undefined;
+}
+
+type UseDataTableReturn<Row = unknown> = ComputedRef<DataTableApi<Row, HTMLAttributes> & {
+    columns: readonly DataTableColumn<Row>[];
+}>;
+
 // @shapeon/vue/date-picker
 
 const DatePicker: PartComponent<"div", DatePickerRootOptions & SimpleTexts, DatePickerSlots>
@@ -1924,6 +2036,13 @@ interface Texts {
     confirmDialog: {
         confirm: string;
         cancel: string;
+    };
+    dataTable: {
+        search: string;
+        empty: string;
+        noResults: string;
+        results: (count: number) => string;
+        pages: (table: string | undefined) => string;
     };
     datePicker: {
         trigger: (open: boolean) => string;
