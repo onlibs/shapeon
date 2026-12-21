@@ -66,6 +66,24 @@ Give `hasMore` and `onLoadMore` (`has-more` and `@load-more` in Vue): when the l
 
 :::
 
+### Thousands of items at once
+
+With `virtual`, the list draws only the items in view and a few around them, with empty space for the rest, so a list of thousands opens and scrolls as fast as a short one. The keyboard still reaches every item: the list scrolls to it, and screen readers hear where it stands among all (`aria-posinset` of `aria-setsize`).
+
+The list needs a height of its own, such as the `max-height` that the [kit](/guide/kit) gives it, and every item has one height: it is measured from the first ones drawn, and `itemHeight` in `virtual` (`{ itemHeight: 40 }`) is the guess until then, 36 pixels by default. It works when the list draws its items itself: the simple component, or `MultiSelectContent` without children. Pages and `virtual` go together.
+
+::: code-group
+
+```tsx [React]
+<MultiSelect label="City" items={cities} virtual />
+```
+
+```vue [Vue]
+<MultiSelect v-model="city" label="City" :items="cities" virtual />
+```
+
+:::
+
 ### In a form
 
 Give `name`, and the form sends every selected value under it (`days=1&days=3`), through a hidden `<select multiple>`. `required` stops the form until at least one item is selected, and the browser points at the trigger. A form reset returns to `defaultValue`, or to the first value of a controlled select. If your change handler refuses a pick, the old selection stays.

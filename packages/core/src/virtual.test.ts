@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { virtualFirstViewport, virtualIndexes, virtualItems } from './virtual'
+import {
+  measureList,
+  optionPitch,
+  scrollToItem,
+  virtualFirstViewport,
+  virtualIndexes,
+  virtualItems,
+  virtualListItems,
+  virtualListOf,
+} from './virtual'
 
 const range = (from: number, to: number) => Array.from({ length: to - from }, (_, at) => from + at)
 
@@ -58,5 +67,85 @@ describe('virtual rows', () => {
     ])
     expect(virtualItems([], 0, 40)).toEqual([])
     expect(virtualItems([0, 1], 2, 40)).toEqual([{ index: 0 }, { index: 1 }])
+  })
+})
+
+describe('virtual lists of choices', () => {
+  /** A list of options laid out 30 pixels apart, as jsdom cannot lay them out. */
+  function list(count: number, height = 120) {
+    const box = document.createElement('div')
+    Object.defineProperty(box, 'clientHeight', { value: height })
+    for (let at = 0; at < count; at++) {
+      const option = document.createElement('div')
+      option.setAttribute('role', 'option')
+      option.setAttribute('aria-posinset', String(at + 1))
+      Object.defineProperty(option, 'offsetTop', { value: at * 30 })
+      Object.defineProperty(option, 'offsetHeight', { value: 30 })
+      box.append(option)
+    }
+    return box
+  }
+
+  it('turns on with true or settings, and stays off without', () => {
+    expect(virtualListOf(true)).toEqual({})
+    expect(virtualListOf({ itemHeight: 40 })).toEqual({ itemHeight: 40 })
+    expect(virtualListOf(false)).toBeUndefined()
+    expect(virtualListOf(undefined)).toBeUndefined()
+  })
+
+  it('measures the height of an item from the layout, and nothing from a list not laid out', () => {
+    expect(optionPitch(list(3))).toBe(30)
+    expect(optionPitch(list(0))).toBeUndefined()
+    const flat = document.createElement('div')
+    flat.innerHTML = '<div role="option" aria-posinset="1"></div>'
+    expect(optionPitch(flat)).toBeUndefined()
+  })
+
+  it('reads a list no taller than the window', () => {
+    expect(measureList(list(3, 999_999))).toEqual({
+      offset: 0,
+      viewport: window.innerHeight,
+      size: 30,
+    })
+  })
+
+  it('scrolls as little as it takes for an item to be in view', () => {
+    const box = list(100)
+    scrollToItem(box, 10)
+    expect(box.scrollTop).toBe(330 - 120)
+    scrollToItem(box, 9)
+    expect(box.scrollTop).toBe(330 - 120)
+    scrollToItem(box, 2)
+    expect(box.scrollTop).toBe(60)
+    scrollToItem(box, -1)
+    scrollToItem(null, 3)
+    expect(box.scrollTop).toBe(60)
+  })
+
+  it('draws the items in view with space for the rest, and keeps the highlighted one', () => {
+    const items = virtualListItems(
+      { overscan: 0 },
+      1000,
+      { offset: 300, viewport: 120, size: 30 },
+      900,
+    )
+    expect(items).toEqual([
+      { space: 300, at: 0 },
+      { index: 10 },
+      { index: 11 },
+      { index: 12 },
+      { index: 13 },
+      { space: (900 - 14) * 30, at: 14 },
+      { index: 900 },
+      { space: 99 * 30, at: 901 },
+    ])
+    // Before anything is measured: the guess of the app, else 36 pixels.
+    const guessed = virtualListItems(
+      { itemHeight: 50, overscan: 0 },
+      1000,
+      { offset: 0, viewport: 0, size: undefined },
+      undefined,
+    )
+    expect(guessed.filter((item) => 'index' in item)).toHaveLength(virtualFirstViewport / 50)
   })
 })

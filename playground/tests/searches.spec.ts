@@ -174,3 +174,31 @@ test('a long list loads more near its end, once per page, with its own spinner',
   await page.evaluate(() => new Promise((done) => setTimeout(done, 300)))
   await expect(state).toHaveText('{"count":60,"asked":2}')
 })
+
+test('a virtual list draws only what is in view, also as typing narrows it', async ({ page }) => {
+  const input = box(page, 'Many')
+  await input.click()
+  await expect(page.getByRole('option', { name: 'Item 1', exact: true })).toHaveAttribute(
+    'aria-setsize',
+    '5000',
+  )
+  await expect.poll(() => options(page).count()).toBeLessThan(60)
+  // Scrolled far down, then narrowed: the list moves up and draws what is there now.
+  await page.getByRole('listbox').evaluate((element) => {
+    element.scrollTop = element.scrollHeight
+  })
+  // Item 49, 490 to 499 and 4900 to 4999.
+  await input.fill('Item 49')
+  await expect(page.getByRole('option', { name: 'Item 49', exact: true })).toBeVisible()
+  await expect(page.getByRole('option', { name: 'Item 49', exact: true })).toHaveAttribute(
+    'aria-setsize',
+    '111',
+  )
+  // Up from the first goes round to the last match, which is drawn and scrolled into view.
+  await page.keyboard.press('ArrowUp')
+  const last = page.getByRole('option', { name: 'Item 4999', exact: true })
+  await expect(last).toBeInViewport()
+  await expect(last).toHaveAttribute('aria-posinset', '111')
+  await page.keyboard.press('Enter')
+  await expect(input).toHaveValue('Item 4999')
+})

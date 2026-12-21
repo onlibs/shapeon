@@ -339,6 +339,9 @@ interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
     getPositionerProps(): Props;
     getContentProps(): Props;
     getItemProps(item: Item): Props;
+    virtual: VirtualListOptions | undefined;
+    highlightedIndex: number | undefined;
+    contentId: string;
     getItemIndicatorProps(item: Item): Props;
     getEmptyProps(): Props;
     getLoadingProps(): Props;
@@ -1279,6 +1282,9 @@ interface MultiSelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     getStatusProps(): Props;
     getItemProps(item: Item): Props;
     getItemIndicatorProps(item: Item): Props;
+    virtual: VirtualListOptions | undefined;
+    highlightedIndex: number | undefined;
+    contentId: string;
     getHiddenSelectProps(): Props;
     hiddenOptions: {
         value: string;
@@ -1776,6 +1782,9 @@ interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     getStatusProps(): Props;
     getItemProps(item: Item): Props;
     getItemIndicatorProps(item: Item): Props;
+    virtual: VirtualListOptions | undefined;
+    highlightedIndex: number | undefined;
+    contentId: string;
     getHiddenSelectProps(): Props;
     hiddenOptions: {
         value: string;

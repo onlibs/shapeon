@@ -15,6 +15,12 @@ import { keepOpenForToasts } from './outside'
 import { positionerStyle } from './popup'
 import type { SelectPlacement } from './select'
 import { en, type Texts } from './texts'
+import {
+  scrollToItem,
+  type VirtualListOption,
+  type VirtualListOptions,
+  virtualListOf,
+} from './virtual'
 
 /** The list is placed on this side of the input, and flips when there is no room. */
 export type ComboboxPlacement = SelectPlacement
@@ -66,6 +72,13 @@ export interface ComboboxOptions<Item extends ItemData = ItemData> extends Contr
   loadingLabel?: string | undefined
   /** Said to screen readers once typing stops; `{count}` is the number of items. Default: the provider's texts, else `{count} results`. */
   resultsLabel?: string | undefined
+  /**
+   * Draws only the matches in view and a few around them, for lists of thousands. The list needs
+   * a height of its own (`max-height`, as the kit gives it); items have one height. `itemHeight`
+   * is the guess until an item is measured. Works when the list draws its items itself: the
+   * simple component, or `ComboboxContent` without children.
+   */
+  virtual?: VirtualListOption
 }
 
 export const comboboxOptionKeys: Record<keyof ComboboxOptions, true> =
@@ -88,6 +101,7 @@ export const comboboxOptionKeys: Record<keyof ComboboxOptions, true> =
     emptyLabel: true,
     loadingLabel: true,
     resultsLabel: true,
+    virtual: true,
   }))
 
 /** What the adapter tells the engine and the parts on every render. */
@@ -196,6 +210,7 @@ export function comboboxMachineProps<Item extends ItemData>(
     emptyLabel,
     loadingLabel,
     resultsLabel,
+    virtual,
     ...rest
   } = options
   return {
@@ -231,6 +246,15 @@ export function comboboxMachineProps<Item extends ItemData>(
     },
     onOpenChange: (details) => handlers.onOpenChange(details.open),
     onInteractOutside: keepOpenForToasts,
+    // A virtual list may not have the item drawn: the engine cannot scroll to it, the list can.
+    ...(virtual && {
+      scrollToIndexFn: ({ index }: { index: number }) =>
+        scrollToItem(
+          document.getElementById(`combobox:${id}:content`),
+          index,
+          virtualListOf(virtual)?.itemHeight,
+        ),
+    }),
     // The engine takes `undefined` as "not set"; its types do not say so.
   } as Defined<EngineProps>
 }
@@ -278,6 +302,12 @@ export interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
   getPositionerProps(): Props
   getContentProps(): Props
   getItemProps(item: Item): Props
+  /** The settings of `virtual`, or `undefined` when the list draws every match. */
+  virtual: VirtualListOptions | undefined
+  /** The place of the highlighted item among `matches`, or `undefined`. */
+  highlightedIndex: number | undefined
+  /** The id of the list, which scrolls. */
+  contentId: string
   getItemIndicatorProps(item: Item): Props
   getEmptyProps(): Props
   /** Shown while results load: your spinner goes in it. Screen readers hear `loadingLabel` instead. */
@@ -319,7 +349,7 @@ export function connectCombobox<Item extends ItemData, Props = Attrs>(
   service: Service,
   options: Pick<
     ComboboxOptions<Item>,
-    'name' | 'form' | 'disabled' | 'emptyLabel' | 'loadingLabel' | 'hasMore'
+    'name' | 'form' | 'disabled' | 'emptyLabel' | 'loadingLabel' | 'hasMore' | 'virtual'
   >,
   state: ComboboxState<Item>,
   handlers: Pick<ComboboxHandlers<Item>, 'onValueChange' | 'onType' | 'onLeave'>,
@@ -346,6 +376,12 @@ export function connectCombobox<Item extends ItemData, Props = Attrs>(
     content: () => service.scope.getById(contentId),
   })
   const empty = state.matches.length === 0 && !loading
+  const virtual = virtualListOf(options.virtual)
+  const placeOf = (key: string | null | undefined) => {
+    if (key == null) return undefined
+    const index = state.matches.findIndex((match) => String(match.value) === key)
+    return index >= 0 ? index : undefined
+  }
   return {
     open: api.open,
     setOpen: api.setOpen,
@@ -406,7 +442,18 @@ export function connectCombobox<Item extends ItemData, Props = Attrs>(
       return part('positioner', attrs, positionerStyle(attrs))
     },
     getContentProps: () => part('content', api.getContentProps(), { onScroll: list.onScroll }),
-    getItemProps: (it) => part('item', api.getItemProps({ item: it })),
+    getItemProps: (it) => {
+      // Screen readers count the items of a list drawn in part from these.
+      const place = virtual ? placeOf(String(it.value)) : undefined
+      return part('item', api.getItemProps({ item: it }), {
+        // More to load: the whole is not known yet, which ARIA says with -1.
+        'aria-setsize': place === undefined ? undefined : hasMore ? -1 : state.matches.length,
+        'aria-posinset': place === undefined ? undefined : place + 1,
+      })
+    },
+    virtual,
+    highlightedIndex: virtual ? placeOf(api.highlightedValue) : undefined,
+    contentId,
     getItemIndicatorProps: (it) => part('item-indicator', api.getItemIndicatorProps({ item: it })),
     // Screen readers hear the same from the engine, which says it once typing stops.
     getEmptyProps: () => part('empty', { 'aria-hidden': true }),

@@ -951,6 +951,29 @@ it('progress: a name of its own wins, and the value is said', async () => {
   expect(second?.textContent).toBe('Shown')
 })
 
+// Before the tests of server rendering: a setup that throws there leaves Vue unable to mount
+// a portal in this process.
+it('select: a virtual list draws part of its items, each with its place among all', async () => {
+  stubResizeObserver()
+  const items = Array.from({ length: 1000 }, (_, at) => ({
+    value: at + 1,
+    label: `Item ${at + 1}`,
+  }))
+  await render(() => h(Select, { label: 'Many', items, virtual: true }))
+  find('[role="combobox"]').click()
+  // The list opens after the first render.
+  await vi.waitFor(() =>
+    expect(document.querySelectorAll('[role="option"]').length).toBeGreaterThan(0),
+  )
+  const options = document.querySelectorAll('[role="option"]')
+  expect(options.length).toBeLessThan(100)
+  expect(options[0]?.getAttribute('aria-setsize')).toBe('1000')
+  expect(options[0]?.getAttribute('aria-posinset')).toBe('1')
+  expect(document.querySelector('[data-shapeon="select-space"]')?.getAttribute('aria-hidden')).toBe(
+    'true',
+  )
+})
+
 it('breadcrumbs: the last step is the page, and a step without an address is text', async () => {
   await render(() =>
     h(

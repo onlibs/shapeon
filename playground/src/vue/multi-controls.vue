@@ -3,7 +3,7 @@ import { Button } from '@shapeon/vue/button'
 import { Field } from '@shapeon/vue/field'
 import { MultiSelect } from '@shapeon/vue/multi-select'
 import { ref } from 'vue'
-import { cities, days } from '../data'
+import { cities, days, manyItems } from '../data'
 
 const sent = ref('')
 const towns = ref<number[]>([])
@@ -25,6 +25,7 @@ function keepToshkent(value: number[]) {
         <MultiSelect v-model="towns" name="towns" :items="cities" required placeholder="Choose" />
       </Field>
       <MultiSelect label="Work days" name="days" :items="days" :default-value="[4, 1]" />
+      <MultiSelect label="Many picks" :items="manyItems" virtual />
       <!-- The app keeps Toshkent in. -->
       <MultiSelect
         label="Kept"

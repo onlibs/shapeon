@@ -49,6 +49,7 @@ import { type GivenApi, madeIn, type OptionsOrApi, useGiven } from './internal/g
 import { controlProps, shownSlot } from './internal/input'
 import {
   anyProp,
+  booleanOrObject,
   type DefaultSlot,
   define,
   type GenericResult,
@@ -64,6 +65,7 @@ import {
   usePopup,
 } from './internal/popup'
 import { useTexts } from './internal/texts'
+import { useVirtualList } from './internal/virtual-list'
 
 export type { ComboboxApi, ComboboxPlacement, ItemData, ItemValue, PortalTarget }
 
@@ -285,6 +287,7 @@ const rootProps = {
   filter: anyProp,
   loading: optionalBoolean,
   hasMore: optionalBoolean,
+  virtual: booleanOrObject,
   openOnClick: optionalBoolean,
   placement: anyProp,
   offset: anyProp,
@@ -441,13 +444,7 @@ export const ComboboxContent: PartComponent<'div', ComboboxContentOptions> = /* 
       () => api.value.getPositionerProps(),
       () => api.value.getContentProps(),
       () =>
-        slots.default
-          ? slots.default()
-          : [
-              ...api.value.matches.map((item) => h(ComboboxItem, { key: item.value, item })),
-              h(ComboboxLoading),
-              h(ComboboxEmpty),
-            ],
+        slots.default ? slots.default() : [h(ComboboxItems), h(ComboboxLoading), h(ComboboxEmpty)],
     )
   },
 )
@@ -632,11 +629,22 @@ export const Combobox: <Item extends ItemData>(
     },
 )
 
-/** The matching items, each with the slot's content, or its label. */
+/**
+ * The matching items, each with the slot's content, or its label: all of them, or with `virtual`
+ * those in view and space for the rest.
+ */
 const ComboboxItems = /* @__PURE__ */ define('ComboboxItems', {}, [], (_props, { slots }) => {
   const api = useComboboxContext('ComboboxContent')
-  return () =>
-    api.value.matches.map((item) =>
+  const drawn = useVirtualList(
+    () => api.value.virtual,
+    () => api.value.open,
+    () => api.value.contentId,
+    () => api.value.matches.length,
+    () => api.value.highlightedIndex,
+  )
+  return () => {
+    const matches = api.value.matches
+    const one = (item: ItemData) =>
       h(
         ComboboxItem,
         { key: item.value, item },
@@ -644,6 +652,18 @@ const ComboboxItems = /* @__PURE__ */ define('ComboboxItems', {}, [], (_props, {
         slots.default && {
           default: () => (slots.default as unknown as (item: ItemData) => VNodeChild)(item),
         },
-      ),
+      )
+    const entries = drawn.value
+    if (!entries) return matches.map(one)
+    return entries.map((entry) =>
+      'index' in entry
+        ? one(matches[entry.index] as ItemData)
+        : h('div', {
+            key: `space-${entry.at}`,
+            'aria-hidden': 'true',
+            'data-shapeon': 'combobox-space',
+            style: { height: `${entry.space}px` },
+          }),
     )
+  }
 }) as PartComponent<'div'>

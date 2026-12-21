@@ -1618,3 +1618,23 @@ it('shows nothing for a sign given as null, and keeps its own style for an undef
   const toggle = find('[data-shapeon~="switch-root"]')
   expect([toggle.style.position, toggle.style.color]).toEqual(['relative', 'blue'])
 })
+
+it('select: a virtual list draws part of its items, each with its place among all', async () => {
+  stubResizeObserver()
+  const items = Array.from({ length: 1000 }, (_, at) => ({
+    value: at + 1,
+    label: `Item ${at + 1}`,
+  }))
+  await render(<Select label="Many" items={items} defaultOpen virtual />)
+  // The list opens after the first render.
+  await vi.waitFor(() =>
+    expect(document.querySelectorAll('[role="option"]').length).toBeGreaterThan(0),
+  )
+  const options = document.querySelectorAll('[role="option"]')
+  expect(options.length).toBeLessThan(100)
+  expect(options[0]?.getAttribute('aria-setsize')).toBe('1000')
+  expect(options[0]?.getAttribute('aria-posinset')).toBe('1')
+  expect(document.querySelector('[data-shapeon="select-space"]')?.getAttribute('aria-hidden')).toBe(
+    'true',
+  )
+})

@@ -3,7 +3,7 @@ import { Button } from '@shapeon/vue/button'
 import { Combobox } from '@shapeon/vue/combobox'
 import { Field } from '@shapeon/vue/field'
 import { ref, shallowRef } from 'vue'
-import { type City, cities, regions } from '../data'
+import { type City, cities, manyItems, regions } from '../data'
 
 const sent = ref('')
 const town = ref<number | null>(null)
@@ -102,6 +102,7 @@ function noSamarqand(value: number | null) {
       >
         <template #loading><span data-testid="spinner">Loading more…</span></template>
       </Combobox>
+      <Combobox label="Many" :items="manyItems" virtual />
       <div class="row">
         <Button type="submit">Send</Button>
         <Button type="reset">Reset</Button>

@@ -23,12 +23,14 @@ import { normalizeProps, useMachine } from '@zag-js/vue'
 import {
   type ComputedRef,
   computed,
+  defineComponent,
   type HTMLAttributes,
   h,
   type InjectionKey,
   inject,
   type MaybeRefOrGetter,
   onBeforeUnmount,
+  type PropType,
   provide,
   toValue,
   useId,
@@ -41,6 +43,7 @@ import { type GivenApi, itemsOf, madeIn, type OptionsOrApi, useGiven } from './i
 import { controlProps, shownSlot } from './internal/input'
 import {
   anyProp,
+  booleanOrObject,
   type DefaultSlot,
   define,
   type GenericResult,
@@ -56,6 +59,7 @@ import {
   usePopup,
 } from './internal/popup'
 import { useTexts } from './internal/texts'
+import { useVirtualList } from './internal/virtual-list'
 
 export type { ItemData, ItemValue, PortalTarget, SelectApi, SelectPlacement }
 
@@ -187,6 +191,7 @@ const rootProps = {
   hasMore: optionalBoolean,
   loading: optionalBoolean,
   loadingLabel: anyProp,
+  virtual: booleanOrObject,
 }
 
 const rootEmits = ['update:modelValue', 'update:open', 'loadMore']
@@ -335,13 +340,49 @@ export const SelectContent: PartComponent<'div', SelectContentOptions> = /* @__P
       attrs,
       () => select.value.getPositionerProps(),
       () => select.value.getContentProps(),
-      () =>
-        slots.default
-          ? slots.default()
-          : [...items().map((item) => h(SelectItem, { key: item.value, item })), h(SelectLoading)],
+      () => (slots.default ? slots.default() : [h(SelectItems), h(SelectLoading)]),
     )
   },
 )
+
+/** The items of the list: all of them, or with `virtual` those in view and space for the rest. */
+const SelectItems = /* @__PURE__ */ defineComponent({
+  name: 'SelectItems',
+  props: {
+    render: {
+      type: Function as PropType<((item: ItemData) => VNodeChild) | undefined>,
+      default: undefined,
+    },
+  },
+  setup(props) {
+    const { select, items } = useSelectContext('SelectContent')
+    const drawn = useVirtualList(
+      () => select.value.virtual,
+      () => select.value.open,
+      () => select.value.contentId,
+      () => items().length,
+      () => select.value.highlightedIndex,
+    )
+    return () => {
+      const list = items()
+      const render = props.render
+      const one = (item: ItemData) =>
+        h(SelectItem, { key: item.value, item }, render && { default: () => render(item) })
+      const entries = drawn.value
+      if (!entries) return list.map(one)
+      return entries.map((entry) =>
+        'index' in entry
+          ? one(list[entry.index] as ItemData)
+          : h('div', {
+              key: `space-${entry.at}`,
+              'aria-hidden': 'true',
+              'data-shapeon': 'select-space',
+              style: { height: `${entry.space}px` },
+            }),
+      )
+    }
+  },
+})
 
 export interface SelectItemOptions {
   /** The item from `items` that this element shows. */
@@ -484,13 +525,9 @@ export const Select: <Item extends ItemData>(
               null,
               (itemSlot || loadingSlot) && {
                 default: () => [
-                  ...(itemsOf<ItemData>(root.api) ?? root.items ?? []).map((item) =>
-                    h(
-                      SelectItem,
-                      { key: item.value, item },
-                      itemSlot && { default: () => itemSlot({ item }) },
-                    ),
-                  ),
+                  h(SelectItems, {
+                    render: itemSlot && ((item: ItemData) => itemSlot({ item })),
+                  }),
                   h(SelectLoading, null, loadingSlot && { default: loadingSlot }),
                 ],
               },
