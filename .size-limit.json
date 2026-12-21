@@ -188,7 +188,7 @@
   {
     "name": "vue/data-table",
     "path": "packages/vue/dist/data-table.js",
-    "limit": "8.98 kB",
+    "limit": "9.19 kB",
     "ignore": ["vue"]
   },
   {

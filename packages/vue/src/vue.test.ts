@@ -757,8 +757,16 @@ it('data table: virtual, the rows in view drawn, the one with the focus kept', a
   const first = find('tbody input[type="checkbox"]') as HTMLInputElement
   first.focus()
   await nextTick()
+  const frames = vi.spyOn(window, 'requestAnimationFrame')
   box.scrollTop = 20_000
   box.dispatchEvent(new Event('scroll'))
+  box.dispatchEvent(new Event('scroll'))
+  // Drawn in the next frame, once for both events, not in the scroll event.
+  await nextTick()
+  expect(places()[1]).toBe(3)
+  expect(frames).toHaveBeenCalledTimes(1)
+  frames.mockRestore()
+  await new Promise((resolve) => requestAnimationFrame(resolve))
   await nextTick()
   expect(places()[0]).toBe(2)
   expect(places().slice(1, 3)).toEqual([500, 501])

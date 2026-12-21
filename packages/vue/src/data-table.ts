@@ -437,6 +437,16 @@ export const DataTableViewport: PartComponent<'div'> = /* @__PURE__ */ define(
         rowHeight: rowPitch(element),
       })
     }
+    // Vue would draw inside the scroll event itself, which Firefox warns of as an effect tied to
+    // the scroll: draw in the next frame instead, once for all the scroll events of that frame.
+    let frame = 0
+    const scrolled = () => {
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        measure()
+      })
+    }
     let observer: ResizeObserver | undefined
     onMounted(() => {
       measure()
@@ -444,7 +454,10 @@ export const DataTableViewport: PartComponent<'div'> = /* @__PURE__ */ define(
       observer = new ResizeObserver(measure)
       observer.observe(box.value)
     })
-    onBeforeUnmount(() => observer?.disconnect())
+    onBeforeUnmount(() => {
+      observer?.disconnect()
+      cancelAnimationFrame(frame)
+    })
     return () =>
       renderPart(
         'div',
@@ -452,7 +465,7 @@ export const DataTableViewport: PartComponent<'div'> = /* @__PURE__ */ define(
         { ...attrs, ref: box },
         {
           ...raw(table.value.getViewportProps()),
-          onScroll: measure,
+          onScroll: scrolled,
           // The row with the focus stays drawn, so that the focus does not fall out.
           onFocusin: (event: FocusEvent) => {
             const row = (event.target as Element).closest?.('[aria-rowindex]')
