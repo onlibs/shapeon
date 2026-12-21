@@ -8,6 +8,7 @@ import {
   connectMenu,
   connectRadioGroup,
   connectSelect,
+  connectSwitch,
   dateFormatOf,
   datePickerDays,
   datePickerTexts,
@@ -36,6 +37,8 @@ import {
   selectMachine,
   selectMachineProps,
   splitFocusAttrs,
+  switchMachine,
+  switchMachineProps,
   toCalendarDate,
   uz,
   weekStartOf,
@@ -605,4 +608,47 @@ it('an old name still works, and says once in development what it is now', () =>
   expect(error).toHaveBeenCalledTimes(1)
   expect(error).toHaveBeenCalledWith(expect.stringContaining('`clearOld` is now `clear`'))
   error.mockRestore()
+})
+
+describe('the adapter of the guide (docs/guide/adapters.md)', () => {
+  it('a Switch in plain DOM: the parts get their attributes, and a click turns it on', async () => {
+    const root = document.createElement('div')
+    document.body.append(root)
+    root.innerHTML =
+      '<label><input /><span data-control><span data-thumb></span></span><span data-label></span></label>'
+    const changes: boolean[] = []
+    const machine = new VanillaMachine(
+      switchMachine,
+      switchMachineProps(
+        'switch-1',
+        { name: 'news' },
+        (checked) => changes.push(checked),
+        undefined,
+      ),
+    )
+    const api = () => connectSwitch(machine.service, normalizeProps, undefined)
+    const find = (selector: string) => root.querySelector(selector) as HTMLElement
+    const render = () => {
+      const now = api()
+      spreadProps(find('label'), now.getRootProps())
+      spreadProps(find('input'), now.getInputProps())
+      spreadProps(find('[data-control]'), now.getControlProps())
+      spreadProps(find('[data-thumb]'), now.getThumbProps())
+      spreadProps(find('[data-label]'), now.getLabelProps())
+    }
+    machine.subscribe(render)
+    machine.start()
+    render()
+    const input = find('input') as HTMLInputElement
+    expect(input.getAttribute('role')).toBe('switch')
+    expect(input.name).toBe('news')
+    expect(find('label').getAttribute('data-shapeon')).toBe('switch-root')
+    input.click()
+    // The machine tells the app after its own step.
+    await vi.waitFor(() => expect(changes).toEqual([true]))
+    expect(api().checked).toBe(true)
+    expect(find('[data-control]').getAttribute('data-state')).toBe('checked')
+    machine.stop()
+    root.remove()
+  })
 })

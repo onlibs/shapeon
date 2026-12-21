@@ -9,7 +9,16 @@ const browsers = {
   webkit: devices['Desktop Safari'],
 }
 
-// Every test runs against both pages: the frameworks must behave the same.
+// The adapters whose page the tests run on: `playground/<name>.html` each. An adapter of your own
+// has a page with the same sections and labels, and proves itself with `SHAPEON_ADAPTERS=<name>`.
+const named = (process.env.SHAPEON_ADAPTERS ?? '')
+  .split(',')
+  .map((name) => name.trim())
+  .filter((name) => /^[a-z][a-z0-9-]*$/.test(name))
+// None given, or none that can be a page name: the two of this repository.
+const adapters = named.length > 0 ? named : ['react', 'vue']
+
+// Every test runs against every page: the frameworks must behave the same.
 export default defineConfig({
   testDir: 'tests',
   fullyParallel: true,
@@ -17,7 +26,7 @@ export default defineConfig({
   ...(process.env.SHAPEON_WORKERS && { workers: Number(process.env.SHAPEON_WORKERS) }),
   forbidOnly: Boolean(process.env.CI),
   reporter: 'list',
-  projects: ['react', 'vue'].flatMap((framework) =>
+  projects: adapters.flatMap((framework) =>
     Object.entries(browsers).map(([browser, device]) => ({
       name: `${framework}-${browser}`,
       testIgnore: '**/ssr.spec.ts',
