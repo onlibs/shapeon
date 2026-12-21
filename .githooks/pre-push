@@ -6,6 +6,12 @@
 #   SHAPEON_PUSH_TESTS=off git push     nothing, as `git push --no-verify`
 #
 # Turned on by `pnpm install` (`git config core.hooksPath .githooks`).
+#
+# git asks the remote what it has before this hook and sends after it. Over SSH that is one
+# connection, which GitHub closes after about five minutes, keepalives or not: when the tests take
+# longer, push over HTTPS, which asks again after the hook (`gh auth setup-git` gives git the login):
+#
+#   git remote set-url --push origin https://github.com/onlibs/shapeon.git
 set -euo pipefail
 
 mode="${SHAPEON_PUSH_TESTS:-full}"
@@ -23,10 +29,11 @@ case "$mode" in
 esac
 cd "$(git rev-parse --show-toplevel)"
 
-# A Mac that goes to sleep halfway makes the browser tests time out: it stays awake till the end.
+# A Mac that goes to sleep halfway makes the browser tests time out, and so does a display that
+# turns off: WebKit cannot click then. Both stay awake till the end; -u turns the display back on.
 if [ -z "${SHAPEON_AWAKE:-}" ] && command -v caffeinate >/dev/null 2>&1; then
   export SHAPEON_AWAKE=1
-  exec caffeinate -i "$0" "$@"
+  exec caffeinate -i -d -u "$0" "$@"
 fi
 
 # The shell of git may not have pnpm: take Node from nvm, as .nvmrc says.
@@ -62,6 +69,16 @@ if [ -n "$(git status --porcelain)" ]; then
   exit 1
 fi
 
+# WebKit cannot click on a locked screen. Read whole: with pipefail, `grep -q` ending first would
+# fail the pipe and hide the lock.
+locked() {
+  case "$(ioreg -n Root -d1 2>/dev/null || true)" in
+    *'"IOConsoleLocked" = Yes'*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+locked_text="✗ The screen is locked, and WebKit cannot click on a locked screen. Unlock it and push again."
+
 start=$SECONDS
 step() {
   echo ""
@@ -70,6 +87,8 @@ step() {
   if [ "$mode" = quiet ]; then set -- nice -n 19 "$@"; fi
   if ! "$@"; then
     echo ""
+    # Locked on the way: the timeouts above are the lock's, not the code's.
+    if locked; then echo "$locked_text"; fi
     echo "✗ $* failed. Fix it, or push without the tests: git push --no-verify"
     exit 1
   fi
@@ -78,6 +97,11 @@ step() {
 if ! printf '%s\n' "$files" | grep -qvE '^docs/|\.md$'; then
   step "Docs only: the docs build (props tables, links, llms.txt)" pnpm --filter docs build
 else
+  # Locked already: say so now, not after minutes of timeouts.
+  if locked; then
+    echo "$locked_text"
+    exit 1
+  fi
   step "Lint, types, unit tests, build, API report, sizes" pnpm check
   step "Docs build (props tables, links, llms.txt)" pnpm --filter docs build
   step "Browser tests: Chromium, Firefox, WebKit, and React 18" pnpm e2e
@@ -86,3 +110,12 @@ fi
 
 echo ""
 echo "✓ The push tests passed ($mode) in $((SECONDS - start)) s."
+case "${2:-}" in
+  http://* | https://* | "") ;;
+  *)
+    if [ $((SECONDS - start)) -ge 240 ]; then
+      echo "  Over SSH GitHub may have closed the connection by now. If git says \"the remote end hung"
+      echo "  up\", these commits passed: push them again with SHAPEON_PUSH_TESTS=off, or over HTTPS."
+    fi
+    ;;
+esac

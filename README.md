@@ -28,7 +28,7 @@ pnpm pack:smoke   # after pnpm build: the packages as npm gets them, installed a
 pnpm --filter docs dev   # the docs at http://localhost:5184
 ```
 
-Before each push, `git push` runs `pnpm check`, the docs build, the browser tests and the server rendering tests; a push of docs alone runs the docs build. `SHAPEON_PUSH_TESTS=quiet git push` runs the same tests gently (two browsers at a time, at the lowest priority) for a busy computer, and `git push --no-verify` nothing. CI runs `pnpm check` on every push to a pull request, and the browser tests by hand or with the label `all browsers`.
+Before each push, `git push` runs `pnpm check`, the docs build, the browser tests and the server rendering tests; a push of docs alone runs the docs build. `SHAPEON_PUSH_TESTS=quiet git push` runs the same tests gently (two browsers at a time, at the lowest priority) for a busy computer, and `git push --no-verify` nothing. On a Mac the computer and its display stay awake while they run, and a push from a locked screen stops at once (WebKit cannot click then). GitHub closes an SSH push that waits more than about five minutes for them: push over HTTPS, as the hook says. CI runs `pnpm check` on every push to a pull request, and the browser tests by hand or with the label `all browsers`.
 
 A release is a pull request into `dev` that raises the version (`pnpm changeset version`); once it is merged, the Release workflow publishes it to npm without a token, makes its GitHub release and moves `main` to it. `main` is always the last version on npm; `dev` is where the work goes. VERSIONING.md says how.
 
