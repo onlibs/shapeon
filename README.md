@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/public/logo-horizontal-dark.svg">
+  <img src="docs/public/logo-horizontal.svg" alt="Shapeon" width="360">
+</picture>
+
 # Shapeon
 
 Headless, accessible UI components on one framework-free core. Adapters for React and Vue today render the same behaviour and the same DOM; more frameworks can follow on the same core.
