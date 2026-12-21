@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1
+
+### Patch Changes
+
+- The docs show the Shapeon logo, with favicons and a picture for shared links, and the getting started page installs with npm. No change to the packages.
+- Updated dependencies
+  - @shapeon/core@0.3.1
+
 ## 0.3.0
 
 ### Minor Changes
