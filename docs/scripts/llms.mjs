@@ -7,16 +7,21 @@
 // put in, VitePress containers and Vue components taken out, links made absolute. The build
 // fails if anything VitePress-specific is left over.
 //
-//   node scripts/llms.mjs    after `vitepress build` (and scripts/props.mjs)
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+//   node scripts/llms.mjs              after `vitepress build` (and scripts/props.mjs)
+//   node scripts/llms.mjs --out <dir>  the same two files into <dir>, without the site: for the
+//                                      docs that @shapeon/mcp carries
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { extname, join, posix, resolve } from 'node:path'
 
 const docs = resolve(import.meta.dirname, '..')
-const dist = join(docs, '.vitepress', 'dist')
+const at = process.argv.indexOf('--out')
+const out = at > 0 ? process.argv[at + 1] : undefined
+const dist = out ? resolve(out) : join(docs, '.vitepress', 'dist')
 const site = 'https://shapeon.onlibs.dev'
 const frameworks = JSON.parse(readFileSync(join(docs, 'frameworks.json'), 'utf8'))
 
-if (!existsSync(dist)) {
+if (out) mkdirSync(dist, { recursive: true })
+else if (!existsSync(dist)) {
   console.error('docs/.vitepress/dist is missing: run `vitepress build` first')
   process.exit(1)
 }
