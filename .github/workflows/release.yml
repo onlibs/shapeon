@@ -75,7 +75,9 @@ jobs:
               git tag -a "$tag" -m "$tag"
             fi
           done
-          git push origin --tags
+          # `pnpm install` turned on the push tests of .githooks: they are for a computer, and
+          # this workflow has run its own.
+          git push --no-verify origin --tags
 
       # Once the version is on npm: its GitHub release, then main on its commit.
       # A rerun finds them done and changes nothing.
@@ -84,12 +86,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(node -p "require('./packages/core/package.json').version")
-          npm view "@shapeon/core@$version" version >/dev/null 2>&1 || exit 0
+          # npm shows a version some minutes after it is published: wait for it. A version
+          # that is still missing after ten minutes was not published, and that is an error.
+          for attempt in $(seq 1 20); do
+            npm view "@shapeon/core@$version" version >/dev/null 2>&1 && break
+            if [ "$attempt" = 20 ]; then
+              echo "::error::@shapeon/core@$version is not on npm: no GitHub release, main stays."
+              exit 1
+            fi
+            sleep 30
+          done
           tag="v$version"
           case "$version" in *-*) kind=--prerelease ;; *) kind=--latest ;; esac
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            node scripts/release-notes.mjs "$version" > notes.md
-            gh release create "$tag" --target "$GITHUB_SHA" --title "$version" --notes-file notes.md "$kind"
+            # Outside the repository: a file left in it would stop the push of main.
+            node scripts/release-notes.mjs "$version" > "$RUNNER_TEMP/notes.md"
+            gh release create "$tag" --target "$GITHUB_SHA" --title "$version" \
+              --notes-file "$RUNNER_TEMP/notes.md" "$kind"
           fi
           [ "$kind" = --latest ] || exit 0
           git fetch -q origin main --tags
@@ -97,7 +110,7 @@ jobs:
           # Forward only: main is never rewritten.
           if [ "$(git rev-parse origin/main)" != "$target" ] &&
             git merge-base --is-ancestor origin/main "$target"; then
-            git push origin "$target:refs/heads/main"
+            git push --no-verify origin "$target:refs/heads/main"
           fi
           # A push made here starts no workflow by itself: the docs are started by name. Every
           # time, also when main was already there: a rerun brings the site up to date too, and

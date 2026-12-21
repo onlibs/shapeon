@@ -92,7 +92,9 @@ xavfsizlik va jiddiy xato tuzatishlarini oladi.
 4. Keyin shu workflow versiyaga bitta GitHub relizi yaratadi (`v0.3.0`, matni
    `node scripts/release-notes.mjs 0.3.0`) va `main`ni reliz commit'iga suradi (faqat oldinga). Shunday
    qilib `main` doim npm'dagi oxirgi versiya; `dev` ish branch'i. Pre-reliz (`0.3.0-rc.0`) faqat GitHub
-   relizini oladi, `main` joyida qoladi.
+   relizini oladi, `main` joyida qoladi. npm yangi versiyani bir necha daqiqa kechikib ko'rsatadi: bu
+   qadam uni 10 daqiqagacha kutadi. Workflow'dagi push'lar `--no-verify` bilan: `pnpm install` yoqqan
+   `.githooks` testlari kompyuter uchun, workflow o'z testlarini o'tkazgan.
 5. Docs `main`dan chiqadi (0.3.0 dan beri): `docs.yml` `main`dan quradi, `release.yml` `main`ni
    surgach docs'ni ishga tushiradi (`gh workflow run docs.yml --ref main`, `actions: write` bilan;
    workflow push'i boshqa workflow'ni o'zi boshlamaydi). Shuning uchun sayt npm'dagi versiyani
