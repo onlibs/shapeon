@@ -13,16 +13,16 @@ Install the package for your framework:
 ::: code-group
 
 ```sh [React]
-pnpm add @shapeon/react
+npm install @shapeon/react
 ```
 
 ```sh [Vue]
-pnpm add @shapeon/vue
+npm install @shapeon/vue
 ```
 
 :::
 
-React 18 and newer, and Vue 3.5 and newer, are supported. The behaviour lives in `@shapeon/core`, which needs no framework: adapters for others can follow on it (see the [roadmap](/roadmap)).
+pnpm, Yarn and Bun work the same way (`pnpm add`, `yarn add`, `bun add`). React 18 and newer, and Vue 3.5 and newer, are supported. The behaviour lives in `@shapeon/core`, which needs no framework: adapters for others can follow on it (see the [roadmap](/roadmap)).
 
 Pick your framework on any code tab: every example and the API tables on the site follow it, and the choice is kept for your next visit.
 
