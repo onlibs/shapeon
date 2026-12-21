@@ -101,14 +101,24 @@ test('the button opens the picker from the keyboard, and dropped files are taken
   // The zone is no button; the one inside it is the way for the keyboard.
   await expect(dropzone(page, 1)).not.toHaveAttribute('role')
   await expect(dropzone(page, 1)).not.toHaveAttribute('tabindex')
-  // Enter on the button itself, once it has the focus: a key pressed while the page still
-  // renders could land elsewhere, and no picker would open.
   const choose = section(page).getByRole('button', { name: 'Choose files' }).first()
+  const picker = choose
+    .locator('xpath=ancestor::*[contains(concat(" ", @data-shapeon, " "), " file-upload-root ")]')
+    .locator('input[type="file"]')
+  // The click that opens the picker is counted, and kept from the system's dialog: waiting for
+  // that dialog raced with the key in CI, and the test failed now and then.
+  await picker.evaluate((element) =>
+    element.addEventListener('click', (event) => {
+      event.preventDefault()
+      element.dataset.opened = String(Number(element.dataset.opened ?? 0) + 1)
+    }),
+  )
   await choose.focus()
   await expect(choose).toBeFocused()
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), choose.press('Enter')])
-  expect(chooser.isMultiple()).toBe(true)
-  await chooser.setFiles([file('drop.txt', 10, 'text/plain')])
+  await choose.press('Enter')
+  await expect(picker).toHaveAttribute('data-opened', '1')
+  await expect(picker).toHaveAttribute('multiple', '')
+  await picker.setInputFiles([file('drop.txt', 10, 'text/plain')])
   await expect(section(page).getByText('drop.txt', { exact: true })).toBeVisible()
 
   // A drop on the zone.
