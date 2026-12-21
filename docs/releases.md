@@ -6,6 +6,13 @@ description: What each Shapeon version brings, and how to update from the one be
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. The same notes are on [GitHub](https://github.com/onlibs/shapeon/releases), one release for each version. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
 
+## 0.3.1
+
+- **The logo**: the docs show the Shapeon mark in their bar, with favicons for the browser and the home screen, and a picture when a link to the docs is shared.
+- **Install with npm**: the getting started page says `npm install`; pnpm, Yarn and Bun work the same way.
+
+No change to the packages: update when you like.
+
 ## 0.3.0
 
 - **DataTable**: rows ordered by a column, found by a search (every word, any Uzbek apostrophe), filtered by your own fields, on pages; the query in the address of the page with `queryToSearchParams` and `queryFromSearchParams`. Rows selected with boxes (`selectable`), kept across pages and sent with a form (`name`). Rows from a server (`server`: a total, or a cursor), with `loading` and a `signal` for each query. Virtual scrolling (`virtual`): a hundred thousand rows in one box, only those in view drawn, the row with the focus kept. A table wider than the screen scrolls across in its box, which the keyboard reaches; `empty` in React, as `#empty` in Vue, for a Skeleton while the rows load; `data-size="sm"` in the kit for rows close together.
