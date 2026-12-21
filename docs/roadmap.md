@@ -29,12 +29,14 @@ In this order. Each step comes from a real need of the apps that use Shapeon.
 | Step | What |
 |---|---|
 | Component review | Shapeon is compared with the big libraries: which components apps still miss, and whether the API leaves room for them. |
+| Security review | Everything that comes from outside is checked as an attacker would use it: typed and pasted text, files, the query in the address, links and attributes, the texts of a language. The parsers of dates, numbers, masks and the query get fuzz tests with random and hostile input. The supply chain too: pinned workflow actions, npm provenance, dependency audits. `SECURITY.md` says how to report a problem privately. |
+| Adapter contract | Anyone can write an adapter for a framework of their own. The `connect…` functions of the core become a documented, stable contract; a guide shows how to write an adapter step by step; and a shared test kit runs the same tests on any adapter, so that it proves it behaves as the React and Vue ones do. |
 
 ## Later
 
 | Stage | What |
 |---|---|
-| More frameworks | Adapters on the same core, such as plain JavaScript and Angular. The core already runs without a framework, so a new adapter does not change it. |
+| More frameworks | Adapters on the adapter contract, first plain JavaScript (for pages from a server, such as Laravel Blade, with or without Alpine.js), then others such as Svelte, Solid and Angular. The core already runs without a framework, so a new adapter does not change it. |
 | 1.0 | No new components. The API is frozen, and these docs come in Uzbek and Russian too. |
 | After 1.0 | The components that the review finds missing come in minor versions, 1.1, 1.2 and on: each one adds, and nothing breaks. |
 
@@ -50,6 +52,8 @@ Also planned before 1.0: an MCP server for AI assistants (`@shapeon/mcp`), and c
 - The whole public API has been read through once more: names, defaults, extra exports.
 - The keyboard, axe, server rendering, memory and size tests pass, and VoiceOver and NVDA have been checked by hand.
 - These docs and a guide for moving from 0.x are ready.
+- The security review is done, its findings are fixed, and the fuzz tests run with the others.
+- The adapter contract is documented, and the shared adapter tests pass for React and Vue.
 
 After 1.0, code that works keeps working until the next major version.
 
