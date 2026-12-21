@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# Before a push, the tests that CI does not run on every push (it has a monthly limit of minutes).
+# Before a push, the quick tests: `pnpm check` and the docs build; a push of docs alone runs only
+# the docs build. CI runs them again on the pull request, with the browser tests.
 #
-#   SHAPEON_PUSH_TESTS=quiet git push   the same tests, gently: two browsers at a time and the
+#   SHAPEON_PUSH_TESTS=full git push    also the browser tests and the server rendering, here
+#   SHAPEON_PUSH_TESTS=quiet git push   the same as full, gently: two browsers at a time and the
 #                                       lowest priority, for a computer that is busy
 #   SHAPEON_PUSH_TESTS=off git push     nothing, as `git push --no-verify`
 #
@@ -14,16 +16,16 @@
 #   git remote set-url --push origin https://github.com/onlibs/shapeon.git
 set -euo pipefail
 
-mode="${SHAPEON_PUSH_TESTS:-full}"
+mode="${SHAPEON_PUSH_TESTS:-quick}"
 [ "$mode" = off ] && exit 0
 case "$mode" in
-  full) ;;
+  quick | full) ;;
   quiet)
     # Every test still runs: only slower, so that the computer stays usable.
     export SHAPEON_WORKERS=2
     ;;
   *)
-    echo "✗ SHAPEON_PUSH_TESTS is full, quiet or off, not \"$mode\"."
+    echo "✗ SHAPEON_PUSH_TESTS is quick, full, quiet or off, not \"$mode\"."
     exit 1
     ;;
 esac
@@ -31,7 +33,9 @@ cd "$(git rev-parse --show-toplevel)"
 
 # A Mac that goes to sleep halfway makes the browser tests time out, and so does a display that
 # turns off: WebKit cannot click then. Both stay awake till the end; -u turns the display back on.
-if [ -z "${SHAPEON_AWAKE:-}" ] && command -v caffeinate >/dev/null 2>&1; then
+browsers=1
+[ "$mode" = quick ] && browsers=""
+if [ -n "$browsers" ] && [ -z "${SHAPEON_AWAKE:-}" ] && command -v caffeinate >/dev/null 2>&1; then
   export SHAPEON_AWAKE=1
   exec caffeinate -i -d -u "$0" "$@"
 fi
@@ -88,7 +92,7 @@ step() {
   if ! "$@"; then
     echo ""
     # Locked on the way: the timeouts above are the lock's, not the code's.
-    if locked; then echo "$locked_text"; fi
+    if [ -n "$browsers" ] && locked; then echo "$locked_text"; fi
     echo "✗ $* failed. Fix it, or push without the tests: git push --no-verify"
     exit 1
   fi
@@ -98,14 +102,16 @@ if ! printf '%s\n' "$files" | grep -qvE '^docs/|\.md$'; then
   step "Docs only: the docs build (props tables, links, llms.txt)" pnpm --filter docs build
 else
   # Locked already: say so now, not after minutes of timeouts.
-  if locked; then
+  if [ -n "$browsers" ] && locked; then
     echo "$locked_text"
     exit 1
   fi
   step "Lint, types, unit tests, build, API report, sizes" pnpm check
   step "Docs build (props tables, links, llms.txt)" pnpm --filter docs build
-  step "Browser tests: Chromium, Firefox, WebKit, and React 18" pnpm e2e
-  step "Server rendering: built Next.js and Nuxt apps" pnpm e2e:ssr
+  if [ -n "$browsers" ]; then
+    step "Browser tests: Chromium, Firefox, WebKit, and React 18" pnpm e2e
+    step "Server rendering: built Next.js and Nuxt apps" pnpm e2e:ssr
+  fi
 fi
 
 echo ""

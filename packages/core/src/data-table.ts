@@ -10,6 +10,7 @@
  */
 
 import { type Attrs, type Normalize, partsOf, visuallyHidden, warn } from './attrs'
+import { clip } from './safe'
 import { en, type Texts } from './texts'
 
 declare const process: { env: { NODE_ENV?: string } }
@@ -447,27 +448,31 @@ export function queryFromSearchParams(
   const name = names(paramNames)
   const read = typeof params === 'string' ? new URLSearchParams(params) : params
   const query = dataTableQuery(defaults)
-  const sort = read.get(name.sort)
+  // An address can be long and is anyone's: each value is read up to `maxText`, a key up to 256
+  // characters, a list up to 1000 values.
+  const text = (value: string | null) => (value === null ? null : clip(value))
+  const sort = text(read.get(name.sort))
   if (sort !== null) {
     const key = sort.replace(/^-/, '')
     query.sort = key ? { key, direction: sort.startsWith('-') ? 'desc' : 'asc' } : null
   }
-  query.search = read.get(name.search) ?? query.search
+  query.search = text(read.get(name.search)) ?? query.search
   const whole = (text: string | null) =>
     text && /^[1-9]\d{0,14}$/.test(text) ? Number(text) : null
   query.page = whole(read.get(name.page)) ?? query.page
   query.pageSize = whole(read.get(name.pageSize)) ?? query.pageSize
-  query.cursor = read.get(name.cursor) || query.cursor
+  query.cursor = text(read.get(name.cursor)) || query.cursor
   const filters: Record<string, unknown> = { ...query.filters }
   for (const param of new Set(read.keys())) {
     if (!param.startsWith(name.filter)) continue
     const list = param.endsWith('[]')
     const key = param.slice(name.filter.length, list ? -2 : undefined)
-    if (!key) continue
+    if (!key || key.length > 256) continue
     const values = read
       .getAll(param)
+      .slice(0, 1000)
       .filter((value) => value !== '')
-      .map(fromParam)
+      .map((value) => fromParam(clip(value)))
     if (list ? values.length > 0 : values[0] !== undefined)
       setOwn(filters, key, list ? values : values[0])
     else delete filters[key]

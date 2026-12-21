@@ -951,6 +951,17 @@ it('progress: a name of its own wins, and the value is said', async () => {
   expect(second?.textContent).toBe('Shown')
 })
 
+it('breadcrumbs: an address that runs code is no link, also with a router', async () => {
+  await render(() =>
+    h(Breadcrumbs, {
+      items: [{ label: 'Bad', href: 'javascript:alert(1)' }, { label: 'Now' }],
+      linkAs: Link,
+    }),
+  )
+  expect(document.querySelector('a')).toBeNull()
+  expect(find('span[data-shapeon~="breadcrumbs-link"]').textContent).toBe('Bad')
+})
+
 it('breadcrumbs: the last step is the page, and a step without an address is text', async () => {
   await render(() =>
     h(

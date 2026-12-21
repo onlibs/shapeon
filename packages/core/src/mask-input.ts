@@ -1,6 +1,7 @@
 import { type Attrs, flag, keysOf, type Normalize, plain, warn } from './attrs'
 import { type ControlOptions, controlOptionKeys } from './control'
 import { type FieldControl, inputAttrs } from './field'
+import { clip } from './safe'
 
 export interface MaskInputOptions extends ControlOptions {
   /**
@@ -109,7 +110,7 @@ function isWhole(mask: Mask, text: string): boolean {
  * without it there are too many.
  */
 function typedOf(mask: Mask, text: string, from = 0): string[] {
-  let chars = charsOf(text.normalize('NFKC')).filter((char) => typable.test(char))
+  let chars = charsOf(clip(text).normalize('NFKC')).filter((char) => typable.test(char))
   const lead = charsOf(mask.lead).filter((char) => typable.test(char))
   const code = lead.join('')
   if (
@@ -172,8 +173,8 @@ export function editMask(
   /** A forward delete (`deleteContentForward`, `deleteWordForward`) takes the character after. */
   inputType?: string,
 ): MaskEdit {
-  const old = charsOf(before)
-  const now = charsOf(after)
+  const old = charsOf(clip(before))
+  const now = charsOf(clip(after))
   let start = 0
   while (start < old.length && start < now.length && old[start] === now[start]) start++
   let end = 0
