@@ -308,6 +308,9 @@ interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
     getPositionerProps(): Props;
     getContentProps(): Props;
     getItemProps(item: Item): Props;
+    virtual: VirtualListOptions | undefined;
+    highlightedIndex: number | undefined;
+    contentId: string;
     getItemIndicatorProps(item: Item): Props;
     getEmptyProps(): Props;
     getLoadingProps(): Props;
@@ -375,6 +378,7 @@ interface ComboboxOptions<Item extends ItemData = ItemData> extends ControlOptio
     emptyLabel?: string | undefined;
     loadingLabel?: string | undefined;
     resultsLabel?: string | undefined;
+    virtual?: VirtualListOption;
 }
 
 type ComboboxPlacement = SelectPlacement;
@@ -1190,6 +1194,9 @@ interface MultiSelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     getStatusProps(): Props;
     getItemProps(item: Item): Props;
     getItemIndicatorProps(item: Item): Props;
+    virtual: VirtualListOptions | undefined;
+    highlightedIndex: number | undefined;
+    contentId: string;
     getHiddenSelectProps(): Props;
     hiddenOptions: {
         value: string;
@@ -1237,6 +1244,7 @@ interface MultiSelectOptions<Item extends ItemData = ItemData> extends ControlOp
     hasMore?: boolean | undefined;
     loading?: boolean | undefined;
     loadingLabel?: string | undefined;
+    virtual?: VirtualListOption;
 }
 
 type MultiSelectPlacement = SelectPlacement;
@@ -1663,6 +1671,9 @@ interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     getStatusProps(): Props;
     getItemProps(item: Item): Props;
     getItemIndicatorProps(item: Item): Props;
+    virtual: VirtualListOptions | undefined;
+    highlightedIndex: number | undefined;
+    contentId: string;
     getHiddenSelectProps(): Props;
     hiddenOptions: {
         value: string;
@@ -1710,6 +1721,7 @@ interface SelectOptions<Item extends ItemData = ItemData> extends ControlOptions
     hasMore?: boolean | undefined;
     loading?: boolean | undefined;
     loadingLabel?: string | undefined;
+    virtual?: VirtualListOption;
 }
 
 type SelectPlacement = "top" | "top-start" | "top-end" | "bottom" | "bottom-start" | "bottom-end";

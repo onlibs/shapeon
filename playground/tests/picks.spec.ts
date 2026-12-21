@@ -95,3 +95,20 @@ test("a click on the field's label moves focus to the trigger, and no native lis
   if (browserName === 'chromium') expect(open).toBe(false)
   else expect(open).not.toBe(true)
 })
+
+test('a virtual list draws only what is in view, and the keyboard ticks its last item', async ({
+  page,
+}) => {
+  const trigger = page.getByRole('combobox', { name: 'Many picks' })
+  await trigger.click()
+  await expect(page.getByRole('option', { name: 'Item 1', exact: true })).toHaveAttribute(
+    'aria-setsize',
+    '5000',
+  )
+  await expect.poll(() => page.getByRole('option').count()).toBeLessThan(60)
+  await page.keyboard.press('End')
+  const last = page.getByRole('option', { name: 'Item 5000', exact: true })
+  await expect(last).toBeInViewport()
+  await page.keyboard.press('Enter')
+  await expect(last).toHaveAttribute('aria-selected', 'true')
+})

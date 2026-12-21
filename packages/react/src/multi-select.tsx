@@ -40,6 +40,7 @@ import { isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 import { type PopupContentOptions, type PortalTarget, usePopup } from './internal/popup'
 import { useTexts } from './internal/texts'
+import { useVirtualList } from './internal/virtual-list'
 
 export type {
   ItemData,
@@ -243,15 +244,47 @@ export const MultiSelectContent: PartComponent<'div', MultiSelectContentOptions>
         select.getContentProps,
         () => (
           <>
-            {items.map((item) => (
-              <MultiSelectItem key={item.value} item={item} />
-            ))}
+            <MultiSelectItems />
             <MultiSelectLoading />
           </>
         ),
       )
     },
   )
+
+/** The items of the list: all of them, or with `virtual` those in view and space for the rest. */
+function MultiSelectItems({ render }: { render?: ((item: ItemData) => ReactNode) | undefined }) {
+  const { select, items } = useMultiSelectContext('MultiSelectContent')
+  const drawn = useVirtualList(
+    select.virtual,
+    select.open,
+    select.contentId,
+    items.length,
+    select.highlightedIndex,
+  )
+  const one = (item: ItemData) => (
+    <MultiSelectItem key={item.value} item={item}>
+      {render?.(item)}
+    </MultiSelectItem>
+  )
+  if (!drawn) return <>{items.map(one)}</>
+  return (
+    <>
+      {drawn.map((entry) =>
+        'index' in entry ? (
+          one(items[entry.index] as ItemData)
+        ) : (
+          <div
+            key={`space-${entry.at}`}
+            aria-hidden="true"
+            data-shapeon="multi-select-space"
+            style={{ height: entry.space }}
+          />
+        ),
+      )}
+    </>
+  )
+}
 
 export interface MultiSelectItemOptions {
   /** The item from `items` that this element shows. */
@@ -340,11 +373,7 @@ export function MultiSelect<Item extends ItemData>({
       <MultiSelectContent>
         {(renderItem || renderLoading) && (
           <>
-            {(itemsOf<Item>(root.api) ?? root.items ?? []).map((item) => (
-              <MultiSelectItem key={item.value} item={item}>
-                {renderItem?.(item)}
-              </MultiSelectItem>
-            ))}
+            <MultiSelectItems render={renderItem as ((item: ItemData) => ReactNode) | undefined} />
             <MultiSelectLoading>{renderLoading?.()}</MultiSelectLoading>
           </>
         )}

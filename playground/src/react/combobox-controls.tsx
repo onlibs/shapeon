@@ -2,7 +2,7 @@ import { Button } from '@shapeon/react/button'
 import { Combobox } from '@shapeon/react/combobox'
 import { Field } from '@shapeon/react/field'
 import { useRef, useState } from 'react'
-import { type City, cities, regions } from '../data'
+import { type City, cities, manyItems, regions } from '../data'
 
 /** Items from a "server": the cities that start with the text, after a moment. */
 function useRemoteCities() {
@@ -108,6 +108,7 @@ export function Searches() {
           onLoadMore={paged.more}
           renderLoading={() => <span data-testid="spinner">Loading more…</span>}
         />
+        <Combobox label="Many" items={manyItems} virtual />
         <div className="row">
           <Button type="submit">Send</Button>
           <Button type="reset">Reset</Button>

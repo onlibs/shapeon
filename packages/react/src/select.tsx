@@ -40,6 +40,7 @@ import { isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 import { type PopupContentOptions, type PortalTarget, usePopup } from './internal/popup'
 import { useTexts } from './internal/texts'
+import { useVirtualList } from './internal/virtual-list'
 
 export type { ItemData, ItemValue, PortalTarget, SelectApi, SelectOptions, SelectPlacement }
 
@@ -227,14 +228,46 @@ export const SelectContent: PartComponent<'div', SelectContentOptions> = /* @__P
     select.getContentProps,
     () => (
       <>
-        {items.map((item) => (
-          <SelectItem key={item.value} item={item} />
-        ))}
+        <SelectItems />
         <SelectLoading />
       </>
     ),
   )
 })
+
+/** The items of the list: all of them, or with `virtual` those in view and space for the rest. */
+function SelectItems({ render }: { render?: ((item: ItemData) => ReactNode) | undefined }) {
+  const { select, items } = useSelectContext('SelectContent')
+  const drawn = useVirtualList(
+    select.virtual,
+    select.open,
+    select.contentId,
+    items.length,
+    select.highlightedIndex,
+  )
+  const one = (item: ItemData) => (
+    <SelectItem key={item.value} item={item}>
+      {render?.(item)}
+    </SelectItem>
+  )
+  if (!drawn) return <>{items.map(one)}</>
+  return (
+    <>
+      {drawn.map((entry) =>
+        'index' in entry ? (
+          one(items[entry.index] as ItemData)
+        ) : (
+          <div
+            key={`space-${entry.at}`}
+            aria-hidden="true"
+            data-shapeon="select-space"
+            style={{ height: entry.space }}
+          />
+        ),
+      )}
+    </>
+  )
+}
 
 export interface SelectItemOptions {
   /** The item from `items` that this element shows. */
@@ -322,11 +355,7 @@ export function Select<Item extends ItemData>({
       <SelectContent>
         {(renderItem || renderLoading) && (
           <>
-            {(itemsOf<Item>(root.api) ?? root.items ?? []).map((item) => (
-              <SelectItem key={item.value} item={item}>
-                {renderItem?.(item)}
-              </SelectItem>
-            ))}
+            <SelectItems render={renderItem as ((item: ItemData) => ReactNode) | undefined} />
             <SelectLoading>{renderLoading?.()}</SelectLoading>
           </>
         )}

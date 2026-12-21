@@ -181,6 +181,9 @@ interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
     getPositionerProps(): Props;
     getContentProps(): Props;
     getItemProps(item: Item): Props;
+    virtual: VirtualListOptions | undefined;
+    highlightedIndex: number | undefined;
+    contentId: string;
     getItemIndicatorProps(item: Item): Props;
     getEmptyProps(): Props;
     getLoadingProps(): Props;
@@ -229,6 +232,7 @@ interface ComboboxOptions<Item extends ItemData = ItemData> extends ControlOptio
     emptyLabel?: string | undefined;
     loadingLabel?: string | undefined;
     resultsLabel?: string | undefined;
+    virtual?: VirtualListOption;
 }
 
 type ComboboxPlacement = SelectPlacement;
@@ -252,7 +256,7 @@ function connectCheckboxGroup<Item extends ItemData, Props = Attrs>(id: string, 
     readonly current: boolean;
 } | undefined): CheckboxGroupApi<Item, Props>;
 
-function connectCombobox<Item extends ItemData, Props = Attrs>(service: Service, options: Pick<ComboboxOptions<Item>, "name" | "form" | "disabled" | "emptyLabel" | "loadingLabel" | "hasMore">, state: ComboboxState<Item>, handlers: Pick<ComboboxHandlers<Item>, "onValueChange" | "onType" | "onLeave">, normalize: Normalize, field: FieldControl | undefined, texts?: Texts["combobox"], more?: MoreLoader): ComboboxApi<Item, Props>;
+function connectCombobox<Item extends ItemData, Props = Attrs>(service: Service, options: Pick<ComboboxOptions<Item>, "name" | "form" | "disabled" | "emptyLabel" | "loadingLabel" | "hasMore" | "virtual">, state: ComboboxState<Item>, handlers: Pick<ComboboxHandlers<Item>, "onValueChange" | "onType" | "onLeave">, normalize: Normalize, field: FieldControl | undefined, texts?: Texts["combobox"], more?: MoreLoader): ComboboxApi<Item, Props>;
 
 function connectDataTable<Row, Props = Attrs>(options: DataTableOptions<Row>, query: DataTableQuery, matched: readonly Row[], onQueryChange: (query: DataTableQuery) => void, normalize: Normalize, texts?: Texts["dataTable"], selection?: DataTableSelection<Row>, cursors?: DataTableCursors, drawn?: readonly number[]): DataTableApi<Row, Props>;
 
@@ -268,7 +272,7 @@ function connectMaskInput<Props = Attrs>(mask: Mask, options: MaskInputOptions, 
 
 function connectMenu<Props = Attrs>(service: Service, normalize: Normalize, parent?: Service | undefined): MenuApi<Props>;
 
-function connectMultiSelect<Item extends ItemData, Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined, list?: Pick<MultiSelectOptions, "hasMore" | "loading" | "loadingLabel">, more?: MoreLoader, texts?: Texts["select"]): MultiSelectApi<Item, Props>;
+function connectMultiSelect<Item extends ItemData, Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined, list?: Pick<MultiSelectOptions, "hasMore" | "loading" | "loadingLabel" | "virtual">, more?: MoreLoader, texts?: Texts["select"]): MultiSelectApi<Item, Props>;
 
 function connectNumberInput<Props = Attrs>(id: string, options: NumberInputOptions, state: NumberInputState, handlers: NumberInputHandlers, normalize: Normalize, field: FieldControl | undefined, spinner: NumberSpinner, texts?: Texts["numberInput"], words?: NumberWords): NumberInputApi<Props>;
 
@@ -280,7 +284,7 @@ function connectProgress<Props = Attrs>(id: string, options: ProgressOptions, no
 
 function connectRadioGroup<Item extends ItemData, Props = Attrs>(service: Service, items: readonly Item[], normalize: Normalize, field: FieldControl | undefined): RadioGroupApi<Item, Props>;
 
-function connectSelect<Item extends ItemData, Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined, list?: Pick<SelectOptions, "hasMore" | "loading" | "loadingLabel">, more?: MoreLoader, texts?: Texts["select"]): SelectApi<Item, Props>;
+function connectSelect<Item extends ItemData, Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined, list?: Pick<SelectOptions, "hasMore" | "loading" | "loadingLabel" | "virtual">, more?: MoreLoader, texts?: Texts["select"]): SelectApi<Item, Props>;
 
 function connectSwitch<Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined): SwitchApi<Props>;
 
@@ -777,6 +781,12 @@ const keyOf: (item: {
 
 function keysOf<Options>(keys: () => Record<keyof Options, true>): Record<keyof Options, true>;
 
+interface ListBox {
+    offset: number;
+    viewport: number;
+    size: number | undefined;
+}
+
 const liveRole: (type: string | undefined) => "alert" | "status"
 
 interface Mask {
@@ -824,6 +834,8 @@ interface MaskKeeper {
 function maskValue(mask: Mask, value: unknown): string;
 
 function matchRows<Row>(rows: readonly Row[], columns: readonly DataTableColumn<Row>[], query: Pick<DataTableQuery, "sort" | "search" | "filters">, locale?: string, index?: readonly string[]): Row[];
+
+function measureList(list: HTMLElement): ListBox;
 
 interface MenuApi<Props = Attrs> {
     open: boolean;
@@ -932,6 +944,9 @@ interface MultiSelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     getStatusProps(): Props;
     getItemProps(item: Item): Props;
     getItemIndicatorProps(item: Item): Props;
+    virtual: VirtualListOptions | undefined;
+    highlightedIndex: number | undefined;
+    contentId: string;
     getHiddenSelectProps(): Props;
     hiddenOptions: {
         value: string;
@@ -969,6 +984,7 @@ interface MultiSelectOptions<Item extends ItemData = ItemData> extends ControlOp
     hasMore?: boolean | undefined;
     loading?: boolean | undefined;
     loadingLabel?: string | undefined;
+    virtual?: VirtualListOption;
 }
 
 type MultiSelectPlacement = SelectPlacement;
@@ -1065,6 +1081,8 @@ interface NumberWords {
 function numberWordsFor(texts: Pick<Texts, "locale" | "number">, locale: string | undefined): NumberWords | undefined;
 
 function openTab<Item extends ItemData>(items: readonly Item[], value: ItemValue | null | undefined): ItemValue | null;
+
+function optionPitch(list: Element): number | undefined;
 
 function pageItems(page: number, count: number, siblings: number, boundaries: number): PaginationItem[];
 
@@ -1239,6 +1257,8 @@ function rowPitch(box: Element): number | undefined;
 
 const ru: Texts
 
+function scrollToItem(list: HTMLElement | null, index: number, fallback?: number | undefined): void;
+
 function searchFor(query: DataTableQuery, search: string): DataTableQuery;
 
 function searchIndex<Row>(rows: readonly Row[], columns: readonly DataTableColumn<Row>[]): string[];
@@ -1269,6 +1289,9 @@ interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     getStatusProps(): Props;
     getItemProps(item: Item): Props;
     getItemIndicatorProps(item: Item): Props;
+    virtual: VirtualListOptions | undefined;
+    highlightedIndex: number | undefined;
+    contentId: string;
     getHiddenSelectProps(): Props;
     hiddenOptions: {
         value: string;
@@ -1309,6 +1332,7 @@ interface SelectOptions<Item extends ItemData = ItemData> extends ControlOptions
     hasMore?: boolean | undefined;
     loading?: boolean | undefined;
     loadingLabel?: string | undefined;
+    virtual?: VirtualListOption;
 }
 
 type SelectPlacement = "top" | "top-start" | "top-end" | "bottom" | "bottom-start" | "bottom-end";
@@ -1600,7 +1624,20 @@ type VirtualItem = {
     at: number;
 };
 
+const virtualItemHeight = 36
+
 function virtualItems(indexes: readonly number[], count: number, size: number): VirtualItem[];
+
+function virtualListItems(settings: VirtualListOptions, count: number, box: ListBox, keep: number | undefined): VirtualItem[];
+
+function virtualListOf(option: VirtualListOption): VirtualListOptions | undefined;
+
+type VirtualListOption = boolean | VirtualListOptions | undefined;
+
+interface VirtualListOptions {
+    itemHeight?: number | undefined;
+    overscan?: number | undefined;
+}
 
 interface VirtualOptions {
     count: number;

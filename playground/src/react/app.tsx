@@ -33,7 +33,7 @@ import { Textarea } from '@shapeon/react/textarea'
 import { createToaster, Toaster } from '@shapeon/react/toast'
 import { Tooltip } from '@shapeon/react/tooltip'
 import { useState } from 'react'
-import { cities, langs, photo, years } from '../data'
+import { cities, langs, manyItems, photo, years } from '../data'
 import { Choices } from './choice-controls'
 import { Searches } from './combobox-controls'
 import { Dates } from './date-controls'
@@ -143,6 +143,7 @@ function Selects() {
             ))}
           </SelectContent>
         </SelectRoot>
+        <Select label="Many items" items={manyItems} virtual />
         <Select label="Read only" items={langs} defaultValue="uz" readOnly />
         <Select label="Disabled select" items={langs} defaultValue="uz" disabled />
       </div>

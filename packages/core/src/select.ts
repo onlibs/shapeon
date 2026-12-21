@@ -23,6 +23,12 @@ import { type MoreLoader, moreOf } from './more'
 import { keepOpenForToasts } from './outside'
 import { positionerStyle } from './popup'
 import { en, type Texts } from './texts'
+import {
+  scrollToItem,
+  type VirtualListOption,
+  type VirtualListOptions,
+  virtualListOf,
+} from './virtual'
 
 /** The popup is placed on this side of the trigger, and flips when there is no room. */
 export type SelectPlacement =
@@ -61,6 +67,13 @@ export interface SelectOptions<Item extends ItemData = ItemData> extends Control
   loading?: boolean | undefined
   /** Shown and said while more items load. Default: the provider's texts, else `Loading more`. */
   loadingLabel?: string | undefined
+  /**
+   * Draws only the items in view and a few around them, for lists of thousands. The list needs a
+   * height of its own (`max-height`, as the kit gives it); items have one height. `itemHeight` is
+   * the guess until an item is measured. Works when the list draws its items itself: the simple
+   * component, or `SelectContent` without children.
+   */
+  virtual?: VirtualListOption
 }
 
 export const selectOptionKeys: Record<keyof SelectOptions, true> =
@@ -77,6 +90,7 @@ export const selectOptionKeys: Record<keyof SelectOptions, true> =
     hasMore: true,
     loading: true,
     loadingLabel: true,
+    virtual: true,
   }))
 
 /** Told about every change. */
@@ -125,8 +139,11 @@ export function selectMachineProps<Item extends ItemData>(
     hasMore: _hasMore,
     loading: _loading,
     loadingLabel: _loadingLabel,
+    virtual,
     ...rest
   } = options
+  // The engine's own id of the list: other lists keep theirs.
+  const content = `select:${id}:content`
   return {
     ...rest,
     id,
@@ -146,6 +163,11 @@ export function selectMachineProps<Item extends ItemData>(
     },
     onOpenChange: (details) => handlers.onOpenChange(details.open),
     onInteractOutside: keepOpenForToasts,
+    // A virtual list may not have the item drawn: the engine cannot scroll to it, the list can.
+    ...(virtual && {
+      scrollToIndexFn: ({ index }: { index: number }) =>
+        scrollToItem(document.getElementById(content), index, virtualListOf(virtual)?.itemHeight),
+    }),
     // The engine takes `undefined` as "not set"; its types do not say so.
   } as Defined<EngineProps>
 }
@@ -192,6 +214,12 @@ export interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
   getStatusProps(): Props
   getItemProps(item: Item): Props
   getItemIndicatorProps(item: Item): Props
+  /** The settings of `virtual`, or `undefined` when the list draws every item. */
+  virtual: VirtualListOptions | undefined
+  /** The place of the highlighted item among `items`, or `undefined`. */
+  highlightedIndex: number | undefined
+  /** The id of the list, which scrolls. */
+  contentId: string
   /** A hidden native `<select>` that sends the value with a form. Render it inside the root. */
   getHiddenSelectProps(): Props
   /** The `<option>` elements of the hidden select. */
@@ -229,7 +257,7 @@ export function connectSelect<Item extends ItemData, Props = Attrs>(
   service: Service,
   normalize: Normalize,
   field: FieldControl | undefined,
-  list: Pick<SelectOptions, 'hasMore' | 'loading' | 'loadingLabel'> = {},
+  list: Pick<SelectOptions, 'hasMore' | 'loading' | 'loadingLabel' | 'virtual'> = {},
   more?: MoreLoader,
   texts: Texts['select'] = en.select,
 ): SelectApi<Item, Props> {
@@ -248,6 +276,12 @@ export function connectSelect<Item extends ItemData, Props = Attrs>(
     content: () => service.scope.getById(String((api.getContentProps() as Attrs).id)),
   })
   const part = partsOf<Props>('select', normalize)
+  const virtual = virtualListOf(list.virtual)
+  const placeOf = (value: string | null | undefined) => {
+    if (value == null) return undefined
+    const index = api.collection.indexOf(value)
+    return index >= 0 ? index : undefined
+  }
   const item = (api.selectedItems[0] ?? null) as Item | null
   const key = api.value[0]
   const named = service.prop('name') !== undefined
@@ -293,8 +327,19 @@ export function connectSelect<Item extends ItemData, Props = Attrs>(
     getLoadingProps: () => part('loading', { 'aria-hidden': true }),
     statusText: loading ? (list.loadingLabel ?? texts.loading) : '',
     getStatusProps: () => part('status', { role: 'status', style: visuallyHidden }),
-    getItemProps: (item) => part('item', api.getItemProps({ item })),
+    getItemProps: (item) => {
+      // Screen readers count the items of a list drawn in part from these.
+      const place = virtual ? placeOf(keyOf(item)) : undefined
+      return part('item', api.getItemProps({ item }), {
+        // More to load: the whole is not known yet, which ARIA says with -1.
+        'aria-setsize': place === undefined ? undefined : hasMore ? -1 : items.length,
+        'aria-posinset': place === undefined ? undefined : place + 1,
+      })
+    },
     getItemIndicatorProps: (item) => part('item-indicator', api.getItemIndicatorProps({ item })),
+    virtual,
+    highlightedIndex: placeOf(api.highlightedValue),
+    contentId: String((api.getContentProps() as Attrs).id),
     getHiddenSelectProps: () => {
       const attrs = api.getHiddenSelectProps() as Attrs
       return normalize.element({
