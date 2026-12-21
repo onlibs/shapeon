@@ -108,9 +108,4 @@ Tailwind's colours can read the kit's, so `bg-accent` is the kit's accent in eve
 
 ## A kit of your own
 
-A kit is CSS on the names that every part carries: `data-shapeon` and the states, as the [styling guide](./styling) lists them. Two ways to make one:
-
-- **Over this kit.** Import `kit.css`, then change tokens and add your rules for what should look different. Updates of the kit reach you.
-- **From the tokens.** Import only `@shapeon/kit/tokens.css` (and `themes.css` for the themes), and write the look of each component yourself, with the kit's `components.css` as a guide.
-
-A company kit is a package of its own, often private, that the company's apps import in place of `kit.css`.
+A kit is CSS on the names that every part carries: `data-shapeon` and the states, as the [styling guide](./styling) lists them. Make one over this kit, with your tokens and the few rules that should look different, or from its tokens alone. [Build your own kit](./own-kit) shows both, step by step, up to a private package that the apps of a company import in place of `kit.css`.
