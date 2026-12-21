@@ -37,4 +37,4 @@ Before each push, `git push` runs `pnpm check` and the docs build; a push of doc
 
 A release is a pull request into `dev` that raises the version (`pnpm changeset version`); once it is merged, the Release workflow publishes it to npm without a token, makes its GitHub release, moves `main` to it and builds the docs from `main`. `main` is always the last version on npm, and so is the site; `dev` is where the work goes. VERSIONING.md says how.
 
-Design: [DESIGN.md](DESIGN.md). Versions: [VERSIONING.md](VERSIONING.md).
+Design: [DESIGN.md](DESIGN.md). Versions: [VERSIONING.md](VERSIONING.md). Security: [SECURITY.md](SECURITY.md).
