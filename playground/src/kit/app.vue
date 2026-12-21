@@ -230,10 +230,19 @@ const page = ref(3)
             :columns="orderColumns"
             label="Buyurtmalar"
             searchable
+            selectable
+            :default-selected="[2]"
             :default-query="{ pageSize: 5 }"
           >
             <template #cell-total="{ value }">{{ value }} ming soʻm</template>
           </DataTable>
+          <DataTable
+            data-size="sm"
+            :rows="orderRows"
+            :columns="orderColumns"
+            label="Ixcham jadval"
+            :default-query="{ pageSize: 4 }"
+          />
         </Card>
 
         <Card as="section">

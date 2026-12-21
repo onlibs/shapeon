@@ -345,7 +345,7 @@ interface DataTableApi<Row = unknown, Props = Attrs> extends DataTablePage<Row> 
     emptyText: string;
     pagesLabel: string;
     getRootProps(): Props;
-    getViewportProps(): Props;
+    getViewportProps(scrolls?: boolean): Props;
     getSpaceProps(height: number): Props;
     getSpaceCellProps(): Props;
     getSearchProps(): Props;

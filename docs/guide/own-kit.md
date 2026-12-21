@@ -279,6 +279,7 @@ The pairs it checks, to keep in mind when you choose a colour:
 | `fg`, `fg-muted`, `fg-subtle` | `bg`, `surface` |
 | `fg`, `fg-muted` | `muted` |
 | `accent-fg` | `accent` |
-| `accent-text` | `bg`, `surface`, and the soft accent |
-| `danger-text`, `success-text`, `warning-text`, `info-text` | `surface`, and the tinted background of an alert |
+| `accent-text` | `bg`, `surface`, the soft accent, and an accent tag |
+| `danger-text`, `success-text`, `warning-text`, `info-text` | `surface`, the tinted background of an alert, and that of a tag |
+| `fg` | the grey background of a tag |
 | `border-strong` (3:1) | `bg`, `surface` |

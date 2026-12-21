@@ -16,10 +16,6 @@ A table of rows: ordered by a column, found by a search, filtered, on pages.
 
 :::
 
-::: info In 0.3
-DataTable grows in steps: this is the table in the browser. Selection, a server that works out the rows and virtual scrolling for very long lists come next; see the [roadmap](/roadmap).
-:::
-
 ## When to use
 
 Use `DataTable` for rows of the same kind that people compare, order and look through: orders, customers, payments. For a short list of choices, use a [Select](./select); for a few facts about one thing, a [Card](./card).
@@ -64,6 +60,20 @@ The fields of the filters are yours: a [Select](./select), a [DatePicker](./date
 
 :::
 
+### Actions on the selected rows
+
+`useDataTable` gives the selected rows and `clearSelection`: a bar of your own works on them, and the table takes the same state with `api`.
+
+<Demo name="data-table-actions" />
+
+::: code-group
+
+<<< @/snippets/data-table-actions.tsx [React]
+
+<<< @/snippets/data-table-actions.vue [Vue]
+
+:::
+
 ### The query
 
 All that the table shows is one query: `{ sort, search, filters, page, pageSize }`. Give `defaultQuery` to start from it, or `query` with `onQueryChange` (`v-model:query` in Vue) to keep it in your state. A change of the order, the search or a filter goes back to the first page.
@@ -79,6 +89,59 @@ const query = queryFromSearchParams(location.search, { pageSize: 20 })
 history.replaceState(null, '', `?${queryToSearchParams(query, { pageSize: 20 })}`)
 ```
 
+With a router, the query is read from the address and each change goes back to it, so the Back button and a shared link show the same rows. Keep the defaults outside the component, the same object every time:
+
+::: code-group
+
+```tsx [React Router]
+import { queryFromSearchParams, queryToSearchParams } from '@shapeon/core'
+import { useMemo } from 'react'
+import { useSearchParams } from 'react-router'
+
+const defaults = { pageSize: 20 }
+
+function Orders() {
+  const [params, setParams] = useSearchParams()
+  const query = useMemo(() => queryFromSearchParams(params, defaults), [params])
+  return (
+    <DataTable
+      rows={orders}
+      columns={columns}
+      label="Orders"
+      query={query}
+      onQueryChange={(next) => setParams(queryToSearchParams(next, defaults), { replace: true })}
+    />
+  )
+}
+```
+
+```vue [Vue Router]
+<script setup lang="ts">
+import { type DataTableQuery, queryFromSearchParams, queryToSearchParams } from '@shapeon/core'
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+const defaults = { pageSize: 20 }
+const route = useRoute()
+const router = useRouter()
+const query = computed(() =>
+  queryFromSearchParams(new URL(route.fullPath, 'http://page').searchParams, defaults),
+)
+const change = (next: DataTableQuery) => {
+  const search = queryToSearchParams(next, defaults).toString()
+  router.replace(search ? `${route.path}?${search}` : route.path)
+}
+</script>
+
+<template>
+  <DataTable :rows="orders" :columns="columns" label="Orders" :query="query" @update:query="change" />
+</template>
+```
+
+:::
+
+Both keep only the parameters of the table in the address; when the page has others, add them to what `queryToSearchParams` gives.
+
 ### Virtual scrolling
 
 For many thousands of rows in the browser, `virtual` puts them all in one box that scrolls, in place of pages, and draws only those in view and a few around them: ten thousand rows or a hundred thousand scroll as lightly as fifty. Ordering, the search, filters and selection work as before; the box in the header then selects every row that matches. The header stays on top while the rows scroll.
@@ -93,7 +156,46 @@ For many thousands of rows in the browser, `virtual` puts them all in one box th
 
 :::
 
-The box is `30rem` high: set `--shapeon-data-table-height` in your CSS for another height, or `100%` in a container that has one. Rows have one height, measured from the first one drawn, so a cell keeps to one line; `virtual: { rowHeight, overscan }` gives the guess before that and how many rows are drawn around those in view. The row with the focus stays drawn when it scrolls away, so the keyboard never loses its place. With `DataTableRoot`, `DataTableTable` puts itself in a `DataTableViewport`, unless it is already in yours. With a server, the table has pages.
+The box is `30rem` high: set `--shapeon-data-table-height` in your CSS for another height, or `100%` in a container that has one. Rows have one height, measured from the first one drawn, so a cell keeps to one line; `virtual: { rowHeight, overscan }` gives the guess before that and how many rows are drawn around those in view. The row with the focus stays drawn when it scrolls away, so the keyboard never loses its place. With a server, the table has pages.
+
+### On a narrow screen
+
+Every table is in a box, `DataTableViewport`, that scrolls across when the table is wider than the box: on a phone the columns keep their width and the page does not move sideways. The box measures itself, and while the table is wider it is a region named after the table that takes the focus, so the keyboard scrolls it too. With `DataTableRoot`, `DataTableTable` puts itself in one, unless it is already in yours.
+
+### Rows close together
+
+With the [kit](/guide/kit), `data-size="sm"` on the table makes its rows lower and its text smaller, for many rows at a glance.
+
+```html
+<DataTable data-size="sm" :rows="orders" :columns="columns" label="Orders" />
+```
+
+### While the rows load
+
+While a table from a server has no rows yet, it says "Loading…" in their place. `empty` (React) or the `#empty` slot (Vue) puts your own there, such as a [Skeleton](./skeleton). Given only while `loading`, as here, the texts come back when nothing is found.
+
+::: code-group
+
+```tsx [React]
+<DataTable
+  rows={rows}
+  columns={columns}
+  label="Orders"
+  server={{ total }}
+  loading={loading}
+  empty={loading ? <Skeleton style={{ inlineSize: '60%' }} /> : undefined}
+/>
+```
+
+```vue [Vue]
+<DataTable :rows="rows" :columns="columns" label="Orders" :server="{ total }" :loading="loading">
+  <template v-if="loading" #empty>
+    <Skeleton :style="{ inlineSize: '60%' }" />
+  </template>
+</DataTable>
+```
+
+:::
 
 ### With a server
 
@@ -127,7 +229,7 @@ With a server, the selection keeps the keys of rows on other pages: give each ro
 
 ## Accessibility
 
-The table is a `<table>` with its head and its cells, named by `label`. A header that orders has a button and `aria-sort` on its cell. After a search or a filter, screen readers hear how many rows there are now. When no row is left, one cell across the columns says so: "No rows yet", or "Nothing found" after a search; both come from the [texts](/guide/texts). The box of a row is named after its first cell ("Select Ali Valiyev"), the one in the header "Select the rows of this page"; it shows "some" when part of the page is selected. The pages are a [Pagination](./pagination) named after the table, so that two tables on a page are told apart. A virtual table says how many rows there are in all (`aria-rowcount`) and the place of each row drawn (`aria-rowindex`); its box is a region named after the table, which scrolls by keyboard too.
+The table is a `<table>` with its head and its cells, named by `label`. A header that orders has a button and `aria-sort` on its cell. After a search or a filter, screen readers hear how many rows there are now. When no row is left, one cell across the columns says so: "No rows yet", or "Nothing found" after a search; both come from the [texts](/guide/texts). The box of a row is named after its first cell ("Select Ali Valiyev"), the one in the header "Select the rows of this page"; it shows "some" when part of the page is selected. The pages are a [Pagination](./pagination) named after the table, so that two tables on a page are told apart. A virtual table says how many rows there are in all (`aria-rowcount`) and the place of each row drawn (`aria-rowindex`). The box of a virtual table, and of one wider than its box, is a region named after the table, which scrolls by keyboard too.
 
 | Key | Does |
 |---|---|
@@ -139,8 +241,8 @@ The table is a `<table>` with its head and its cells, named by `label`. A header
 
 | Part | Element | States |
 |---|---|---|
-| `data-table-root` | `<div>` | `data-loading` |
-| `data-table-viewport` | `<div>` | |
+| `data-table-root` | `<div>` | `data-loading`; with the kit, `data-size="sm"` from you |
+| `data-table-viewport` | `<div>` | `data-virtual`; `role="region"` while it scrolls |
 | `input data-table-search` | `<input>` | |
 | `data-table-table` | `<table>` | `aria-busy` |
 | `data-table-head` | `<thead>` | |
