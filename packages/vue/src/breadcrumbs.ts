@@ -171,10 +171,11 @@ export const BreadcrumbsLink: PartComponent<'a', BreadcrumbsLinkOptions> = /* @_
     return () => {
       const href = props.href as string | undefined
       const own = breadcrumbs.value.getLinkProps({ href, current: props.current as boolean })
-      // A router cannot draw a link without an address.
+      // A router cannot draw a link without an address, nor one that the core took off (`javascript:`).
+      const link = !!(own as { href?: unknown }).href
       return renderPart(
-        href ? 'a' : 'span',
-        props.as ?? (href ? linkAs() : undefined),
+        link ? 'a' : 'span',
+        props.as ?? (link ? linkAs() : undefined),
         attrs,
         raw(own),
         slots.default,

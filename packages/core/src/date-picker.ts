@@ -281,6 +281,8 @@ export function formatIsoDate(day: IsoDate, locale: string, format?: string): st
  * no time zone.
  */
 export function parseTypedDate(text: string, locale: string, format?: string): IsoDate | undefined {
+  // A day is a few characters: a long text is none, and is not read.
+  if (typeof text !== 'string' || text.length > 64) return undefined
   const typed = text.trim()
   // The shape's own reading first: in a `yyyy-dd-mm` format, `2026-03-12` is the 3rd of December.
   const own = readByShape(typed, locale, format)

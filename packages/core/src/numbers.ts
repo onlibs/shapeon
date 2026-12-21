@@ -72,6 +72,10 @@ export function numberWordsFor(
 }
 
 /** A plain number as JavaScript writes it: `-12.5`, `1e21`. `1,000` and `12abc` are not one. */
+/** A number is never this long, also with its signs and a currency: a longer text is not read. */
+const maxNumberText = 1024
+const readable = (text: unknown): text is string =>
+  typeof text === 'string' && text.length <= maxNumberText
 const plainNumber = /^\s*[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?\s*$/i
 const plainPartial = /^\s*[-+]?\d*\.?\d*(e[-+]?\d*)?\s*$/i
 
@@ -91,8 +95,8 @@ export function numberShape(
     if (!words)
       return {
         format: (value) => String(value),
-        parse: (text) => (plainNumber.test(text) ? Number(text) : Number.NaN),
-        partial: (text) => plainPartial.test(text),
+        parse: (text) => (readable(text) && plainNumber.test(text) ? Number(text) : Number.NaN),
+        partial: (text) => readable(text) && plainPartial.test(text),
       }
     return {
       format: (value) => String(value).replace('.', decimal),
@@ -159,12 +163,14 @@ function reader(
   const started = exponent ? /^[-+]?\d*\.?\d*(e[-+]?\d*)?$/i : /^[-+]?\d*\.?\d*$/
   return {
     parse: (text) => {
+      if (!readable(text)) return Number.NaN
       const rest = bare(text, true)
       if (rest === undefined || !whole.test(rest)) return Number.NaN
       // A percent is a hundredth, without the errors of floating point: `0.07`, not `0.07000000000000001`.
       return percent ? Number(`${rest}e-2`) : Number(rest)
     },
     partial: (text) => {
+      if (!readable(text)) return false
       const rest = bare(text, false)
       return rest !== undefined && started.test(rest)
     },
