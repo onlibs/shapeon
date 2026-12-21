@@ -101,11 +101,12 @@ test('the button opens the picker from the keyboard, and dropped files are taken
   // The zone is no button; the one inside it is the way for the keyboard.
   await expect(dropzone(page, 1)).not.toHaveAttribute('role')
   await expect(dropzone(page, 1)).not.toHaveAttribute('tabindex')
-  await section(page).getByRole('button', { name: 'Choose files' }).first().focus()
-  const [chooser] = await Promise.all([
-    page.waitForEvent('filechooser'),
-    page.keyboard.press('Enter'),
-  ])
+  // Enter on the button itself, once it has the focus: a key pressed while the page still
+  // renders could land elsewhere, and no picker would open.
+  const choose = section(page).getByRole('button', { name: 'Choose files' }).first()
+  await choose.focus()
+  await expect(choose).toBeFocused()
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), choose.press('Enter')])
   expect(chooser.isMultiple()).toBe(true)
   await chooser.setFiles([file('drop.txt', 10, 'text/plain')])
   await expect(section(page).getByText('drop.txt', { exact: true })).toBeVisible()
