@@ -39,6 +39,7 @@ In this order. Each step comes from a real need of the apps that use Shapeon.
 | More frameworks | Adapters on the adapter contract, first plain JavaScript (for pages from a server, such as Laravel Blade, with or without Alpine.js), then others such as Svelte, Solid and Angular. The core already runs without a framework, so a new adapter does not change it. |
 | 1.0 | No new components. The API is frozen, and these docs come in Uzbek and Russian too. |
 | After 1.0 | The components that the review finds missing come in minor versions, 1.1, 1.2 and on: each one adds, and nothing breaks. |
+| Figma kit | A Figma file with the same tokens and components as the kit, so that design and code speak one language. A plugin builds it from the kit's tokens: variables with light and dark modes, text styles, and each component with its variants and states. When a token changes, the plugin runs again and updates the file. It comes out free in the Figma Community, in a version after 1.0; which one is not set yet. |
 
 Also planned before 1.0: an MCP server for AI assistants (`@shapeon/mcp`), and checks with VoiceOver and NVDA by hand.
 
