@@ -733,6 +733,44 @@ it('data table: once a server has answered, a page past its count goes to the la
   expect(change).toHaveBeenCalledWith(expect.objectContaining({ page: 2 }), expect.anything())
 })
 
+it('data table: a wide table scrolls across in a named box; a narrow one is a plain box', async () => {
+  const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollWidth')
+  Object.defineProperty(HTMLElement.prototype, 'scrollWidth', {
+    configurable: true,
+    get: () => 900,
+  })
+  const table = (label: string) =>
+    h(DataTable as never, { rows: [{ id: 1, name: 'Ali' }], columns: [{ key: 'name' }], label })
+  try {
+    await render(() => table('Wide'))
+    await nextTick()
+    const box = find('[data-shapeon~="data-table-viewport"]')
+    expect(box.contains(find('table'))).toBe(true)
+    expect(box.getAttribute('role')).toBe('region')
+    expect(box.getAttribute('aria-label')).toBe('Wide')
+    expect(box.tabIndex).toBe(0)
+    expect(box.style.overflowX).toBe('auto')
+    expect(box.hasAttribute('data-virtual')).toBe(false)
+    box.focus()
+  } finally {
+    if (width) Object.defineProperty(HTMLElement.prototype, 'scrollWidth', width)
+    else delete (HTMLElement.prototype as { scrollWidth?: number }).scrollWidth
+  }
+  // Narrow now: when the focus leaves, the box is measured again and is a region no more.
+  const wide = find('[data-shapeon~="data-table-viewport"]')
+  wide.blur()
+  await nextTick()
+  expect(wide.hasAttribute('role')).toBe(false)
+  expect(wide.style.overflowX).toBe('')
+  app?.unmount()
+  await render(() => table('Narrow'))
+  await nextTick()
+  const box = find('[data-shapeon~="data-table-viewport"]')
+  expect(box.hasAttribute('role')).toBe(false)
+  expect(box.hasAttribute('tabindex')).toBe(false)
+  expect(box.style.overflowX).toBe('')
+})
+
 it('data table: virtual, the rows in view drawn, the one with the focus kept', async () => {
   const many = Array.from({ length: 1000 }, (_, at) => ({ id: at + 1, name: `Row ${at + 1}` }))
   await render(() =>

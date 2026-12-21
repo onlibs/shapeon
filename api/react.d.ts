@@ -500,7 +500,9 @@ interface DataTableQuery {
 
 const DataTableRoot: <Row>(props: DataTableRootProps<Row>) => ReactNode
 
-type DataTableRootProps<Row = unknown> = OptionsOrApi<UseDataTableOptions<Row>, UseDataTableReturn<Row>> & Omit<ComponentPropsWithRef<"div">, keyof UseDataTableOptions | "api">;
+type DataTableRootProps<Row = unknown> = OptionsOrApi<UseDataTableOptions<Row>, UseDataTableReturn<Row>> & Omit<ComponentPropsWithRef<"div">, keyof UseDataTableOptions | "api"> & {
+    empty?: ReactNode;
+};
 
 const DataTableRow: PartComponent<"tr", DataTableRowOptions>
 

@@ -81,6 +81,17 @@ describe.each<Mode>(['light', 'dark'])('%s mode', (mode) => {
     }
   })
 
+  it('the text of a tag on its tinted background', () => {
+    for (const background of ['color-bg', 'color-surface']) {
+      const tag = (tone: string, text: string, label: string) =>
+        expectContrast(c(text), mix(c(tone), c(background), 0.14), 4.5, `${label} on ${background}`)
+      tag('color-fg-muted', 'color-fg', 'a tag')
+      for (const tone of ['danger', 'success', 'warning', 'info']) {
+        tag(`color-${tone}`, `color-${tone}-text`, `a ${tone} tag`)
+      }
+    }
+  })
+
   it('the border of a field', () => {
     for (const background of ['color-bg', 'color-surface']) {
       expectContrast(
@@ -109,5 +120,8 @@ describe.each<Mode>(['light', 'dark'])('%s mode', (mode) => {
     // The current page, an avatar: accent text on the soft accent background.
     const soft = mix(c('accent', scope), c('color-surface', scope), 0.13)
     expectContrast(c('accent-text', scope), soft, 4.5, 'accent text on the soft accent')
+    // An accent tag: a little more of the accent.
+    const tag = mix(c('accent', scope), c('color-surface', scope), 0.14)
+    expectContrast(c('accent-text', scope), tag, 4.5, 'an accent tag')
   })
 })

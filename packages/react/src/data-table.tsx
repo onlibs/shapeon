@@ -250,7 +250,13 @@ export type DataTableRootProps<Row = unknown> = OptionsOrApi<
   UseDataTableOptions<Row>,
   UseDataTableReturn<Row>
 > &
-  Omit<ComponentPropsWithRef<'div'>, keyof UseDataTableOptions | 'api'>
+  Omit<ComponentPropsWithRef<'div'>, keyof UseDataTableOptions | 'api'> & {
+    /** What the table shows when there are no rows, in place of the texts. */
+    empty?: ReactNode
+  }
+
+/** The root's `empty`, for the row in the place of the rows. */
+const EmptyContext = /* @__PURE__ */ createContext<ReactNode>(undefined)
 
 const rootKeys: Record<keyof UseDataTableOptions, true> = {
   ...dataTableOptionKeys,
@@ -266,29 +272,31 @@ export const DataTableRoot: <Row>(props: DataTableRootProps<Row>) => ReactNode =
   /* @__PURE__ */ definePart('DataTableRoot', (props, ref) => {
     const { api: given, ...own } = props as DataTableRootProps
     const [options, rest] = splitProps<UseDataTableOptions>(own, rootKeys)
-    const { children, ...attrs } = rest as { children?: ReactNode }
+    const { children, empty, ...attrs } = rest as { children?: ReactNode; empty?: ReactNode }
     const table = useGiven('DataTableRoot', given, useDataTable, options) as UseDataTableReturn
     const said = useSaidLater(table.statusText)
     return (
       <DataTableContext.Provider value={table}>
-        {renderPart(
-          'div',
-          attrs,
-          { ...table.getRootProps() },
-          ref,
-          <>
-            {children ?? (
-              <>
-                <DataTableTable />
-                <DataTablePagination />
-              </>
-            )}
-            <span {...table.getStatusProps()}>{said}</span>
-            {table.hiddenInputs.map((field) => (
-              <input key={field.value} type="hidden" name={field.name} value={field.value} />
-            ))}
-          </>,
-        )}
+        <EmptyContext.Provider value={empty}>
+          {renderPart(
+            'div',
+            attrs,
+            { ...table.getRootProps() },
+            ref,
+            <>
+              {children ?? (
+                <>
+                  <DataTableTable />
+                  <DataTablePagination />
+                </>
+              )}
+              <span {...table.getStatusProps()}>{said}</span>
+              {table.hiddenInputs.map((field) => (
+                <input key={field.value} type="hidden" name={field.name} value={field.value} />
+              ))}
+            </>,
+          )}
+        </EmptyContext.Provider>
       </DataTableContext.Provider>
     )
   }) as never
@@ -314,8 +322,9 @@ export const DataTableTable: PartComponent<'table'> = /* @__PURE__ */ definePart
       <DataTableHead key="head" />,
       <DataTableBody key="body" />,
     ])
-    // A virtual table scrolls in its box: put in one, unless it is in yours.
-    return table.virtual && !inBox ? <DataTableViewport>{element}</DataTableViewport> : element
+    // The table scrolls in its box, across when it is wide and down when virtual: put in one,
+    // unless it is in yours.
+    return inBox ? element : <DataTableViewport>{element}</DataTableViewport>
   },
 )
 
@@ -324,20 +333,26 @@ const ViewportContext = /* @__PURE__ */ createContext(false)
 export type DataTableViewportProps = PartProps<'div'>
 
 /**
- * The box that a virtual table scrolls in: give it a height (the kit gives `30rem`). It reads how
- * far it is scrolled, its height and that of a row, and which row has the focus.
+ * The box around the table, which scrolls across when the table is wider. A virtual table also
+ * scrolls down in it: give it a height (the kit gives `30rem`). It reads how far it is scrolled,
+ * its size and that of a row, and which row has the focus.
  */
 export const DataTableViewport: PartComponent<'div'> = /* @__PURE__ */ definePart<'div'>(
   'DataTableViewport',
   ({ children, ...props }, ref) => {
     const table = useDataTableContext('DataTableViewport')
     const box = useRef<HTMLDivElement | null>(null)
-    const latest = useRef(table.setView)
-    latest.current = table.setView
+    const latest = useRef(table)
+    latest.current = table
+    // Wider than its box: it scrolls, so the keyboard can reach it.
+    const [wide, setWide] = useState(false)
     const measure = useCallback(() => {
       const element = box.current
       if (!element) return
-      latest.current({
+      // A box with the focus stays focusable until the focus leaves it, or the focus would fall out.
+      setWide(element.scrollWidth > element.clientWidth || element === document.activeElement)
+      if (!latest.current.virtual) return
+      latest.current.setView({
         offset: element.scrollTop,
         viewport: element.clientHeight,
         rowHeight: rowPitch(element),
@@ -350,8 +365,14 @@ export const DataTableViewport: PartComponent<'div'> = /* @__PURE__ */ definePar
       if (typeof ResizeObserver === 'undefined') return
       const observer = new ResizeObserver(measure)
       observer.observe(element)
+      // The table grows across with its rows, the box does not.
+      if (element.firstElementChild) observer.observe(element.firstElementChild)
       return () => observer.disconnect()
     }, [measure])
+    // Made virtual later: the rows to draw come from the box.
+    useEffect(() => {
+      if (table.virtual) measure()
+    }, [table.virtual, measure])
     const own = useCallback((node: HTMLDivElement | null) => {
       box.current = node
     }, [])
@@ -360,22 +381,26 @@ export const DataTableViewport: PartComponent<'div'> = /* @__PURE__ */ definePar
       'div',
       props,
       {
-        ...table.getViewportProps(),
-        onScroll: measure,
-        // The row with the focus stays drawn, so that the focus does not fall out.
-        onFocus: (event: FocusEvent<HTMLDivElement>) => {
-          const row = (event.target as Element).closest?.('[aria-rowindex]')
-          const place = Number(row?.getAttribute('aria-rowindex'))
-          if (place >= 2) table.setView({ keep: place - 2 })
-        },
-        onBlur: (event: FocusEvent<HTMLDivElement>) => {
-          const element = event.currentTarget
-          if (element.contains(event.relatedTarget as Node | null)) return
-          // With no new owner the focus may only have left the window: it comes back here.
-          setTimeout(() => {
-            if (!element.contains(document.activeElement)) latest.current({ keep: null })
-          })
-        },
+        ...table.getViewportProps(wide),
+        // Another table: measured again when the focus leaves, which may end its region.
+        ...(!table.virtual && { onBlur: measure }),
+        ...(table.virtual && {
+          onScroll: measure,
+          // The row with the focus stays drawn, so that the focus does not fall out.
+          onFocus: (event: FocusEvent<HTMLDivElement>) => {
+            const row = (event.target as Element).closest?.('[aria-rowindex]')
+            const place = Number(row?.getAttribute('aria-rowindex'))
+            if (place >= 2) table.setView({ keep: place - 2 })
+          },
+          onBlur: (event: FocusEvent<HTMLDivElement>) => {
+            const element = event.currentTarget
+            if (element.contains(event.relatedTarget as Node | null)) return
+            // With no new owner the focus may only have left the window: it comes back here.
+            setTimeout(() => {
+              if (!element.contains(document.activeElement)) latest.current.setView({ keep: null })
+            })
+          },
+        }),
       },
       merged as never,
       <ViewportContext.Provider value={true}>{children}</ViewportContext.Provider>,
@@ -609,18 +634,20 @@ export type DataTableEmptyProps = PartProps<'tr'>
 
 /**
  * The row in the place of the rows when there are none: one cell across the columns. Without
- * children, the texts: "No rows yet", or "Nothing found" after a search or a filter.
+ * children, the root's `empty`, else the texts: "No rows yet", or "Nothing found" after a search
+ * or a filter.
  */
 export const DataTableEmpty: PartComponent<'tr'> = /* @__PURE__ */ definePart<'tr'>(
   'DataTableEmpty',
   ({ children, ...props }, ref) => {
     const table = useDataTableContext('DataTableEmpty')
+    const empty = useContext(EmptyContext)
     return renderPart(
       'tr',
       props,
       { ...table.getEmptyProps() },
       ref,
-      <td {...table.getEmptyCellProps()}>{children ?? table.emptyText}</td>,
+      <td {...table.getEmptyCellProps()}>{children ?? empty ?? table.emptyText}</td>,
     )
   },
 )

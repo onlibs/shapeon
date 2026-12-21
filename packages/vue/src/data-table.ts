@@ -408,8 +408,9 @@ export const DataTableTable: PartComponent<'table'> = /* @__PURE__ */ define(
         raw(table.value.getTableProps()),
         slots.default ?? (() => [h(DataTableHead), h(DataTableBody)]),
       )
-      // A virtual table scrolls in its box: put in one, unless it is in yours.
-      return table.value.virtual && !inBox ? h(DataTableViewport, null, () => element) : element
+      // The table scrolls in its box, across when it is wide and down when virtual: put in one,
+      // unless it is in yours.
+      return inBox ? element : h(DataTableViewport, null, () => element)
     }
   },
 )
@@ -417,8 +418,9 @@ export const DataTableTable: PartComponent<'table'> = /* @__PURE__ */ define(
 export type DataTableViewportProps = PartProps<'div'>
 
 /**
- * The box that a virtual table scrolls in: give it a height (the kit gives `30rem`). It reads how
- * far it is scrolled, its height and that of a row, and which row has the focus.
+ * The box around the table, which scrolls across when the table is wider. A virtual table also
+ * scrolls down in it: give it a height (the kit gives `30rem`). It reads how far it is scrolled,
+ * its size and that of a row, and which row has the focus.
  */
 export const DataTableViewport: PartComponent<'div'> = /* @__PURE__ */ define(
   'DataTableViewport',
@@ -428,9 +430,14 @@ export const DataTableViewport: PartComponent<'div'> = /* @__PURE__ */ define(
     const { table } = useDataTableContext('DataTableViewport')
     provide(viewportKey, true)
     const box = shallowRef<HTMLElement>()
+    // Wider than its box: it scrolls, so the keyboard can reach it.
+    const wide = shallowRef(false)
     const measure = () => {
       const element = box.value
       if (!element) return
+      // A box with the focus stays focusable until the focus leaves it, or the focus would fall out.
+      wide.value = element.scrollWidth > element.clientWidth || element === document.activeElement
+      if (!table.value.virtual) return
       table.value.setView({
         offset: element.scrollTop,
         viewport: element.clientHeight,
@@ -453,7 +460,16 @@ export const DataTableViewport: PartComponent<'div'> = /* @__PURE__ */ define(
       if (typeof ResizeObserver === 'undefined' || !box.value) return
       observer = new ResizeObserver(measure)
       observer.observe(box.value)
+      // The table grows across with its rows, the box does not.
+      if (box.value.firstElementChild) observer.observe(box.value.firstElementChild)
     })
+    // Made virtual later: the rows to draw come from the box.
+    watch(
+      () => table.value.virtual,
+      (virtual) => {
+        if (virtual) measure()
+      },
+    )
     onBeforeUnmount(() => {
       observer?.disconnect()
       cancelAnimationFrame(frame)
@@ -464,22 +480,26 @@ export const DataTableViewport: PartComponent<'div'> = /* @__PURE__ */ define(
         props.as,
         { ...attrs, ref: box },
         {
-          ...raw(table.value.getViewportProps()),
-          onScroll: scrolled,
-          // The row with the focus stays drawn, so that the focus does not fall out.
-          onFocusin: (event: FocusEvent) => {
-            const row = (event.target as Element).closest?.('[aria-rowindex]')
-            const place = Number(row?.getAttribute('aria-rowindex'))
-            if (place >= 2) table.value.setView({ keep: place - 2 })
-          },
-          onFocusout: (event: FocusEvent) => {
-            const element = event.currentTarget as Element
-            if (element.contains(event.relatedTarget as Node | null)) return
-            // With no new owner the focus may only have left the window: it comes back here.
-            setTimeout(() => {
-              if (!element.contains(document.activeElement)) table.value.setView({ keep: null })
-            })
-          },
+          ...raw(table.value.getViewportProps(wide.value)),
+          // Another table: measured again when the focus leaves, which may end its region.
+          ...(!table.value.virtual && { onFocusout: measure }),
+          ...(table.value.virtual && {
+            onScroll: scrolled,
+            // The row with the focus stays drawn, so that the focus does not fall out.
+            onFocusin: (event: FocusEvent) => {
+              const row = (event.target as Element).closest?.('[aria-rowindex]')
+              const place = Number(row?.getAttribute('aria-rowindex'))
+              if (place >= 2) table.value.setView({ keep: place - 2 })
+            },
+            onFocusout: (event: FocusEvent) => {
+              const element = event.currentTarget as Element
+              if (element.contains(event.relatedTarget as Node | null)) return
+              // With no new owner the focus may only have left the window: it comes back here.
+              setTimeout(() => {
+                if (!element.contains(document.activeElement)) table.value.setView({ keep: null })
+              })
+            },
+          }),
         },
         slots.default,
       )

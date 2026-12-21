@@ -74,6 +74,8 @@ A button takes its kind and size as attributes: `data-variant="primary"`, `"ghos
 <Button data-variant="primary">Save</Button>
 ```
 
+A [DataTable](/components/data-table) takes `data-size="sm"` too, for rows close together.
+
 ## Your CSS wins
 
 Every rule of the kit is in the cascade layer `shapeon` and inside `:where()`. Any class of yours wins over it, with no `!important`.

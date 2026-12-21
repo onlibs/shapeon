@@ -688,6 +688,38 @@ describe('the parts of a table', () => {
       expect(table.getSpaceCellProps()).toMatchObject({ colSpan: 2 })
     })
 
+    it('the box: a named region for a virtual table, and for another one only when it scrolls', () => {
+      const box = (virtual: boolean, scrolls?: boolean) =>
+        connectDataTable(
+          { rows: many, columns: named, label: 'Orders', virtual },
+          dataTableQuery(),
+          many,
+          () => {},
+          plain,
+        ).getViewportProps(scrolls)
+      expect(box(true)).toMatchObject({
+        role: 'region',
+        tabIndex: 0,
+        'aria-label': 'Orders',
+        'data-virtual': '',
+        style: { overflow: 'auto' },
+      })
+      const still = box(false)
+      expect(still).toMatchObject({ style: { overflowX: undefined } })
+      expect([still.role, still.tabIndex, still['aria-label'], still['data-virtual']]).toEqual([
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+      ])
+      expect(box(false, true)).toMatchObject({
+        role: 'region',
+        tabIndex: 0,
+        'aria-label': 'Orders',
+        style: { overflowX: 'auto' },
+      })
+    })
+
     it('the box in the header selects every row that matches', () => {
       let keys: string[] = []
       const table = connectDataTable(

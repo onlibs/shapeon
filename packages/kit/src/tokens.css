@@ -28,9 +28,9 @@
     --shapeon-color-danger: #dc2626;
     --shapeon-color-danger-text: light-dark(#b91c1c, #fca5a5);
     --shapeon-color-success: light-dark(#16a34a, #22c55e);
-    --shapeon-color-success-text: light-dark(#15803d, #86efac);
+    --shapeon-color-success-text: light-dark(#166534, #86efac);
     --shapeon-color-warning: light-dark(#d97706, #f59e0b);
-    --shapeon-color-warning-text: light-dark(#b45309, #fcd34d);
+    --shapeon-color-warning-text: light-dark(#92400e, #fcd34d);
     --shapeon-color-info: light-dark(#0284c7, #0ea5e9);
     --shapeon-color-info-text: light-dark(#0369a1, #7dd3fc);
 

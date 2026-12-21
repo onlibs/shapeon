@@ -1404,23 +1404,47 @@
   :where([data-shapeon~="data-table-row"][data-selected]) {
     background-color: var(--shapeon-color-accent-soft);
   }
-  /* A virtual table: its box scrolls, the header stays on top, and each row is one line high. */
+  /* A wide table scrolls across in its box; the box shows where the focus is. */
   :where([data-shapeon~="data-table-viewport"]) {
-    overscroll-behavior: contain;
-    border: 1px solid var(--shapeon-color-border);
     border-radius: var(--shapeon-radius-md);
   }
-  :where([data-shapeon~="data-table-viewport"]) :where([data-shapeon~="data-table-head"]) {
+  /* A virtual table: its box scrolls, the header stays on top, and each row is one line high. */
+  :where([data-shapeon~="data-table-viewport"][data-virtual]) {
+    overscroll-behavior: contain;
+    border: 1px solid var(--shapeon-color-border);
+  }
+  :where([data-shapeon~="data-table-viewport"][data-virtual])
+    :where([data-shapeon~="data-table-head"]) {
     position: sticky;
     inset-block-start: 0;
     z-index: 1;
     background-color: var(--shapeon-color-bg);
   }
-  :where([data-shapeon~="data-table-viewport"]) :where([data-shapeon~="data-table-cell"]) {
+  :where([data-shapeon~="data-table-viewport"][data-virtual])
+    :where([data-shapeon~="data-table-cell"]) {
     max-inline-size: 24rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  /* data-size="sm" on the table: rows close together, for many at a glance. */
+  :where([data-shapeon~="data-table-root"][data-size="sm"])
+    :where(
+      [data-shapeon~="data-table-header-cell"],
+      [data-shapeon~="data-table-select-all-cell"],
+      [data-shapeon~="data-table-cell"],
+      [data-shapeon~="data-table-select-cell"]
+    ) {
+    padding-block: calc(var(--shapeon-space) * 1.25);
+    padding-inline-start: calc(var(--shapeon-space) * 2.5);
+  }
+  :where([data-shapeon~="data-table-root"][data-size="sm"])
+    :where([data-shapeon~="data-table-header-cell"], [data-shapeon~="data-table-cell"]) {
+    padding-inline-end: calc(var(--shapeon-space) * 2.5);
+  }
+  :where([data-shapeon~="data-table-root"][data-size="sm"])
+    :where([data-shapeon~="data-table-table"]) {
+    font-size: var(--shapeon-text-sm);
   }
   /* Rows on their way from a server: those before stay, faded. */
   :where([data-shapeon~="data-table-table"][aria-busy="true"])

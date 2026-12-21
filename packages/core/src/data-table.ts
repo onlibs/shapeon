@@ -624,8 +624,13 @@ export interface DataTableApi<Row = unknown, Props = Attrs> extends DataTablePag
   /** The name of the table's pages for screen readers: each landmark has a name of its own. */
   pagesLabel: string
   getRootProps(): Props
-  /** The box that a virtual table scrolls in. */
-  getViewportProps(): Props
+  /**
+   * The box around the table. A virtual table scrolls in it, down and across; another one only
+   * across, when it is wider than the box. `scrolls`: the box is narrower than the table, as the
+   * adapter measures it. A box that scrolls is a named region that takes the focus, to scroll by
+   * keyboard; a box that does not scroll clips nothing.
+   */
+  getViewportProps(scrolls?: boolean): Props
   /** Empty space for the rows of a virtual table that are not drawn, in pixels. */
   getSpaceProps(height: number): Props
   getSpaceCellProps(): Props
@@ -1029,15 +1034,22 @@ export function connectDataTable<Row, Props = Attrs>(
         // Of a virtual table only some rows are there: screen readers hear how many in all.
         'aria-rowcount': virtual ? matched.length + 1 : undefined,
       }),
-    getViewportProps: () =>
-      // Scrolls by keyboard too; named after the table. A box with no height would draw every
-      // row: its height is the variable's, which your CSS sets.
-      part('viewport', {
-        role: 'region',
-        tabIndex: 0,
-        'aria-label': options.label,
-        style: { overflow: 'auto', maxBlockSize: 'var(--shapeon-data-table-height, 30rem)' },
-      }),
+    getViewportProps: (scrolls = false) => {
+      // Scrolls by keyboard too; named after the table. A virtual box with no height would draw
+      // every row: its height is the variable's, which your CSS sets.
+      const focusable = virtual || scrolls
+      return part('viewport', {
+        role: focusable ? 'region' : undefined,
+        tabIndex: focusable ? 0 : undefined,
+        'aria-label': focusable ? options.label : undefined,
+        'data-virtual': virtual ? '' : undefined,
+        // Only a box that scrolls clips: a popup of the app in a cell of a table that fits stays
+        // whole.
+        style: virtual
+          ? { overflow: 'auto', maxBlockSize: 'var(--shapeon-data-table-height, 30rem)' }
+          : { overflowX: scrolls ? 'auto' : undefined },
+      })
+    },
     getSpaceProps: (height) =>
       part('space', { 'aria-hidden': true, style: { height: `${Math.max(0, height)}px` } }),
     getSpaceCellProps: () =>

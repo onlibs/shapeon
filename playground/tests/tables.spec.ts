@@ -42,6 +42,32 @@ test('a data table: pages, a sort by click and by keyboard, a search', async ({ 
   await expect(orders.locator('tbody td')).toHaveAttribute('colspan', '3')
 })
 
+test('a table wider than its place scrolls across in a named box, which the keyboard reaches', async ({
+  page,
+}) => {
+  const box = section(page).getByRole('region', { name: 'Orders', exact: true })
+  const root = table(page, 'Orders').locator('xpath=ancestor::*[@data-shapeon="data-table-root"]')
+  await expect(box).toHaveCount(0)
+  // Narrower than the table: the box scrolls, and takes the focus.
+  await root.evaluate((element: HTMLElement) => {
+    element.style.inlineSize = '8rem'
+  })
+  await expect(box).toHaveAttribute('tabindex', '0')
+  await box.focus()
+  await expect(box).toBeFocused()
+  await box.evaluate((element) => {
+    element.scrollLeft = 1000
+  })
+  expect(await box.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0)
+  // Wide again: the box keeps the focus while it has it, and is a plain box once it is gone.
+  await root.evaluate((element: HTMLElement) => {
+    element.style.inlineSize = ''
+  })
+  await expect(box).toBeFocused()
+  await box.blur()
+  await expect(box).toHaveCount(0)
+})
+
 test("a data table filtered by the app's own field", async ({ page }) => {
   await expect(firstCells(page, 'Filtered orders')).toHaveCount(12)
   await section(page).getByLabel('City filter').fill('Buxoro')
@@ -128,13 +154,16 @@ test('a virtual data table: a hundred thousand rows, a few drawn, the focus kept
     element.scrollTop = element.scrollHeight / 2
   })
   await expect(drawn.first()).not.toHaveAttribute('aria-rowindex', '2')
-  const middle = Number(await drawn.first().getAttribute('aria-rowindex'))
-  expect(middle).toBeGreaterThan(40_000)
   expect(await drawn.count()).toBeLessThan(60)
 
-  // The box of a row has the focus; scrolled away, the row stays and so does the focus.
+  // The box of a row has the focus; scrolled away, the row stays and so does the focus. The row
+  // is read once it has the focus: until the height of a row is measured, the rows drawn move.
+  await drawn.first().getByRole('checkbox').focus()
+  const middle = Number(
+    await page.evaluate(() => document.activeElement?.closest('tr')?.getAttribute('aria-rowindex')),
+  )
+  expect(middle).toBeGreaterThan(40_000)
   const firstBox = many.locator(`tbody tr[aria-rowindex="${middle}"]`).getByRole('checkbox')
-  await firstBox.focus()
   await box.evaluate((element) => {
     element.scrollTop = 0
   })
