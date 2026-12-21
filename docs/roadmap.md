@@ -19,7 +19,8 @@ Shapeon grows in stages. Each stage is a set of components that apps need togeth
 | Flexibility | Every piece of every component can be replaced: texts, icons, the loading and empty states. Control [from outside](/guide/outside) with `api`, the same names in every component, and your `style` wins over ours. |
 | Kit | [A ready look](/guide/kit) for every component in one CSS file: black and white, a dark mode and colour themes. Card, Tag, Skeleton and EmptyState, the components that are only looks. |
 | Dates as typed | A date keeps its shape and stays a real day while typed, in your own `format` |
-| On npm | 0.2.2 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core` and `@shapeon/kit` |
+| 0.3 Table | [DataTable](/components/data-table) on a core of its own, with no table library under it: sorting, search, filters, selection and pages, done in the browser or on a server with the same state, kept in the address of the page. Large lists stay fast with virtual scrolling. A guide to [build your own kit](/guide/own-kit). |
+| On npm | 0.3.0 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core` and `@shapeon/kit` |
 
 ## Next
 
@@ -27,7 +28,6 @@ In this order. Each step comes from a real need of the apps that use Shapeon.
 
 | Step | What |
 |---|---|
-| 0.3 Table | DataTable on a core of its own, with no table library under it: sorting, search, filters, selection and pages, done in the browser or on a server with the same state, kept in the address of the page. Large lists stay fast with virtual scrolling. |
 | Component review | Shapeon is compared with the big libraries: which components apps still miss, and whether the API leaves room for them. |
 
 ## Later

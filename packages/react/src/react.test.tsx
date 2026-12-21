@@ -1526,13 +1526,6 @@ it('works every component through the same names', async () => {
   await act(async () => now().mask.clear())
   expect(now().mask.value).toBe('')
   expect(error).not.toHaveBeenCalled()
-  // An old name still works, and says once what it is now.
-  await act(async () => {
-    now().pin.clearValue()
-    now().pin.clearValue()
-  })
-  expect(error).toHaveBeenCalledTimes(1)
-  expect(error).toHaveBeenCalledWith(expect.stringContaining('`clearValue` is now `clear`'))
 })
 
 interface Focused {

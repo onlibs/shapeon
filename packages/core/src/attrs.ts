@@ -103,7 +103,7 @@ export function deprecated<Fn extends (...args: never[]) => unknown>(
   return ((...args: Parameters<Fn>) => {
     if (process.env.NODE_ENV !== 'production' && !renamed.has(old)) {
       renamed.add(old)
-      warn(`\`${old}\` is now \`${now}\`; the old name goes in 0.3.`)
+      warn(`\`${old}\` is now \`${now}\`; the old name will be removed.`)
     }
     return fn(...args)
   }) as Fn

@@ -1686,10 +1686,10 @@ it('works a date picker through the same names', async () => {
   const list = () => (multi as NonNullable<typeof multi>).value
   list().setValue([1, 2])
   await nextTick()
-  list().removeValue(1)
+  list().remove(1)
   await nextTick()
   expect(list().value).toEqual([2])
-  expect(error).toHaveBeenCalledWith(expect.stringContaining('`removeValue` is now `remove`'))
+  expect(error).not.toHaveBeenCalled()
   error.mockRestore()
 })
 

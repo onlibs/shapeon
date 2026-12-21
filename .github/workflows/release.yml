@@ -13,7 +13,8 @@ name: Release
 #
 # Then the version gets one GitHub release (`v0.3.0`, its notes from
 # docs/releases.md) and `main` moves to its commit: `main` is always the last
-# version on npm. A pre-release (`0.3.0-rc.0`) gets its GitHub release only.
+# version on npm. The docs are built again from `main`, so the site shows that
+# version. A pre-release (`0.3.0-rc.0`) gets its GitHub release only.
 on:
   push:
     branches: [dev]
@@ -25,6 +26,7 @@ concurrency: release
 permissions:
   contents: write # the tags, the GitHub release, main
   id-token: write # npm trusted publishing (OIDC)
+  actions: write # the docs from main
 
 jobs:
   release:
@@ -97,3 +99,7 @@ jobs:
             git merge-base --is-ancestor origin/main "$target"; then
             git push origin "$target:refs/heads/main"
           fi
+          # A push made here starts no workflow by itself: the docs are started by name. Every
+          # time, also when main was already there: a rerun brings the site up to date too, and
+          # the same main builds the same site.
+          gh workflow run docs.yml --ref main
