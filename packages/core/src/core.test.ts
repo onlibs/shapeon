@@ -10,6 +10,7 @@ import {
   connectSelect,
   dateFormatOf,
   datePickerDays,
+  datePickerMachineProps,
   datePickerTexts,
   deprecated,
   editDateText,
@@ -605,4 +606,30 @@ it('an old name still works, and says once in development what it is now', () =>
   expect(error).toHaveBeenCalledTimes(1)
   expect(error).toHaveBeenCalledWith(expect.stringContaining('`clearOld` is now `clear`'))
   error.mockRestore()
+})
+
+describe('renamed options', () => {
+  it('DatePicker: prevLabel still names the button, says once what it is now, and previousLabel wins', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const named = (options: Record<string, string>) =>
+      (
+        datePickerMachineProps(
+          'd1',
+          false,
+          options,
+          undefined,
+          {} as never,
+          undefined,
+        ) as unknown as {
+          translations: { prevTrigger(view: string): string }
+        }
+      ).translations.prevTrigger('day')
+    expect(named({ prevLabel: 'Back' })).toBe('Back')
+    expect(named({ prevLabel: 'Back' })).toBe('Back')
+    expect(error).toHaveBeenCalledTimes(1)
+    expect(error.mock.calls[0]?.[0]).toContain('`prevLabel` is now `previousLabel`')
+    expect(named({ previousLabel: 'Earlier', prevLabel: 'Back' })).toBe('Earlier')
+    expect(named({})).toBe('Previous month')
+    error.mockRestore()
+  })
 })

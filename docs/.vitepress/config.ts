@@ -84,6 +84,7 @@ export default defineConfig({
             { text: 'Server rendering', link: '/guide/ssr' },
             { text: 'Accessibility', link: '/guide/accessibility' },
             { text: 'Working with AI', link: '/guide/ai' },
+            { text: 'Update from 0.x', link: '/guide/migrate' },
           ],
         },
         {

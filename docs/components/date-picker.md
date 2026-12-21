@@ -199,7 +199,7 @@ In the calendar:
 | <kbd>Enter</kbd>, <kbd>Space</kbd> | Chooses the day. |
 | <kbd>Esc</kbd> | Closes the calendar; focus goes back to the input. |
 
-The days are a `grid`, each cell named with its whole date. The two inputs of a range are a group named by the label, and are called `Start date` and `End date` (`startLabel`, `endLabel`). The buttons are named `Open calendar`, `Previous month`, `Next month` and `Clear`, or in the language of [`ShapeonProvider`](/guide/texts); `triggerLabel`, `prevLabel`, `nextLabel` and `clearLabel` change that for one picker.
+The days are a `grid`, each cell named with its whole date. The two inputs of a range are a group named by the label, and are called `Start date` and `End date` (`startLabel`, `endLabel`). The buttons are named `Open calendar`, `Previous month`, `Next month` and `Clear`, or in the language of [`ShapeonProvider`](/guide/texts); `triggerLabel`, `previousLabel`, `nextLabel` and `clearLabel` change that for one picker.
 
 ## Styling
 

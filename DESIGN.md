@@ -213,6 +213,21 @@ Hammasini birdan yozmaymiz. 0.3 gacha hamma komponent stilsiz, ko'rinishini ishl
 | Kit | Yuqoridagi komponentlarning tayyor ko'rinishi va faqat ko'rinishdan iborat Card, Tag, Skeleton, EmptyState | Dizayni alohida muhokama qilinadi |
 | 1.0 Ommaga | Yangi komponent yo'q | API qotiriladi, kit, docs 3 tilda va MCP tayyor |
 
+### 0.5: API'ni qayta o'qib chiqish
+
+`api/core.d.ts`, `api/react.d.ts`, `api/vue.d.ts` bir boshdan o'qildi: nomlar, standart qiymatlar, ortiqcha eksportlar.
+
+**Mos kelyapti:**
+- Hodisalar bir xil: `onValueChange` (15 komponent), `onOpenChange` (8), Zag'dagidek `onCheckedChange` (Checkbox, Switch), `onPageChange` (Pagination), DataTable'da `onQueryChange`, `onSearchChange`, `onSelectedChange`.
+- Boshlang'ich qiymatlar `default…`: `defaultValue`, `defaultOpen`, `defaultPage`.
+- Tugma va holat nomlari `…Label`: `triggerLabel`, `clearLabel`, `loadingLabel`, `emptyLabel`, `nextLabel`.
+
+**Tuzatildi:** DatePicker'da `prevLabel` edi, Pagination'da `previousLabel`. Endi ikkalasida ham `previousLabel`. Eski nom ishlab turadi, development'da bir marta ogohlantiradi va 1.0'da olib tashlanadi ("Update from 0.x" sahifasida yozilgan).
+
+**Qaror kerak (rc oldidan):**
+1. **Core'ning ortiqcha eksportlari.** `@shapeon/core` 317 ta nom eksport qiladi. Ularning bir qismi faqat repo ichidagi adapterlar uchun (`missingRoot`, `splitProps`, `restorePinCells`, `keepOutOfForms`, `afterExit`, `attrsOver`…). Yana bir qismini hech bir adapter ishlatmaydi, ular faqat core ichida kerak (`flag`, `partsOf`, `isHotkey`, `nextValue`, `liveRole`, `idOf`, `joinIds`, `keysOf`…). Taklif: adapterga keraklilarini `@internal` deb belgilash va shartnomaga kiritmaslik; hech kim ishlatmaydiganlarini index'dan olib tashlash. Bu 0.x'da minor, hech qanday ilova kodi ularni ishlatmasligi kerak.
+2. **Joylashuv tiplari.** `SelectPlacement` (6 qiymat), uning nusxalari `ComboboxPlacement` va `MultiSelectPlacement`, umumiy `Placement` (12) va `ToasterPlacement`. Ortiqcha nusxa API'ni kattalashtiradi. Taklif: qoldirish (hech narsa buzmaydi) yoki `ComboboxPlacement` va `MultiSelectPlacement`ni o'chirib, `SelectPlacement`ni qoldirish.
+
 ## 8. Sifat to'siqlari (CI)
 
 | Tekshiruv | Shart |

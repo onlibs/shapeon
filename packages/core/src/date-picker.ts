@@ -14,6 +14,7 @@ import {
   type Normalize,
   partsOf,
   plain,
+  renamedOption,
   warn,
 } from './attrs'
 import { type ControlOptions, controlOptionKeys } from './control'
@@ -69,6 +70,12 @@ export interface DatePickerBaseOptions extends Omit<ControlOptions, 'name'> {
   /** The name of the button that opens the calendar. Default: the provider's texts, else `Open calendar`. */
   triggerLabel?: string | undefined
   /** One name of the button to the month, year or decade before. Default: the provider's texts, by view. */
+  previousLabel?: string | undefined
+  /**
+   * The old name of `previousLabel`, which goes in 1.0.
+   *
+   * @deprecated Use `previousLabel`, as in Pagination.
+   */
   prevLabel?: string | undefined
   /** One name of the button to the month, year or decade after. Default: the provider's texts, by view. */
   nextLabel?: string | undefined
@@ -115,6 +122,7 @@ const baseKeys = {
   placement: true,
   offset: true,
   triggerLabel: true,
+  previousLabel: true,
   prevLabel: true,
   nextLabel: true,
   clearLabel: true,
@@ -660,11 +668,14 @@ export function datePickerMachineProps(
     startLabel: _startLabel,
     endLabel: _endLabel,
     triggerLabel,
+    previousLabel: previousGiven,
     prevLabel,
     nextLabel,
     clearLabel,
     ...rest
   } = options as DatePickerBaseOptions & Partial<DateRangePickerOptions> & { name?: string }
+  if (prevLabel !== undefined) renamedOption('prevLabel', 'previousLabel')
+  const previousLabel = previousGiven ?? prevLabel
   const locale = rest.locale ?? 'en-US'
   const { words } = texts
   const format = dateFormatOf(rest.format) ?? words?.format
@@ -700,7 +711,7 @@ export function datePickerMachineProps(
     placeholder: rest.placeholder ?? placeholderOf(locale, format, texts.placeholder),
     translations: {
       trigger: (open: boolean) => triggerLabel ?? texts.trigger(open),
-      prevTrigger: (view: CalendarView) => prevLabel ?? texts.prev(view),
+      prevTrigger: (view: CalendarView) => previousLabel ?? texts.prev(view),
       nextTrigger: (view: CalendarView) => nextLabel ?? texts.next(view),
       viewTrigger: (view: CalendarView, next?: CalendarView) => texts.view(next ?? view),
       dayCell: (day: DayCell) =>
