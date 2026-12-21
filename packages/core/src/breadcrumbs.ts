@@ -1,4 +1,5 @@
 import { type Attrs, type Normalize, partsOf } from './attrs'
+import { safeHref } from './safe'
 import { en, type Texts } from './texts'
 
 /** One step of the way. The last one is the current page. */
@@ -52,8 +53,8 @@ export function connectBreadcrumbs<Props = Attrs>(
     getItemProps: () => part('item', {}),
     getLinkProps: ({ href, current }) =>
       part('link', {
-        // An empty address would lead to this page.
-        href: href || undefined,
+        // An empty address would lead to this page; `javascript:` and the like are no address.
+        href: safeHref(href),
         'aria-current': current ? 'page' : undefined,
         'data-state': current ? 'active' : 'inactive',
       }),

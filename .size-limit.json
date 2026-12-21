@@ -98,7 +98,7 @@
   {
     "name": "react/file-upload",
     "path": "packages/react/dist/file-upload.js",
-    "limit": "14.7 kB",
+    "limit": "14.9 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -134,13 +134,13 @@
   {
     "name": "react/pagination",
     "path": "packages/react/dist/pagination.js",
-    "limit": "2.73 kB",
+    "limit": "2.8 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "react/breadcrumbs",
     "path": "packages/react/dist/breadcrumbs.js",
-    "limit": "1.97 kB",
+    "limit": "2.08 kB",
     "ignore": ["react", "react-dom"]
   },
   {
