@@ -584,6 +584,17 @@ const DataTableTable: PartComponent<"table">
 
 type DataTableTableProps = PartProps<"table">;
 
+interface DataTableView {
+    offset?: number | undefined;
+    viewport?: number | undefined;
+    rowHeight?: number | undefined;
+    keep?: number | null | undefined;
+}
+
+const DataTableViewport: PartComponent<"div">
+
+type DataTableViewportProps = PartProps<"div">;
+
 type SortDirection = "asc" | "desc";
 
 function useDataTable<Row>(options: MaybeRefOrGetter<UseDataTableOptions<Row>>): UseDataTableReturn<Row>;
@@ -598,6 +609,8 @@ interface UseDataTableOptions<Row = unknown> extends Omit<DataTableOptions<Row>,
 
 type UseDataTableReturn<Row = unknown> = ComputedRef<DataTableApi<Row, HTMLAttributes> & {
     columns: readonly DataTableColumn<Row>[];
+    rowHeight: number;
+    setView(view: DataTableView): void;
 }>;
 
 // @shapeon/vue/date-picker
@@ -2063,6 +2076,7 @@ interface Texts {
         selectRow: (row: string) => string;
         row: (n: number) => string;
         loading: string;
+        selectAllRows: string;
     };
     datePicker: {
         trigger: (open: boolean) => string;

@@ -88,6 +88,8 @@ export interface Texts {
     row: (n: number) => string
     /** In the empty table while its first rows are on their way. */
     loading: string
+    /** The box in the header of a virtual table, which selects every row that matches. */
+    selectAllRows: string
   }
   datePicker: {
     /** The button that opens or closes the calendar. */
@@ -251,6 +253,7 @@ export const en: Texts = {
     selectRow: (row) => `Select ${row}`,
     row: (n) => `row ${n}`,
     loading: 'Loading…',
+    selectAllRows: 'Select all rows',
   },
   datePicker: {
     trigger: (open) => (open ? 'Close calendar' : 'Open calendar'),
@@ -330,6 +333,7 @@ export const uz: Texts = {
     selectRow: (row) => `${row}: tanlash`,
     row: (n) => `${n}-qator`,
     loading: 'Yuklanmoqda…',
+    selectAllRows: 'Barcha qatorlarni tanlash',
   },
   datePicker: {
     trigger: (open) => (open ? 'Kalendarni yopish' : 'Kalendarni ochish'),
@@ -447,6 +451,7 @@ export const ru: Texts = {
     selectRow: (row) => `Выбрать: ${row}`,
     row: (n) => `строка ${n}`,
     loading: 'Загрузка…',
+    selectAllRows: 'Выбрать все строки',
   },
   datePicker: {
     trigger: (open) => (open ? 'Закрыть календарь' : 'Открыть календарь'),

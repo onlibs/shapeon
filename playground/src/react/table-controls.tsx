@@ -1,7 +1,7 @@
 import type { DataTableQuery } from '@shapeon/react/data-table'
 import { DataTable, type DataTableColumn } from '@shapeon/react/data-table'
 import { useEffect, useState } from 'react'
-import { orders, ordersFrom } from '../data'
+import { manyOrders, orders, ordersFrom } from '../data'
 
 type Order = (typeof orders)[number]
 
@@ -78,6 +78,15 @@ export function Tables() {
         onQueryChange={setQuery}
       />
       <p>Answers from the server: {asked}</p>
+      <DataTable
+        rows={manyOrders()}
+        columns={columns}
+        label="Many orders"
+        searchable
+        searchLabel="Search many orders"
+        selectable
+        virtual
+      />
     </section>
   )
 }

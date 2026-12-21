@@ -21,18 +21,23 @@ import {
   goToPage,
   matchRows,
   missingRoot,
+  rowPitch,
   type SortDirection,
   searchIndex,
   selectedRowsOf,
   splitProps,
+  virtualIndexes,
+  virtualItems,
 } from '@shapeon/core'
 import { normalizeProps } from '@zag-js/react'
 import {
   type ComponentPropsWithRef,
   createContext,
+  type FocusEvent,
   type HTMLAttributes,
   type InputHTMLAttributes,
   type ReactNode,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -41,6 +46,7 @@ import {
 } from 'react'
 import { type OptionsOrApi, useGiven } from './internal/given'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
+import { useMergedRef } from './internal/popup'
 import { useTexts } from './internal/texts'
 import { Pagination } from './pagination'
 
@@ -73,6 +79,21 @@ export interface UseDataTableOptions<Row = unknown> extends Omit<DataTableOption
 export type UseDataTableReturn<Row = unknown> = DataTableApi<Row, HTMLAttributes<HTMLElement>> & {
   /** The columns, as given. */
   columns: readonly DataTableColumn<Row>[]
+  /** With `virtual`: the height of a row, measured, else the guess. */
+  rowHeight: number
+  /**
+   * With `virtual`: what the box that scrolls says, for the rows to draw. `keep` is the place of
+   * the row with the focus, drawn wherever it is; `null` when none has it.
+   */
+  setView(view: DataTableView): void
+}
+
+/** What the box of a virtual table says: all in pixels but `keep`. */
+export interface DataTableView {
+  offset?: number | undefined
+  viewport?: number | undefined
+  rowHeight?: number | undefined
+  keep?: number | null | undefined
 }
 
 /** The data table without components: spread the attributes on your own elements. */
@@ -105,6 +126,60 @@ export function useDataTable<Row>(options: UseDataTableOptions<Row>): UseDataTab
     () => selectedRowsOf(rows, selectedKeys, rowKey, server),
     [rows, selectedKeys, rowKey, server],
   )
+  // A virtual table: the rows to draw, from where its box is scrolled.
+  const virtual = Boolean(options.virtual) && !server
+  const tuning = typeof options.virtual === 'object' ? options.virtual : undefined
+  const overscan = tuning?.overscan
+  const guess = tuning?.rowHeight
+  const [view, setOwnView] = useState(() => ({
+    offset: 0,
+    viewport: 0,
+    rowHeight: guess !== undefined && Number.isFinite(guess) && guess > 0 ? guess : 40,
+    // The row itself, not its place: an order or a search moves it.
+    keep: undefined as unknown,
+  }))
+  const windowOf = useCallback(
+    (at: typeof view) => {
+      const place = at.keep === undefined ? -1 : matched.indexOf(at.keep as Row)
+      return virtualIndexes({
+        count: matched.length,
+        size: at.rowHeight,
+        viewport: at.viewport,
+        offset: at.offset,
+        overscan,
+        keep: place < 0 ? undefined : place,
+      })
+    },
+    [matched, overscan],
+  )
+  const drawn = useMemo(() => (virtual ? windowOf(view) : []), [virtual, windowOf, view])
+  const setView = useCallback(
+    (next: DataTableView) =>
+      setOwnView((before) => {
+        const after = {
+          offset: next.offset ?? before.offset,
+          viewport: next.viewport ?? before.viewport,
+          rowHeight: next.rowHeight && next.rowHeight > 0 ? next.rowHeight : before.rowHeight,
+          keep:
+            next.keep === undefined
+              ? before.keep
+              : next.keep === null
+                ? undefined
+                : matched[next.keep],
+        }
+        // A scroll within the rows drawn draws nothing again.
+        const was = windowOf(before)
+        const now = windowOf(after)
+        const same =
+          after.rowHeight === before.rowHeight &&
+          after.keep === before.keep &&
+          now.length === was.length &&
+          now[0] === was[0] &&
+          now[now.length - 1] === was[was.length - 1]
+        return same ? before : after
+      }),
+    [matched, windowOf],
+  )
   const asking = useRef<AbortController | undefined>(undefined)
   useEffect(() => () => asking.current?.abort(), [])
   const cursors = useRef<DataTableCursors>({ of: '', pages: new Map() }).current
@@ -130,6 +205,7 @@ export function useDataTable<Row>(options: UseDataTableOptions<Row>): UseDataTab
       },
     },
     cursors,
+    drawn,
   )
   // Fewer rows than before: the page that is shown is the last, and the query says so too, so
   // that an address made from it opens a page that is there.
@@ -141,7 +217,7 @@ export function useDataTable<Row>(options: UseDataTableOptions<Row>): UseDataTab
     const answered = !server || (options.loading === false && table.total > 0)
     if (answered && shown !== query.page) change(goToPage(query, shown))
   }, [shown, query.page])
-  return { ...table, columns }
+  return { ...table, columns, rowHeight: view.rowHeight, setView }
 }
 
 /**
@@ -231,17 +307,80 @@ export type DataTableTableProps = PartProps<'table'>
 /** The `<table>`. Without children, its head and its body. */
 export const DataTableTable: PartComponent<'table'> = /* @__PURE__ */ definePart<'table'>(
   'DataTableTable',
-  (props, ref) =>
-    renderPart(
-      'table',
+  (props, ref) => {
+    const table = useDataTableContext('DataTableTable')
+    const inBox = useContext(ViewportContext)
+    const element = renderPart('table', props, { ...table.getTableProps() }, ref, [
+      <DataTableHead key="head" />,
+      <DataTableBody key="body" />,
+    ])
+    // A virtual table scrolls in its box: put in one, unless it is in yours.
+    return table.virtual && !inBox ? <DataTableViewport>{element}</DataTableViewport> : element
+  },
+)
+
+const ViewportContext = /* @__PURE__ */ createContext(false)
+
+export type DataTableViewportProps = PartProps<'div'>
+
+/**
+ * The box that a virtual table scrolls in: give it a height (the kit gives `30rem`). It reads how
+ * far it is scrolled, its height and that of a row, and which row has the focus.
+ */
+export const DataTableViewport: PartComponent<'div'> = /* @__PURE__ */ definePart<'div'>(
+  'DataTableViewport',
+  ({ children, ...props }, ref) => {
+    const table = useDataTableContext('DataTableViewport')
+    const box = useRef<HTMLDivElement | null>(null)
+    const latest = useRef(table.setView)
+    latest.current = table.setView
+    const measure = useCallback(() => {
+      const element = box.current
+      if (!element) return
+      latest.current({
+        offset: element.scrollTop,
+        viewport: element.clientHeight,
+        rowHeight: rowPitch(element),
+      })
+    }, [])
+    useEffect(() => {
+      const element = box.current
+      if (!element) return
+      measure()
+      if (typeof ResizeObserver === 'undefined') return
+      const observer = new ResizeObserver(measure)
+      observer.observe(element)
+      return () => observer.disconnect()
+    }, [measure])
+    const own = useCallback((node: HTMLDivElement | null) => {
+      box.current = node
+    }, [])
+    const merged = useMergedRef(ref as never, own)
+    return renderPart(
+      'div',
       props,
-      { ...useDataTableContext('DataTableTable').getTableProps() },
-      ref,
-      <>
-        <DataTableHead />
-        <DataTableBody />
-      </>,
-    ),
+      {
+        ...table.getViewportProps(),
+        onScroll: measure,
+        // The row with the focus stays drawn, so that the focus does not fall out.
+        onFocus: (event: FocusEvent<HTMLDivElement>) => {
+          const row = (event.target as Element).closest?.('[aria-rowindex]')
+          const place = Number(row?.getAttribute('aria-rowindex'))
+          if (place >= 2) table.setView({ keep: place - 2 })
+        },
+        onBlur: (event: FocusEvent<HTMLDivElement>) => {
+          const element = event.currentTarget
+          if (element.contains(event.relatedTarget as Node | null)) return
+          // With no new owner the focus may only have left the window: it comes back here.
+          setTimeout(() => {
+            if (!element.contains(document.activeElement)) latest.current({ keep: null })
+          })
+        },
+      },
+      merged as never,
+      <ViewportContext.Provider value={true}>{children}</ViewportContext.Provider>,
+    )
+  },
 )
 
 export type DataTableHeadProps = PartProps<'thead'>
@@ -312,20 +451,38 @@ export const DataTableBody: PartComponent<'tbody'> = /* @__PURE__ */ definePart<
   'DataTableBody',
   (props, ref) => {
     const table = useDataTableContext('DataTableBody')
-    const start = (table.page - 1) * table.query.pageSize
-    return renderPart(
-      'tbody',
-      props,
-      { ...table.getBodyProps() },
-      ref,
-      table.rows.length > 0 ? (
-        table.rows.map((row, index) => (
-          <DataTableRow key={table.keys[index] ?? index} row={row} index={start + index} />
-        ))
-      ) : (
+    let at = 0
+    const rows =
+      table.rows.length === 0 ? (
         <DataTableEmpty />
-      ),
-    )
+      ) : table.virtual ? (
+        // The rows drawn, with empty space for the others.
+        virtualItems(table.rowIndexes, table.total, table.rowHeight).map((item) => {
+          if ('space' in item)
+            return (
+              <tr key={`space-${item.at}`} {...table.getSpaceProps(item.space)}>
+                <td {...table.getSpaceCellProps()} />
+              </tr>
+            )
+          const index = at++
+          return (
+            <DataTableRow
+              key={table.keys[index] ?? index}
+              row={table.rows[index]}
+              index={item.index}
+            />
+          )
+        })
+      ) : (
+        table.rows.map((row, index) => (
+          <DataTableRow
+            key={table.keys[index] ?? index}
+            row={row}
+            index={table.rowIndexes[index] ?? index}
+          />
+        ))
+      )
+    return renderPart('tbody', props, { ...table.getBodyProps() }, ref, rows)
   },
 )
 

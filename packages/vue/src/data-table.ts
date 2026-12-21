@@ -20,9 +20,12 @@ import {
   goToPage,
   matchRows,
   missingRoot,
+  rowPitch,
   type SortDirection,
   searchIndex,
   selectedRowsOf,
+  virtualIndexes,
+  virtualItems,
 } from '@shapeon/core'
 import { normalizeProps } from '@zag-js/vue'
 import {
@@ -36,6 +39,7 @@ import {
   type MaybeRefOrGetter,
   nextTick,
   onBeforeUnmount,
+  onMounted,
   onScopeDispose,
   provide,
   type Ref,
@@ -79,8 +83,23 @@ export type UseDataTableReturn<Row = unknown> = ComputedRef<
   DataTableApi<Row, HTMLAttributes> & {
     /** The columns, as given. */
     columns: readonly DataTableColumn<Row>[]
+    /** With `virtual`: the height of a row, measured, else the guess. */
+    rowHeight: number
+    /**
+     * With `virtual`: what the box that scrolls says, for the rows to draw. `keep` is the place
+     * of the row with the focus, drawn wherever it is; `null` when none has it.
+     */
+    setView(view: DataTableView): void
   }
 >
+
+/** What the box of a virtual table says: all in pixels but `keep`. */
+export interface DataTableView {
+  offset?: number | undefined
+  viewport?: number | undefined
+  rowHeight?: number | undefined
+  keep?: number | null | undefined
+}
 
 /**
  * The data table without components: bind the attributes to your own elements with `v-bind`.
@@ -135,6 +154,56 @@ export function useDataTable<Row>(
   let asking: AbortController | undefined
   if (getCurrentScope()) onScopeDispose(() => asking?.abort())
   const cursors: DataTableCursors = { of: '', pages: new Map() }
+  // A virtual table: the rows to draw, from where its box is scrolled.
+  const virtual = computed(() => Boolean(toValue(options).virtual) && !server.value)
+  const tuning = computed(() => {
+    const given = toValue(options).virtual
+    return typeof given === 'object' ? given : undefined
+  })
+  const guess = tuning.value?.rowHeight
+  const view = shallowRef({
+    offset: 0,
+    viewport: 0,
+    rowHeight: guess !== undefined && Number.isFinite(guess) && guess > 0 ? guess : 40,
+    // The row itself, not its place: an order or a search moves it.
+    keep: undefined as unknown,
+  })
+  const windowOf = (at: typeof view.value) => {
+    const place = at.keep === undefined ? -1 : matched.value.indexOf(at.keep as Row)
+    return virtualIndexes({
+      count: matched.value.length,
+      size: at.rowHeight,
+      viewport: at.viewport,
+      offset: at.offset,
+      overscan: tuning.value?.overscan,
+      keep: place < 0 ? undefined : place,
+    })
+  }
+  const drawn = computed(() => (virtual.value ? windowOf(view.value) : []))
+  const setView = (next: DataTableView) => {
+    const before = view.value
+    const after = {
+      offset: next.offset ?? before.offset,
+      viewport: next.viewport ?? before.viewport,
+      rowHeight: next.rowHeight && next.rowHeight > 0 ? next.rowHeight : before.rowHeight,
+      keep:
+        next.keep === undefined
+          ? before.keep
+          : next.keep === null
+            ? undefined
+            : matched.value[next.keep],
+    }
+    // A scroll within the rows drawn draws nothing again.
+    const was = windowOf(before)
+    const now = windowOf(after)
+    const same =
+      after.rowHeight === before.rowHeight &&
+      after.keep === before.keep &&
+      now.length === was.length &&
+      now[0] === was[0] &&
+      now[now.length - 1] === was[was.length - 1]
+    if (!same) view.value = after
+  }
   const change = (next: DataTableQuery) => {
     own.value = next
     asking?.abort()
@@ -158,8 +227,11 @@ export function useDataTable<Row>(
         },
       },
       cursors,
+      drawn.value,
     ),
     columns: columns.value,
+    rowHeight: view.value.rowHeight,
+    setView,
   }))
   // Fewer rows than before: the page that is shown is the last, and the query says so too, so
   // that an address made from it opens a page that is there.
@@ -205,6 +277,9 @@ export interface DataTableSlots<Row = unknown> extends DefaultSlot {
 
 type AnyTable = UseDataTableReturn['value']
 
+/** Inside the box of a virtual table: the table does not put itself in another. */
+const viewportKey: InjectionKey<boolean> = Symbol('DataTableViewport')
+
 const dataTableKey: InjectionKey<{
   table: ComputedRef<AnyTable>
   slots: DataTableSlots
@@ -248,6 +323,7 @@ const rootProps = {
   server: anyProp,
   // Left out, not `false`: only an app that says when its server has answered gets the page fixed.
   loading: { type: Boolean, default: undefined },
+  virtual: { type: [Boolean, Object], default: undefined },
 }
 
 /** The setup of the root, which the simple form shares. */
@@ -323,13 +399,89 @@ export const DataTableTable: PartComponent<'table'> = /* @__PURE__ */ define(
   [],
   (props, { attrs, slots }) => {
     const { table } = useDataTableContext('DataTableTable')
-    return () =>
-      renderPart(
+    const inBox = inject(viewportKey, false)
+    return () => {
+      const element = renderPart(
         'table',
         props.as,
         attrs,
         raw(table.value.getTableProps()),
         slots.default ?? (() => [h(DataTableHead), h(DataTableBody)]),
+      )
+      // A virtual table scrolls in its box: put in one, unless it is in yours.
+      return table.value.virtual && !inBox ? h(DataTableViewport, null, () => element) : element
+    }
+  },
+)
+
+export type DataTableViewportProps = PartProps<'div'>
+
+/**
+ * The box that a virtual table scrolls in: give it a height (the kit gives `30rem`). It reads how
+ * far it is scrolled, its height and that of a row, and which row has the focus.
+ */
+export const DataTableViewport: PartComponent<'div'> = /* @__PURE__ */ define(
+  'DataTableViewport',
+  {},
+  [],
+  (props, { attrs, slots }) => {
+    const { table } = useDataTableContext('DataTableViewport')
+    provide(viewportKey, true)
+    const box = shallowRef<HTMLElement>()
+    const measure = () => {
+      const element = box.value
+      if (!element) return
+      table.value.setView({
+        offset: element.scrollTop,
+        viewport: element.clientHeight,
+        rowHeight: rowPitch(element),
+      })
+    }
+    // Vue would draw inside the scroll event itself, which Firefox warns of as an effect tied to
+    // the scroll: draw in the next frame instead, once for all the scroll events of that frame.
+    let frame = 0
+    const scrolled = () => {
+      if (frame) return
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        measure()
+      })
+    }
+    let observer: ResizeObserver | undefined
+    onMounted(() => {
+      measure()
+      if (typeof ResizeObserver === 'undefined' || !box.value) return
+      observer = new ResizeObserver(measure)
+      observer.observe(box.value)
+    })
+    onBeforeUnmount(() => {
+      observer?.disconnect()
+      cancelAnimationFrame(frame)
+    })
+    return () =>
+      renderPart(
+        'div',
+        props.as,
+        { ...attrs, ref: box },
+        {
+          ...raw(table.value.getViewportProps()),
+          onScroll: scrolled,
+          // The row with the focus stays drawn, so that the focus does not fall out.
+          onFocusin: (event: FocusEvent) => {
+            const row = (event.target as Element).closest?.('[aria-rowindex]')
+            const place = Number(row?.getAttribute('aria-rowindex'))
+            if (place >= 2) table.value.setView({ keep: place - 2 })
+          },
+          onFocusout: (event: FocusEvent) => {
+            const element = event.currentTarget as Element
+            if (element.contains(event.relatedTarget as Node | null)) return
+            // With no new owner the focus may only have left the window: it comes back here.
+            setTimeout(() => {
+              if (!element.contains(document.activeElement)) table.value.setView({ keep: null })
+            })
+          },
+        },
+        slots.default,
       )
   },
 )
@@ -405,24 +557,40 @@ export const DataTableBody: PartComponent<'tbody'> = /* @__PURE__ */ define(
   (props, { attrs, slots }) => {
     const { table } = useDataTableContext('DataTableBody')
     return () => {
-      const { rows, page, query, keys } = table.value
-      const start = (page - 1) * query.pageSize
+      const { rows, keys, rowIndexes } = table.value
+      const drawRows = () => {
+        if (rows.length === 0) return h(DataTableEmpty)
+        if (!table.value.virtual)
+          return rows.map((row, index) =>
+            h(DataTableRow as never, {
+              key: keys[index] ?? index,
+              row,
+              index: rowIndexes[index] ?? index,
+            }),
+          )
+        // The rows drawn, with empty space for the others.
+        let at = 0
+        return virtualItems(rowIndexes, table.value.total, table.value.rowHeight).map((item) => {
+          if ('space' in item)
+            return h(
+              'tr',
+              { key: `space-${item.at}`, ...raw(table.value.getSpaceProps(item.space)) },
+              [h('td', raw(table.value.getSpaceCellProps()))],
+            )
+          const index = at++
+          return h(DataTableRow as never, {
+            key: keys[index] ?? index,
+            row: rows[index],
+            index: item.index,
+          })
+        })
+      }
       return renderPart(
         'tbody',
         props.as,
         attrs,
         raw(table.value.getBodyProps()),
-        slots.default ??
-          (() =>
-            rows.length > 0
-              ? rows.map((row, index) =>
-                  h(DataTableRow as never, {
-                    key: keys[index] ?? index,
-                    row,
-                    index: start + index,
-                  }),
-                )
-              : h(DataTableEmpty)),
+        slots.default ?? drawRows,
       )
     }
   },

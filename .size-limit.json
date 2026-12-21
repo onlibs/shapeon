@@ -32,7 +32,7 @@
   {
     "name": "react/number-input",
     "path": "packages/react/dist/number-input.js",
-    "limit": "5.3 kB",
+    "limit": "5.51 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -92,7 +92,7 @@
   {
     "name": "react/data-table",
     "path": "packages/react/dist/data-table.js",
-    "limit": "6.87 kB",
+    "limit": "8.3 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -134,7 +134,7 @@
   {
     "name": "react/pagination",
     "path": "packages/react/dist/pagination.js",
-    "limit": "2.67 kB",
+    "limit": "2.73 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -158,7 +158,7 @@
   {
     "name": "react: everything",
     "path": "packages/react/dist/*.js",
-    "limit": "126.97 kB",
+    "limit": "128.45 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -188,7 +188,7 @@
   {
     "name": "vue/data-table",
     "path": "packages/vue/dist/data-table.js",
-    "limit": "7.63 kB",
+    "limit": "9.19 kB",
     "ignore": ["vue"]
   },
   {
@@ -218,13 +218,13 @@
   {
     "name": "vue: everything",
     "path": "packages/vue/dist/*.js",
-    "limit": "131.88 kB",
+    "limit": "133.28 kB",
     "ignore": ["vue"]
   },
   {
     "name": "kit/kit.css",
     "path": "packages/kit/dist/kit.css",
     "rolldown": false,
-    "limit": "6.99 kB"
+    "limit": "7.24 kB"
   }
 ]
