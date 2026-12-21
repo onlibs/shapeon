@@ -583,10 +583,6 @@ interface DatePickerApi<Props = Attrs, Value extends IsoDate | DateRange = IsoDa
     goToNext(): void;
     canGoPrev: boolean;
     canGoNext: boolean;
-    /** @deprecated */
-    days: IsoDate[];
-    /** @deprecated */
-    setDays(days: readonly IsoDate[]): void;
     getRootProps(): Props;
     getLabelProps(): Props;
     getControlProps(): Props;
@@ -871,8 +867,6 @@ interface FileUploadApi<Props = Attrs> {
     dragging: boolean;
     full: boolean;
     openFilePicker(): void;
-    /** @deprecated */
-    open(): void;
     remove(file: File): void;
     setFiles(files: readonly File[]): void;
     clear(): void;
@@ -1180,8 +1174,6 @@ interface MultiSelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     remove(value: Item["value"]): void;
     clear(): void;
     focus(): void;
-    /** @deprecated */
-    removeValue(value: Item["value"]): void;
     getRootProps(): Props;
     getLabelProps(): Props;
     getTriggerProps(): Props;
@@ -1456,8 +1448,6 @@ interface PinInputApi<Props = Attrs> {
     items: number[];
     setValue(value: string): void;
     clear(): void;
-    /** @deprecated */
-    clearValue(): void;
     focus(): void;
     getRootProps(): Props;
     getLabelProps(): Props;

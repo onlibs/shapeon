@@ -2,7 +2,6 @@ import { connect, type Props as EngineProps, type Service } from '@zag-js/select
 import {
   type Attrs,
   type Defined,
-  deprecated,
   joinIds,
   keysOf,
   type Normalize,
@@ -161,11 +160,6 @@ export interface MultiSelectApi<Item extends ItemData = ItemData, Props = Attrs>
   clear(): void
   /** Moves the focus to the trigger. */
   focus(): void
-  /**
-   * Old name of `remove`. Goes in 0.3.
-   * @deprecated Use `remove`.
-   */
-  removeValue(value: Item['value']): void
   getRootProps(): Props
   getLabelProps(): Props
   getTriggerProps(): Props
@@ -241,9 +235,6 @@ export function connectMultiSelect<Item extends ItemData, Props = Attrs>(
     remove: (value) => api.setValue(keys.filter((key) => key !== String(value))),
     clear: () => api.setValue([]),
     focus: api.focus,
-    removeValue: deprecated('removeValue', 'remove', (value: Item['value']) =>
-      api.setValue(keys.filter((key) => key !== String(value))),
-    ),
     getRootProps: () => part('root', api.getRootProps()),
     getLabelProps: () => part('label', api.getLabelProps()),
     getTriggerProps: () =>

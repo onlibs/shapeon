@@ -11,6 +11,7 @@ import {
   dateFormatOf,
   datePickerDays,
   datePickerTexts,
+  deprecated,
   editDateText,
   en,
   fileSizeText,
@@ -595,4 +596,13 @@ it('tells about items with the same or an empty value', () => {
     { value: '', label: 'c' },
   ])
   expect(error).toHaveBeenCalledTimes(2)
+})
+
+it('an old name still works, and says once in development what it is now', () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const clearValue = deprecated('clearOld', 'clear', (value: number) => value * 2)
+  expect([clearValue(1), clearValue(2)]).toEqual([2, 4])
+  expect(error).toHaveBeenCalledTimes(1)
+  expect(error).toHaveBeenCalledWith(expect.stringContaining('`clearOld` is now `clear`'))
+  error.mockRestore()
 })

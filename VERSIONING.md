@@ -93,10 +93,10 @@ xavfsizlik va jiddiy xato tuzatishlarini oladi.
    `node scripts/release-notes.mjs 0.3.0`) va `main`ni reliz commit'iga suradi (faqat oldinga). Shunday
    qilib `main` doim npm'dagi oxirgi versiya; `dev` ish branch'i. Pre-reliz (`0.3.0-rc.0`) faqat GitHub
    relizini oladi, `main` joyida qoladi.
-5. Docs hozircha `dev`dan chiqadi. 0.3.0 reliz PR'ida u `main`ga o'tadi: `docs.yml` `main`dan quradi,
-   `release.yml` `main`ni surgach docs'ni ishga tushiradi (`gh workflow run docs.yml --ref main`,
-   `actions: write` bilan; workflow push'i boshqa workflow'ni o'zi boshlamaydi). Shundan keyin sayt
-   npm'dagi versiyani ko'rsatadi.
+5. Docs `main`dan chiqadi (0.3.0 dan beri): `docs.yml` `main`dan quradi, `release.yml` `main`ni
+   surgach docs'ni ishga tushiradi (`gh workflow run docs.yml --ref main`, `actions: write` bilan;
+   workflow push'i boshqa workflow'ni o'zi boshlamaydi). Shuning uchun sayt npm'dagi versiyani
+   ko'rsatadi; `dev`ga merge bo'lgan docs keyingi reliz bilan chiqadi.
    Bu qadam yiqilsa (masalan `## 0.3.0` yo'q), npm'ga chiqqani qoladi: tuzatib, workflow'ni qayta
    ishga tushirish kifoya, bajarilgani o'tkazib yuboriladi.
 

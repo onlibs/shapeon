@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0
+
+### Minor Changes
+
+- DataTable: rows ordered by a column, found by a search, filtered by your own fields and on pages, with the query in the address of the page. Rows selected with boxes and sent with a form; rows from a server with a total or a cursor; virtual scrolling for a hundred thousand rows; a table wider than the screen scrolls across in its box. The kit draws it, with `data-size="sm"` for rows close together, and the text of success and warning is darker in light mode.
+  
+  Breaking: the old names of 0.2 are gone. DatePicker `days` and `setDays` (use `value` and `setValue`), PinInput `clearValue` (use `clear`), FileUpload `open` (use `openFilePicker`) and MultiSelect `removeValue` (use `remove`).
+
+### Patch Changes
+
+- Updated dependencies
+  - @shapeon/core@0.3.0
+
 ## 0.2.2
 
 ### Patch Changes

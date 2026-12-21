@@ -6,11 +6,22 @@ description: What each Shapeon version brings, and how to update from the one be
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. The same notes are on [GitHub](https://github.com/onlibs/shapeon/releases), one release for each version. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
 
-## Next
+## 0.3.0
 
-- **DataTable**, the first step of 0.3: rows ordered by a column, found by a search (every word, any Uzbek apostrophe), filtered by your own fields, on pages; the query in the address of the page with `queryToSearchParams` and `queryFromSearchParams`. Rows selected with boxes (`selectable`), kept across pages and sent with a form (`name`). Rows from a server (`server`: a total, or a cursor), with `loading` and a `signal` for each query. Virtual scrolling (`virtual`): a hundred thousand rows in one box, only those in view drawn, the row with the focus kept. A table wider than the screen scrolls across in its box, which the keyboard reaches; `empty` in React, as `#empty` in Vue, for a Skeleton while the rows load; `data-size="sm"` in the kit for rows close together.
-
+- **DataTable**: rows ordered by a column, found by a search (every word, any Uzbek apostrophe), filtered by your own fields, on pages; the query in the address of the page with `queryToSearchParams` and `queryFromSearchParams`. Rows selected with boxes (`selectable`), kept across pages and sent with a form (`name`). Rows from a server (`server`: a total, or a cursor), with `loading` and a `signal` for each query. Virtual scrolling (`virtual`): a hundred thousand rows in one box, only those in view drawn, the row with the focus kept. A table wider than the screen scrolls across in its box, which the keyboard reaches; `empty` in React, as `#empty` in Vue, for a Skeleton while the rows load; `data-size="sm"` in the kit for rows close together.
 - **Kit**: in light mode the text of success and warning, in tags and in alerts and toasts, is a little darker: on the tinted background of a tag it had less than the 4.5:1 contrast that the kit keeps. A test now checks every tag.
+- **Build your own kit**: a [guide](/guide/own-kit), step by step, for a company kit over this one or from its tokens.
+
+### How to update
+
+The old names of 0.2.1 are gone: each one is now only under its new name.
+
+| Component | Before | Now |
+|---|---|---|
+| DatePicker, DateRangePicker | `days`, `setDays(['2026-12-18'])` | `value`, `setValue('2026-12-18')`; a range: `setValue({ start, end })` |
+| PinInput | `clearValue()` | `clear()` |
+| FileUpload | `open()` | `openFilePicker()` |
+| MultiSelect | `removeValue(value)` | `remove(value)` |
 
 ## 0.2.2
 
@@ -32,7 +43,7 @@ A language of your own, written as a whole `Texts` object, needs one more word: 
 
 ### How to update
 
-Old names still work, and say once in development what they are now. They go in 0.3.
+Old names worked until 0.3.0, and said once in development what they are now.
 
 | Component | Before | Now |
 |---|---|---|

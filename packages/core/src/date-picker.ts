@@ -9,7 +9,6 @@ import {
 import {
   type Attrs,
   type Defined,
-  deprecated,
   joinIds,
   keysOf,
   type Normalize,
@@ -789,16 +788,6 @@ export interface DatePickerApi<
   canGoPrev: boolean
   /** Whether there is a month (year, decade) after to show, within `max`: as the button has it. */
   canGoNext: boolean
-  /**
-   * Old: the days as ISO text, one, two for a range, or none. Goes in 0.3.
-   * @deprecated Use `value`.
-   */
-  days: IsoDate[]
-  /**
-   * Old name of `setValue`, with a list of days. Goes in 0.3.
-   * @deprecated Use `setValue`.
-   */
-  setDays(days: readonly IsoDate[]): void
   getRootProps(): Props
   getLabelProps(): Props
   getControlProps(): Props
@@ -1024,8 +1013,6 @@ export function connectDatePicker<Props = Attrs>(
     // As the buttons of the calendar have it, in every view.
     canGoPrev: !(api.getPrevTriggerProps() as { disabled?: boolean }).disabled,
     canGoNext: !(api.getNextTriggerProps() as { disabled?: boolean }).disabled,
-    days: complete ? days : [],
-    setDays: deprecated('setDays', 'setValue', set),
     getRootProps: () => part('root', api.getRootProps()),
     getLabelProps: () => part('label', api.getLabelProps()),
     // The two inputs of a range are a group, named by the label.
