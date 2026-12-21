@@ -17,6 +17,30 @@ Give the assistant the address of `llms-full.txt`, or add it to its context, and
 
 > Use Shapeon (`@shapeon/react`) for UI components. Read https://shapeon.onlibs.dev/llms-full.txt first. Import each component from its own entry point, such as `@shapeon/react/select`. Give every control a `name` so the form sends it, and a `label` or a `Field`.
 
-## Coming later
+## An MCP server
 
-An MCP server (`@shapeon/mcp`) that answers questions about components, props and examples is planned before 1.0. See the [roadmap](/roadmap).
+`@shapeon/mcp` answers an assistant from the docs of its own version, without the network: it carries the same `llms-full.txt`, cut into pages and sections. An assistant that speaks [MCP](https://modelcontextprotocol.io) asks it as it works, instead of reading the whole file.
+
+| Tool | What it gives |
+|---|---|
+| `shapeon_pages` | Every page: the guide and each component, with its path. |
+| `shapeon_page` | One page as Markdown, such as `select` or `guide/forms`; with `framework: "react"` or `"vue"`, only the examples of that one. |
+| `shapeon_search` | The sections that answer a few words best, such as `required select in a form`. |
+
+Claude Code:
+
+```sh
+claude mcp add shapeon -- npx -y @shapeon/mcp
+```
+
+Any other assistant that takes MCP servers (Cursor, VS Code, Windsurf…), in its settings:
+
+```json
+{
+  "mcpServers": {
+    "shapeon": { "command": "npx", "args": ["-y", "@shapeon/mcp"] }
+  }
+}
+```
+
+The server reads only the docs it carries and sends nothing anywhere.
