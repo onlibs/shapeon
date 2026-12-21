@@ -7,3 +7,6 @@ allowBuilds:
   esbuild: false
   sharp: false
   "@parcel/watcher": false
+# A version published less than a day ago is not installed: most malicious releases are found and
+# taken down within hours.
+minimumReleaseAge: 1440

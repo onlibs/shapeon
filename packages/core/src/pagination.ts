@@ -1,4 +1,5 @@
 import { type Attrs, flag, type Normalize, partsOf } from './attrs'
+import { safeHref } from './safe'
 import { en, type Texts } from './texts'
 
 export interface PaginationOptions {
@@ -134,7 +135,10 @@ export function connectPagination<Props = Attrs>(
       : disabled
         ? // A link without an address, which is still said to be one.
           { role: 'link' }
-        : { href: typeof href === 'function' ? href(target) : withPage(href, target) }),
+        : {
+            // `javascript:` and the like are no address: such a link opens nothing.
+            href: safeHref(typeof href === 'function' ? href(target) : withPage(href, target)),
+          }),
   })
   return {
     page,
