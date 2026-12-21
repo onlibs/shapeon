@@ -56,6 +56,12 @@ export const optionalBoolean: { type: BooleanConstructor; default: undefined } =
   default: undefined,
 }
 
+/** On, off, or on with settings: `virtual` alone is on, as a boolean attribute is. */
+export const booleanOrObject: {
+  type: [BooleanConstructor, ObjectConstructor]
+  default: undefined
+} = { type: [Boolean, Object], default: undefined }
+
 /** A prop of any type. */
 export const anyProp: { type: null; default: undefined } = { type: null, default: undefined }
 

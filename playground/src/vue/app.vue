@@ -34,7 +34,7 @@ import { Textarea } from '@shapeon/vue/textarea'
 import { createToaster, Toaster } from '@shapeon/vue/toast'
 import { Tooltip } from '@shapeon/vue/tooltip'
 import { ref } from 'vue'
-import { cities, langs, photo, years } from '../data'
+import { cities, langs, manyItems, photo, years } from '../data'
 import Choices from './choice-controls.vue'
 import Searches from './combobox-controls.vue'
 import Dates from './date-controls.vue'
@@ -151,6 +151,7 @@ const mount = () => {
             </SelectItem>
           </SelectContent>
         </SelectRoot>
+        <Select label="Many items" :items="manyItems" virtual />
         <Select label="Read only" :items="langs" default-value="uz" readonly />
         <Select label="Disabled select" :items="langs" default-value="uz" disabled />
       </div>

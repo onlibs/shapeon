@@ -23,12 +23,14 @@ import { normalizeProps, useMachine } from '@zag-js/vue'
 import {
   type ComputedRef,
   computed,
+  defineComponent,
   type HTMLAttributes,
   h,
   type InjectionKey,
   inject,
   type MaybeRefOrGetter,
   onBeforeUnmount,
+  type PropType,
   provide,
   toValue,
   useId,
@@ -41,6 +43,7 @@ import { type GivenApi, itemsOf, madeIn, type OptionsOrApi, useGiven } from './i
 import { controlProps, shownSlot } from './internal/input'
 import {
   anyProp,
+  booleanOrObject,
   type DefaultSlot,
   define,
   type GenericResult,
@@ -56,6 +59,7 @@ import {
   usePopup,
 } from './internal/popup'
 import { useTexts } from './internal/texts'
+import { useVirtualList } from './internal/virtual-list'
 
 export type { ItemData, ItemValue, MultiSelectApi, MultiSelectPlacement, PortalTarget }
 
@@ -188,6 +192,7 @@ const rootProps = {
   placement: anyProp,
   offset: anyProp,
   hasMore: optionalBoolean,
+  virtual: booleanOrObject,
   loading: optionalBoolean,
   loadingLabel: anyProp,
 }
@@ -337,15 +342,48 @@ export const MultiSelectContent: PartComponent<'div', MultiSelectContentOptions>
       attrs,
       () => select.value.getPositionerProps(),
       () => select.value.getContentProps(),
-      () =>
-        slots.default
-          ? slots.default()
-          : [
-              ...items().map((item) => h(MultiSelectItem, { key: item.value, item })),
-              h(MultiSelectLoading),
-            ],
+      () => (slots.default ? slots.default() : [h(MultiSelectItems), h(MultiSelectLoading)]),
     )
   })
+
+/** The items of the list: all of them, or with `virtual` those in view and space for the rest. */
+const MultiSelectItems = /* @__PURE__ */ defineComponent({
+  name: 'MultiSelectItems',
+  props: {
+    render: {
+      type: Function as PropType<((item: ItemData) => VNodeChild) | undefined>,
+      default: undefined,
+    },
+  },
+  setup(props) {
+    const { select, items } = useMultiSelectContext('MultiSelectContent')
+    const drawn = useVirtualList(
+      () => select.value.virtual,
+      () => select.value.open,
+      () => select.value.contentId,
+      () => items().length,
+      () => select.value.highlightedIndex,
+    )
+    return () => {
+      const list = items()
+      const render = props.render
+      const one = (item: ItemData) =>
+        h(MultiSelectItem, { key: item.value, item }, render && { default: () => render(item) })
+      const entries = drawn.value
+      if (!entries) return list.map(one)
+      return entries.map((entry) =>
+        'index' in entry
+          ? one(list[entry.index] as ItemData)
+          : h('div', {
+              key: `space-${entry.at}`,
+              'aria-hidden': 'true',
+              'data-shapeon': 'multi-select-space',
+              style: { height: `${entry.space}px` },
+            }),
+      )
+    }
+  },
+})
 
 export interface MultiSelectItemOptions {
   /** The item from `items` that this element shows. */
@@ -488,13 +526,9 @@ export const MultiSelect: <Item extends ItemData>(
               null,
               (itemSlot || loadingSlot) && {
                 default: () => [
-                  ...(itemsOf<ItemData>(root.api) ?? root.items ?? []).map((item) =>
-                    h(
-                      MultiSelectItem,
-                      { key: item.value, item },
-                      itemSlot && { default: () => itemSlot({ item }) },
-                    ),
-                  ),
+                  h(MultiSelectItems, {
+                    render: itemSlot && ((item: ItemData) => itemSlot({ item })),
+                  }),
                   h(MultiSelectLoading, null, loadingSlot && { default: loadingSlot }),
                 ],
               },

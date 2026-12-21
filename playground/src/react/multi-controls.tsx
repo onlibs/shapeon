@@ -2,7 +2,7 @@ import { Button } from '@shapeon/react/button'
 import { Field } from '@shapeon/react/field'
 import { MultiSelect } from '@shapeon/react/multi-select'
 import { useState } from 'react'
-import { cities, days } from '../data'
+import { cities, days, manyItems } from '../data'
 
 export function Picks() {
   const [sent, setSent] = useState('')
@@ -28,6 +28,7 @@ export function Picks() {
           />
         </Field>
         <MultiSelect label="Work days" name="days" items={days} defaultValue={[4, 1]} />
+        <MultiSelect label="Many picks" items={manyItems} virtual />
         {/* The app keeps Toshkent in. */}
         <MultiSelect
           label="Kept"
