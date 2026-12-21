@@ -135,8 +135,9 @@ export const BreadcrumbsLink: PartComponent<'a', BreadcrumbsLinkOptions> =
         href: href as string | undefined,
         current: current as boolean | undefined,
       })
-      // A router cannot draw a link without an address.
-      return renderPart(href ? (linkAs ?? 'a') : 'span', props, { ...own }, ref)
+      // A router cannot draw a link without an address, nor one that the core took off (`javascript:`).
+      const link = !!(own as { href?: unknown }).href
+      return renderPart(link ? (linkAs ?? 'a') : 'span', props, { ...own }, ref)
     },
   )
 

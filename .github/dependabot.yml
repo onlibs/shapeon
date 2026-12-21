@@ -1,0 +1,12 @@
+# Workflow actions are pinned to commits (.github/workflows): Dependabot moves the pins once a week,
+# in one pull request, to dev. npm packages get its security updates only; versions move by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

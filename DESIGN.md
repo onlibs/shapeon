@@ -213,6 +213,36 @@ Hammasini birdan yozmaymiz. 0.3 gacha hamma komponent stilsiz, ko'rinishini ishl
 | Kit | Yuqoridagi komponentlarning tayyor ko'rinishi va faqat ko'rinishdan iborat Card, Tag, Skeleton, EmptyState | Dizayni alohida muhokama qilinadi |
 | 1.0 Ommaga | Yangi komponent yo'q | API qotiriladi, kit, docs 3 tilda va MCP tayyor |
 
+### 0.4 tahlil: katta kutubxonalar bilan solishtirish
+
+Solishtirildi: Radix Primitives, React Aria Components, Ark UI (Zag), shadcn/ui, Mantine, Ant Design, Naive UI (Vue). Savol ikkita: ilovalarga yana nima kerak bo'ladi va hozirgi API ularga joy qoldirganmi (1.0 dan keyin buzmasdan qo'shsa bo'ladimi).
+
+**Bor va boshqalarda ham asosiy:** Button, Input + Field, Textarea, Checkbox (+Group), RadioGroup, Switch, Select, Combobox, MultiSelect, NumberInput, MaskInput, PinInput, DatePicker (oraliq, kalendar alohida qism), FileUpload, Dialog, ConfirmDialog, Menu (kontekst menyu ham: `getContextTriggerProps`), Tooltip, Toast, Alert, Tabs (vertikal ham), Pagination, Breadcrumbs, Progress, Avatar, DataTable, Card, Tag, Skeleton, EmptyState. Bu qismda Shapeon Radix va React Aria'dan kam emas; jadval va o'zbek/rus matnlarida ulardan oldinda.
+
+**Yo'q, lekin ko'p ilovaga kerak** (7 kutubxonaning nechtasida borligi va Zag'da mashinasi borligi bilan):
+
+| Komponent | Nechtasida | Zag | Izoh |
+|---|---|---|---|
+| Popover | 7/7 | bor | Menu, Tooltip, Select bilan bir xil joylashuv (`PopupOptions`) |
+| Accordion, Collapsible | 7/7 | bor | Sozlamalar, FAQ, filtr panellari |
+| Slider (oraliq bilan) | 7/7 | bor | Narx filtri, ovoz, foiz |
+| Drawer (yon panel) | 6/7 | Dialog | Dialog'ga `placement` yoki alohida komponent: ikkalasi ham qo'shimcha |
+| TimeInput (vaqt) | 5/7 | yo'q | Biznes ilovalarda sana bilan vaqt ko'p kerak. MaskInput va `texts` ustida |
+| SegmentedControl, ToggleGroup | 6/7 | bor | Ko'rinish almashtirgichlar (ro'yxat/jadval, kun/hafta) |
+
+**Yo'q, kamroq kerak:** TagsInput (yoki Combobox/MultiSelect'da erkin qiymat), Steps, TreeView, Rating, ColorPicker, HoverCard, PasswordInput (ko'rsatish tugmasi), Spinner, Separator, ScrollArea, Splitter, buyruq palitrasi (Combobox ustida), Select'da guruhlar.
+
+**Rejada yo'q** (2-bo'lim chegarasi): grafiklar, matn muharriri, xaritalar, karusel, ikon to'plami, forma validatsiyasi.
+
+**API joy qoldirganmi:** ha, yuqoridagilarning birortasi ham hozirgi API'ni buzmaydi.
+- Select, Combobox, MultiSelect'dagi guruhlar: elementga ixtiyoriy `group` maydoni qo'shiladi, qolgani o'zgarmaydi.
+- Combobox'da erkin qiymat: yangi ixtiyoriy prop.
+- DatePicker kun bilan qoladi (`2026-12-18`, vaqtsiz, mintaqasiz). Vaqt alohida TimeInput bo'ladi, sana va vaqt kerak bo'lsa ikkalasi yonma-yon. DatePicker qiymatining turini keyin o'zgartirish buzish bo'lardi, shuning uchun bu qaror hozir qotiriladi.
+- Drawer: Dialog'ga qo'shimcha `placement` yoki yangi komponent, ikkalasi ham qo'shimcha.
+- Popover, Slider, Accordion, SegmentedControl: yangi komponentlar, mavjud nomlar bilan to'qnashmaydi. 4-bo'limdagi qoidalar ularga ham tushadi: uch daraja (oddiy, qismlar, to'liq nazorat), `api`, `texts`, kit ko'rinishi.
+
+**Tavsiya:** rc'dan oldin qo'shishga arziydiganlar birinchi jadvaldagi oltitasi: Popover, Accordion/Collapsible, Slider, Drawer, TimeInput, SegmentedControl. Qolganlari 1.0 dan keyin minor versiyalarda. Qaror rc oldidan qabul qilinadi.
+
 ## 8. Sifat to'siqlari (CI)
 
 | Tekshiruv | Shart |
@@ -225,7 +255,7 @@ Hammasini birdan yozmaymiz. 0.3 gacha hamma komponent stilsiz, ko'rinishini ishl
 | SSR | Next va Nuxt'da hydration ogohlantirishi nol, kontent server HTML'ida |
 | API | Ommaviy API hisoboti, kutilmagan o'zgarish CI'dan o'tmaydi |
 
-Qayerda yuradi: repo private, GitHub runner'larida oylik daqiqa limiti bor. Shuning uchun brauzer testlari push'dan oldin, push qilayotgan kompyuterda yuradi (`.githooks/pre-push`, `pnpm install` yoqadi): `pnpm check`, docs build, uchala brauzer va React 18, SSR. Faqat docs o'zgarsa, faqat docs build. CI har push'da `pnpm check` va docs build'ni yurgizadi, brauzer testlarini esa qo'lda yoki PR'da `all browsers` label bo'lganda.
+Qayerda yuradi: repo public, GitHub runner'larida daqiqa hisoblanmaydi. Shuning uchun CI har PR'da `pnpm check`, docs build, uchala brauzer va React 18, SSR'ni yurgizadi. Push'dan oldin (`.githooks/pre-push`, `pnpm install` yoqadi) faqat tez tekshiruv: `pnpm check` va docs build; faqat docs o'zgarsa, faqat docs build. Brauzer testlarini lokalda `SHAPEON_PUSH_TESTS=full git push` yurgizadi.
 
 Asboblar Writeon'dagidek: pnpm, Biome, tsdown, Vitest, Playwright, Changesets, size-limit, VitePress.
 

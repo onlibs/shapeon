@@ -162,12 +162,17 @@ export type TextsOverride = { locale?: string; number?: NumberWords | undefined 
   [Group in Exclude<keyof Texts, 'locale' | 'number'>]?: Partial<Texts[Group]>
 }
 
+/** The groups of words: those of `en`, and the numbers, which `en` leaves to the browser. */
+const isGroup = (group: string): boolean =>
+  group === 'number' || (group !== '__proto__' && Object.keys(en).includes(group))
+
 /** Words over words: each group of `over` goes over the same group of `base`. */
 export function withTexts(base: Texts, over: TextsOverride | undefined): Texts {
   if (!over) return base
   const out = { ...base } as Record<string, unknown>
   for (const [group, words] of Object.entries(over)) {
-    if (words === undefined) continue
+    // Words from a file can carry any key: only the groups of words are taken, never `__proto__`.
+    if (words === undefined || !isGroup(group)) continue
     // The language and its numbers go as a whole; the words of a component, one by one.
     out[group] =
       group === 'locale' || group === 'number'
