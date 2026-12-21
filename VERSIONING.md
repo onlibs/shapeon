@@ -18,6 +18,8 @@ yangilanish foydalanuvchi kodini kutilmaganda buzmaydi.
 
 Hamma `@shapeon/*` paketi doim bitta versiyada chiqadi.
 
+`@shapeon/core`dagi adapter shartnomasi (`…OptionKeys`, `…Machine`, `…MachineProps`, `connect…` va ularning yonidagi `Normalize`, `withTexts`, `FieldControl`…) ham ommaviy API: komponentlar bilan bir xil qoidaga bo'ysunadi. O'zgacha framework uchun yozilgan adapter 1.0 dan keyin keyingi major versiyagacha buzilmaydi. Qo'llanma: docs'dagi "Write an adapter".
+
 ## 1.0 gacha
 
 - API istalgan minor versiyada o'zgarishi mumkin. Changelog eski va yangi kodni yonma-yon ko'rsatadi.
