@@ -242,6 +242,20 @@ Solishtirildi: Radix Primitives, React Aria Components, Ark UI (Zag), shadcn/ui,
 - Popover, Slider, Accordion, SegmentedControl: yangi komponentlar, mavjud nomlar bilan to'qnashmaydi. 4-bo'limdagi qoidalar ularga ham tushadi: uch daraja (oddiy, qismlar, to'liq nazorat), `api`, `texts`, kit ko'rinishi.
 
 **Tavsiya:** rc'dan oldin qo'shishga arziydiganlar birinchi jadvaldagi oltitasi: Popover, Accordion/Collapsible, Slider, Drawer, TimeInput, SegmentedControl. Qolganlari 1.0 dan keyin minor versiyalarda. Qaror rc oldidan qabul qilinadi.
+### 0.5: API'ni qayta o'qib chiqish
+
+`api/core.d.ts`, `api/react.d.ts`, `api/vue.d.ts` bir boshdan o'qildi: nomlar, standart qiymatlar, ortiqcha eksportlar.
+
+**Mos kelyapti:**
+- Hodisalar bir xil: `onValueChange` (15 komponent), `onOpenChange` (8), Zag'dagidek `onCheckedChange` (Checkbox, Switch), `onPageChange` (Pagination), DataTable'da `onQueryChange`, `onSearchChange`, `onSelectedChange`.
+- Boshlang'ich qiymatlar `default…`: `defaultValue`, `defaultOpen`, `defaultPage`.
+- Tugma va holat nomlari `…Label`: `triggerLabel`, `clearLabel`, `loadingLabel`, `emptyLabel`, `nextLabel`.
+
+**Tuzatildi:** DatePicker'da `prevLabel` edi, Pagination'da `previousLabel`. Endi ikkalasida ham `previousLabel`. Eski nom ishlab turadi, development'da bir marta ogohlantiradi va 1.0'da olib tashlanadi ("Update from 0.x" sahifasida yozilgan).
+
+**Qaror kerak (rc oldidan):**
+1. **Core'ning ortiqcha eksportlari.** `@shapeon/core` 317 ta nom eksport qiladi. Ularning bir qismi faqat repo ichidagi adapterlar uchun (`missingRoot`, `splitProps`, `restorePinCells`, `keepOutOfForms`, `afterExit`, `attrsOver`…). Yana bir qismini hech bir adapter ishlatmaydi, ular faqat core ichida kerak (`flag`, `partsOf`, `isHotkey`, `nextValue`, `liveRole`, `idOf`, `joinIds`, `keysOf`…). Taklif: adapterga keraklilarini `@internal` deb belgilash va shartnomaga kiritmaslik; hech kim ishlatmaydiganlarini index'dan olib tashlash. Bu 0.x'da minor, hech qanday ilova kodi ularni ishlatmasligi kerak.
+2. **Joylashuv tiplari.** `SelectPlacement` (6 qiymat), uning nusxalari `ComboboxPlacement` va `MultiSelectPlacement`, umumiy `Placement` (12) va `ToasterPlacement`. Ortiqcha nusxa API'ni kattalashtiradi. Taklif: qoldirish (hech narsa buzmaydi) yoki `ComboboxPlacement` va `MultiSelectPlacement`ni o'chirib, `SelectPlacement`ni qoldirish.
 
 ## 8. Sifat to'siqlari (CI)
 

@@ -85,6 +85,7 @@ export default defineConfig({
             { text: 'Write an adapter', link: '/guide/adapters' },
             { text: 'Accessibility', link: '/guide/accessibility' },
             { text: 'Working with AI', link: '/guide/ai' },
+            { text: 'Update from 0.x', link: '/guide/migrate' },
           ],
         },
         {

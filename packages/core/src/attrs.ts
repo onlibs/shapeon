@@ -94,6 +94,18 @@ export function warn(message: string): void {
 
 const renamed = new Set<string>()
 
+/**
+ * An option under its old name: it still works, and says once in development what it is now.
+ *
+ * @internal
+ */
+export function renamedOption(old: string, now: string): void {
+  if (process.env.NODE_ENV !== 'production' && !renamed.has(old)) {
+    renamed.add(old)
+    warn(`\`${old}\` is now \`${now}\`; the old name will be removed.`)
+  }
+}
+
 /** A member under its old name: it still works, and says once in development what it is now. */
 export function deprecated<Fn extends (...args: never[]) => unknown>(
   old: string,

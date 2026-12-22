@@ -500,6 +500,8 @@ interface DatePickerBaseOptions extends Omit<ControlOptions, "name"> {
     placement?: Placement | undefined;
     offset?: number | undefined;
     triggerLabel?: string | undefined;
+    previousLabel?: string | undefined;
+    /** @deprecated */
     prevLabel?: string | undefined;
     nextLabel?: string | undefined;
     clearLabel?: string | undefined;

@@ -290,6 +290,7 @@ const commonProps = {
   placement: anyProp,
   offset: anyProp,
   triggerLabel: anyProp,
+  previousLabel: anyProp,
   prevLabel: anyProp,
   nextLabel: anyProp,
   clearLabel: anyProp,
