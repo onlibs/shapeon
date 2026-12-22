@@ -337,6 +337,9 @@ importers:
       '@zag-js/select':
         specifier: 1.49.0
         version: 1.49.0
+      '@zag-js/slider':
+        specifier: 1.49.0
+        version: 1.49.0
       '@zag-js/switch':
         specifier: 1.49.0
         version: 1.49.0
@@ -2636,6 +2639,9 @@ packages:
 
   '@zag-js/select@1.49.0':
     resolution: {integrity: sha512-VwuKkTVu3jSh+cToBFgIqn4q0O32y/wpI1Gf1B0I/Ftv1bHm9THLsiOt+G5NGroVmqSnY8CT5acsu00k+z61Yw==}
+
+  '@zag-js/slider@1.49.0':
+    resolution: {integrity: sha512-LNSYX4pLbr5HWAIZX45qThj4NlzdQnk0jR9wHz9ggIf+cdbm6wINoc1kZYjKPUj77tuiNCY94jsf5p7AYYh4Bg==}
 
   '@zag-js/store@1.49.0':
     resolution: {integrity: sha512-tGMvebdVC/S/xL1dVN30cPYBeeWnlen+WIBc/DhZIOHmhdEUZFLDlhZff/c2CL/9k8BybLcyRtUPSZQSQPZbMA==}
@@ -7266,6 +7272,14 @@ snapshots:
       '@zag-js/dom-query': 1.49.0
       '@zag-js/focus-visible': 1.49.0
       '@zag-js/popper': 1.49.0
+      '@zag-js/types': 1.49.0
+      '@zag-js/utils': 1.49.0
+
+  '@zag-js/slider@1.49.0':
+    dependencies:
+      '@zag-js/anatomy': 1.49.0
+      '@zag-js/core': 1.49.0
+      '@zag-js/dom-query': 1.49.0
       '@zag-js/types': 1.49.0
       '@zag-js/utils': 1.49.0
 

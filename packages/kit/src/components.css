@@ -872,6 +872,91 @@
     font-size: var(--shapeon-text-md);
   }
 
+  /* ---- Slider ---- */
+
+  :where([data-shapeon~="slider-root"]) {
+    --shapeon-slider-thumb: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--shapeon-space) * 2);
+    inline-size: 100%;
+  }
+  /* Half a thumb on each side: a thumb's centre stands on its value, also at the ends. */
+  :where([data-shapeon~="slider-control"]) {
+    display: flex;
+    align-items: center;
+    block-size: var(--shapeon-slider-thumb);
+    margin-inline: calc(var(--shapeon-slider-thumb) / 2);
+    touch-action: none;
+  }
+  :where([data-shapeon~="slider-track"]) {
+    position: relative;
+    flex: 1;
+    block-size: 0.375rem;
+    border-radius: 999px;
+    background: var(--shapeon-color-border);
+  }
+  :where([data-shapeon~="slider-range"]) {
+    block-size: 100%;
+    border-radius: inherit;
+    background: var(--shapeon-color-accent);
+  }
+  :where([data-shapeon~="slider-thumb"]) {
+    inline-size: var(--shapeon-slider-thumb);
+    block-size: var(--shapeon-slider-thumb);
+    border: 2px solid var(--shapeon-color-accent);
+    border-radius: 50%;
+    background: var(--shapeon-color-bg);
+    box-shadow: var(--shapeon-shadow-sm);
+    cursor: grab;
+    transition: box-shadow var(--shapeon-duration);
+  }
+  :where([data-shapeon~="slider-thumb"][data-dragging]) {
+    cursor: grabbing;
+  }
+  :where([data-shapeon~="slider-root"][data-disabled]) {
+    opacity: 0.45;
+  }
+  :where([data-shapeon~="slider-root"][data-disabled]) :where([data-shapeon~="slider-thumb"]),
+  :where([data-shapeon~="slider-root"][data-readonly]) :where([data-shapeon~="slider-thumb"]) {
+    cursor: default;
+  }
+  :where([data-shapeon~="slider-root"][data-invalid]) :where([data-shapeon~="slider-thumb"]) {
+    border-color: var(--shapeon-color-danger);
+  }
+  :where([data-shapeon~="slider-control"][data-orientation="vertical"]) {
+    flex-direction: column;
+    inline-size: var(--shapeon-slider-thumb);
+    block-size: 10rem;
+    margin: calc(var(--shapeon-slider-thumb) / 2) 0;
+  }
+  :where([data-shapeon~="slider-track"][data-orientation="vertical"]) {
+    inline-size: 0.375rem;
+    block-size: auto;
+  }
+  :where([data-shapeon~="slider-range"][data-orientation="vertical"]) {
+    inline-size: 100%;
+    block-size: auto;
+  }
+  :where([data-shapeon~="slider-marker-group"]) {
+    block-size: 1.25em;
+    margin-inline: calc(var(--shapeon-slider-thumb) / 2);
+    color: var(--shapeon-color-fg-muted);
+    font-size: var(--shapeon-text-sm);
+  }
+  :where([data-shapeon~="slider-marker"]) {
+    translate: -50% 0;
+    white-space: nowrap;
+  }
+  :where([data-shapeon~="slider-marker"][dir="rtl"]) {
+    translate: 50% 0;
+  }
+  :where([data-shapeon~="slider-value-text"]) {
+    color: var(--shapeon-color-fg-muted);
+    font-size: var(--shapeon-text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
   /* ---- Accordion ---- */
 
   :where([data-shapeon~="accordion-item"]) {

@@ -108,6 +108,7 @@ export default defineConfig({
             { text: 'MultiSelect', link: '/components/multi-select' },
             { text: 'DatePicker', link: '/components/date-picker' },
             { text: 'NumberInput', link: '/components/number-input' },
+            { text: 'Slider', link: '/components/slider' },
             { text: 'MaskInput', link: '/components/mask-input' },
             { text: 'PinInput', link: '/components/pin-input' },
             { text: 'FileUpload', link: '/components/file-upload' },

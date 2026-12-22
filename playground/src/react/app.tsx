@@ -48,6 +48,7 @@ import { Outside } from './outside-controls'
 import { Pages } from './page-controls'
 import { Codes } from './pin-controls'
 import { Popups } from './popup-controls'
+import { Sliders } from './slider-controls'
 import { Tables } from './table-controls'
 import { Languages } from './text-controls'
 
@@ -261,6 +262,7 @@ export function App() {
       <Form />
       <Choices />
       <Numbers />
+      <Sliders />
       <Masks />
       <Codes />
       <Searches />

@@ -26,6 +26,7 @@ import { Progress } from '@shapeon/vue/progress'
 import { RadioGroup } from '@shapeon/vue/radio-group'
 import { Select } from '@shapeon/vue/select'
 import { Skeleton } from '@shapeon/vue/skeleton'
+import { Slider } from '@shapeon/vue/slider'
 import { Switch } from '@shapeon/vue/switch'
 import { Tabs } from '@shapeon/vue/tabs'
 import { Tag } from '@shapeon/vue/tag'
@@ -268,6 +269,15 @@ const page = ref(3)
 
         <Card as="section" title="Tanlovlar">
           <MultiSelect label="Ish kunlari" :items="days" :default-value="[1, 3]" placeholder="Tanlang" />
+          <Field label="Narx">
+            <Slider
+              :default-value="[200000, 800000]"
+              :max="1000000"
+              :step="50000"
+              :format-options="{ style: 'currency', currency: 'UZS', maximumFractionDigits: 0 }"
+              show-value
+            />
+          </Field>
           <Combobox label="Viloyat" :items="regions" placeholder="Qidiring" />
           <CheckboxGroup label="Qoʻshimcha xizmatlar" :items="extras" :default-value="['call']" />
           <PinInput label="Tasdiqlash kodi" :count="4" otp />

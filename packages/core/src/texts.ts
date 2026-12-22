@@ -143,6 +143,12 @@ export interface Texts {
     /** Shown and said while more items load. */
     loading: string
   }
+  slider: {
+    /** The name of the first thumb of a range, after the label: "Price, Minimum". */
+    start: string
+    /** The name of the last thumb of a range. */
+    end: string
+  }
   pagination: {
     /** The name of the navigation. */
     label: string
@@ -299,6 +305,7 @@ export const en: Texts = {
   },
   numberInput: { increase: 'Increase', decrease: 'Decrease' },
   select: { loading: 'Loading more' },
+  slider: { start: 'Minimum', end: 'Maximum' },
   pagination: {
     label: 'Pagination',
     previous: 'Previous page',
@@ -409,6 +416,7 @@ export const uz: Texts = {
   },
   numberInput: { increase: 'Oshirish', decrease: 'Kamaytirish' },
   select: { loading: 'Yana yuklanmoqda' },
+  slider: { start: 'Eng kami', end: 'Eng ko‘pi' },
   pagination: {
     label: 'Sahifalar',
     previous: 'Oldingi sahifa',
@@ -534,6 +542,7 @@ export const ru: Texts = {
   },
   numberInput: { increase: 'Увеличить', decrease: 'Уменьшить' },
   select: { loading: 'Загрузка' },
+  slider: { start: 'Минимум', end: 'Максимум' },
   pagination: {
     label: 'Страницы',
     previous: 'Предыдущая страница',

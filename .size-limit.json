@@ -8,7 +8,7 @@
   {
     "name": "react/field + input",
     "path": ["packages/react/dist/field.js", "packages/react/dist/input.js"],
-    "limit": "2.16 kB",
+    "limit": "2.37 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -132,6 +132,12 @@
     "ignore": ["react", "react-dom"]
   },
   {
+    "name": "react/slider",
+    "path": "packages/react/dist/slider.js",
+    "limit": "15.56 kB",
+    "ignore": ["react", "react-dom"]
+  },
+  {
     "name": "react/avatar",
     "path": "packages/react/dist/avatar.js",
     "limit": "1.77 kB",
@@ -158,13 +164,13 @@
   {
     "name": "react/progress",
     "path": "packages/react/dist/progress.js",
-    "limit": "1.47 kB",
+    "limit": "1.69 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "react: everything",
     "path": "packages/react/dist/*.js",
-    "limit": "132.06 kB",
+    "limit": "138.61 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -194,7 +200,7 @@
   {
     "name": "vue/data-table",
     "path": "packages/vue/dist/data-table.js",
-    "limit": "9.19 kB",
+    "limit": "9.4 kB",
     "ignore": ["vue"]
   },
   {
@@ -228,15 +234,21 @@
     "ignore": ["vue"]
   },
   {
+    "name": "vue/slider",
+    "path": "packages/vue/dist/slider.js",
+    "limit": "15.77 kB",
+    "ignore": ["vue"]
+  },
+  {
     "name": "vue: everything",
     "path": "packages/vue/dist/*.js",
-    "limit": "137.37 kB",
+    "limit": "144.06 kB",
     "ignore": ["vue"]
   },
   {
     "name": "kit/kit.css",
     "path": "packages/kit/dist/kit.css",
     "rolldown": false,
-    "limit": "7.56 kB"
+    "limit": "7.86 kB"
   }
 ]

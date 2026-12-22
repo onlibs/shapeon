@@ -1977,6 +1977,100 @@ const Skeleton: PartComponent<"span">
 
 type SkeletonProps = PartProps<"span">;
 
+// @shapeon/vue/slider
+
+const Slider: <Value extends SliderValue>(props: SliderProps<Value>) => GenericResult<SliderProps<Value>, Record<string, never>>
+
+interface SliderApi<Props = Attrs> {
+    value: SliderValue;
+    values: number[];
+    dragging: boolean;
+    setValue(value: SliderValue): void;
+    focus(): void;
+    formatValue(value: number): string;
+    thumbLabel(index: number): string | undefined;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getControlProps(): Props;
+    getTrackProps(): Props;
+    getRangeProps(): Props;
+    getThumbProps(index: number): Props;
+    getInputProps(index: number): Props;
+    getValueTextProps(): Props;
+    getMarkerGroupProps(): Props;
+    getMarkerProps(value: number): Props;
+}
+
+const SliderControl: PartComponent<"div">
+
+type SliderControlProps = PartProps<"div">;
+
+const SliderLabel: PartComponent<"label">
+
+type SliderLabelProps = PartProps<"label">;
+
+const SliderMarker: PartComponent<"span", SliderMarkerOptions>
+
+const SliderMarkerGroup: PartComponent<"div">
+
+type SliderMarkerGroupProps = PartProps<"div">;
+
+interface SliderMarkerOptions {
+    value: number;
+}
+
+type SliderMarkerProps = PartProps<"span", SliderMarkerOptions>;
+
+interface SliderOptions<Value extends SliderValue = SliderValue> extends Omit<SliderOptions<Value>, "readOnly"> {
+    readonly?: boolean | undefined;
+}
+
+type SliderProps<Value extends SliderValue = SliderValue> = PartProps<"div", SliderRootOptions<Value> & {
+    marks?: readonly number[] | undefined;
+    showValue?: boolean | undefined;
+}>;
+
+const SliderRange: PartComponent<"div">
+
+type SliderRangeProps = PartProps<"div">;
+
+const SliderRoot: <Value extends SliderValue>(props: SliderRootProps<Value>) => GenericResult<SliderRootProps<Value>, DefaultSlot>
+
+interface SliderRootOptions<Value extends SliderValue = SliderValue> extends Omit<SliderOptions<Value>, "value">, GivenApi<UseSliderReturn> {
+    modelValue?: Value | undefined;
+    "onUpdate:modelValue"?: ((value: Value) => void) | undefined;
+    onValueChangeEnd?: ((value: Value) => void) | undefined;
+}
+
+type SliderRootProps<Value extends SliderValue = SliderValue> = PartProps<"div", SliderRootOptions<Value>>;
+
+const SliderThumb: PartComponent<"div", SliderThumbOptions>
+
+interface SliderThumbOptions {
+    index: number;
+}
+
+type SliderThumbProps = PartProps<"div", SliderThumbOptions>;
+
+const SliderTrack: PartComponent<"div">
+
+type SliderTrackProps = PartProps<"div">;
+
+type SliderValue = number | readonly number[];
+
+const SliderValueText: PartComponent<"span">
+
+type SliderValueTextProps = PartProps<"span">;
+
+function useSlider<Value extends SliderValue>(options?: MaybeRefOrGetter<UseSliderOptions<Value>>): UseSliderReturn;
+
+interface UseSliderOptions<Value extends SliderValue = SliderValue> extends SliderOptions<Value> {
+    onValueChange?: ((value: Value) => void) | undefined;
+    onValueChangeEnd?: ((value: Value) => void) | undefined;
+}
+
+type UseSliderReturn = ComputedRef<SliderApi<HTMLAttributes>>;
+
 // @shapeon/vue/switch
 
 const Switch: PartComponent<"label", SwitchRootOptions>
@@ -2207,6 +2301,10 @@ interface Texts {
     };
     select: {
         loading: string;
+    };
+    slider: {
+        start: string;
+        end: string;
     };
     pagination: {
         label: string;

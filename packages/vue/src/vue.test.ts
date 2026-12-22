@@ -40,6 +40,7 @@ import { Progress } from './progress'
 import { RadioGroup, useRadioGroup } from './radio-group'
 import { Select, useSelect } from './select'
 import { Skeleton } from './skeleton'
+import { Slider } from './slider'
 import { Switch, useSwitch } from './switch'
 import { Tabs, useTabs } from './tabs'
 import { Tag } from './tag'
@@ -1175,6 +1176,78 @@ it('checkbox group: a reset goes back to defaultValue, and a refused change is f
   expect(change.mock.calls).toEqual([[[2], { items: [items[1]] }]])
   // The app kept [1], and so does the form.
   expect(new FormData(find('form') as HTMLFormElement).getAll('days')).toEqual(['1'])
+})
+
+const thumbs = () => [...document.querySelectorAll<HTMLElement>('[role=slider]')]
+const key = async (element: HTMLElement | undefined, name: string) => {
+  element?.focus()
+  element?.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }))
+  await nextTick()
+  await nextTick()
+}
+
+it('slider: on the server, named by its field, each thumb of a range with its own name', async () => {
+  const html = await renderToString(
+    createSSRApp({
+      render: () =>
+        h(Field, { label: 'Price' }, () => h(Slider, { defaultValue: [100, 400], max: 500 })),
+    }),
+  )
+  expect(html.match(/role="slider"/g)).toHaveLength(2)
+  expect(html).toContain('aria-valuenow="400"')
+  expect(html).toContain('aria-label="Maximum"')
+  expect(warn).not.toHaveBeenCalled()
+})
+
+it('slider: v-model, keys, a number stays a number and a list a list', async () => {
+  const one = vi.fn()
+  const two = vi.fn()
+  const end = vi.fn()
+  await render(() => [
+    h(Slider, { 'aria-label': 'Volume', modelValue: 5, max: 10, 'onUpdate:modelValue': one }),
+    h(Slider, {
+      'aria-label': 'Price',
+      defaultValue: [2, 8],
+      max: 10,
+      'onUpdate:modelValue': two,
+      onValueChangeEnd: end,
+    }),
+  ])
+  const [volume, from, to] = thumbs()
+  await key(volume, 'ArrowRight')
+  expect(one.mock.lastCall).toEqual([6])
+  // The app has the last word.
+  expect(volume?.getAttribute('aria-valuenow')).toBe('5')
+  await key(to, 'ArrowLeft')
+  expect(two.mock.lastCall).toEqual([[2, 7]])
+  expect(from?.getAttribute('aria-label')).toBe('Price, Minimum')
+  expect(warn).not.toHaveBeenCalled()
+})
+
+it('slider: numbers in the language of the texts, and the form gets each thumb', async () => {
+  await render(() =>
+    h(ShapeonProvider, { texts: uz }, () =>
+      h('form', { 'aria-label': 'Filter' }, [
+        h(Slider, {
+          'aria-label': 'Narx',
+          name: 'price',
+          defaultValue: [1000, 250000],
+          max: 500000,
+          step: 1000,
+          formatOptions: { style: 'currency', currency: 'UZS', maximumFractionDigits: 0 },
+          showValue: true,
+          marks: [0, 500000],
+        }),
+      ]),
+    ),
+  )
+  const [from] = thumbs()
+  expect(from?.getAttribute('aria-valuetext')).toBe('1\u00a0000\u00a0so‘m')
+  expect(from?.getAttribute('aria-label')).toBe('Narx, Eng kami')
+  expect(find('[data-shapeon~="slider-value-text"]').textContent).toBe(
+    '1\u00a0000\u00a0so‘m – 250\u00a0000\u00a0so‘m',
+  )
+  expect(new FormData(find('form') as HTMLFormElement).getAll('price')).toEqual(['1000', '250000'])
 })
 
 it('number input: the form gets the plain number, and a refused change is undone', async () => {
