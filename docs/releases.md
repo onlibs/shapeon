@@ -6,6 +6,21 @@ description: What each Shapeon version brings, and how to update from the one be
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. The same notes are on [GitHub](https://github.com/onlibs/shapeon/releases), one release for each version. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
 
+## 0.5.0
+
+The asks of the first app that used the kit every day.
+
+- **Select clears**: `clearable` shows a button over the end of the trigger that empties the choice, and gives the focus back to the trigger. A disabled or read-only select shows none. With the parts, `SelectControl` holds `SelectTrigger` and `SelectClearTrigger`.
+- **Tags that go**: `onRemove` (`@remove` in Vue) gives a [Tag](/components/tag) a button that takes it out, named with its words ("Remove Toshkent"). When the tag is gone, now or after a request to a server, the focus moves on to the next tag.
+- **Several values in a Combobox**: `multiple` makes the value a list. The picked items show as tags before the input; the list stays open after a pick; Backspace in the empty input takes out the last one. Search, results from a server and long lists work as with one value, and a picked item stays a tag when the results leave it out.
+- **A range of so many days**: DateRangePicker takes `maxDays`. Once the first day is picked, the days too far from it cannot be the end, and a longer typed range is not taken.
+- **Typed days that cannot be chosen**: a typed day before `min`, after `max` or unavailable is no longer moved to the nearest one that can be, nor dropped. Its text stays, the input is marked invalid, and the form does not go until it is mended, with the reason in the language of the texts.
+
+To update:
+
+- A whole `Texts` of your own needs four new words: `select.clear`, `tag.remove`, `datePicker.unavailable` and `datePicker.tooLong`. Words given with `withTexts` or a provider's `texts` need nothing.
+- A typed day outside `min` and `max` was moved inside them; now it stays and is invalid. Code or tests that counted on the move need the day inside.
+
 ## 0.4.2
 
 - **Lists above a dialog**: in the kit, the lists of Select, MultiSelect and Combobox, the calendar of DatePicker, menus and tooltips open above a dialog. Under it, a click on an option hit the dialog's backdrop and closed the dialog. `--shapeon-popup-z-index` sets their layer, 10 above `--shapeon-dialog-z-index` by default.

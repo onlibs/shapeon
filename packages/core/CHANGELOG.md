@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0
+
+### Minor Changes
+
+- 3d61765: Combobox: `multiple` makes the value a list. The picked items show as tags before the input, each with a button that takes it out; the list stays open after a pick and the input empties for the next search; Backspace in the empty input takes out the last tag. Search, results from a server and long lists work as with one value, and a picked item stays a tag when server results leave it out. The form gets each value under the same name. New: `ComboboxTags`, `renderTag` / the `tag` slot, `ComboboxValue` and `ComboboxChange` types, and in the API `values`, `selected`, `removeValue`, `multiple` and `editable`. Without `multiple`, the types and the DOM are as before. The kit wraps the tags in the control.
+- a772238: DateRangePicker: `maxDays` is the longest range, with both ends counted. Once the first day is picked in the calendar, the days too far from it cannot be the end, and a longer typed range is not taken.
+  
+  DatePicker and DateRangePicker: a typed day that cannot be chosen (before `min`, after `max`, or unavailable) is no longer moved to the nearest day that can be, nor dropped. Its text stays, the input is marked `aria-invalid`, and the form does not go until it is mended, with the reason from the new texts `datePicker.unavailable` and `datePicker.tooLong`. Typing again, a pick or a new value from the app takes the mark off. The kit draws the control red while one of its inputs is marked. A full `Texts` of your own needs the two new texts.
+- 60ba86b: Select: `clearable` shows a button that empties the choice, over the end of the trigger, while something is selected; `clearLabel` names it (texts: `select.clear`). A click closes an open list, and the focus goes back to the trigger. A disabled or read-only select shows no button and cannot be emptied by it. A full `Texts` of your own needs the new `select.clear`; an override with `withTexts` does not. With the parts: `SelectControl` holds `SelectTrigger` and `SelectClearTrigger`. The kit draws the button with a new `--shapeon-icon-close`.
+- 589902e: Tag: `onRemove` (`@remove` in Vue) adds a button that takes the tag out, named by `removeLabel` and the tag's words ("Remove Toshkent"; texts: `tag.remove`). When the tag is gone, the focus moves to the next tag's button, or the one before. The core's `removeTag` does that for your own markup. The kit draws a cross in the tag's colour. A full `Texts` of your own needs the new `tag.remove`.
+
 ## 0.4.2
 
 ### Patch Changes
