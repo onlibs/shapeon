@@ -48,6 +48,7 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 | Component | Entry | For |
 |---|---|---|
 | [Tabs](./tabs) | `tabs` | Panels of one page, one at a time. |
+| [Accordion](./accordion) | `accordion` | Sections that open and close under their headings. |
 | [Pagination](./pagination) | `pagination` | Pages of a long list, with links for search engines. |
 | [Breadcrumbs](./breadcrumbs) | `breadcrumbs` | Where the page is in the site. |
 | [Avatar](./avatar) | `avatar` | A photo, or initials when there is none. |

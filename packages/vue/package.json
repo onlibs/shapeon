@@ -23,6 +23,11 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
+    "./accordion": {
+      "@shapeon/source": "./src/accordion.ts",
+      "types": "./dist/accordion.d.ts",
+      "import": "./dist/accordion.js"
+    },
     "./alert": {
       "@shapeon/source": "./src/alert.ts",
       "types": "./dist/alert.d.ts",
@@ -210,6 +215,10 @@
   "publishConfig": {
     "access": "public",
     "exports": {
+      "./accordion": {
+        "types": "./dist/accordion.d.ts",
+        "import": "./dist/accordion.js"
+      },
       "./alert": {
         "types": "./dist/alert.d.ts",
         "import": "./dist/alert.js"

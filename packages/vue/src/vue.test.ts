@@ -13,6 +13,7 @@ import {
   type VNodeChild,
 } from 'vue'
 import { renderToString } from 'vue/server-renderer'
+import { Accordion } from './accordion'
 import { Alert } from './alert'
 import { Avatar } from './avatar'
 import { Breadcrumbs } from './breadcrumbs'
@@ -865,6 +866,87 @@ it('looks: a card, a tag, a skeleton, and an empty state with the words of the t
   expect(withoutComments(find('section').outerHTML)).toBe(
     '<section data-shapeon="empty-state"></section>',
   )
+})
+
+const faq = [
+  { value: 1, label: 'One', content: 'Answer one' },
+  { value: 2, label: 'Two', content: () => h('b', 'Answer two') },
+  { value: 'off', label: 'Off', content: 'Never', disabled: true },
+]
+const triggers = () => [
+  ...document.querySelectorAll<HTMLButtonElement>('[data-shapeon~="accordion-trigger"]'),
+]
+const openText = () =>
+  [...document.querySelectorAll('[data-shapeon~="accordion-content"]:not([hidden])')].map(
+    (content) => content.textContent,
+  )
+const press = async (trigger: HTMLButtonElement | undefined) => {
+  trigger?.click()
+  await nextTick()
+  await nextTick()
+}
+
+it('accordion: on the server, the open item only, each trigger in a heading', async () => {
+  const html = await renderToString(
+    createSSRApp({
+      render: () => h(Accordion, { items: faq, defaultValue: [2], headingLevel: 2 }),
+    }),
+  )
+  expect(html).toContain('<b>Answer two</b>')
+  expect(html).not.toContain('Answer one')
+  expect(withoutComments(html)).toMatch(
+    /<h2[^>]* data-shapeon="accordion-heading"[^>]*><button[^>]* aria-expanded="true"/,
+  )
+  expect(warn).not.toHaveBeenCalled()
+})
+
+it('accordion: one open at a time, which closes again, with values of any kind', async () => {
+  const change = vi.fn()
+  const props = shallowRef<Record<string, unknown>>({ items: faq })
+  await render(() => h(Accordion as never, { ...props.value, 'onUpdate:modelValue': change }))
+  expect(openText()).toEqual([])
+  await press(triggers()[0])
+  expect(openText()).toEqual(['Answer one'])
+  await press(triggers()[1])
+  expect(openText()).toEqual(['Answer two'])
+  await press(triggers()[1])
+  expect(openText()).toEqual([])
+  expect(change.mock.calls).toEqual([[[1]], [[2]], [[]]])
+  expect(triggers()[2]?.disabled).toBe(true)
+  // The app has the last word.
+  props.value = { items: faq, modelValue: [2] }
+  await nextTick()
+  await press(triggers()[0])
+  expect(change.mock.lastCall).toEqual([[1]])
+  expect(openText()).toEqual(['Answer two'])
+  // Not a list, from plain JavaScript: nothing open, nothing thrown.
+  props.value = { items: faq, modelValue: '1' }
+  await nextTick()
+  await nextTick()
+  expect(openText()).toEqual([])
+  expect(warn).not.toHaveBeenCalled()
+})
+
+it('accordion: several open, and one that stays open', async () => {
+  const props = shallowRef<Record<string, unknown>>({
+    items: faq,
+    multiple: true,
+    defaultValue: [1],
+  })
+  await render(() => h(Accordion as never, props.value))
+  await press(triggers()[1])
+  expect(openText()).toEqual(['Answer one', 'Answer two'])
+  app?.unmount()
+  await render(() => h(Accordion, { items: faq, collapsible: false, defaultValue: [1] }))
+  expect(triggers()[0]?.getAttribute('aria-disabled')).toBe('true')
+  await press(triggers()[0])
+  expect(openText()).toEqual(['Answer one'])
+  expect(triggers()[1]?.getAttribute('aria-disabled')).toBeNull()
+  // Without `collapsible`, the open one closes again.
+  app?.unmount()
+  await render(() => h(Accordion, { items: faq, defaultValue: [1] }))
+  await press(triggers()[0])
+  expect(openText()).toEqual([])
 })
 
 it('tabs: late items, and values of any kind', async () => {

@@ -2,6 +2,42 @@
 
 // @shapeon/core
 
+interface AccordionApi<Props = Attrs> {
+    value: ItemValue[];
+    setValue(value: readonly ItemValue[]): void;
+    isOpen(value: ItemValue): boolean;
+    getRootProps(): Props;
+    getItemProps(item: AccordionItemOptions): Props;
+    getHeadingProps(): Props;
+    getTriggerProps(item: AccordionItemOptions): Props;
+    getContentProps(item: AccordionItemOptions): Props;
+    getIndicatorProps(item: AccordionItemOptions): Props;
+}
+
+interface AccordionItemOptions {
+    value: ItemValue;
+    disabled?: boolean | undefined;
+}
+
+const accordionMachine: Machine
+
+function accordionMachineProps(id: string, options: AccordionOptions, memory: AccordionMemory, onValueChange: (value: ItemValue[]) => void): Defined<Props>;
+
+interface AccordionMemory {
+    values: Map<string, ItemValue>;
+}
+
+const accordionOptionKeys: Record<keyof AccordionOptions, true>
+
+interface AccordionOptions<Value extends ItemValue = ItemValue> {
+    value?: readonly Value[] | undefined;
+    defaultValue?: readonly Value[] | undefined;
+    multiple?: boolean | undefined;
+    collapsible?: boolean | undefined;
+    disabled?: boolean | undefined;
+    dir?: "ltr" | "rtl" | undefined;
+}
+
 function afterExit(element: Element, done: () => void): () => void;
 
 const alertAttrs: ({ type }: AlertOptions, role: unknown) => Attrs
@@ -245,6 +281,8 @@ interface ComboboxState<Item extends ItemData = ItemData> {
     item: Item | null;
     text: string;
 }
+
+function connectAccordion<Props = Attrs>(service: Service, options: AccordionOptions, memory: AccordionMemory, normalize: Normalize): AccordionApi<Props>;
 
 function connectAvatar<Props = Attrs>(options: AvatarOptions, status: AvatarStatus, onResult: (result: AvatarResult) => void, normalize: Normalize): AvatarApi<Props>;
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Accordion } from '@shapeon/vue/accordion'
 import { Alert } from '@shapeon/vue/alert'
 import { Avatar } from '@shapeon/vue/avatar'
 import { Breadcrumbs } from '@shapeon/vue/breadcrumbs'
@@ -110,6 +111,17 @@ const tabs = [
   { value: 'log', label: 'Faollik', content: 'Kuryer yoʻlga chiqdi. Taxminiy vaqt: 40 daqiqa.' },
   { value: 'more', label: 'Sozlamalar', content: 'Bu buyurtma uchun xabarnomalar yoqilgan.' },
   { value: 'off', label: 'Arxiv', content: '', disabled: true },
+]
+
+const questions = [
+  {
+    value: 'delivery',
+    label: 'Yetkazib berish qancha vaqt oladi?',
+    content: 'Toshkent boʻylab ikki kun.',
+  },
+  { value: 'payment', label: 'Qanday toʻlash mumkin?', content: 'Karta yoki naqd pul bilan.' },
+  { value: 'return', label: 'Buyurtmani qaytarsa boʻladimi?', content: 'Oʻn toʻrt kun ichida.' },
+  { value: 'off', label: 'Ulgurji savdo', content: '', disabled: true },
 ]
 
 const saving = ref(false)
@@ -243,6 +255,10 @@ const page = ref(3)
             label="Ixcham jadval"
             :default-query="{ pageSize: 4 }"
           />
+        </Card>
+
+        <Card as="section">
+          <Accordion :items="questions" :default-value="['delivery']" :heading-level="2" />
         </Card>
 
         <Card as="section">
