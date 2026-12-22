@@ -149,3 +149,23 @@ test("the field's label opens the picker, and its description reaches the button
   ])
   expect(chooser.isMultiple()).toBe(false)
 })
+
+test('a file dropped on the list is taken, as on the zone', async ({ page, browserName }) => {
+  // Chromium gives no entries for a DataTransfer made by a script; a real drop has them.
+  test.skip(browserName === 'chromium', 'No files in a drop made by a script.')
+  await input(page, 1).setInputFiles([file('first.pdf', 10, 'application/pdf')])
+  const root = dropzone(page, 1).locator(
+    'xpath=ancestor::*[contains(concat(" ", @data-shapeon, " "), " file-upload-root ")]',
+  )
+  const item = root.locator('[data-shapeon~="file-upload-item"]').first()
+  await expect(item).toBeVisible()
+  const transfer = await page.evaluateHandle(() => {
+    const data = new DataTransfer()
+    data.items.add(new File(['second'], 'second.pdf', { type: 'application/pdf' }))
+    return data
+  })
+  await item.dispatchEvent('dragover', { dataTransfer: transfer })
+  await item.dispatchEvent('drop', { dataTransfer: transfer })
+  await expect(root.getByText('second.pdf', { exact: true })).toBeVisible()
+  await expect(dropzone(page, 1)).not.toHaveAttribute('data-dragging')
+})

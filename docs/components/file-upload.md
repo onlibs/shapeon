@@ -98,7 +98,7 @@ Give `name`, and the form sends the files through a hidden `<input type="file">`
 | <kbd>Tab</kbd> | Moves to the Choose button, then to each Remove button. |
 | <kbd>Enter</kbd>, <kbd>Space</kbd> | On the Choose button, opens the browser's file picker. |
 
-The drop zone takes drops and mouse clicks, but is not a button itself: the Choose button inside it is the way for the keyboard and for screen readers, since a button inside a button is announced badly. Each Remove button is named with its file (`Remove photo.png`). The list of refused files is a live region: screen readers hear the reasons after each pick, also for the same file twice. A file dropped outside the zone does not make the browser open it.
+The drop zone takes drops and mouse clicks, but is not a button itself: the Choose button inside it is the way for the keyboard and for screen readers, since a button inside a button is announced badly. Each Remove button is named with its file (`Remove photo.png`). The list of refused files is a live region: screen readers hear the reasons after each pick, also for the same file twice. A file dropped on the list of files, or anywhere else in the component, is taken as on the zone; one dropped outside the component does not make the browser open it.
 
 ## Styling
 

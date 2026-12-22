@@ -280,7 +280,19 @@ export function connectFileUpload<Props = Attrs>(
     sizeText: (file) => fileSizeText(file.size, options.locale, numbers),
     rejectionText: (rejection) => rejectionText(rejection, options, texts, numbers),
     createFileUrl: api.createFileUrl,
-    getRootProps: () => part('root', api.getRootProps()),
+    getRootProps: () => {
+      // A file dropped on the list, or anywhere else in the component, is taken as on the zone,
+      // where it was lost. Only files: a text or a link dropped there keeps its own way. The zone
+      // stops its own drops, so none is taken twice.
+      const zone = api.getDropzoneProps() as Record<string, (event: DragEvent) => void>
+      const files = (event: DragEvent) =>
+        Array.from(event.dataTransfer?.types ?? []).includes('Files')
+      return part('root', api.getRootProps(), {
+        onDragOver: (event: DragEvent) => files(event) && zone.onDragOver?.(event),
+        onDragLeave: zone.onDragLeave,
+        onDrop: (event: DragEvent) => files(event) && zone.onDrop?.(event),
+      })
+    },
     getLabelProps: () => part('label', api.getLabelProps()),
     getDropzoneProps: () => {
       // Not a button: it holds the trigger, a button for the keyboard, and a button in a button

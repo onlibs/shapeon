@@ -204,6 +204,8 @@ const page = ref(3)
                 <Field label="Manzil">
                   <Input name="address" placeholder="Koʻcha, uy" />
                 </Field>
+                <Combobox label="Hudud" :items="regions" placeholder="Qidiring" />
+                <DatePicker label="Yetkazish kuni" />
               </Dialog>
               <ConfirmDialog trigger="Oʻchirish" title="Buyurtmani oʻchirasizmi?" description="Buni qaytarib boʻlmaydi." confirm-label="Ha, oʻchirish" />
             </div>
