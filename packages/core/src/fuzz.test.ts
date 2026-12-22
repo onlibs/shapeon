@@ -146,6 +146,7 @@ describe('fuzz: masks', () => {
     '***-***',
   ].map(readMask)
 
+  // A second here, several on a slow runner with the other tests beside it: 30 s, not 5.
   it('keeps any paste, typing or value from a server inside the mask', () => {
     const r = random(5)
     for (let i = 0; i < runs; i++) {
@@ -173,7 +174,7 @@ describe('fuzz: masks', () => {
         expect(edit.caret).toBeLessThanOrEqual(edit.text.length)
       }
     }
-  })
+  }, 30_000)
 })
 
 describe('fuzz: data table address', () => {
