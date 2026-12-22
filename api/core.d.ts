@@ -1283,6 +1283,8 @@ function readMask(mask: string): Mask;
 
 function rejectionText(rejection: FileRejection, options: Pick<FileUploadOptions, "maxFiles" | "maxFileSize" | "minFileSize" | "locale">, texts?: Texts["fileUpload"], numbers?: NumberWords): string;
 
+function removeTag(button: HTMLElement, remove: () => void): void;
+
 function resetComboboxText(service: Service, text: string): void;
 
 function resetPinInput(service: Service, value: unknown): void;
@@ -1588,6 +1590,9 @@ interface Texts {
     select: {
         loading: string;
         clear: string;
+    };
+    tag: {
+        remove: string;
     };
     slider: {
         start: string;
