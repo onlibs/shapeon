@@ -6,6 +6,18 @@ description: What each Shapeon version brings, and how to update from the one be
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. The same notes are on [GitHub](https://github.com/onlibs/shapeon/releases), one release for each version. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
 
+## 0.4.0
+
+- **Accordion**: sections that open and close under their headings, one at a time or several (`multiple`), one that stays open (`collapsible={false}`). Each trigger stands in a heading (`headingLevel`), the arrow keys, Home and End move between them, and only open content is drawn unless `keepMounted`.
+- **Slider**: a number, or a range of numbers, chosen by dragging a thumb or with the keys. A number gives one thumb, a list several, and the change handler gets back the shape it was given; `onValueChangeEnd` once at the end of a drag. In a Field and in a form, numbers in the language of the texts with `formatOptions`, the two thumbs of a range named "Minimum" and "Maximum" (Uzbek and Russian too), thumbs in place already in the server's HTML.
+- **Thousands of items**: Select, Combobox and MultiSelect take `virtual`, and draw only the items in view; the keyboard reaches every one, and screen readers hear where it stands among all.
+- **Safe against hostile input**: links that run code are refused (`javascript:`, `data:` and the others, however they are written), long text is cut where parsers read it, the words of a language come only for known groups, and the parsers of dates, numbers, masks and the query are fuzz tested. `SECURITY.md` says how to report a problem.
+- **An MCP server**: [`@shapeon/mcp`](/guide/ai#an-mcp-server) answers AI assistants about Shapeon from the docs of its own version, without the network.
+- **Write an adapter**: [a guide](/guide/adapters) to the contract of the core, with a framework-free example and the browser tests for any adapter.
+- **Update from 0.x**: [a guide](/guide/migrate) to the names that changed.
+
+To update: DatePicker and DateRangePicker take `previousLabel` for the button to the month before, as Pagination names it; `prevLabel` still works, says so once in development, and goes in 1.0.
+
 ## 0.3.1
 
 - **The logo**: the docs show the Shapeon mark in their bar, with favicons for the browser and the home screen, and a picture when a link to the docs is shared.
