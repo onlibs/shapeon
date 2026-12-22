@@ -37,6 +37,7 @@ import { Tooltip } from '@shapeon/vue/tooltip'
 import { ref, watchEffect } from 'vue'
 import { orders } from '../data'
 
+const filters = ref(['Toshkent', 'Arzon', 'Yetkazish bepul'])
 const modes = [
   { value: 'light', label: 'Yorugʻ' },
   { value: 'dark', label: 'Toʻq' },
@@ -227,6 +228,9 @@ const page = ref(3)
               <Tag type="success">Yetkazildi</Tag>
               <Tag type="warning">Kutilmoqda</Tag>
               <Tag type="error">Bekor qilingan</Tag>
+            </div>
+            <div class="row" data-testid="filters">
+              <Tag v-for="f in filters" :key="f" type="accent" @remove="filters = filters.filter((x) => x !== f)">{{ f }}</Tag>
             </div>
             <Progress label="Yuklanmoqda" :value="64" />
             <Progress aria-label="Kutilmoqda" />

@@ -145,6 +145,10 @@ export interface Texts {
     /** The button that empties the choice. */
     clear: string
   }
+  tag: {
+    /** The button that takes a tag out; the tag's words follow: `Remove Paid`. */
+    remove: string
+  }
   slider: {
     /** The name of the first thumb of a range, after the label: "Price, Minimum". */
     start: string
@@ -307,6 +311,7 @@ export const en: Texts = {
   },
   numberInput: { increase: 'Increase', decrease: 'Decrease' },
   select: { loading: 'Loading more', clear: 'Clear' },
+  tag: { remove: 'Remove' },
   slider: { start: 'Minimum', end: 'Maximum' },
   pagination: {
     label: 'Pagination',
@@ -418,6 +423,7 @@ export const uz: Texts = {
   },
   numberInput: { increase: 'Oshirish', decrease: 'Kamaytirish' },
   select: { loading: 'Yana yuklanmoqda', clear: 'Tozalash' },
+  tag: { remove: 'Olib tashlash' },
   slider: { start: 'Eng kami', end: 'Eng ko‘pi' },
   pagination: {
     label: 'Sahifalar',
@@ -544,6 +550,7 @@ export const ru: Texts = {
   },
   numberInput: { increase: 'Увеличить', decrease: 'Уменьшить' },
   select: { loading: 'Загрузка', clear: 'Очистить' },
+  tag: { remove: 'Удалить' },
   slider: { start: 'Минимум', end: 'Максимум' },
   pagination: {
     label: 'Страницы',

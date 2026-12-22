@@ -2314,6 +2314,9 @@ interface Texts {
         loading: string;
         clear: string;
     };
+    tag: {
+        remove: string;
+    };
     slider: {
         start: string;
         end: string;
@@ -2351,6 +2354,8 @@ const Tag: PartComponent<"span", TagOptions>
 
 interface TagOptions {
     type?: TagType | undefined;
+    onRemove?: (() => void) | undefined;
+    removeLabel?: string | undefined;
 }
 
 type TagProps = PartProps<"span", TagOptions>;
