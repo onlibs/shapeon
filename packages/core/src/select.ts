@@ -67,6 +67,8 @@ export interface SelectOptions<Item extends ItemData = ItemData> extends Control
   loading?: boolean | undefined
   /** Shown and said while more items load. Default: the provider's texts, else `Loading more`. */
   loadingLabel?: string | undefined
+  /** The name of the button that empties the choice. Default: the provider's texts, else `Clear`. */
+  clearLabel?: string | undefined
   /**
    * Draws only the items in view and a few around them, for lists of thousands. The list needs a
    * height of its own (`max-height`, as the kit gives it); items have one height. `itemHeight` is
@@ -90,6 +92,7 @@ export const selectOptionKeys: Record<keyof SelectOptions, true> =
     hasMore: true,
     loading: true,
     loadingLabel: true,
+    clearLabel: true,
     virtual: true,
   }))
 
@@ -128,6 +131,7 @@ export function selectMachineProps<Item extends ItemData>(
   items: SelectCollection,
   handlers: SelectHandlers<Item>,
   field: FieldControl | undefined,
+  texts: Texts['select'] = en.select,
 ): Defined<EngineProps> {
   const {
     id: ownId,
@@ -139,6 +143,7 @@ export function selectMachineProps<Item extends ItemData>(
     hasMore: _hasMore,
     loading: _loading,
     loadingLabel: _loadingLabel,
+    clearLabel,
     virtual,
     ...rest
   } = options
@@ -157,6 +162,7 @@ export function selectMachineProps<Item extends ItemData>(
     value: toKeys(value),
     defaultValue: toKeys(defaultValue),
     positioning: { placement: placement ?? 'bottom-start', gutter: offset ?? 8 },
+    translations: { clearTriggerLabel: clearLabel ?? texts.clear },
     onValueChange: (details) => {
       const item = (details.items[0] ?? null) as Item | null
       handlers.onValueChange(item ? item.value : null, { item })
@@ -191,6 +197,14 @@ export interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
   getLabelProps(): Props
   getTriggerProps(): Props
   getValueProps(): Props
+  /** Holds the trigger and the clear button, so the button can sit over the trigger's end. */
+  getControlProps(): Props
+  /**
+   * The button that empties the choice, closes the list and gives the focus back to the trigger.
+   * Put it next to the trigger, not in it. Hidden while nothing is selected, and in a disabled or
+   * read-only select.
+   */
+  getClearTriggerProps(): Props
   getPositionerProps(): Props
   getContentProps(): Props
   /** Whether more items are on their way (`loading`). */
@@ -309,6 +323,24 @@ export function connectSelect<Item extends ItemData, Props = Attrs>(
         'aria-readonly': service.prop('readOnly') || undefined,
       }),
     getValueProps: () => part('value', api.getValueTextProps()),
+    getControlProps: () => part('control', api.getControlProps()),
+    getClearTriggerProps: () => {
+      // The engine empties a read-only select too, and only greys the button of a disabled one
+      // (also in a disabled fieldset, which `api.disabled` counts).
+      const locked = api.disabled || !!service.prop('readOnly')
+      const attrs = api.getClearTriggerProps() as Attrs
+      const click = attrs.onClick as ((event: unknown) => void) | undefined
+      return part('clear-trigger', attrs, {
+        // A value whose item is still loading shows the placeholder: nothing to clear in sight.
+        hidden: locked || item === null,
+        onClick: (event: unknown) => {
+          if (locked) return
+          click?.(event)
+          // The engine leaves an open list open, its highlight on the item just cleared.
+          if (api.open) api.setOpen(false)
+        },
+      })
+    },
     getPositionerProps: () => {
       const attrs = api.getPositionerProps() as Attrs
       return part('positioner', attrs, positionerStyle(attrs))

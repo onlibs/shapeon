@@ -77,6 +77,41 @@ test('read only and disabled selects do not change', async ({ page }) => {
   await expect(page.getByRole('listbox')).toHaveCount(0)
   await expect(readOnly).toHaveText('Oʻzbekcha')
   await expect(page.getByRole('combobox', { name: 'Disabled select' })).toBeDisabled()
+  // Both are clearable, and neither shows the button: nothing can be emptied.
+  for (const name of ['Read only', 'Disabled select']) {
+    const root = page.locator('[data-shapeon~="select-root"]', {
+      has: page.getByRole('combobox', { name }),
+    })
+    await expect(root.locator('[data-shapeon~="select-clear-trigger"]')).toHaveCount(1)
+    await expect(root.locator('[data-shapeon~="select-clear-trigger"]')).toBeHidden()
+  }
+})
+
+test('a clearable select empties its choice with its button, by mouse and from the keyboard', async ({
+  page,
+  browserName,
+}) => {
+  const trigger = page.getByRole('combobox', { name: 'Clearable language' })
+  const root = page.locator('[data-shapeon~="select-root"]', { has: trigger })
+  const clear = root.getByRole('button', { name: 'Clear' })
+  await expect(trigger).toHaveText('Русский')
+  await clear.click()
+  await expect(trigger).toHaveText('None')
+  await expect(clear).toBeHidden()
+  // The button is gone: the focus goes back to the trigger, not to the page.
+  await expect(trigger).toBeFocused()
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+
+  await page.keyboard.press('Enter')
+  await page.getByRole('option', { name: 'English' }).click()
+  await expect(trigger).toHaveText('English')
+  await expect(clear).toBeVisible()
+  await trigger.focus()
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+  await expect(clear).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(trigger).toHaveText('None')
+  await expect(trigger).toBeFocused()
 })
 
 test('a virtual list draws only what is in view, and the keyboard reaches every item', async ({

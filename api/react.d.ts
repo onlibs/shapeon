@@ -1725,7 +1725,7 @@ type ItemValue = string | number;
 
 type PortalTarget = boolean | HTMLElement | (() => HTMLElement | null);
 
-function Select<Item extends ItemData>({ label, placeholder, renderItem, renderLoading, ...root }: SelectProps<Item>): ReactNode;
+function Select<Item extends ItemData>({ label, placeholder, clearable, renderItem, renderLoading, ...root }: SelectProps<Item>): ReactNode;
 
 interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     open: boolean;
@@ -1739,6 +1739,8 @@ interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     getLabelProps(): Props;
     getTriggerProps(): Props;
     getValueProps(): Props;
+    getControlProps(): Props;
+    getClearTriggerProps(): Props;
     getPositionerProps(): Props;
     getContentProps(): Props;
     loading: boolean;
@@ -1762,11 +1764,19 @@ interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     }[];
 }
 
+const SelectClearTrigger: PartComponent<"button">
+
+type SelectClearTriggerProps = PartProps<"button">;
+
 const SelectContent: PartComponent<"div", SelectContentOptions>
 
 type SelectContentOptions = PopupContentOptions;
 
 type SelectContentProps = PartProps<"div", SelectContentOptions>;
+
+const SelectControl: PartComponent<"div">
+
+type SelectControlProps = PartProps<"div">;
 
 const SelectItem: PartComponent<"div", SelectItemOptions>
 
@@ -1801,6 +1811,7 @@ interface SelectOptions<Item extends ItemData = ItemData> extends ControlOptions
     hasMore?: boolean | undefined;
     loading?: boolean | undefined;
     loadingLabel?: string | undefined;
+    clearLabel?: string | undefined;
     virtual?: VirtualListOption;
 }
 
@@ -1809,6 +1820,7 @@ type SelectPlacement = "top" | "top-start" | "top-end" | "bottom" | "bottom-star
 type SelectProps<Item extends ItemData = ItemData> = SelectRootProps<Item> & {
     label?: ReactNode;
     placeholder?: ReactNode;
+    clearable?: boolean | undefined;
     renderItem?: ((item: Item) => ReactNode) | undefined;
     renderLoading?: (() => ReactNode) | undefined;
 };
@@ -2161,6 +2173,7 @@ interface Texts {
     };
     select: {
         loading: string;
+        clear: string;
     };
     slider: {
         start: string;

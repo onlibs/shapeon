@@ -156,7 +156,7 @@ const page = ref(3)
             <MaskInput name="phone" mask="+998 (##) ###-##-##" placeholder="+998 (__) ___-__-__" />
           </Field>
           <div class="two">
-            <Select label="Shahar" :items="cities" placeholder="Tanlang" :default-value="1" />
+            <Select label="Shahar" :items="cities" placeholder="Tanlang" :default-value="1" clearable />
             <DatePicker label="Yetkazish sanasi" default-value="2026-12-18" />
           </div>
           <div class="two">

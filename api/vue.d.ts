@@ -1862,6 +1862,8 @@ interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     getLabelProps(): Props;
     getTriggerProps(): Props;
     getValueProps(): Props;
+    getControlProps(): Props;
+    getClearTriggerProps(): Props;
     getPositionerProps(): Props;
     getContentProps(): Props;
     loading: boolean;
@@ -1885,11 +1887,19 @@ interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     }[];
 }
 
+const SelectClearTrigger: PartComponent<"button">
+
+type SelectClearTriggerProps = PartProps<"button">;
+
 const SelectContent: PartComponent<"div", SelectContentOptions>
 
 type SelectContentOptions = PopupContentOptions;
 
 type SelectContentProps = PartProps<"div", SelectContentOptions>;
+
+const SelectControl: PartComponent<"div">
+
+type SelectControlProps = PartProps<"div">;
 
 const SelectItem: PartComponent<"div", SelectItemOptions>
 
@@ -1919,6 +1929,7 @@ type SelectPlacement = "top" | "top-start" | "top-end" | "bottom" | "bottom-star
 type SelectProps<Item extends ItemData = ItemData> = PartProps<"div", OptionsOrApi<SelectRootOptions<Item>, UseSelectReturn<Item>> & {
     label?: string | undefined;
     placeholder?: string | undefined;
+    clearable?: boolean | undefined;
     autofocus?: boolean | undefined;
 }>;
 
@@ -2301,6 +2312,7 @@ interface Texts {
     };
     select: {
         loading: string;
+        clear: string;
     };
     slider: {
         start: string;

@@ -74,7 +74,7 @@
   {
     "name": "react/select",
     "path": "packages/react/dist/select.js",
-    "limit": "31.91 kB",
+    "limit": "32.14 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -242,13 +242,13 @@
   {
     "name": "vue: everything",
     "path": "packages/vue/dist/*.js",
-    "limit": "144.06 kB",
+    "limit": "144.38 kB",
     "ignore": ["vue"]
   },
   {
     "name": "kit/kit.css",
     "path": "packages/kit/dist/kit.css",
     "rolldown": false,
-    "limit": "7.86 kB"
+    "limit": "8.19 kB"
   }
 ]

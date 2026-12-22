@@ -1321,6 +1321,8 @@ interface SelectApi<Item extends ItemData = ItemData, Props = Attrs> {
     getLabelProps(): Props;
     getTriggerProps(): Props;
     getValueProps(): Props;
+    getControlProps(): Props;
+    getClearTriggerProps(): Props;
     getPositionerProps(): Props;
     getContentProps(): Props;
     loading: boolean;
@@ -1359,7 +1361,7 @@ interface SelectHandlers<Item extends ItemData = ItemData> {
 
 const selectMachine: Machine
 
-function selectMachineProps<Item extends ItemData>(id: string, options: Omit<SelectOptions<Item>, "items">, items: SelectCollection, handlers: SelectHandlers<Item>, field: FieldControl | undefined): Defined<Props>;
+function selectMachineProps<Item extends ItemData>(id: string, options: Omit<SelectOptions<Item>, "items">, items: SelectCollection, handlers: SelectHandlers<Item>, field: FieldControl | undefined, texts?: Texts["select"]): Defined<Props>;
 
 const selectOptionKeys: Record<keyof SelectOptions, true>
 
@@ -1376,6 +1378,7 @@ interface SelectOptions<Item extends ItemData = ItemData> extends ControlOptions
     hasMore?: boolean | undefined;
     loading?: boolean | undefined;
     loadingLabel?: string | undefined;
+    clearLabel?: string | undefined;
     virtual?: VirtualListOption;
 }
 
@@ -1584,6 +1587,7 @@ interface Texts {
     };
     select: {
         loading: string;
+        clear: string;
     };
     slider: {
         start: string;
