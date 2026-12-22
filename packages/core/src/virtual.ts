@@ -88,3 +88,97 @@ export function virtualItems(
   if (count > next) items.push({ space: (count - next) * pitch, at: next })
   return items
 }
+
+/** A long list of choices drawn in part: `virtual` of Select, Combobox and MultiSelect. */
+export interface VirtualListOptions {
+  /** The height of one item in pixels, until it is measured. Default 36. */
+  itemHeight?: number | undefined
+  /** Items drawn above and below those in view. Default 6. */
+  overscan?: number | undefined
+}
+
+/** `virtual` as the app gives it: on, off, or on with settings. */
+export type VirtualListOption = boolean | VirtualListOptions | undefined
+
+/** The settings of a virtual list, or `undefined` when the list draws every item. */
+export function virtualListOf(option: VirtualListOption): VirtualListOptions | undefined {
+  if (!option) return undefined
+  return option === true ? {} : option
+}
+
+/** The height of an item before one is measured. */
+export const virtualItemHeight = 36
+
+/**
+ * The height of an option in a list, from the first two drawn one after the other (by
+ * `aria-posinset`), else the height of the first. Read from the layout, not from the screen: a
+ * list that opens with a scale animation is not smaller for it.
+ */
+export function optionPitch(list: Element): number | undefined {
+  const options = list.querySelectorAll<HTMLElement>('[role="option"][aria-posinset]')
+  const [first, second] = [options[0], options[1]]
+  if (!first) return undefined
+  const next = Number(first.getAttribute('aria-posinset')) + 1
+  const pitch =
+    second && Number(second.getAttribute('aria-posinset')) === next
+      ? second.offsetTop - first.offsetTop
+      : first.offsetHeight
+  // Less than a few pixels is no item that someone can click: not laid out yet.
+  return pitch >= 4 ? pitch : undefined
+}
+
+/** What a list says of itself, for the items to draw: where it is scrolled and how high it is. */
+export interface ListBox {
+  offset: number
+  viewport: number
+  /** The measured height of an item, if one is drawn. */
+  size: number | undefined
+}
+
+/**
+ * Reads a list. A list is never taller than the window: before its `max-height` applies (in the
+ * first frame of a popup, in some browsers) it is as tall as all its items, and would draw them.
+ */
+export function measureList(list: HTMLElement): ListBox {
+  const window = list.ownerDocument.defaultView
+  const tallest = window && window.innerHeight > 0 ? window.innerHeight : Number.POSITIVE_INFINITY
+  return {
+    offset: list.scrollTop,
+    viewport: Math.min(list.clientHeight, tallest),
+    size: optionPitch(list),
+  }
+}
+
+/** Scrolls a list as little as it takes for the item at `index` to be in view, for the keyboard. */
+export function scrollToItem(
+  list: HTMLElement | null,
+  index: number,
+  fallback?: number | undefined,
+): void {
+  if (!list || !Number.isInteger(index) || index < 0) return
+  const size = optionPitch(list) ?? fallback ?? virtualItemHeight
+  // The items start below the padding of the list.
+  const top = (Number.parseFloat(getComputedStyle(list).paddingTop) || 0) + index * size
+  if (top < list.scrollTop) list.scrollTop = top
+  else if (top + size > list.scrollTop + list.clientHeight)
+    list.scrollTop = top + size - list.clientHeight
+}
+
+/** The items of a virtual list to draw, with the empty space around them. */
+export function virtualListItems(
+  settings: VirtualListOptions,
+  count: number,
+  box: ListBox,
+  keep: number | undefined,
+): VirtualItem[] {
+  const size = box.size ?? settings.itemHeight ?? virtualItemHeight
+  const indexes = virtualIndexes({
+    count,
+    size,
+    viewport: box.viewport,
+    offset: box.offset,
+    overscan: settings.overscan,
+    keep,
+  })
+  return virtualItems(indexes, count, size)
+}

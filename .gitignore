@@ -23,3 +23,4 @@ test-results/
 *.log
 # Tarballs from `pnpm pack`, as made for a first publish by hand.
 *.tgz
+packages/mcp/data/

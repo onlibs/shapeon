@@ -82,6 +82,7 @@ export default defineConfig({
             { text: 'Build your own kit', link: '/guide/own-kit' },
             { text: 'Texts and languages', link: '/guide/texts' },
             { text: 'Server rendering', link: '/guide/ssr' },
+            { text: 'Write an adapter', link: '/guide/adapters' },
             { text: 'Accessibility', link: '/guide/accessibility' },
             { text: 'Working with AI', link: '/guide/ai' },
             { text: 'Update from 0.x', link: '/guide/migrate' },

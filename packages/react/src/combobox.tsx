@@ -47,6 +47,7 @@ import { isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 import { type PopupContentOptions, type PortalTarget, usePopup } from './internal/popup'
 import { useTexts } from './internal/texts'
+import { useVirtualList } from './internal/virtual-list'
 
 export type { ComboboxApi, ComboboxOptions, ComboboxPlacement, ItemData, ItemValue, PortalTarget }
 
@@ -323,9 +324,7 @@ export const ComboboxContent: PartComponent<'div', ComboboxContentOptions> =
       combobox.getContentProps,
       () => (
         <>
-          {combobox.matches.map((item) => (
-            <ComboboxItem key={item.value} item={item} />
-          ))}
+          <ComboboxItems />
           <ComboboxLoading />
           <ComboboxEmpty />
         </>
@@ -438,19 +437,49 @@ export function Combobox<Item extends ItemData>({
   )
 }
 
+/** The matches: all of them, or with `virtual` those in view and space for the rest. */
+function ComboboxItems({ render }: { render?: ((item: ItemData) => ReactNode) | undefined }) {
+  const combobox = useComboboxContext('ComboboxContent')
+  const matches = combobox.matches
+  const drawn = useVirtualList(
+    combobox.virtual,
+    combobox.open,
+    combobox.contentId,
+    matches.length,
+    combobox.highlightedIndex,
+  )
+  const one = (item: ItemData) => (
+    <ComboboxItem key={item.value} item={item}>
+      {render?.(item)}
+    </ComboboxItem>
+  )
+  if (!drawn) return <>{matches.map(one)}</>
+  return (
+    <>
+      {drawn.map((entry) =>
+        'index' in entry ? (
+          one(matches[entry.index] as ItemData)
+        ) : (
+          <div
+            key={`space-${entry.at}`}
+            aria-hidden="true"
+            data-shapeon="combobox-space"
+            style={{ height: entry.space }}
+          />
+        ),
+      )}
+    </>
+  )
+}
+
 /** The matching items, the loading part and the empty part, with the user's content. */
 function ComboboxRenderedItems<Item extends ItemData>(props: {
   renderItem: ((item: Item) => ReactNode) | undefined
   renderLoading: (() => ReactNode) | undefined
 }): ReactNode {
-  const combobox = useComboboxContext('ComboboxContent') as UseComboboxReturn<Item>
   return (
     <>
-      {combobox.matches.map((item) => (
-        <ComboboxItem key={item.value} item={item}>
-          {props.renderItem?.(item)}
-        </ComboboxItem>
-      ))}
+      <ComboboxItems render={props.renderItem as ((item: ItemData) => ReactNode) | undefined} />
       <ComboboxLoading>{props.renderLoading?.()}</ComboboxLoading>
       <ComboboxEmpty />
     </>

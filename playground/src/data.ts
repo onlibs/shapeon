@@ -41,6 +41,15 @@ export const years: { value: number; label: string }[] = Array.from({ length: 10
   label: String(2026 - i),
 }))
 
+/** A long list, drawn in part with `virtual`. */
+export const manyItems: { value: number; label: string }[] = Array.from(
+  { length: 5000 },
+  (_, i) => ({
+    value: i + 1,
+    label: `Item ${i + 1}`,
+  }),
+)
+
 export const plans = [
   { value: 1, label: 'Free', price: 0 },
   { value: 2, label: 'Team', price: 20 },

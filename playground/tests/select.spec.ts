@@ -78,3 +78,33 @@ test('read only and disabled selects do not change', async ({ page }) => {
   await expect(readOnly).toHaveText('Oʻzbekcha')
   await expect(page.getByRole('combobox', { name: 'Disabled select' })).toBeDisabled()
 })
+
+test('a virtual list draws only what is in view, and the keyboard reaches every item', async ({
+  page,
+}) => {
+  const trigger = page.getByRole('combobox', { name: 'Many items' })
+  await trigger.click()
+  const list = page.getByRole('listbox')
+  await expect(page.getByRole('option', { name: 'Item 1', exact: true })).toBeVisible()
+  // Thousands of items, a few dozen on the page; each says where it stands among all.
+  await expect.poll(() => page.getByRole('option').count()).toBeLessThan(60)
+  await expect(page.getByRole('option', { name: 'Item 1', exact: true })).toHaveAttribute(
+    'aria-setsize',
+    '5000',
+  )
+  await page.keyboard.press('End')
+  const last = page.getByRole('option', { name: 'Item 5000', exact: true })
+  await expect(last).toBeInViewport()
+  await expect(last).toHaveAttribute('aria-posinset', '5000')
+  await expect(last).toHaveAttribute('data-highlighted', '')
+  // Scrolled by hand to the middle: the items there are drawn.
+  await list.evaluate((element) => {
+    element.scrollTop = element.scrollHeight / 2
+  })
+  await expect(page.getByRole('option', { name: /^Item 25\d\d$/ }).first()).toBeVisible()
+  await page.keyboard.press('Home')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await expect(trigger).toHaveText('Item 2')
+  await expect(page.getByRole('option')).toHaveCount(0)
+})

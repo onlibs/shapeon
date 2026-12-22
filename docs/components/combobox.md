@@ -64,6 +64,24 @@ While `loading` is on, the loading part shows under the items: put your spinner 
 
 :::
 
+### Thousands of items at once
+
+With `virtual`, the list draws only the matches in view and a few around them, with empty space for the rest, so a list of thousands opens and scrolls as fast as a short one. The keyboard still reaches every match: the list scrolls to it, and screen readers hear where it stands among all (`aria-posinset` of `aria-setsize`).
+
+The list needs a height of its own, such as the `max-height` that the [kit](/guide/kit) gives it, and every match has one height: it is measured from the first ones drawn, and `itemHeight` in `virtual` (`{ itemHeight: 40 }`) is the guess until then, 36 pixels by default. It works when the list draws its matches itself: the simple component, or `ComboboxContent` without children. Pages and `virtual` go together.
+
+::: code-group
+
+```tsx [React]
+<Combobox label="City" items={cities} virtual />
+```
+
+```vue [Vue]
+<Combobox v-model="city" label="City" :items="cities" virtual />
+```
+
+:::
+
 ### Leaving without a pick
 
 <kbd>Esc</kbd>, or focus leaving the input, puts the selected item's label back. Emptying the input clears the value (`null`). If your change handler refuses a pick, the old label stays.

@@ -1,0 +1,44 @@
+{
+  "name": "@shapeon/mcp",
+  "version": "0.3.1",
+  "private": true,
+  "description": "An MCP server that answers AI assistants about Shapeon: its components, props and examples",
+  "license": "MIT",
+  "author": "Ma'ruf Sheraliyev (https://github.com/mfs1011)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/onlibs/shapeon.git",
+    "directory": "packages/mcp"
+  },
+  "homepage": "https://shapeon.onlibs.dev/guide/ai",
+  "bugs": {
+    "url": "https://github.com/onlibs/shapeon/issues"
+  },
+  "keywords": [
+    "mcp",
+    "ai",
+    "ui",
+    "components"
+  ],
+  "type": "module",
+  "bin": {
+    "shapeon-mcp": "./bin/shapeon-mcp.js"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "data",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node ../../docs/scripts/props.mjs && node ../../docs/scripts/llms.mjs --out data && tsdown",
+    "typecheck": "tsc -p tsconfig.json",
+    "prepack": "pnpm run build"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7"
+  }
+}
