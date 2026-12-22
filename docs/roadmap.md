@@ -21,7 +21,8 @@ Shapeon grows in stages. Each stage is a set of components that apps need togeth
 | Dates as typed | A date keeps its shape and stays a real day while typed, in your own `format` |
 | 0.3 Table | [DataTable](/components/data-table) on a core of its own, with no table library under it: sorting, search, filters, selection and pages, done in the browser or on a server with the same state, kept in the address of the page. Large lists stay fast with virtual scrolling. A guide to [build your own kit](/guide/own-kit). |
 | 0.4 Review | The components the review found missing first: [Accordion](/components/accordion) and [Slider](/components/slider). Virtual lists in Select, Combobox and MultiSelect. A security review with fuzz tests, the [adapter contract](/guide/adapters), and an [MCP server](/guide/ai#an-mcp-server) for AI assistants. |
-| On npm | 0.4.2 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core`, `@shapeon/kit` and `@shapeon/mcp` |
+| 0.5 The first app | What an app that used the kit every day asked for: a [Select](/components/select#clearing-the-choice) that clears, [tags](/components/tag#removable) that go, several values in a [Combobox](/components/combobox#several-values), a range of so many days, and typed days that cannot be chosen kept and marked. |
+| On npm | 0.5.0 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core`, `@shapeon/kit` and `@shapeon/mcp` |
 
 ## Next
 
@@ -29,7 +30,8 @@ In this order. Each step comes from a real need of the apps that use Shapeon.
 
 | Step | What |
 |---|---|
-| The rest of the review | Popover, Drawer, TimeInput and SegmentedControl: which of them come before the release candidate. |
+| 0.6 | Popover, Drawer, PasswordInput and Steps: for the admin pages and the checkout of the first app. |
+| 0.7 | RatingGroup, Carousel, ToggleGroup, TimeInput, CascadeSelect and Timer: for a shop, and for forms of places and codes sent by SMS. |
 | Checks by hand | VoiceOver and NVDA on every component. |
 | Release candidate | The API as it will be in 1.0, used every day in real apps. |
 
@@ -39,7 +41,7 @@ In this order. Each step comes from a real need of the apps that use Shapeon.
 |---|---|
 | More frameworks | Adapters on the adapter contract, first plain JavaScript (for pages from a server, such as Laravel Blade, with or without Alpine.js), then others such as Svelte, Solid and Angular. The core already runs without a framework, so a new adapter does not change it. |
 | 1.0 | No new components. The API is frozen, and these docs come in Uzbek and Russian too. |
-| After 1.0 | The components that the review finds missing come in minor versions, 1.1, 1.2 and on: each one adds, and nothing breaks. |
+| After 1.0 | The components that the review finds missing come in minor versions, 1.1, 1.2 and on: each one adds, and nothing breaks. In view now: TreeView, TagsInput, NavigationMenu, HoverCard, Clipboard, ColorPicker, SignaturePad, ImageCropper, Tour, QrCode and Editable. |
 | Figma kit | A Figma file with the same tokens and components as the kit, so that design and code speak one language. A plugin builds it from the kit's tokens: variables with light and dark modes, text styles, and each component with its variants and states. When a token changes, the plugin runs again and updates the file. It comes out free in the Figma Community, in a version after 1.0; which one is not set yet. |
 
 ## Before 1.0
@@ -59,4 +61,4 @@ After 1.0, code that works keeps working until the next major version.
 
 ## Not planned
 
-Charts, a text editor ([Writeon](https://writeon.onlibs.dev) is one), maps, carousels, icon sets and form validation are outside Shapeon.
+Charts, a text editor ([Writeon](https://writeon.onlibs.dev) is one), maps, icon sets and form validation are outside Shapeon.
