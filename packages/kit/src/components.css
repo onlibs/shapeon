@@ -576,6 +576,21 @@
     place-items: center;
     padding: calc(var(--shapeon-space) * 4);
   }
+  /*
+   * What opens from a part of a dialog opens above it: lists, calendars, menus and tooltips (the
+   * toaster is above all, from the core). Under the dialog, a click on an option hit its backdrop
+   * and closed the dialog. --shapeon-popup-z-index sets another layer.
+   */
+  :where(
+    [data-shapeon~="select-content"],
+    [data-shapeon~="multi-select-content"],
+    [data-shapeon~="combobox-content"],
+    [data-shapeon~="date-picker-content"],
+    [data-shapeon~="menu-content"],
+    [data-shapeon~="tooltip-content"]
+  ) {
+    z-index: var(--shapeon-popup-z-index, calc(var(--shapeon-dialog-z-index, 50) + 10));
+  }
   :where([data-shapeon~="dialog-content"]) {
     display: grid;
     gap: calc(var(--shapeon-space) * 3);

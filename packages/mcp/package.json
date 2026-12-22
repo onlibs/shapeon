@@ -1,6 +1,6 @@
 {
   "name": "@shapeon/mcp",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "An MCP server that answers AI assistants about Shapeon: its components, props and examples",
   "license": "MIT",
   "author": "Ma'ruf Sheraliyev (https://github.com/mfs1011)",

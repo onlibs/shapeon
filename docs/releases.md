@@ -6,6 +6,13 @@ description: What each Shapeon version brings, and how to update from the one be
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. The same notes are on [GitHub](https://github.com/onlibs/shapeon/releases), one release for each version. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
 
+## 0.4.2
+
+- **Lists above a dialog**: in the kit, the lists of Select, MultiSelect and Combobox, the calendar of DatePicker, menus and tooltips open above a dialog. Under it, a click on an option hit the dialog's backdrop and closed the dialog. `--shapeon-popup-z-index` sets their layer, 10 above `--shapeon-dialog-z-index` by default.
+- **Drops on the list**: FileUpload takes a file dropped on its list of files, or anywhere else in the component, as on its zone. It was lost there.
+
+No change to the API: update when you like.
+
 ## 0.4.1
 
 - **The MCP server starts**: `npx @shapeon/mcp` runs it. 0.4.0 went up without its command.

@@ -1,5 +1,11 @@
 # @shapeon/kit
 
+## 0.4.2
+
+### Patch Changes
+
+- The kit opens the lists of Select, MultiSelect and Combobox, the calendar of DatePicker, menus and tooltips above a dialog: under it, a click on an option hit the dialog's backdrop and closed the dialog. FileUpload takes a file dropped on its list of files, or anywhere else in the component, as on its zone: it was lost there.
+
 ## 0.4.1
 
 No changes in this release.

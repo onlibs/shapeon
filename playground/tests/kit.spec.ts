@@ -46,3 +46,41 @@ test('the kit page: axe finds nothing in light and dark mode, in every theme', a
   }
   expect(found).toEqual([])
 })
+
+test('the kit page: a list and a calendar in a dialog open above it, and a pick keeps it', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(
+    !test.info().project.name.startsWith('vue') || browserName !== 'chromium',
+    'One page, one browser.',
+  )
+  await page.goto('/kit.html')
+  await page.getByRole('button', { name: 'Oynani ochish' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Manzilni oʻzgartirish' })
+  await expect(dialog).toBeVisible()
+  /** Whether the element is the one drawn on top at its middle, not under the dialog. */
+  const onTop = (locator: ReturnType<typeof page.locator>) =>
+    locator.evaluate((element) => {
+      const box = element.getBoundingClientRect()
+      const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+      return !!top && (element === top || element.contains(top))
+    })
+
+  const region = dialog.getByRole('combobox', { name: 'Hudud' })
+  await region.click()
+  const option = page.getByRole('option').first()
+  await expect(option).toBeVisible()
+  expect(await onTop(option)).toBe(true)
+  const picked = (await option.textContent())?.trim() ?? ''
+  await option.click()
+  await expect(dialog).toBeVisible()
+  await expect(region).toHaveValue(picked)
+
+  await dialog.getByRole('button', { name: /kalendar/i }).click()
+  const calendar = page.getByRole('grid').first()
+  await expect(calendar).toBeVisible()
+  expect(await onTop(calendar)).toBe(true)
+  await calendar.getByRole('button', { name: /15/ }).first().click()
+  await expect(dialog).toBeVisible()
+})
