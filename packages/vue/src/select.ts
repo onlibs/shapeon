@@ -105,6 +105,7 @@ export function useSelect<Item extends ItemData>(
   // Apart from the rest: indexing the items again on every change would be wasted work.
   const items = computed(() => toValue(options).items)
   const collection = computed(() => selectCollection(items.value))
+  const texts = useTexts()
   const service = useMachine(
     selectMachine,
     computed(() => {
@@ -135,6 +136,7 @@ export function useSelect<Item extends ItemData>(
           onOpenChange: (isOpen) => toValue(options).onOpenChange?.(isOpen),
         },
         control(),
+        texts.value.select,
       )
     }),
   )
@@ -142,7 +144,6 @@ export function useSelect<Item extends ItemData>(
   const more = createMoreLoader()
   more.onLoadMore = (details) => toValue(options).onLoadMore?.(details)
   onBeforeUnmount(() => more.dispose())
-  const texts = useTexts()
   const api = computed(() =>
     connectSelect<Item, HTMLAttributes>(
       service,
@@ -295,6 +296,38 @@ export const SelectTrigger: PartComponent<'button'> = /* @__PURE__ */ define(
         raw(select.value.getTriggerProps()),
         slots.default ?? (() => h(SelectValue)),
       )
+  },
+)
+
+export type SelectControlProps = PartProps<'div'>
+
+/** Holds `SelectTrigger` and `SelectClearTrigger`, so the button can sit over the trigger's end. */
+export const SelectControl: PartComponent<'div'> = /* @__PURE__ */ define(
+  'SelectControl',
+  {},
+  [],
+  (props, { attrs, slots }) => {
+    const { select } = useSelectContext('SelectControl')
+    return () =>
+      renderPart('div', props.as, attrs, raw(select.value.getControlProps()), slots.default)
+  },
+)
+
+export type SelectClearTriggerProps = PartProps<'button'>
+
+/**
+ * The button that empties the choice and gives the focus back to the trigger. Hidden while
+ * nothing is selected, and in a disabled or read-only select. Put it next to the trigger, in
+ * `SelectControl`: a button cannot be inside another.
+ */
+export const SelectClearTrigger: PartComponent<'button'> = /* @__PURE__ */ define(
+  'SelectClearTrigger',
+  {},
+  [],
+  (props, { attrs, slots }) => {
+    const { select } = useSelectContext('SelectClearTrigger')
+    return () =>
+      renderPart('button', props.as, attrs, raw(select.value.getClearTriggerProps()), slots.default)
   },
 )
 
@@ -464,6 +497,8 @@ export type SelectProps<Item extends ItemData = ItemData> = PartProps<
     label?: string | undefined
     /** Shown while nothing is selected. */
     placeholder?: string | undefined
+    /** Shows a button that empties the choice, while something is selected. Its name is `clearLabel`. */
+    clearable?: boolean | undefined
     /** Focuses the trigger when the page opens. */
     autofocus?: boolean | undefined
   }
@@ -490,13 +525,14 @@ export const Select: <Item extends ItemData>(
   props: SelectProps<Item>,
 ) => GenericResult<SelectProps<Item>, SelectSlots<Item>> = /* @__PURE__ */ define(
   'Select',
-  { ...rootProps, label: anyProp, placeholder: anyProp },
+  { ...rootProps, label: anyProp, placeholder: anyProp, clearable: Boolean },
   rootEmits,
   (props, { attrs, slots, emit }) =>
     () => {
       const {
         label,
         placeholder,
+        clearable,
         modelModifiers: _,
         ...root
       } = props as unknown as SelectProps & {
@@ -519,7 +555,14 @@ export const Select: <Item extends ItemData>(
         {
           default: () => [
             labelSlot && h(SelectLabel, null, { default: labelSlot }),
-            h(SelectTrigger, focus, { default: () => h(SelectValue, { placeholder }) }),
+            clearable
+              ? h(SelectControl, null, {
+                  default: () => [
+                    h(SelectTrigger, focus, { default: () => h(SelectValue, { placeholder }) }),
+                    h(SelectClearTrigger),
+                  ],
+                })
+              : h(SelectTrigger, focus, { default: () => h(SelectValue, { placeholder }) }),
             h(
               SelectContent,
               null,

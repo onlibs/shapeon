@@ -145,8 +145,15 @@ function Selects() {
           </SelectContent>
         </SelectRoot>
         <Select label="Many items" items={manyItems} virtual />
-        <Select label="Read only" items={langs} defaultValue="uz" readOnly />
-        <Select label="Disabled select" items={langs} defaultValue="uz" disabled />
+        <Select label="Read only" items={langs} defaultValue="uz" readOnly clearable />
+        <Select label="Disabled select" items={langs} defaultValue="uz" disabled clearable />
+        <Select
+          label="Clearable language"
+          items={langs}
+          defaultValue="ru"
+          placeholder="None"
+          clearable
+        />
       </div>
       <output data-testid="city">{JSON.stringify({ city: city ?? null, region })}</output>
     </section>

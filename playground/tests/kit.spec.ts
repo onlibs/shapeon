@@ -71,7 +71,8 @@ test('the kit page: a list and a calendar in a dialog open above it, and a pick 
   await region.click()
   const option = page.getByRole('option').first()
   await expect(option).toBeVisible()
-  expect(await onTop(option)).toBe(true)
+  // Polled: the popup is placed and fades in over a few frames.
+  await expect.poll(() => onTop(option)).toBe(true)
   const picked = (await option.textContent())?.trim() ?? ''
   await option.click()
   await expect(dialog).toBeVisible()
@@ -80,7 +81,53 @@ test('the kit page: a list and a calendar in a dialog open above it, and a pick 
   await dialog.getByRole('button', { name: /kalendar/i }).click()
   const calendar = page.getByRole('grid').first()
   await expect(calendar).toBeVisible()
-  expect(await onTop(calendar)).toBe(true)
+  await expect.poll(() => onTop(calendar)).toBe(true)
   await calendar.getByRole('button', { name: /15/ }).first().click()
   await expect(dialog).toBeVisible()
+})
+
+test('the kit page: the clear button of a select lies before its chevron, and the value stops short of it', async ({
+  page,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('vue'), 'the kit page is a Vue page')
+  await page.goto('/kit.html')
+  const trigger = page.getByRole('combobox', { name: 'Shahar' })
+  const clear = page
+    .locator('[data-shapeon~="select-root"]', { has: trigger })
+    .getByRole('button', { name: 'Tozalash' })
+  await expect(clear).toBeVisible()
+  const rect = async (locator: ReturnType<typeof page.locator>) => {
+    const found = await locator.boundingBox()
+    if (!found) throw new Error('not on the page')
+    return found
+  }
+  const box = await rect(trigger)
+  const button = await rect(clear)
+  // Inside the trigger, centred on it.
+  expect(button.x).toBeGreaterThan(box.x)
+  expect(button.x + button.width).toBeLessThan(box.x + box.width)
+  expect(Math.abs(button.y + button.height / 2 - (box.y + box.height / 2))).toBeLessThan(1)
+  // The chevron is after the button, and the value ends before it.
+  const chevron = await trigger.evaluate((el) => {
+    const after = getComputedStyle(el, '::after')
+    const end = el.getBoundingClientRect().right - parseFloat(getComputedStyle(el).paddingRight)
+    return { start: end - parseFloat(after.width), end }
+  })
+  expect(button.x + button.width).toBeLessThanOrEqual(chevron.start)
+  const value = await rect(trigger.locator('[data-shapeon~="select-value"]'))
+  expect(value.x + value.width).toBeLessThanOrEqual(button.x)
+  // A click on it empties the select and does not open the list.
+  await clear.click()
+  await expect(trigger).toHaveText('Tanlang')
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+  await expect(clear).toBeHidden()
+  // While the list is open, it closes the list too, and the focus is back on the trigger.
+  await trigger.click()
+  await page.getByRole('option').first().click()
+  await trigger.click()
+  await expect(page.getByRole('listbox')).toBeVisible()
+  await clear.click()
+  await expect(trigger).toHaveText('Tanlang')
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+  await expect(trigger).toBeFocused()
 })

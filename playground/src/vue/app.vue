@@ -154,8 +154,9 @@ const mount = () => {
           </SelectContent>
         </SelectRoot>
         <Select label="Many items" :items="manyItems" virtual />
-        <Select label="Read only" :items="langs" default-value="uz" readonly />
-        <Select label="Disabled select" :items="langs" default-value="uz" disabled />
+        <Select label="Read only" :items="langs" default-value="uz" readonly clearable />
+        <Select label="Disabled select" :items="langs" default-value="uz" disabled clearable />
+        <Select label="Clearable language" :items="langs" default-value="ru" placeholder="None" clearable />
       </div>
       <output data-testid="city">{{ JSON.stringify({ city: city ?? null, region }) }}</output>
     </section>

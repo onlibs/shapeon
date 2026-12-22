@@ -117,6 +117,35 @@ The list needs a height of its own, such as the `max-height` that the [kit](/gui
 
 :::
 
+### Clearing the choice
+
+`clearable` shows a button that empties the select, while something is selected. It sits over the end of the trigger, before the chevron, and is named by `clearLabel` (default: the provider's texts, `Clear`). A click closes the list if it is open, and the focus goes back to the trigger. A disabled or read-only select shows no button, nor one inside a disabled `<fieldset>`.
+
+::: code-group
+
+```tsx [React]
+<Select label="Status" items={statuses} placeholder="Any" clearable />
+```
+
+```vue [Vue]
+<Select label="Status" :items="statuses" placeholder="Any" clearable />
+```
+
+:::
+
+With the parts, put `SelectClearTrigger` next to the trigger in `SelectControl`: a button cannot be inside another.
+
+```vue
+<SelectRoot :items="statuses">
+  <SelectLabel>Status</SelectLabel>
+  <SelectControl>
+    <SelectTrigger />
+    <SelectClearTrigger />
+  </SelectControl>
+  <SelectContent />
+</SelectRoot>
+```
+
 ### In a form
 
 Give `name`, and the form sends the selected item's `value`. Nothing is sent while nothing is selected. `required` stops the form until something is selected, and the browser points at the select. A form reset returns to `defaultValue`.
@@ -169,6 +198,8 @@ While the list is open:
 
 The trigger is a `combobox` with the selected label as its value, and the list is a `listbox`. Disabled items are skipped.
 
+The clear button comes after the trigger in the tab order, as a plain button: <kbd>Enter</kbd> or <kbd>Space</kbd> on it empties the select and moves focus back to the trigger.
+
 ## Styling
 
 | Part | Element | States |
@@ -177,6 +208,8 @@ The trigger is a `combobox` with the selected label as its value, and the list i
 | `select-label` | `<label>` | `data-disabled`, `data-invalid`, `data-readonly`, `data-required` |
 | `select-trigger` | `<button>` | `data-state="open"` / `"closed"`, `data-placeholder-shown`, `data-disabled`, `data-invalid`, `data-readonly` |
 | `select-value` | `<span>` | `data-disabled`, `data-invalid`, `data-focus` |
+| `select-control` | `<div>` around the trigger and the clear button, with `clearable` | `data-state`, `data-focus`, `data-disabled`, `data-invalid` |
+| `select-clear-trigger` | `<button>` | `data-invalid`; `hidden` while nothing is selected, and in a disabled or read-only select |
 | `select-positioner` | `<div>` | |
 | `select-content` | `<div>` | `data-state` |
 | `select-item` | `<div>` | `data-highlighted`, `data-state="checked"` / `"unchecked"`, `data-disabled` |

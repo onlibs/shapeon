@@ -142,6 +142,8 @@ export interface Texts {
   select: {
     /** Shown and said while more items load. */
     loading: string
+    /** The button that empties the choice. */
+    clear: string
   }
   slider: {
     /** The name of the first thumb of a range, after the label: "Price, Minimum". */
@@ -304,7 +306,7 @@ export const en: Texts = {
     notTaken: 'Not taken.',
   },
   numberInput: { increase: 'Increase', decrease: 'Decrease' },
-  select: { loading: 'Loading more' },
+  select: { loading: 'Loading more', clear: 'Clear' },
   slider: { start: 'Minimum', end: 'Maximum' },
   pagination: {
     label: 'Pagination',
@@ -415,7 +417,7 @@ export const uz: Texts = {
     notTaken: 'Qabul qilinmadi.',
   },
   numberInput: { increase: 'Oshirish', decrease: 'Kamaytirish' },
-  select: { loading: 'Yana yuklanmoqda' },
+  select: { loading: 'Yana yuklanmoqda', clear: 'Tozalash' },
   slider: { start: 'Eng kami', end: 'Eng ko‘pi' },
   pagination: {
     label: 'Sahifalar',
@@ -541,7 +543,7 @@ export const ru: Texts = {
     notTaken: 'Не принят.',
   },
   numberInput: { increase: 'Увеличить', decrease: 'Уменьшить' },
-  select: { loading: 'Загрузка' },
+  select: { loading: 'Загрузка', clear: 'Очистить' },
   slider: { start: 'Минимум', end: 'Максимум' },
   pagination: {
     label: 'Страницы',

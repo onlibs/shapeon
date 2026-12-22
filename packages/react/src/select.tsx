@@ -75,6 +75,7 @@ export function useSelect<Item extends ItemData>(
   rest.open = useControlled(rest.open, false)
   rest.value = useControlled(rest.value, null)
   const field = useContext(FieldContext)?.api.control
+  const texts = useTexts().select
   const collection = useMemo(() => selectCollection(items), [items])
   const service = useMachine(
     selectMachine,
@@ -87,6 +88,7 @@ export function useSelect<Item extends ItemData>(
         onOpenChange: (open) => onOpenChange?.(open),
       },
       field,
+      texts,
     ),
   )
   // The pages of a long list.
@@ -99,7 +101,7 @@ export function useSelect<Item extends ItemData>(
     field,
     rest,
     more,
-    useTexts().select,
+    texts,
   )
   // After each render: a short list, or one scrolled to its end, asks for the next page.
   useEffect(() => api.checkMore())
@@ -185,6 +187,38 @@ export const SelectTrigger: PartComponent<'button'> = /* @__PURE__ */ definePart
       { ...useSelectContext('SelectTrigger').select.getTriggerProps() },
       ref,
       <SelectValue />,
+    ),
+)
+
+export type SelectControlProps = PartProps<'div'>
+
+/** Holds `SelectTrigger` and `SelectClearTrigger`, so the button can sit over the trigger's end. */
+export const SelectControl: PartComponent<'div'> = /* @__PURE__ */ definePart<'div'>(
+  'SelectControl',
+  (props, ref) =>
+    renderPart(
+      'div',
+      props,
+      { ...useSelectContext('SelectControl').select.getControlProps() },
+      ref,
+    ),
+)
+
+export type SelectClearTriggerProps = PartProps<'button'>
+
+/**
+ * The button that empties the choice and gives the focus back to the trigger. Hidden while
+ * nothing is selected, and in a disabled or read-only select. Put it next to the trigger, in
+ * `SelectControl`: a button cannot be inside another.
+ */
+export const SelectClearTrigger: PartComponent<'button'> = /* @__PURE__ */ definePart<'button'>(
+  'SelectClearTrigger',
+  (props, ref) =>
+    renderPart(
+      'button',
+      props,
+      { ...useSelectContext('SelectClearTrigger').select.getClearTriggerProps() },
+      ref,
     ),
 )
 
@@ -323,6 +357,8 @@ export type SelectProps<Item extends ItemData = ItemData> = SelectRootProps<Item
   label?: ReactNode
   /** Shown while nothing is selected. */
   placeholder?: ReactNode
+  /** Shows a button that empties the choice, while something is selected. Its name is `clearLabel`. */
+  clearable?: boolean | undefined
   /** Content of an item. Default: its label. */
   renderItem?: ((item: Item) => ReactNode) | undefined
   /** Shown in the list while more items load, such as your spinner. Default: `loadingLabel`. */
@@ -341,17 +377,28 @@ export type SelectProps<Item extends ItemData = ItemData> = SelectRootProps<Item
 export function Select<Item extends ItemData>({
   label,
   placeholder,
+  clearable,
   renderItem,
   renderLoading,
   ...root
 }: SelectProps<Item>): ReactNode {
   const [focus, rest] = splitFocusAttrs(root)
+  const trigger = (
+    <SelectTrigger {...focus}>
+      <SelectValue placeholder={placeholder} />
+    </SelectTrigger>
+  )
   return (
     <SelectRoot {...(rest as unknown as SelectRootProps<Item>)}>
       {isShown(label) && <SelectLabel>{label}</SelectLabel>}
-      <SelectTrigger {...focus}>
-        <SelectValue placeholder={placeholder} />
-      </SelectTrigger>
+      {clearable ? (
+        <SelectControl>
+          {trigger}
+          <SelectClearTrigger />
+        </SelectControl>
+      ) : (
+        trigger
+      )}
       <SelectContent>
         {(renderItem || renderLoading) && (
           <>
