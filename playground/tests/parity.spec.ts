@@ -31,6 +31,8 @@ const snapshot = async (page: Page) => {
         )
         // The name of a radio group that has none.
         .map((word) => word.replace(/^shapeon-(:r\w+:|_r_\w+_|v-\d+)$/, 'name'))
+        // An id made from the framework's own, of an element that is not on the page now.
+        .map((word) => word.replace(/^(_r_\w+_|:r\w+:|v-\d+)-/, 'id-'))
         // The id itself, as each framework makes it.
         .map((word) => (/^(_r_\w+_|:r\w+:|v-\d+)$/.test(word) ? 'id' : word))
         .join(' ')

@@ -2,6 +2,7 @@ import { act, type ComponentProps, createRef, type ReactNode, StrictMode, useSta
 import { createRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { Accordion, AccordionItem, AccordionRoot, AccordionTrigger } from './accordion'
 import { Alert } from './alert'
 import { Avatar } from './avatar'
 import { Breadcrumbs } from './breadcrumbs'
@@ -679,6 +680,98 @@ it('tabs: late items, and values of any kind', async () => {
   await render(<Tabs items={[{ value: 'null', label: 'Null', content: 'x' }]} value={null} />)
   expect(find('[role=tabpanel]')).toBeNull()
   expect(error).not.toHaveBeenCalled()
+})
+
+const faq = [
+  { value: 1, label: 'One', content: 'Answer one' },
+  { value: 2, label: 'Two', content: 'Answer two' },
+  { value: 'off', label: 'Off', content: 'Never', disabled: true },
+]
+const triggers = () => [
+  ...document.querySelectorAll<HTMLButtonElement>('[data-shapeon~="accordion-trigger"]'),
+]
+const openText = () =>
+  [...document.querySelectorAll('[data-shapeon~="accordion-content"]:not([hidden])')].map(
+    (content) => content.textContent,
+  )
+
+it('accordion: on the server, the open item only, each trigger in a heading', () => {
+  const html = renderToString(<Accordion items={faq} defaultValue={[2]} headingLevel={2} />)
+  expect(html).toContain('Answer two')
+  expect(html).not.toContain('Answer one')
+  expect(html).toMatch(
+    /<h2[^>]* data-shapeon="accordion-heading"[^>]*><button[^>]* aria-expanded="true"/,
+  )
+  expect(error).not.toHaveBeenCalled()
+})
+
+it('accordion: one open at a time, which closes again, with values of any kind', async () => {
+  const onValueChange = vi.fn()
+  await render(<Accordion items={faq} onValueChange={onValueChange} />)
+  expect(openText()).toEqual([])
+  await act(async () => triggers()[0]?.click())
+  expect(openText()).toEqual(['Answer one'])
+  await act(async () => triggers()[1]?.click())
+  expect(openText()).toEqual(['Answer two'])
+  await act(async () => triggers()[1]?.click())
+  expect(openText()).toEqual([])
+  expect(onValueChange.mock.calls).toEqual([[[1]], [[2]], [[]]])
+  // A disabled item is a disabled button: no click reaches it.
+  expect(triggers()[2]?.disabled).toBe(true)
+  // Headings at level 3 unless 2 to 6.
+  await render(<Accordion items={faq} headingLevel={9 as never} />)
+  expect(find('[data-shapeon~="accordion-heading"]').tagName).toBe('H3')
+  expect(error).not.toHaveBeenCalled()
+})
+
+it('accordion: several open, one that stays open, and the app has the last word', async () => {
+  await render(<Accordion items={faq} multiple defaultValue={[1]} />)
+  await act(async () => triggers()[1]?.click())
+  expect(openText()).toEqual(['Answer one', 'Answer two'])
+  await render(<Accordion key="kept" items={faq} collapsible={false} defaultValue={[1]} />)
+  expect(triggers()[0]?.getAttribute('aria-disabled')).toBe('true')
+  await act(async () => triggers()[0]?.click())
+  expect(openText()).toEqual(['Answer one'])
+  expect(triggers()[1]?.getAttribute('aria-disabled')).toBeNull()
+  const onValueChange = vi.fn()
+  await render(<Accordion key="app" items={faq} value={[2]} onValueChange={onValueChange} />)
+  await act(async () => triggers()[0]?.click())
+  expect(onValueChange.mock.lastCall).toEqual([[1]])
+  expect(openText()).toEqual(['Answer two'])
+  // Not a list, from plain JavaScript: nothing open, nothing thrown.
+  await render(<Accordion key="text" items={faq} value={'1' as never} />)
+  expect(openText()).toEqual([])
+  // Two from the app with one at a time: the first one.
+  await render(<Accordion key="two" items={faq} defaultValue={[2, 1]} />)
+  expect(openText()).toEqual(['Answer two'])
+  expect(error).not.toHaveBeenCalled()
+})
+
+it('accordion: a click handler of the app can stop the toggle', async () => {
+  const onValueChange = vi.fn()
+  await render(
+    <AccordionRoot onValueChange={onValueChange}>
+      <AccordionItem value="a">
+        <AccordionTrigger onClick={(event) => event.preventDefault()}>A</AccordionTrigger>
+      </AccordionItem>
+    </AccordionRoot>,
+  )
+  await act(async () => triggers()[0]?.click())
+  expect(onValueChange).not.toHaveBeenCalled()
+  expect(triggers()[0]?.getAttribute('aria-expanded')).toBe('false')
+})
+
+it('accordion: a part outside its item says where it belongs', () => {
+  expect(() =>
+    renderToString(
+      <AccordionRoot>
+        <AccordionTrigger>Lost</AccordionTrigger>
+      </AccordionRoot>,
+    ),
+  ).toThrow('<AccordionTrigger> must be inside <AccordionItem>.')
+  expect(() => renderToString(<AccordionItem value="a" />)).toThrow(
+    '<AccordionItem> must be inside <AccordionRoot>.',
+  )
 })
 
 it('tabs: says that nothing is open at first', async () => {

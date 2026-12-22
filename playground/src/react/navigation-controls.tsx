@@ -1,3 +1,13 @@
+import {
+  Accordion,
+  AccordionContent,
+  AccordionHeading,
+  AccordionIndicator,
+  AccordionItem,
+  AccordionRoot,
+  AccordionTrigger,
+  useAccordion,
+} from '@shapeon/react/accordion'
 import { Avatar, AvatarFallback, AvatarImage, AvatarRoot, useAvatar } from '@shapeon/react/avatar'
 import {
   Breadcrumbs,
@@ -28,7 +38,7 @@ import {
 } from '@shapeon/react/progress'
 import { Tabs, TabsContent, TabsList, TabsRoot, TabsTrigger, useTabs } from '@shapeon/react/tabs'
 import { type ComponentProps, useState } from 'react'
-import { brokenPhoto, drawing, photo, steps } from '../data'
+import { brokenPhoto, drawing, photo, questions, steps } from '../data'
 
 function HookTabs() {
   const tabs = useTabs<string>({ value: undefined, defaultValue: null })
@@ -45,6 +55,24 @@ function HookTabs() {
       {tabs.value && (
         <div {...tabs.getContentProps(tabs.value)}>{`Panel on the ${tabs.value}`}</div>
       )}
+    </div>
+  )
+}
+
+function HookAccordion() {
+  const accordion = useAccordion({ collapsible: false, defaultValue: ['x'] })
+  return (
+    <div {...accordion.getRootProps()}>
+      {['x', 'y'].map((value) => (
+        <div key={value} {...accordion.getItemProps({ value })}>
+          <h3 {...accordion.getHeadingProps()}>
+            <button {...accordion.getTriggerProps({ value })}>{`Hook ${value}`}</button>
+          </h3>
+          {accordion.isOpen(value) && (
+            <div {...accordion.getContentProps({ value })}>{`Open ${value}`}</div>
+          )}
+        </div>
+      ))}
     </div>
   )
 }
@@ -98,13 +126,14 @@ const RouterLink = (props: ComponentProps<'a'>) => (
 export function Navigation() {
   const [step, setStep] = useState<number | null>()
   const [shown, setShown] = useState(steps)
+  const [answers, setAnswers] = useState<(string | number)[]>([])
   const [src, setSrc] = useState<string | undefined>(brokenPhoto)
   const [page, setPage] = useState(1)
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState(1)
   return (
     <section aria-label="Navigation">
-      <h2>Tabs, Avatar, Pagination, Breadcrumbs, Progress</h2>
+      <h2>Tabs, Accordion, Avatar, Pagination, Breadcrumbs, Progress</h2>
       <Tabs
         aria-label="Steps"
         items={shown}
@@ -139,6 +168,25 @@ export function Navigation() {
       </TabsRoot>
       <HookTabs />
       <output data-testid="step">{JSON.stringify({ step })}</output>
+
+      <Accordion items={questions} onValueChange={setAnswers} />
+      <output data-testid="answers">{JSON.stringify(answers)}</output>
+      <AccordionRoot multiple defaultValue={['words']}>
+        {['words', 'look'].map((value) => (
+          <AccordionItem key={value} value={value}>
+            <AccordionHeading>
+              <AccordionTrigger>
+                {`Part ${value}`}
+                <AccordionIndicator />
+              </AccordionTrigger>
+            </AccordionHeading>
+            <AccordionContent keepMounted>
+              <Input aria-label={`Words in ${value}`} />
+            </AccordionContent>
+          </AccordionItem>
+        ))}
+      </AccordionRoot>
+      <HookAccordion />
 
       <div className="row">
         <Avatar src={photo} name="Good Photo" imageProps={{ loading: 'lazy' }} />

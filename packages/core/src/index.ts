@@ -7,6 +7,7 @@
  * @packageDocumentation
  */
 
+export * from './accordion'
 export * from './alert'
 export * from './attrs'
 export * from './avatar'

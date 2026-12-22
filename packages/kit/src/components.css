@@ -872,6 +872,59 @@
     font-size: var(--shapeon-text-md);
   }
 
+  /* ---- Accordion ---- */
+
+  :where([data-shapeon~="accordion-item"]) {
+    border-block-end: 1px solid var(--shapeon-color-border);
+  }
+  :where([data-shapeon~="accordion-heading"]) {
+    margin: 0;
+    font: inherit;
+  }
+  :where([data-shapeon~="accordion-trigger"]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--shapeon-space) * 3);
+    inline-size: 100%;
+    padding: calc(var(--shapeon-space) * 4) 0;
+    border: 0;
+    background: none;
+    color: var(--shapeon-color-fg);
+    font: inherit;
+    font-size: var(--shapeon-text-md);
+    font-weight: var(--shapeon-weight-medium);
+    text-align: start;
+    cursor: pointer;
+  }
+  :where([data-shapeon~="accordion-trigger"]):disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  :where([data-shapeon~="accordion-trigger"][aria-disabled="true"]) {
+    cursor: default;
+  }
+  /* A chevron of two borders: down when closed, up when open, the same in both directions. */
+  :where([data-shapeon~="accordion-indicator"]) {
+    flex: none;
+    inline-size: 0.5em;
+    block-size: 0.5em;
+    margin-inline-end: 0.25em;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    color: var(--shapeon-color-fg-muted);
+    transform: translateY(-25%) rotate(45deg);
+    transition: transform var(--shapeon-duration);
+  }
+  :where([data-shapeon~="accordion-indicator"][data-state="open"]) {
+    transform: translateY(25%) rotate(-135deg);
+  }
+  :where([data-shapeon~="accordion-content"]) {
+    padding-block-end: calc(var(--shapeon-space) * 4);
+    color: var(--shapeon-color-fg-muted);
+    font-size: var(--shapeon-text-md);
+  }
+
   /* ---- Pagination and Breadcrumbs ---- */
 
   :where([data-shapeon~="pagination-root"]) {

@@ -2,7 +2,7 @@
   {
     "name": "react/button",
     "path": "packages/react/dist/button.js",
-    "limit": "0.74 kB",
+    "limit": "0.97 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -126,21 +126,27 @@
     "ignore": ["react", "react-dom"]
   },
   {
+    "name": "react/accordion",
+    "path": "packages/react/dist/accordion.js",
+    "limit": "7.18 kB",
+    "ignore": ["react", "react-dom"]
+  },
+  {
     "name": "react/avatar",
     "path": "packages/react/dist/avatar.js",
-    "limit": "1.56 kB",
+    "limit": "1.77 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "react/pagination",
     "path": "packages/react/dist/pagination.js",
-    "limit": "2.8 kB",
+    "limit": "3.02 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "react/breadcrumbs",
     "path": "packages/react/dist/breadcrumbs.js",
-    "limit": "2.08 kB",
+    "limit": "2.29 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -158,7 +164,7 @@
   {
     "name": "react: everything",
     "path": "packages/react/dist/*.js",
-    "limit": "129.93 kB",
+    "limit": "132.06 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -216,15 +222,21 @@
     "ignore": ["vue"]
   },
   {
+    "name": "vue/accordion",
+    "path": "packages/vue/dist/accordion.js",
+    "limit": "7.47 kB",
+    "ignore": ["vue"]
+  },
+  {
     "name": "vue: everything",
     "path": "packages/vue/dist/*.js",
-    "limit": "134.96 kB",
+    "limit": "137.37 kB",
     "ignore": ["vue"]
   },
   {
     "name": "kit/kit.css",
     "path": "packages/kit/dist/kit.css",
     "rolldown": false,
-    "limit": "7.24 kB"
+    "limit": "7.56 kB"
   }
 ]

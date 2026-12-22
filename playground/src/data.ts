@@ -100,6 +100,13 @@ export const steps = [
   { value: 4, label: 'Fourth', content: 'Fourth panel', count: 1 },
 ]
 
+export const questions = [
+  { value: 1, label: 'Delivery', content: 'Two days' },
+  { value: 2, label: 'Payment', content: 'By card' },
+  { value: 'gone', label: 'Gone', content: 'Never', disabled: true },
+  { value: 3, label: 'Return', content: 'Fourteen days' },
+]
+
 export const photo =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
 /** A drawing without a size of its own. */

@@ -102,6 +102,68 @@ test('tabs by hand: none at first', async ({ page }) => {
   await expect(panel).toHaveText('Panel on the right')
 })
 
+test('accordion: headings, the arrows, and one open at a time', async ({ page }) => {
+  const trigger = (name: string) => page.getByRole('button', { name, exact: true })
+  const answers = page.getByTestId('answers')
+  const list = trigger('Delivery').locator('xpath=ancestor::*[@data-shapeon="accordion-root"]')
+  const open = list.locator('[data-shapeon~="accordion-content"]:not([hidden])')
+  await expect(page.getByRole('heading', { level: 3, name: 'Delivery' })).toBeVisible()
+  await expect(trigger('Delivery')).toHaveAttribute('aria-expanded', 'false')
+  await expect(trigger('Delivery')).not.toHaveAttribute('aria-controls')
+  await expect(open).toHaveCount(0)
+
+  await trigger('Delivery').click()
+  await expect(open).toHaveText('Two days')
+  await expect(trigger('Delivery')).toHaveAttribute('aria-expanded', 'true')
+  await expect(trigger('Delivery')).toHaveAttribute(
+    'aria-controls',
+    (await open.getAttribute('id')) ?? '',
+  )
+  // Numbers come back as numbers.
+  await expect(answers).toHaveText('[1]')
+
+  // The arrows move the focus and skip the one that is off; Enter and Space open and close.
+  await trigger('Delivery').focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(trigger('Payment')).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(trigger('Return')).toBeFocused()
+  await expect(trigger('Gone')).toBeDisabled()
+  await page.keyboard.press('Home')
+  await expect(trigger('Delivery')).toBeFocused()
+  await page.keyboard.press('End')
+  await expect(trigger('Return')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(answers).toHaveText('[3]')
+  await expect(open).toHaveText('Fourteen days')
+  await page.keyboard.press('Space')
+  await expect(answers).toHaveText('[]')
+  await expect(trigger('Return')).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('accordion: several open, what is typed stays, and one that stays open', async ({ page }) => {
+  const trigger = (name: string) => page.getByRole('button', { name, exact: true })
+  const words = page.getByRole('textbox', { name: 'Words in words' })
+  await words.fill('kept')
+  await trigger('Part look').click()
+  await expect(trigger('Part words')).toHaveAttribute('aria-expanded', 'true')
+  await expect(trigger('Part look')).toHaveAttribute('aria-expanded', 'true')
+  await trigger('Part words').click()
+  await expect(words).toBeHidden()
+  await trigger('Part words').click()
+  await expect(words).toHaveValue('kept')
+
+  await expect(trigger('Hook x')).toHaveAttribute('aria-disabled', 'true')
+  // It says that it cannot be pressed, so a press is a key here: a click waits for it to be on.
+  await trigger('Hook x').press('Enter')
+  await expect(page.getByText('Open x')).toBeVisible()
+  await trigger('Hook y').click()
+  await expect(page.getByText('Open y')).toBeVisible()
+  await expect(page.getByText('Open x')).toHaveCount(0)
+  await expect(trigger('Hook x')).not.toHaveAttribute('aria-disabled')
+  await expect(trigger('Hook y')).toHaveAttribute('aria-disabled', 'true')
+})
+
 test('avatar: the picture, or the initials', async ({ page }) => {
   const avatar = (name: string) => page.getByRole('img', { name, exact: true })
   const root = (name: string) => avatar(name).locator('..')

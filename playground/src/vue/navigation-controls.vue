@@ -1,4 +1,14 @@
 <script setup lang="ts">
+import {
+  Accordion,
+  AccordionContent,
+  AccordionHeading,
+  AccordionIndicator,
+  AccordionItem,
+  AccordionRoot,
+  AccordionTrigger,
+  useAccordion,
+} from '@shapeon/vue/accordion'
 import { Avatar, AvatarFallback, AvatarImage, AvatarRoot, useAvatar } from '@shapeon/vue/avatar'
 import {
   Breadcrumbs,
@@ -29,9 +39,10 @@ import {
 } from '@shapeon/vue/progress'
 import { Tabs, TabsContent, TabsList, TabsRoot, TabsTrigger, useTabs } from '@shapeon/vue/tabs'
 import { type FunctionalComponent, h, ref } from 'vue'
-import { brokenPhoto, drawing, photo, steps } from '../data'
+import { brokenPhoto, drawing, photo, questions, steps } from '../data'
 
 const tabs = useTabs<string>({ defaultValue: null })
+const accordion = useAccordion({ collapsible: false, defaultValue: ['x'] })
 const avatar = useAvatar({ src: brokenPhoto, name: 'hook' })
 const pagination = usePagination({ pageCount: 3, defaultPage: 9, label: 'Hook pages' })
 const progress = useProgress({ value: 25, label: 'Hook progress' })
@@ -42,6 +53,7 @@ const RouterLink: FunctionalComponent = (_, { attrs, slots }) =>
 
 const step = ref<number | null>()
 const shown = ref(steps)
+const answers = ref<(string | number)[]>([])
 const src = ref<string | undefined>(brokenPhoto)
 const page = ref(1)
 const busy = ref(false)
@@ -61,7 +73,7 @@ const follow = (event: MouseEvent) => {
 
 <template>
   <section aria-label="Navigation">
-    <h2>Tabs, Avatar, Pagination, Breadcrumbs, Progress</h2>
+    <h2>Tabs, Accordion, Avatar, Pagination, Breadcrumbs, Progress</h2>
     <Tabs aria-label="Steps" :items="shown" @update:model-value="(value) => (step = value)">
       <template #item="{ item }">{{ item.label }} ({{ item.count }})</template>
     </Tabs>
@@ -98,6 +110,29 @@ const follow = (event: MouseEvent) => {
       </div>
     </div>
     <output data-testid="step">{{ JSON.stringify({ step }) }}</output>
+
+    <Accordion :items="questions" @update:model-value="(value) => (answers = value)" />
+    <output data-testid="answers">{{ JSON.stringify(answers) }}</output>
+    <AccordionRoot multiple :default-value="['words']">
+      <AccordionItem v-for="value in ['words', 'look']" :key="value" :value="value">
+        <AccordionHeading>
+          <AccordionTrigger>Part {{ value }}<AccordionIndicator /></AccordionTrigger>
+        </AccordionHeading>
+        <AccordionContent keep-mounted>
+          <Input :aria-label="`Words in ${value}`" />
+        </AccordionContent>
+      </AccordionItem>
+    </AccordionRoot>
+    <div v-bind="accordion.getRootProps()">
+      <div v-for="value in ['x', 'y']" :key="value" v-bind="accordion.getItemProps({ value })">
+        <h3 v-bind="accordion.getHeadingProps()">
+          <button v-bind="accordion.getTriggerProps({ value })">Hook {{ value }}</button>
+        </h3>
+        <div v-if="accordion.isOpen(value)" v-bind="accordion.getContentProps({ value })">
+          Open {{ value }}
+        </div>
+      </div>
+    </div>
 
     <div class="row">
       <Avatar :src="photo" name="Good Photo" :image-props="{ loading: 'lazy' }" />

@@ -114,6 +114,7 @@ export default defineConfig({
             { text: 'Tooltip', link: '/components/tooltip' },
             { text: 'Toast', link: '/components/toast' },
             { text: 'Alert', link: '/components/alert' },
+            { text: 'Accordion', link: '/components/accordion' },
             { text: 'Tabs', link: '/components/tabs' },
             { text: 'Pagination', link: '/components/pagination' },
             { text: 'Breadcrumbs', link: '/components/breadcrumbs' },
