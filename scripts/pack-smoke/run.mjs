@@ -45,6 +45,11 @@ try {
     if (!existsSync(join(packages, dir, 'package.json'))) continue
     const pkg = JSON.parse(readFileSync(join(packages, dir, 'package.json'), 'utf8'))
     if (pkg.private) continue
+    // npm 11 drops a command whose path starts with "./" when it publishes (0.4.0 of the MCP).
+    const bins = typeof pkg.bin === 'string' ? { [pkg.name]: pkg.bin } : (pkg.bin ?? {})
+    for (const [name, path] of Object.entries(bins))
+      if (String(path).startsWith('./'))
+        problems.push(`${pkg.name}: the command ${name} is "${path}"; write it without "./"`)
     run('pnpm', ['pack', '--pack-destination', tarballs], join(packages, dir))
     const tarball = readdirSync(tarballs).find(
       (file) => file.startsWith(`${pkg.name.slice(1).replace('/', '-')}-`) && file.endsWith('.tgz'),

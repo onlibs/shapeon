@@ -6,6 +6,12 @@ description: What each Shapeon version brings, and how to update from the one be
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. The same notes are on [GitHub](https://github.com/onlibs/shapeon/releases), one release for each version. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
 
+## 0.4.1
+
+- **The MCP server starts**: `npx @shapeon/mcp` runs it. 0.4.0 went up without its command.
+
+No change to the other packages: update when you like.
+
 ## 0.4.0
 
 - **Accordion**: sections that open and close under their headings, one at a time or several (`multiple`), one that stays open (`collapsible={false}`). Each trigger stands in a heading (`headingLevel`), the arrow keys, Home and End move between them, and only open content is drawn unless `keepMounted`.
