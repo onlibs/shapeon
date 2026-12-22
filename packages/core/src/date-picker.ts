@@ -105,6 +105,12 @@ export interface DateRangePickerOptions extends DatePickerBaseOptions {
   startLabel?: string | undefined
   /** The name of the input of the last day. Default: the provider's texts, else `End date`. */
   endLabel?: string | undefined
+  /**
+   * The longest range, in days with both ends counted: 7 lets a week be chosen. Once the first
+   * day is chosen in the calendar, the days farther from it cannot be; a longer typed range is not
+   * taken. The app's own value is not checked.
+   */
+  maxDays?: number | undefined
 }
 
 const baseKeys = {
@@ -147,6 +153,7 @@ export const dateRangePickerOptionKeys: Record<keyof DateRangePickerOptions, tru
       endName: true,
       startLabel: true,
       endLabel: true,
+      maxDays: true,
     }
   })
 
@@ -635,6 +642,35 @@ export interface DatePickerHandlers {
 
 export const datePickerMachine: Machine = machine as Machine
 
+/** `maxDays` when it is a whole number of days, one or more; else none, with a word in development. */
+function dayLimitOf(maxDays: number | undefined): number | undefined {
+  if (maxDays === undefined) return undefined
+  if (Number.isInteger(maxDays) && maxDays >= 1) return maxDays
+  warn(`DateRangePicker: \`maxDays\` must be a whole number of days, 1 or more, not ${maxDays}.`)
+  return undefined
+}
+
+/** The days of a range, with both ends counted. */
+const spanOf = (start: IsoDate, end: IsoDate) => {
+  const from = toCalendarDate(start)
+  const to = toCalendarDate(end)
+  return from && to ? Math.abs(to.compare(from)) + 1 : 0
+}
+
+/**
+ * Inputs whose typed day was not taken: before `min`, after `max`, unavailable, or a range longer
+ * than `maxDays`. Their text stays, marked invalid, until it changes or the value does.
+ */
+const refusals = /* @__PURE__ */ new WeakMap<HTMLInputElement, { shown: string; text: string }>()
+
+/** Takes the mark of a refused text off an input: its text changed, or the value did. */
+function clearRefusal(service: Service, input: HTMLInputElement): void {
+  if (!refusals.delete(input)) return
+  input.setCustomValidity('')
+  // The app's own `invalid` stays.
+  if (!service.prop('invalid')) input.removeAttribute('aria-invalid')
+}
+
 /** The time zone of the browser, for "today"; on the server it is not drawn. */
 const localZone = () => {
   try {
@@ -669,6 +705,7 @@ export function datePickerMachineProps(
     endName: _end,
     startLabel: _startLabel,
     endLabel: _endLabel,
+    maxDays,
     triggerLabel,
     previousLabel: previousGiven,
     prevLabel,
@@ -688,6 +725,11 @@ export function datePickerMachineProps(
     ] as const)
       if (day !== undefined && !toCalendarDate(day))
         warn(`DatePicker: \`${key}\` must be a day as 2026-12-31, not ${JSON.stringify(day)}.`)
+  const limit = range ? dayLimitOf(maxDays) : undefined
+  // Half a range is chosen: the days too far from its first day cannot be its last.
+  const first = limit !== undefined && days?.length === 1 ? days[0] : undefined
+  const tooFar = (date: DateValue) =>
+    first !== undefined && Math.abs(date.compare(first)) >= (limit as number)
   return {
     ...rest,
     id,
@@ -739,7 +781,8 @@ export function datePickerMachineProps(
     min: toCalendarDate(min),
     max: toCalendarDate(max),
     isDateUnavailable:
-      isDateUnavailable && ((date: DateValue) => isDateUnavailable(toIsoDate(date))),
+      (isDateUnavailable || first) &&
+      ((date: DateValue) => tooFar(date) || !!isDateUnavailable?.(toIsoDate(date))),
     positioning: { placement: placement ?? 'bottom-start', gutter: offset ?? 8 },
     onValueChange: (details: { value: DateValue[] }) =>
       handlers.onDaysChange(details.value.map(toIsoDate)),
@@ -834,6 +877,10 @@ export interface DatePickerForm {
   labels?: readonly (string | undefined)[] | undefined
   /** The app's `format`, as it gave it. */
   format?: string | undefined
+  /** The app's `maxDays` of a range, as it gave it. */
+  maxDays?: number | undefined
+  /** The app's own `isDateUnavailable`: a typed day is checked against it, not against `maxDays`. */
+  isDateUnavailable?: ((date: IsoDate) => boolean) | undefined
 }
 
 export function connectDatePicker<Props = Attrs>(
@@ -859,19 +906,30 @@ export function connectDatePicker<Props = Attrs>(
       service.prop('ids')?.input?.(index) ?? `datepicker:${service.prop('id')}:input:${index}`,
     )
 
-  /** The day that a text names: ISO text, `''` for an empty text, `undefined` for neither. */
-  const dayOf = (text: string): IsoDate | '' | undefined => {
+  /**
+   * The day that a text names: ISO text, `''` for an empty text, `undefined` for no day, `false`
+   * for a day that cannot be chosen (outside `min` and `max`, or unavailable). Such a day is not
+   * moved to the nearest one that can be: the text says what was meant.
+   */
+  const dayOf = (text: string): IsoDate | '' | false | undefined => {
     if (text.trim() === '') return ''
-    const parsed = parseTypedDate(text, service.prop('locale'), format)
-    if (!parsed) return undefined
-    // Into the range first: the engine counts a day outside it as unavailable.
-    const min = service.prop('min')
-    const max = service.prop('max')
-    let day = parsed
-    if (min && day < toIsoDate(min)) day = toIsoDate(min)
-    if (max && day > toIsoDate(max)) day = toIsoDate(max)
-    const date = toCalendarDate(day)
-    return date && !api.isUnavailable(date) ? day : undefined
+    const day = parseTypedDate(text, service.prop('locale'), format)
+    const date = day && toCalendarDate(day)
+    if (!day || !date) return undefined
+    // Not the engine's own check: half a range chosen in the calendar makes the days far from it
+    // unavailable there, and a typed range is measured as a whole, with its own reason.
+    const min = service.prop('min') as CalendarDate | undefined
+    const max = service.prop('max') as CalendarDate | undefined
+    const outside = (!!min && date.compare(min) < 0) || (!!max && date.compare(max) > 0)
+    return outside || form.isDateUnavailable?.(day) ? false : day
+  }
+  const limit = range ? dayLimitOf(form.maxDays) : undefined
+  const shown = days.join(',')
+  /** Keeps the text of an input, marked invalid with the value it had: the form will not go, and says why. */
+  const refuse = (input: HTMLInputElement, why: string) => {
+    refusals.set(input, { shown, text: input.value })
+    input.setCustomValidity(why)
+    input.setAttribute('aria-invalid', 'true')
   }
 
   /**
@@ -879,11 +937,14 @@ export function connectDatePicker<Props = Attrs>(
    * value; anything else goes back to the text of the value, where the engine would choose the
    * focused day (today) instead. A range waits until both of its inputs name a day.
    */
-  const commit = (index: number, input: { value: string }) => {
+  const commit = (index: number, input: HTMLInputElement) => {
     const day = dayOf(input.value)
     const restore = () => {
       input.value = complete ? (api.valueAsString[index] ?? '') : ''
     }
+    if (day !== false) clearRefusal(service, input)
+    // A whole `Texts` of the app's own, from before these words: English then.
+    if (day === false) return refuse(input, texts.unavailable ?? en.datePicker.unavailable)
     if (day === undefined) return restore()
     if (day === '') {
       if (days.length > 0) set([])
@@ -894,11 +955,29 @@ export function connectDatePicker<Props = Attrs>(
       else restore()
       return
     }
-    const other = dayOf(inputOf(1 - index)?.value ?? '')
+    const otherInput = inputOf(1 - index)
+    const other = dayOf(otherInput?.value ?? '')
     if (!other) return
-    const next = (index === 0 ? [day, other] : [other, day]).sort()
+    const next = (index === 0 ? [day, other] : [other, day]).sort() as [IsoDate, IsoDate]
+    if (limit !== undefined && spanOf(next[0], next[1]) > limit)
+      return refuse(input, (texts.tooLong ?? en.datePicker.tooLong)(limit))
+    // The other input may have been refused for the length of the range: it is fine now.
+    if (otherInput) clearRefusal(service, otherInput)
     if (next[0] !== days[0] || next[1] !== days[1]) set(next)
     else restore()
+  }
+
+  /**
+   * After a day is picked in the calendar: a refused text goes, for the text of the value. The
+   * engine writes the text only when the value changes, and a pick of the same day does not.
+   */
+  const afterPick = () => {
+    for (const index of range ? [0, 1] : [0]) {
+      const input = inputOf(index)
+      if (!input || !refusals.has(input)) continue
+      clearRefusal(service, input)
+      input.value = connect(service, plain).valueAsString[index] ?? ''
+    }
   }
 
   const cell = (
@@ -923,7 +1002,17 @@ export function connectDatePicker<Props = Attrs>(
       getPrevProps: () => part('prev-trigger', api.getPrevTriggerProps(at)),
       getNextProps: () => part('next-trigger', api.getNextTriggerProps(at)),
       getViewTriggerProps: () => part('view-trigger', api.getViewTriggerProps(at)),
-      getTableProps: () => part('table', api.getTableProps(at)),
+      getTableProps: () => {
+        const attrs = api.getTableProps(at) as Attrs
+        if (view !== 'day') return part('table', attrs)
+        const keyDown = attrs.onKeyDown as ((event: { key: string }) => void) | undefined
+        return part('table', attrs, {
+          onKeyDown: (event: { key: string }) => {
+            keyDown?.(event)
+            if (event.key === 'Enter' || event.key === ' ') afterPick()
+          },
+        })
+      },
       getHeadProps: () => part('table-head', api.getTableHeadProps(at)),
       getHeadRowProps: () => part('table-row', api.getTableRowProps(at)),
       getBodyProps: () => part('table-body', api.getTableBodyProps(at)),
@@ -954,7 +1043,17 @@ export function connectDatePicker<Props = Attrs>(
               value.toString(),
               String(value.day),
               () => api.getDayTableCellProps({ value }),
-              () => api.getDayTableCellTriggerProps({ value }),
+              () => {
+                const attrs = api.getDayTableCellTriggerProps({ value }) as Attrs
+                const click = attrs.onClick as ((event: unknown) => void) | undefined
+                return {
+                  ...attrs,
+                  onClick: (event: unknown) => {
+                    click?.(event)
+                    afterPick()
+                  },
+                }
+              },
             ),
           ),
         })),
@@ -1059,19 +1158,27 @@ export function connectDatePicker<Props = Attrs>(
         onKeyDown: (event: unknown) => void
         onBeforeInput: (event: unknown) => void
       }
+      // A refused text, and since then the value changed (a pick, the app, a reset) or the text
+      // did (a pick of the same day writes it again): no longer wrong. Marks are in the browser only.
+      const element = typeof document === 'undefined' ? null : inputOf(index)
+      const mark = element ? refusals.get(element) : undefined
+      if (element && mark && (mark.shown !== shown || element.value !== mark.text))
+        clearRefusal(service, element)
+      const refused = !!element && refusals.has(element)
       return part('input', input, {
         'aria-describedby': joinIds(field?.describedBy),
+        'aria-invalid': refused || input['aria-invalid'] ? true : undefined,
         'aria-label': range
           ? (form.labels?.[index] ?? (index ? texts.end : texts.start))
           : undefined,
         onBlur: (event: TextEvent) => {
           input.onBlur(event)
-          commit(index, event.currentTarget)
+          commit(index, event.currentTarget as HTMLInputElement)
         },
         onKeyDown: (event: TextEvent & { altKey?: boolean; preventDefault(): void }) => {
           const composing = !!(event.nativeEvent ?? event).isComposing
           if (event.defaultPrevented || composing) return input.onKeyDown(event)
-          if (event.key === 'Enter') return commit(index, event.currentTarget)
+          if (event.key === 'Enter') return commit(index, event.currentTarget as HTMLInputElement)
           // As on a native date input: Alt+ArrowDown opens the calendar.
           if (event.key === 'ArrowDown' && event.altKey && !api.open) {
             event.preventDefault()
@@ -1095,6 +1202,8 @@ export function connectDatePicker<Props = Attrs>(
             inputType?: string
             data?: string | null
           }
+          // Another text: it is read again when typing is over.
+          clearRefusal(service, event.currentTarget)
           // The keyboard writes a composition itself: it is put in shape when it ends.
           if (!native.isComposing) shapeText(event.currentTarget, native.inputType, native.data)
           service.send({ type: 'INPUT.CHANGE', value: event.currentTarget.value, index })
@@ -1131,6 +1240,8 @@ export function restoreDateText(service: Service): void {
     const input = service.scope.getById<HTMLInputElement>(
       service.prop('ids')?.input?.(index) ?? `datepicker:${service.prop('id')}:input:${index}`,
     )
-    if (input) input.value = complete ? (api.valueAsString[index] ?? '') : ''
+    if (!input) continue
+    input.value = complete ? (api.valueAsString[index] ?? '') : ''
+    clearRefusal(service, input)
   }
 }

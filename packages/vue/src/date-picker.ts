@@ -125,6 +125,7 @@ interface EngineOptions extends Omit<DatePickerOptions, 'value' | 'defaultValue'
   endName?: string | undefined
   startLabel?: string | undefined
   endLabel?: string | undefined
+  maxDays?: number | undefined
   onValueChange?: ((value: never) => void) | undefined
   onOpenChange?: ((open: boolean) => void) | undefined
 }
@@ -222,6 +223,8 @@ function useEngine(range: boolean, options: MaybeRefOrGetter<EngineOptions>): Pi
         days: (datePickerDays(value.value) ?? []).map(String),
         labels: range ? [given.startLabel, given.endLabel] : undefined,
         format: given.format,
+        maxDays: given.maxDays,
+        isDateUnavailable: given.isDateUnavailable,
       },
       datePickerTexts(texts.value, settings().locale),
     )
@@ -296,7 +299,13 @@ const commonProps = {
   clearLabel: anyProp,
 }
 
-const rangeProps = { startName: anyProp, endName: anyProp, startLabel: anyProp, endLabel: anyProp }
+const rangeProps = {
+  startName: anyProp,
+  endName: anyProp,
+  startLabel: anyProp,
+  endLabel: anyProp,
+  maxDays: anyProp,
+}
 
 const rootEmits = ['update:modelValue', 'update:open']
 

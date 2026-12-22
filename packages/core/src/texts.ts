@@ -106,6 +106,10 @@ export interface Texts {
     calendar: string
     /** The button that empties the value. */
     clear: string
+    /** Why a typed day is not taken: before `min`, after `max`, or unavailable. */
+    unavailable: string
+    /** Why a typed range is not taken: it is longer than `maxDays`. */
+    tooLong: (days: number) => string
     /** The input of the first day of a range. */
     start: string
     /** The input of the last day of a range. */
@@ -292,6 +296,8 @@ export const en: Texts = {
                 : date,
     calendar: 'Calendar',
     clear: 'Clear',
+    unavailable: 'This day cannot be chosen',
+    tooLong: (days) => `The range can be ${days} ${days === 1 ? 'day' : 'days'} at most`,
     start: 'Start date',
     end: 'End date',
     placeholder: { day: 'dd', month: 'mm', year: 'yyyy' },
@@ -380,6 +386,8 @@ export const uz: Texts = {
                 : date,
     calendar: 'Kalendar',
     clear: 'Tozalash',
+    unavailable: 'Bu kunni tanlab bo‘lmaydi',
+    tooLong: (days) => `Oraliq ko‘pi bilan ${days} kun bo‘lishi mumkin`,
     start: 'Boshlanish sanasi',
     end: 'Tugash sanasi',
     placeholder: { day: 'kk', month: 'oo', year: 'yyyy' },
@@ -443,6 +451,14 @@ const forCount = (count: number, one: string, few: string, many: string) => {
 }
 
 /** Russian. */
+/** "дня" or "дней": a number of days after "не больше" in Russian. */
+const ruDaysAfter = (count: number) => {
+  const tens = count % 100
+  const ones = count % 10
+  if (ones === 1 && tens !== 11) return 'дня'
+  return 'дней'
+}
+
 export const ru: Texts = {
   locale: 'ru',
   number: {
@@ -504,6 +520,8 @@ export const ru: Texts = {
                 : date,
     calendar: 'Календарь',
     clear: 'Очистить',
+    unavailable: 'Этот день нельзя выбрать',
+    tooLong: (days) => `Период — не больше ${days} ${ruDaysAfter(days)}`,
     start: 'Дата начала',
     end: 'Дата окончания',
     placeholder: { day: 'дд', month: 'мм', year: 'гггг' },

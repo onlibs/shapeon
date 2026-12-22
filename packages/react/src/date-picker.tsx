@@ -99,6 +99,8 @@ const valueOfDays = (range: boolean, days: readonly IsoDate[]): Value | undefine
 }
 
 interface EngineOptions extends DatePickerBaseOptions {
+  /** A range only. */
+  maxDays?: number | undefined
   value?: Value | undefined
   defaultValue?: Value | undefined
   onValueChange?: ((value: never) => void) | undefined
@@ -176,7 +178,14 @@ function useEngine(
     service,
     normalizeProps,
     field,
-    { names, days: (datePickerDays(value) ?? []).map(String), labels, format: rest.format },
+    {
+      names,
+      days: (datePickerDays(value) ?? []).map(String),
+      labels,
+      format: rest.format,
+      maxDays: rest.maxDays,
+      isDateUnavailable: rest.isDateUnavailable,
+    },
     pickerTexts,
   )
   const reset: GroupReset = {

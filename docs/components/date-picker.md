@@ -44,7 +44,8 @@ In Uzbek, from `ShapeonProvider` with `uz`, the day comes first and the signs ar
 
 Typed text is read when focus leaves the input or on <kbd>Enter</kbd>: the day, month and four-digit year in the order of `locale`, or an ISO date. Read strictly, nothing is guessed:
 
-- a real day becomes the value, moved inside `min` and `max`;
+- a real day becomes the value;
+- a real day that cannot be chosen (before `min`, after `max`, or unavailable) is not taken, nor moved to the nearest one that can be: its text stays, the input is marked `aria-invalid`, and the form does not go until the text is mended, with the reason from the texts (`This day cannot be chosen`). Typing again, a pick in the calendar or a new value from the app takes the mark off;
 - an empty input makes the value `null`;
 - a day that does not exist (`02/31/2026`), a part of a date (`12/18`) or other text puts back the text of the old value.
 
@@ -89,6 +90,20 @@ A format without its three parts is no format: development says so in the consol
 ### A range
 
 `DateRangePicker` has two inputs, and a value `{ start, end }` or `null`. The first click in the calendar is the start, the second the end; an end before the start swaps them. A range closed with only its start chosen leaves the value as it was: half a range is never sent. The form gets the days under `startName` and `endName`.
+
+`maxDays` is the longest range, with both ends counted: `7` lets a week be chosen. Once the first day is picked in the calendar, the days a week or more away from it cannot be the end. A longer typed range is not taken, as a day that cannot be chosen: its text stays, marked, with the reason (`The range can be 7 days at most`). It limits what the user picks; a value from the app is not checked.
+
+::: code-group
+
+```tsx [React]
+<DateRangePicker label="Report" maxDays={31} />
+```
+
+```vue [Vue]
+<DateRangePicker label="Report" :max-days="31" />
+```
+
+:::
 
 <Demo name="date-picker-range" />
 
@@ -208,7 +223,7 @@ The days are a `grid`, each cell named with its whole date. The two inputs of a 
 | `date-picker-root` | `<div>` | `data-state="open"` / `"closed"`, `data-empty`, `data-disabled`, `data-readonly` |
 | `date-picker-label` | `<label>` | `data-state`, `data-disabled`, `data-readonly`, `data-invalid` |
 | `date-picker-control` | `<div>`, around the inputs and the button | `data-placeholder-shown`, `data-disabled`, `data-invalid` |
-| `date-picker-input` | `<input>` | `data-state`, `data-placeholder-shown`, `data-invalid` |
+| `date-picker-input` | `<input>` | `data-state`, `data-placeholder-shown`, `data-invalid`; `aria-invalid` while its typed day is not taken |
 | `date-picker-trigger` | `<button>` | `data-state`, `data-placement`, `data-disabled`, `data-invalid` |
 | `date-picker-clear-trigger` | `<button>` | `data-disabled` |
 | `date-picker-positioner` | `<div>` | |

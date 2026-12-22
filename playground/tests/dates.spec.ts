@@ -48,10 +48,26 @@ test('a day from the calendar or typed; the form gets ISO dates, never the text'
   await delivery.fill('02/31/2026')
   await delivery.blur()
   await expect(delivery).toHaveValue('03/05/2026')
-  // Past max: brought into range.
+  // Past max: not moved to the last day. The text stays, marked, and the form does not go.
   await delivery.fill('01/01/2030')
   await delivery.blur()
-  await expect(delivery).toHaveValue('12/31/2026')
+  await expect(delivery).toHaveValue('01/01/2030')
+  await expect(delivery).toHaveAttribute('aria-invalid', 'true')
+  expect(await delivery.evaluate((el) => (el as HTMLInputElement).validationMessage)).toBe(
+    'This day cannot be chosen',
+  )
+  await expect(state(page)).toContainText('"delivery":"2026-03-05"')
+  // The form does not go: the browser points at the input.
+  expect(await delivery.evaluate((el) => (el as HTMLInputElement).form?.checkValidity())).toBe(
+    false,
+  )
+  await send(page)
+  await expect(delivery).toBeFocused()
+  // Mended: taken, and no longer marked.
+  await delivery.fill('12/31/2026')
+  await delivery.blur()
+  await expect(delivery).not.toHaveAttribute('aria-invalid', 'true')
+  await expect(state(page)).toContainText('"delivery":"2026-12-31"')
 
   await send(page)
   await expect(sent(page)).toHaveText(
@@ -205,4 +221,66 @@ test('the buttons of the calendar are yours: icons in the simple form, any order
   await expect(control.locator('[data-shapeon~="date-picker-view-trigger"]')).toHaveText(
     'November 2026',
   )
+})
+
+test('a range of a week at most: far days cannot be its end, and a longer typed range is not taken', async ({
+  page,
+}) => {
+  const root = section(page).locator('[data-shapeon~="date-picker-root"]', {
+    has: page.getByText('Week', { exact: true }),
+  })
+  const start = root.locator('[data-shapeon~="date-picker-input"]').nth(0)
+  const end = root.locator('[data-shapeon~="date-picker-input"]').nth(1)
+  // Typed: a week is taken.
+  await start.fill('12/10/2026')
+  await end.fill('12/16/2026')
+  await end.blur()
+  await expect(end).not.toHaveAttribute('aria-invalid', 'true')
+  // Typed: ten days are not. The text stays, marked, with the reason.
+  await end.fill('12/19/2026')
+  await end.blur()
+  await expect(end).toHaveValue('12/19/2026')
+  await expect(end).toHaveAttribute('aria-invalid', 'true')
+  expect(await end.evaluate((el) => (el as HTMLInputElement).validationMessage)).toBe(
+    'The range can be 7 days at most',
+  )
+
+  // From the calendar: once the first day is chosen, the days a week or more away cannot be.
+  await root.locator('[data-shapeon~="date-picker-trigger"]').click()
+  await day(page, '20').click()
+  for (const far of ['13', '27'])
+    await expect(day(page, far)).toHaveAttribute('data-unavailable', '')
+  for (const near of ['14', '26'])
+    await expect(day(page, near)).not.toHaveAttribute('data-unavailable')
+  await day(page, '26').click()
+  await expect(start).toHaveValue('12/20/2026')
+  await expect(end).toHaveValue('12/26/2026')
+  // The value changed: the old mark is gone.
+  await expect(end).not.toHaveAttribute('aria-invalid', 'true')
+})
+
+test('a day that cannot be chosen is not taken when typed either', async ({ page }) => {
+  const workday = section(page).getByLabel('Workday')
+  // A Saturday.
+  await workday.fill('12/19/2026')
+  await workday.press('Enter')
+  await expect(workday).toHaveValue('12/19/2026')
+  await expect(workday).toHaveAttribute('aria-invalid', 'true')
+  // Typing again takes the mark off; a Friday is taken.
+  await workday.fill('12/18/2026')
+  await expect(workday).not.toHaveAttribute('aria-invalid', 'true')
+  await workday.press('Enter')
+  await expect(workday).toHaveValue('12/18/2026')
+  await expect(workday).not.toHaveAttribute('aria-invalid', 'true')
+  // Refused again, then the same day picked in the calendar: no change, yet the mark goes.
+  await workday.fill('12/20/2026')
+  await workday.press('Enter')
+  await expect(workday).toHaveAttribute('aria-invalid', 'true')
+  await section(page)
+    .locator('[data-shapeon~="date-picker-root"]', { has: page.getByLabel('Workday') })
+    .locator('[data-shapeon~="date-picker-trigger"]')
+    .click()
+  await day(page, '18').click()
+  await expect(workday).toHaveValue('12/18/2026')
+  await expect(workday).not.toHaveAttribute('aria-invalid', 'true')
 })

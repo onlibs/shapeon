@@ -267,6 +267,11 @@
     border-color: var(--shapeon-color-danger);
     --shapeon-color-focus: var(--shapeon-color-danger);
   }
+  /* A typed day that was not taken: its input is marked, and the control around it shows it. */
+  :where([data-shapeon~="date-picker-control"]:has([aria-invalid="true"])) {
+    border-color: var(--shapeon-color-danger);
+    --shapeon-color-focus: var(--shapeon-color-danger);
+  }
   :where(
     [data-shapeon~="input"],
     [data-shapeon~="mask-input"],

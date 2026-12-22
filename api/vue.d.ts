@@ -2302,6 +2302,8 @@ interface Texts {
         day: (state: CalendarDayState) => string;
         calendar: string;
         clear: string;
+        unavailable: string;
+        tooLong: (days: number) => string;
         start: string;
         end: string;
         placeholder: {
