@@ -19,6 +19,9 @@ import {
 import { Field } from '@shapeon/react/field'
 import { useState } from 'react'
 
+/** No Saturday or Sunday can be chosen, from the calendar or typed. */
+const weekend = (date: string) => [0, 6].includes(new Date(`${date}T00:00:00Z`).getUTCDay())
+
 export function Dates() {
   const [sent, setSent] = useState('')
   const [delivery, setDelivery] = useState<string | null>(null)
@@ -91,6 +94,9 @@ export function Dates() {
           </DatePickerCalendar>
         </DatePickerContent>
       </DatePickerRoot>
+      {/* A week at most, and no weekends: days that cannot be chosen, also when typed. */}
+      <DateRangePicker label="Week" maxDays={7} />
+      <DatePicker label="Workday" isDateUnavailable={weekend} />
       <output data-testid="dates">{sent}</output>
       <output data-testid="dates-state">{JSON.stringify({ delivery, stay, weekday })}</output>
     </section>

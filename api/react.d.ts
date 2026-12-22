@@ -781,6 +781,7 @@ interface DateRangePickerOptions extends DatePickerBaseOptions {
     endName?: string | undefined;
     startLabel?: string | undefined;
     endLabel?: string | undefined;
+    maxDays?: number | undefined;
 }
 
 type DateRangePickerProps = DateRangePickerRootProps & SimpleTexts & {
@@ -2162,6 +2163,8 @@ interface Texts {
         day: (state: CalendarDayState) => string;
         calendar: string;
         clear: string;
+        unavailable: string;
+        tooLong: (days: number) => string;
         start: string;
         end: string;
         placeholder: {

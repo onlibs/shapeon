@@ -28,6 +28,8 @@ const weekday = ref<string | null>('2026-12-15')
 function submit(event: Event) {
   sent.value = JSON.stringify([...new FormData(event.currentTarget as HTMLFormElement)])
 }
+// No Saturday or Sunday can be chosen, from the calendar or typed.
+const weekend = (date: string) => [0, 6].includes(new Date(`${date}T00:00:00Z`).getUTCDay())
 // The app takes no Saturday or Sunday.
 function noWeekend(value: string | null) {
   const day = value ? new Date(`${value}T00:00:00Z`).getUTCDay() : 1
@@ -72,6 +74,9 @@ function noWeekend(value: string | null) {
         </DatePickerCalendar>
       </DatePickerContent>
     </DatePickerRoot>
+    <!-- A week at most, and no weekends: days that cannot be chosen, also when typed. -->
+    <DateRangePicker label="Week" :max-days="7" />
+    <DatePicker label="Workday" :is-date-unavailable="weekend" />
     <output data-testid="dates">{{ sent }}</output>
     <output data-testid="dates-state">{{ JSON.stringify({ delivery, stay, weekday }) }}</output>
   </section>
