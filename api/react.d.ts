@@ -360,7 +360,7 @@ type UseCheckboxGroupReturn<Item extends ItemData = ItemData> = CheckboxGroupApi
 
 // @shapeon/react/combobox
 
-function Combobox<Item extends ItemData>({ label, renderItem, renderLoading, ...root }: ComboboxProps<Item>): ReactNode;
+function Combobox<Item extends ItemData, Multiple extends boolean = false>({ label, renderItem, renderTag, renderLoading, ...root }: ComboboxProps<Item, Multiple>): ReactNode;
 
 interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
     open: boolean;
@@ -369,6 +369,11 @@ interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
     item: Item | null;
     setValue(value: Item["value"] | null): void;
     clear(): void;
+    values: Item["value"][];
+    selected: Item[];
+    removeValue(value: Item["value"]): void;
+    multiple: boolean;
+    editable: boolean;
     text: string;
     matches: readonly Item[];
     empty: boolean;
@@ -394,8 +399,14 @@ interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
     getItemIndicatorProps(item: Item): Props;
     getEmptyProps(): Props;
     getLoadingProps(): Props;
-    getHiddenInputProps(): Props;
+    getHiddenInputProps(value?: Item["value"]): Props;
 }
+
+type ComboboxChange<Item extends ItemData = ItemData, Multiple extends boolean = false> = Multiple extends true ? {
+    items: Item[];
+} : {
+    item: Item | null;
+};
 
 const ComboboxClearTrigger: PartComponent<"button">
 
@@ -439,10 +450,11 @@ const ComboboxLoading: PartComponent<"div">
 
 type ComboboxLoadingProps = PartProps<"div">;
 
-interface ComboboxOptions<Item extends ItemData = ItemData> extends ControlOptions {
+interface ComboboxOptions<Item extends ItemData = ItemData, Multiple extends boolean = false> extends ControlOptions {
     items: readonly Item[];
-    value?: Item["value"] | null | undefined;
-    defaultValue?: Item["value"] | null | undefined;
+    multiple?: Multiple | undefined;
+    value?: ComboboxValue<Item, Multiple> | undefined;
+    defaultValue?: ComboboxValue<Item, Multiple> | undefined;
     open?: boolean | undefined;
     defaultOpen?: boolean | undefined;
     name?: string | undefined;
@@ -463,19 +475,28 @@ interface ComboboxOptions<Item extends ItemData = ItemData> extends ControlOptio
 
 type ComboboxPlacement = SelectPlacement;
 
-type ComboboxProps<Item extends ItemData = ItemData> = ComboboxRootProps<Item> & {
+type ComboboxProps<Item extends ItemData = ItemData, Multiple extends boolean = false> = ComboboxRootProps<Item, Multiple> & {
     label?: ReactNode;
     renderItem?: ((item: Item) => ReactNode) | undefined;
+    renderTag?: ((item: Item) => ReactNode) | undefined;
     renderLoading?: (() => ReactNode) | undefined;
 };
 
-const ComboboxRoot: <Item extends ItemData>(props: ComboboxRootProps<Item>) => ReactNode
+const ComboboxRoot: <Item extends ItemData, Multiple extends boolean = false>(props: ComboboxRootProps<Item, Multiple>) => ReactNode
 
-type ComboboxRootProps<Item extends ItemData = ItemData> = PartProps<"div", OptionsOrApi<UseComboboxOptions<Item>, UseComboboxReturn<Item>>>;
+type ComboboxRootProps<Item extends ItemData = ItemData, Multiple extends boolean = false> = PartProps<"div", OptionsOrApi<UseComboboxOptions<Item, Multiple>, UseComboboxReturn<Item>>>;
+
+function ComboboxTags<Item extends ItemData>({ render }: ComboboxTagsProps<Item>): ReactNode;
+
+interface ComboboxTagsProps<Item extends ItemData = ItemData> {
+    render?: ((item: Item) => ReactNode) | undefined;
+}
 
 const ComboboxTrigger: PartComponent<"button">
 
 type ComboboxTriggerProps = PartProps<"button">;
+
+type ComboboxValue<Item extends ItemData = ItemData, Multiple extends boolean = false> = Multiple extends true ? Item["value"][] : Item["value"] | null;
 
 interface ItemData<Value extends ItemValue = ItemValue> {
     value: Value;
@@ -487,12 +508,10 @@ type ItemValue = string | number;
 
 type PortalTarget = boolean | HTMLElement | (() => HTMLElement | null);
 
-function useCombobox<Item extends ItemData>(options: UseComboboxOptions<Item>): UseComboboxReturn<Item>;
+function useCombobox<Item extends ItemData, Multiple extends boolean = false>(given: UseComboboxOptions<Item, Multiple>): UseComboboxReturn<Item>;
 
-interface UseComboboxOptions<Item extends ItemData = ItemData> extends ComboboxOptions<Item> {
-    onValueChange?: ((value: Item["value"] | null, details: {
-        item: Item | null;
-    }) => void) | undefined;
+interface UseComboboxOptions<Item extends ItemData = ItemData, Multiple extends boolean = false> extends ComboboxOptions<Item, Multiple> {
+    onValueChange?: ((value: ComboboxValue<Item, Multiple>, details: ComboboxChange<Item, Multiple>) => void) | undefined;
     onOpenChange?: ((open: boolean) => void) | undefined;
     onSearchChange?: ((search: string, details: {
         signal: AbortSignal;

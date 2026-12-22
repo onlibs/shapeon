@@ -51,7 +51,10 @@ export function Searches() {
   const [town, setTown] = useState<number | null>(null)
   const [search, setSearch] = useState('')
   const [picky, setPicky] = useState<number | null>(1)
+  const [towns, setTowns] = useState<number[]>([1])
   const remote = useRemoteCities()
+  // The same "server" for several towns: a picked town stays a tag when the results leave it out.
+  const remoteMany = useRemoteCities()
   const paged = usePagedPlaces()
   return (
     <section aria-label="Search">
@@ -114,6 +117,29 @@ export function Searches() {
           <Button type="reset">Reset</Button>
         </div>
       </form>
+      <form aria-label="Stops">
+        <Combobox
+          label="Stops"
+          name="towns"
+          multiple
+          items={cities}
+          placeholder="Add a town"
+          value={towns}
+          onValueChange={setTowns}
+        />
+        <Combobox
+          label="Found stops"
+          name="remote-towns"
+          multiple
+          items={remoteMany.found}
+          filter={false}
+          loading={remoteMany.loading}
+          onSearchChange={remoteMany.search}
+        />
+        <Combobox label="Fixed stops" multiple readOnly items={cities} defaultValue={[1, 2]} />
+        <Button type="reset">Start the stops again</Button>
+      </form>
+      <output data-testid="stops-state">{JSON.stringify(towns)}</output>
       <output data-testid="search">{sent}</output>
       <output data-testid="search-state">{JSON.stringify({ town, search, picky })}</output>
       <output data-testid="paged-state">

@@ -25,20 +25,42 @@ import {
 /** The list is placed on this side of the input, and flips when there is no room. */
 export type ComboboxPlacement = SelectPlacement
 
-export interface ComboboxOptions<Item extends ItemData = ItemData> extends ControlOptions {
+/** The value of a combobox: a list with `multiple`, else one value, or `null` for none. */
+export type ComboboxValue<
+  Item extends ItemData = ItemData,
+  Multiple extends boolean = false,
+> = Multiple extends true ? Item['value'][] : Item['value'] | null
+
+/** What a change tells besides the value: the whole items, with your extra fields. */
+export type ComboboxChange<
+  Item extends ItemData = ItemData,
+  Multiple extends boolean = false,
+> = Multiple extends true ? { items: Item[] } : { item: Item | null }
+
+export interface ComboboxOptions<Item extends ItemData = ItemData, Multiple extends boolean = false>
+  extends ControlOptions {
   /** What to choose from: `value`, `label`, and `disabled` for one that cannot be chosen. */
   items: readonly Item[]
-  /** The selected value, `null` for none. Set it together with the change handler to control it. */
-  value?: Item['value'] | null | undefined
+  /**
+   * Several values: the value is a list, the picked items show as tags before the input, and the
+   * list stays open after a pick. Backspace in the empty input takes out the last one.
+   */
+  multiple?: Multiple | undefined
+  /**
+   * The selected value: `null` for none, or a list with `multiple`. Set it together with the
+   * change handler to control it.
+   */
+  value?: ComboboxValue<Item, Multiple> | undefined
   /** Selected at first, when `value` is not set. A form reset returns to it. */
-  defaultValue?: Item['value'] | null | undefined
+  defaultValue?: ComboboxValue<Item, Multiple> | undefined
   /** Whether the list is open. Set it together with `onOpenChange` to control it. */
   open?: boolean | undefined
   /** Open at first, when `open` is not set. */
   defaultOpen?: boolean | undefined
   /**
    * Sends the value of the selected item with the form under this name, not the text of the
-   * input. Nothing is sent while nothing is selected.
+   * input; with `multiple`, each value under the same name. Nothing is sent while nothing is
+   * selected.
    */
   name?: string | undefined
   /** Shown while the input is empty. */
@@ -85,6 +107,7 @@ export const comboboxOptionKeys: Record<keyof ComboboxOptions, true> =
   /* @__PURE__ */ keysOf<ComboboxOptions>(() => ({
     ...controlOptionKeys,
     items: true,
+    multiple: true,
     value: true,
     defaultValue: true,
     open: true,
@@ -115,6 +138,10 @@ export interface ComboboxState<Item extends ItemData = ItemData> {
   value: ItemValue | null
   /** The selected item, from `comboboxItem()`. */
   item: Item | null
+  /** With `multiple`: the selected values. Without it, `value` is enough. */
+  values?: readonly ItemValue[] | undefined
+  /** With `multiple`: their items, for the tags, from `comboboxItems()`. */
+  selected?: readonly Item[] | undefined
   /** The text of the input. */
   text: string
 }
@@ -123,6 +150,8 @@ export interface ComboboxState<Item extends ItemData = ItemData> {
 export interface ComboboxHandlers<Item extends ItemData = ItemData> {
   /** `item` is the whole selected item, `null` when the value was cleared. */
   onValueChange(value: Item['value'] | null, details: { item: Item | null }): void
+  /** With `multiple`: every selected value, and their items. */
+  onValuesChange?(values: Item['value'][], details: { items: Item[] }): void
   onOpenChange(open: boolean): void
   /** The user typed into the input. */
   onType(text: string): void
@@ -183,12 +212,26 @@ export function comboboxItem<Item extends ItemData>(
   return findItem(items, key) ?? known.find((item) => item != null && keyOf(item) === key) ?? null
 }
 
+/**
+ * The items of the values of `multiple`, in their order. A value whose item is not known (results
+ * from a server left it out before it was ever seen) shows its value, so that it can be taken out.
+ */
+export function comboboxItems<Item extends ItemData>(
+  items: readonly Item[],
+  values: readonly ItemValue[],
+  known: ReadonlyArray<Item | null | undefined>,
+): Item[] {
+  return values.map(
+    (value) => comboboxItem(items, value, known) ?? ({ value, label: String(value) } as Item),
+  )
+}
+
 const fill = (template: string, count: number) => template.replace('{count}', String(count))
 
 /** Options for the engine. The names of the engine stay in this file. */
 export function comboboxMachineProps<Item extends ItemData>(
   id: string,
-  options: Omit<ComboboxOptions<Item>, 'items'>,
+  options: Omit<ComboboxOptions<Item, boolean>, 'items'>,
   state: ComboboxState<Item>,
   handlers: ComboboxHandlers<Item>,
   field: FieldControl | undefined,
@@ -201,6 +244,7 @@ export function comboboxMachineProps<Item extends ItemData>(
     // The hidden input sends the value; the text of the input stays out of the form.
     name: _name,
     filter: _filter,
+    multiple,
     placement,
     offset,
     openOnClick,
@@ -223,7 +267,12 @@ export function comboboxMachineProps<Item extends ItemData>(
       ...(field && { label: field.labelId, input: field.controlId }),
     },
     collection: state.collection,
-    value: state.value === null ? [] : [String(state.value)],
+    multiple: !!multiple,
+    value: multiple
+      ? (state.values ?? []).map(String)
+      : state.value === null
+        ? []
+        : [String(state.value)],
     inputValue: state.text,
     openOnClick: openOnClick ?? true,
     // Enter picks the first match, as in a search box.
@@ -239,6 +288,20 @@ export function comboboxMachineProps<Item extends ItemData>(
         resultsLabel !== undefined ? fill(resultsLabel, count) : texts.results(count),
     },
     onValueChange: (details) => {
+      if (multiple) {
+        const known = [...(state.selected ?? []), ...(details.items as Item[])]
+        const items = details.value.map(
+          (key) =>
+            findItem(state.items, key) ??
+            findItem(known, key) ??
+            ({ value: key, label: key } as unknown as Item),
+        )
+        handlers.onValuesChange?.(
+          items.map((it) => it.value),
+          { items },
+        )
+        return
+      }
       const key = details.value[0] ?? null
       // The engine finds the item among the matches; ours knows all of them.
       const item = ((details.items[0] as Item | undefined) ?? findItem(state.items, key)) || null
@@ -268,10 +331,20 @@ export interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
   value: Item['value'] | null
   /** The selected item, with your extra fields. */
   item: Item | null
-  /** Selects a value, as a pick in the list would: the change handler is called. */
+  /** Without `multiple`: selects a value, as a pick in the list would. The change handler is called. */
   setValue(value: Item['value'] | null): void
-  /** Empties the choice and the text: the change handler is called with `null`. */
+  /** Empties the choice and the text: the change handler is called with `null`, or `[]`. */
   clear(): void
+  /** The selected values: with `multiple` all of them, else the one or none. */
+  values: Item['value'][]
+  /** Their items, for the tags of `multiple`, with your extra fields. */
+  selected: Item[]
+  /** With `multiple`: takes one value out, as its tag's remove button does. */
+  removeValue(value: Item['value']): void
+  /** Whether several values can be chosen (`multiple`). */
+  multiple: boolean
+  /** Whether the values can be changed now: not disabled, nor read-only. */
+  editable: boolean
   /** The text in the input: what is typed, or the label of the selected item. */
   text: string
   /** The items that match the typed text, to render in the list. All of them before typing. */
@@ -312,8 +385,11 @@ export interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
   getEmptyProps(): Props
   /** Shown while results load: your spinner goes in it. Screen readers hear `loadingLabel` instead. */
   getLoadingProps(): Props
-  /** Sends the value with a form. Render it inside the root. */
-  getHiddenInputProps(): Props
+  /**
+   * Sends the value with a form. Render it inside the root. With `multiple`, render one for each
+   * of `values`, given as the argument.
+   */
+  getHiddenInputProps(value?: Item['value']): Props
 }
 
 interface InputEvent {
@@ -348,11 +424,11 @@ function closeOnLeave(service: Service, event: BlurEvent): void {
 export function connectCombobox<Item extends ItemData, Props = Attrs>(
   service: Service,
   options: Pick<
-    ComboboxOptions<Item>,
+    ComboboxOptions<Item, boolean>,
     'name' | 'form' | 'disabled' | 'emptyLabel' | 'loadingLabel' | 'hasMore' | 'virtual'
   >,
   state: ComboboxState<Item>,
-  handlers: Pick<ComboboxHandlers<Item>, 'onValueChange' | 'onType' | 'onLeave'>,
+  handlers: Pick<ComboboxHandlers<Item>, 'onValueChange' | 'onValuesChange' | 'onType' | 'onLeave'>,
   normalize: Normalize,
   field: FieldControl | undefined,
   texts: Texts['combobox'] = en.combobox,
@@ -361,6 +437,19 @@ export function connectCombobox<Item extends ItemData, Props = Attrs>(
   const api = connect(service, plain)
   const part = partsOf<Props>('combobox', normalize)
   const { value, item } = state
+  const values = state.values ?? (value === null ? [] : [value])
+  const selected = state.selected ?? (item ? [item] : [])
+  const multiple = !!service.prop('multiple')
+  const editable = !(api.disabled || service.prop('readOnly'))
+  const removeValue = (gone: ItemValue) => {
+    const key = String(gone)
+    const left = selected.filter((it) => String(it.value) !== key)
+    if (left.length === selected.length) return
+    handlers.onValuesChange?.(
+      left.map((it) => it.value),
+      { items: left },
+    )
+  }
   const loading = Boolean(service.prop('loading'))
   const hasMore = !!options.hasMore
   const contentId = `combobox:${service.prop('id')}:content`
@@ -393,6 +482,13 @@ export function connectCombobox<Item extends ItemData, Props = Attrs>(
     },
     // As the clear button does: the engine empties the text too.
     clear: () => api.clearValue(),
+    values: values.slice() as Item['value'][],
+    selected: selected.slice(),
+    removeValue: (gone) => {
+      if (editable) removeValue(gone)
+    },
+    multiple,
+    editable,
     text: state.text,
     matches: state.matches,
     empty,
@@ -429,6 +525,20 @@ export function connectCombobox<Item extends ItemData, Props = Attrs>(
           // Not the Escape that ends a composition (IME), nor one that the app took.
           const composing = !!(event.nativeEvent ?? event).isComposing || event.keyCode === 229
           const cancel = event.key === 'Escape' && !event.defaultPrevented && !composing
+          // Backspace in the empty input takes out the last tag.
+          const back = selected[selected.length - 1]
+          if (
+            multiple &&
+            editable &&
+            back &&
+            event.key === 'Backspace' &&
+            state.text === '' &&
+            !event.defaultPrevented &&
+            !composing
+          ) {
+            removeValue(back.value)
+            return
+          }
           input.onKeyDown(event)
           // Also with the list closed, where the engine tells nothing: the label comes back.
           if (cancel) handlers.onLeave()
@@ -458,15 +568,17 @@ export function connectCombobox<Item extends ItemData, Props = Attrs>(
     // Screen readers hear the same from the engine, which says it once typing stops.
     getEmptyProps: () => part('empty', { 'aria-hidden': true }),
     getLoadingProps: () => part('loading', { 'aria-hidden': true }),
-    getHiddenInputProps: () =>
-      normalize.input({
+    getHiddenInputProps: (given?: ItemValue) => {
+      const sent = given === undefined ? value : given
+      return normalize.input({
         type: 'hidden',
         // Without a name a form skips the element: nothing selected sends nothing.
-        name: value === null ? undefined : options.name,
+        name: sent == null ? undefined : options.name,
         form: options.form,
-        value: value === null ? '' : String(value),
+        value: sent == null ? '' : String(sent),
         disabled: options.disabled,
-      }) as Props,
+      }) as Props
+    },
   }
 }
 

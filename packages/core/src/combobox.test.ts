@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
-import { comboboxCollection, comboboxItem, comboboxMachineProps, comboboxMatches } from './combobox'
+import {
+  comboboxCollection,
+  comboboxItem,
+  comboboxItems,
+  comboboxMachineProps,
+  comboboxMatches,
+} from './combobox'
+import { sameKeys, uniqueValues } from './items'
 
 const regions = [
   { value: 1, label: 'Fargʻona' },
@@ -97,6 +104,29 @@ describe('combobox', () => {
       [],
       'own',
       '1 result',
+    ])
+  })
+})
+
+describe('combobox with multiple', () => {
+  it('keeps each value once, as the engine tells them apart', () => {
+    expect(uniqueValues([1, '1', 2, 1, 'a', 'a'])).toEqual([1, 2, 'a'])
+    expect(uniqueValues([])).toEqual([])
+    expect(sameKeys([1, 2], ['1', '2'])).toBe(true)
+    expect(sameKeys([1, 2], [2, 1])).toBe(false)
+    expect(sameKeys([1], [1, 1])).toBe(false)
+  })
+
+  it('finds the items of the values, and shows a value whose item is not known', () => {
+    const items = [
+      { value: 1, label: 'Toshkent' },
+      { value: 2, label: 'Samarqand' },
+    ]
+    const gone = { value: 3, label: 'Buxoro' }
+    expect(comboboxItems(items, [2, 3, 4], [gone])).toEqual([
+      items[1],
+      gone,
+      { value: 4, label: '4' },
     ])
   })
 })

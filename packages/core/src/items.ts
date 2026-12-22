@@ -20,6 +20,17 @@ export const keyOf = (item: { value: ItemValue }): string => String(item.value)
 export const toKey = (value: ItemValue | null | undefined): string | null | undefined =>
   value == null ? value : String(value)
 
+/** Each value once, in its first place, as the engine tells values apart: by their text. */
+export function uniqueValues<Value extends ItemValue>(values: readonly Value[]): Value[] {
+  const seen = new Set<string>()
+  return values.filter((value) => !seen.has(String(value)) && !!seen.add(String(value)))
+}
+
+/** Whether two lists of values are the same, in the same order, as the engine compares them. */
+export function sameKeys(a: readonly ItemValue[], b: readonly ItemValue[]): boolean {
+  return a.length === b.length && a.every((value, index) => String(value) === String(b[index]))
+}
+
 /** The item that the engine knows by `key`. */
 export function findItem<Item extends { value: ItemValue }>(
   items: readonly Item[],

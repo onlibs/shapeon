@@ -403,7 +403,7 @@ type UseCheckboxGroupReturn<Item extends ItemData = ItemData> = ComputedRef<Chec
 
 // @shapeon/vue/combobox
 
-const Combobox: <Item extends ItemData>(props: ComboboxProps<Item>) => GenericResult<ComboboxProps<Item>, ComboboxSlots<Item>>
+const Combobox: <Item extends ItemData, Multiple extends boolean = false>(props: ComboboxProps<Item, Multiple>) => GenericResult<ComboboxProps<Item, Multiple>, ComboboxSlots<Item>>
 
 interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
     open: boolean;
@@ -412,6 +412,11 @@ interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
     item: Item | null;
     setValue(value: Item["value"] | null): void;
     clear(): void;
+    values: Item["value"][];
+    selected: Item[];
+    removeValue(value: Item["value"]): void;
+    multiple: boolean;
+    editable: boolean;
     text: string;
     matches: readonly Item[];
     empty: boolean;
@@ -437,8 +442,14 @@ interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
     getItemIndicatorProps(item: Item): Props;
     getEmptyProps(): Props;
     getLoadingProps(): Props;
-    getHiddenInputProps(): Props;
+    getHiddenInputProps(value?: Item["value"]): Props;
 }
+
+type ComboboxChange<Item extends ItemData = ItemData, Multiple extends boolean = false> = Multiple extends true ? {
+    items: Item[];
+} : {
+    item: Item | null;
+};
 
 const ComboboxClearTrigger: PartComponent<"button">
 
@@ -480,24 +491,22 @@ type ComboboxLabelProps = PartProps<"label">;
 
 const ComboboxLoading: PartComponent<"div">
 
-interface ComboboxOptions<Item extends ItemData = ItemData> extends Omit<ComboboxOptions<Item>, "readOnly"> {
+interface ComboboxOptions<Item extends ItemData = ItemData, Multiple extends boolean = false> extends Omit<ComboboxOptions<Item, Multiple>, "readOnly"> {
     readonly?: boolean | undefined;
 }
 
 type ComboboxPlacement = SelectPlacement;
 
-type ComboboxProps<Item extends ItemData = ItemData> = PartProps<"div", OptionsOrApi<ComboboxRootOptions<Item>, UseComboboxReturn<Item>> & {
+type ComboboxProps<Item extends ItemData = ItemData, Multiple extends boolean = false> = PartProps<"div", OptionsOrApi<ComboboxRootOptions<Item, Multiple>, UseComboboxReturn<Item>> & {
     label?: string | undefined;
     autofocus?: boolean | undefined;
 }>;
 
-const ComboboxRoot: <Item extends ItemData>(props: ComboboxRootProps<Item>) => GenericResult<ComboboxRootProps<Item>, DefaultSlot>
+const ComboboxRoot: <Item extends ItemData, Multiple extends boolean = false>(props: ComboboxRootProps<Item, Multiple>) => GenericResult<ComboboxRootProps<Item, Multiple>, DefaultSlot>
 
-interface ComboboxRootOptions<Item extends ItemData> extends Omit<ComboboxOptions<Item>, "value">, GivenApi<UseComboboxReturn<Item>> {
-    modelValue?: Item["value"] | null | undefined;
-    "onUpdate:modelValue"?: ((value: Item["value"] | null, details: {
-        item: Item | null;
-    }) => void) | undefined;
+interface ComboboxRootOptions<Item extends ItemData, Multiple extends boolean = false> extends Omit<ComboboxOptions<Item, Multiple>, "value">, GivenApi<UseComboboxReturn<Item>> {
+    modelValue?: ComboboxValue<Item, Multiple> | undefined;
+    "onUpdate:modelValue"?: ((value: ComboboxValue<Item, Multiple>, details: ComboboxChange<Item, Multiple>) => void) | undefined;
     "onUpdate:open"?: ((open: boolean) => void) | undefined;
     onSearchChange?: ((search: string, details: {
         signal: AbortSignal;
@@ -507,7 +516,7 @@ interface ComboboxRootOptions<Item extends ItemData> extends Omit<ComboboxOption
     }) => void) | undefined;
 }
 
-type ComboboxRootProps<Item extends ItemData = ItemData> = PartProps<"div", OptionsOrApi<ComboboxRootOptions<Item>, UseComboboxReturn<Item>>>;
+type ComboboxRootProps<Item extends ItemData = ItemData, Multiple extends boolean = false> = PartProps<"div", OptionsOrApi<ComboboxRootOptions<Item, Multiple>, UseComboboxReturn<Item>>>;
 
 interface ComboboxSlots<Item extends ItemData = ItemData> {
     label?: (() => VNodeChild) | undefined;
@@ -515,11 +524,24 @@ interface ComboboxSlots<Item extends ItemData = ItemData> {
         item: Item;
     }) => VNodeChild) | undefined;
     loading?: (() => VNodeChild) | undefined;
+    tag?: ((props: {
+        item: Item;
+    }) => VNodeChild) | undefined;
+}
+
+const ComboboxTags: <Item extends ItemData>(props: Record<string, never>) => GenericResult<Record<string, never>, ComboboxTagsSlots<Item>>
+
+interface ComboboxTagsSlots<Item extends ItemData = ItemData> {
+    default?: ((props: {
+        item: Item;
+    }) => VNodeChild) | undefined;
 }
 
 const ComboboxTrigger: PartComponent<"button">
 
 type ComboboxTriggerProps = PartProps<"button">;
+
+type ComboboxValue<Item extends ItemData = ItemData, Multiple extends boolean = false> = Multiple extends true ? Item["value"][] : Item["value"] | null;
 
 interface ItemData<Value extends ItemValue = ItemValue> {
     value: Value;
@@ -531,12 +553,10 @@ type ItemValue = string | number;
 
 type PortalTarget = boolean | string | HTMLElement | (() => HTMLElement | null);
 
-function useCombobox<Item extends ItemData>(options: MaybeRefOrGetter<UseComboboxOptions<Item>>): UseComboboxReturn<Item>;
+function useCombobox<Item extends ItemData, Multiple extends boolean = false>(given: MaybeRefOrGetter<UseComboboxOptions<Item, Multiple>>): UseComboboxReturn<Item>;
 
-interface UseComboboxOptions<Item extends ItemData = ItemData> extends ComboboxOptions<Item> {
-    onValueChange?: ((value: Item["value"] | null, details: {
-        item: Item | null;
-    }) => void) | undefined;
+interface UseComboboxOptions<Item extends ItemData = ItemData, Multiple extends boolean = false> extends ComboboxOptions<Item, Multiple> {
+    onValueChange?: ((value: ComboboxValue<Item, Multiple>, details: ComboboxChange<Item, Multiple>) => void) | undefined;
     onOpenChange?: ((open: boolean) => void) | undefined;
     onSearchChange?: ((search: string, details: {
         signal: AbortSignal;
