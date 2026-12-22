@@ -38,10 +38,10 @@ jobs:
         run: pnpm --filter docs build
 
   # The browser tests: Chromium, Firefox, WebKit and React 18, then the built Next.js and Nuxt
-  # apps. On every pull request (the repository is public, so the minutes are not counted) and by
-  # hand; not on the push that moves main to a release, whose commit was tested in its pull request.
+  # apps. Only by hand (Actions, CI, Run workflow): they run before each push, on the computer of
+  # the one who pushes (SHAPEON_PUSH_TESTS=full git push), and CI keeps to the quick check.
   e2e:
-    if: github.event_name != 'push'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # Playwright's image has the three browsers and their system libraries. Its
