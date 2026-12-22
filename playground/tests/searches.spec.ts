@@ -202,3 +202,118 @@ test('a virtual list draws only what is in view, also as typing narrows it', asy
   await page.keyboard.press('Enter')
   await expect(input).toHaveValue('Item 4999')
 })
+
+test('several values: tags before the input, picks keep the list open, and every way out works', async ({
+  page,
+}) => {
+  const towns = section(page).getByRole('combobox', { name: 'Stops', exact: true })
+  const root = page.locator('[data-shapeon~="combobox-root"]', {
+    has: page.getByRole('combobox', { name: 'Stops', exact: true }),
+  })
+  const tags = root.locator('[data-shapeon~="tag-label"]')
+  const sentValues = () =>
+    root
+      .locator('input[type="hidden"][name="towns"]')
+      .evaluateAll((all) => all.map((input) => (input as HTMLInputElement).value))
+  await expect(tags).toHaveText(['Toshkent'])
+
+  // Typing and Enter add one; the input empties and the list stays open. Focus, not a click:
+  // a list placed under a resting pointer gets a pointer move, which takes the highlight.
+  await towns.focus()
+  await page.keyboard.type('sam')
+  // Enter once the match is highlighted, a frame after typing.
+  await expect(options(page).filter({ hasText: 'Samarqand' })).toHaveAttribute(
+    'data-highlighted',
+    '',
+  )
+  await page.keyboard.press('Enter')
+  await expect(tags).toHaveText(['Toshkent', 'Samarqand'])
+  await expect(towns).toHaveValue('')
+  await expect(page.getByRole('listbox')).toBeVisible()
+  await expect(options(page).filter({ hasText: 'Samarqand' })).toHaveAttribute(
+    'data-state',
+    'checked',
+  )
+  // A click on a picked item takes it out, on another adds it.
+  await options(page).filter({ hasText: 'Toshkent' }).click()
+  await options(page).filter({ hasText: 'Buxoro' }).click()
+  await expect(tags).toHaveText(['Samarqand', 'Buxoro'])
+  await expect(page.getByTestId('stops-state')).toHaveText('[2,3]')
+  expect(await sentValues()).toEqual(['2', '3'])
+
+  // Backspace in the empty input takes out the last one.
+  await page.keyboard.press('Backspace')
+  await expect(tags).toHaveText(['Samarqand'])
+  await page.keyboard.type('bux')
+  // Enter once the match is highlighted, a frame after typing.
+  await expect(options(page).filter({ hasText: 'Buxoro' })).toHaveAttribute('data-highlighted', '')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Escape')
+  await expect(tags).toHaveText(['Samarqand', 'Buxoro'])
+
+  // A tag's button takes it out, and the focus goes to the next tag's button.
+  await root.getByRole('button', { name: 'Remove Samarqand' }).click()
+  await expect(root.getByRole('button', { name: 'Remove Buxoro' })).toBeFocused()
+  // The last tag: the focus goes to the input.
+  await page.keyboard.press('Enter')
+  await expect(tags).toHaveCount(0)
+  await expect(towns).toBeFocused()
+  await expect(page.getByTestId('stops-state')).toHaveText('[]')
+  expect(await sentValues()).toEqual([])
+
+  // A form reset brings back the first value.
+  await section(page).getByRole('button', { name: 'Start the stops again' }).click()
+  await expect(tags).toHaveText(['Toshkent'])
+})
+
+test('several values from a server: a picked item stays a tag when the results leave it out', async ({
+  page,
+}) => {
+  const remote = box(page, 'Found stops')
+  const root = page.locator('[data-shapeon~="combobox-root"]', {
+    has: page.getByRole('combobox', { name: 'Found stops' }),
+  })
+  await remote.click()
+  await page.keyboard.type('tosh')
+  await expect(options(page)).toHaveText(['Toshkent'])
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('sam')
+  await expect(options(page)).toHaveText(['Samarqand'])
+  await page.keyboard.press('Enter')
+  await expect(root.locator('[data-shapeon~="tag-label"]')).toHaveText(['Toshkent', 'Samarqand'])
+})
+
+test('several values, read only: the tags stay, with no buttons, and Backspace takes none', async ({
+  page,
+  browserName,
+}) => {
+  const fixed = box(page, 'Fixed stops')
+  const root = page.locator('[data-shapeon~="combobox-root"]', {
+    has: page.getByRole('combobox', { name: 'Fixed stops' }),
+  })
+  const tags = root.locator('[data-shapeon~="tag"]')
+  await expect(tags).toHaveText(['Toshkent', 'Samarqand'])
+  await expect(root.getByRole('button', { name: /^Remove/ })).toHaveCount(0)
+  // WebKit goes back a page on Backspace in a read-only input: no way to tell from there.
+  if (browserName === 'webkit') return
+  await fixed.focus()
+  await page.keyboard.press('Backspace')
+  await expect(tags).toHaveText(['Toshkent', 'Samarqand'])
+})
+
+test('one value: the control holds only the input and the button, as before `multiple`', async ({
+  page,
+}) => {
+  const control = page
+    .locator('[data-shapeon~="combobox-root"]', {
+      has: page.getByRole('combobox', { name: 'Region' }),
+    })
+    .locator('[data-shapeon~="combobox-control"]')
+  // Not even a comment where the tags would go.
+  const kinds = await control.evaluate((element) =>
+    Array.from(element.childNodes)
+      .filter((node) => node.nodeType !== Node.TEXT_NODE || node.textContent?.trim())
+      .map((node) => (node as Element).getAttribute?.('data-shapeon') ?? `#${node.nodeType}`),
+  )
+  expect(kinds).toEqual(['combobox-input', 'combobox-trigger'])
+})

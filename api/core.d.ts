@@ -198,6 +198,11 @@ interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
     item: Item | null;
     setValue(value: Item["value"] | null): void;
     clear(): void;
+    values: Item["value"][];
+    selected: Item[];
+    removeValue(value: Item["value"]): void;
+    multiple: boolean;
+    editable: boolean;
     text: string;
     matches: readonly Item[];
     empty: boolean;
@@ -223,8 +228,14 @@ interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
     getItemIndicatorProps(item: Item): Props;
     getEmptyProps(): Props;
     getLoadingProps(): Props;
-    getHiddenInputProps(): Props;
+    getHiddenInputProps(value?: Item["value"]): Props;
 }
+
+type ComboboxChange<Item extends ItemData = ItemData, Multiple extends boolean = false> = Multiple extends true ? {
+    items: Item[];
+} : {
+    item: Item | null;
+};
 
 function comboboxCollection(items: readonly ItemData[]): ComboboxCollection;
 
@@ -234,6 +245,9 @@ interface ComboboxHandlers<Item extends ItemData = ItemData> {
     onValueChange(value: Item["value"] | null, details: {
         item: Item | null;
     }): void;
+    onValuesChange?(values: Item["value"][], details: {
+        items: Item[];
+    }): void;
     onOpenChange(open: boolean): void;
     onType(text: string): void;
     onLeave(): void;
@@ -241,18 +255,21 @@ interface ComboboxHandlers<Item extends ItemData = ItemData> {
 
 function comboboxItem<Item extends ItemData>(items: readonly Item[], value: ItemValue | null | undefined, known: ReadonlyArray<Item | null | undefined>): Item | null;
 
+function comboboxItems<Item extends ItemData>(items: readonly Item[], values: readonly ItemValue[], known: ReadonlyArray<Item | null | undefined>): Item[];
+
 const comboboxMachine: Machine
 
-function comboboxMachineProps<Item extends ItemData>(id: string, options: Omit<ComboboxOptions<Item>, "items">, state: ComboboxState<Item>, handlers: ComboboxHandlers<Item>, field: FieldControl | undefined, texts?: Texts["combobox"]): Defined<Props>;
+function comboboxMachineProps<Item extends ItemData>(id: string, options: Omit<ComboboxOptions<Item, boolean>, "items">, state: ComboboxState<Item>, handlers: ComboboxHandlers<Item>, field: FieldControl | undefined, texts?: Texts["combobox"]): Defined<Props>;
 
 function comboboxMatches<Item extends ItemData>(items: readonly Item[], search: string | null, filter: ComboboxOptions<Item>["filter"]): readonly Item[];
 
 const comboboxOptionKeys: Record<keyof ComboboxOptions, true>
 
-interface ComboboxOptions<Item extends ItemData = ItemData> extends ControlOptions {
+interface ComboboxOptions<Item extends ItemData = ItemData, Multiple extends boolean = false> extends ControlOptions {
     items: readonly Item[];
-    value?: Item["value"] | null | undefined;
-    defaultValue?: Item["value"] | null | undefined;
+    multiple?: Multiple | undefined;
+    value?: ComboboxValue<Item, Multiple> | undefined;
+    defaultValue?: ComboboxValue<Item, Multiple> | undefined;
     open?: boolean | undefined;
     defaultOpen?: boolean | undefined;
     name?: string | undefined;
@@ -279,8 +296,12 @@ interface ComboboxState<Item extends ItemData = ItemData> {
     collection: ComboboxCollection;
     value: ItemValue | null;
     item: Item | null;
+    values?: readonly ItemValue[] | undefined;
+    selected?: readonly Item[] | undefined;
     text: string;
 }
+
+type ComboboxValue<Item extends ItemData = ItemData, Multiple extends boolean = false> = Multiple extends true ? Item["value"][] : Item["value"] | null;
 
 function connectAccordion<Props = Attrs>(service: Service, options: AccordionOptions, memory: AccordionMemory, normalize: Normalize): AccordionApi<Props>;
 
@@ -294,7 +315,7 @@ function connectCheckboxGroup<Item extends ItemData, Props = Attrs>(id: string, 
     readonly current: boolean;
 } | undefined): CheckboxGroupApi<Item, Props>;
 
-function connectCombobox<Item extends ItemData, Props = Attrs>(service: Service, options: Pick<ComboboxOptions<Item>, "name" | "form" | "disabled" | "emptyLabel" | "loadingLabel" | "hasMore" | "virtual">, state: ComboboxState<Item>, handlers: Pick<ComboboxHandlers<Item>, "onValueChange" | "onType" | "onLeave">, normalize: Normalize, field: FieldControl | undefined, texts?: Texts["combobox"], more?: MoreLoader): ComboboxApi<Item, Props>;
+function connectCombobox<Item extends ItemData, Props = Attrs>(service: Service, options: Pick<ComboboxOptions<Item, boolean>, "name" | "form" | "disabled" | "emptyLabel" | "loadingLabel" | "hasMore" | "virtual">, state: ComboboxState<Item>, handlers: Pick<ComboboxHandlers<Item>, "onValueChange" | "onValuesChange" | "onType" | "onLeave">, normalize: Normalize, field: FieldControl | undefined, texts?: Texts["combobox"], more?: MoreLoader): ComboboxApi<Item, Props>;
 
 function connectDataTable<Row, Props = Attrs>(options: DataTableOptions<Row>, query: DataTableQuery, matched: readonly Row[], onQueryChange: (query: DataTableQuery) => void, normalize: Normalize, texts?: Texts["dataTable"], selection?: DataTableSelection<Row>, cursors?: DataTableCursors, drawn?: readonly number[]): DataTableApi<Row, Props>;
 
@@ -1303,6 +1324,8 @@ function rowPitch(box: Element): number | undefined;
 
 const ru: Texts
 
+function sameKeys(a: readonly ItemValue[], b: readonly ItemValue[]): boolean;
+
 function scrollToItem(list: HTMLElement | null, index: number, fallback?: number | undefined): void;
 
 function searchFor(query: DataTableQuery, search: string): DataTableQuery;
@@ -1735,6 +1758,8 @@ interface TooltipOptions extends PopupOptions {
 function trackGroupReset(group: () => GroupReset, resetting: {
     current: boolean;
 }): () => void;
+
+function uniqueValues<Value extends ItemValue>(values: readonly Value[]): Value[];
 
 const uz: Texts
 

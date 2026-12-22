@@ -6,11 +6,14 @@
 
 import {
   type ComboboxApi,
+  type ComboboxChange,
   type ComboboxHandlers,
   type ComboboxPlacement,
+  type ComboboxValue,
   type ComboboxOptions as CoreComboboxOptions,
   comboboxCollection,
   comboboxItem,
+  comboboxItems,
   comboboxMachine,
   comboboxMachineProps,
   comboboxMatches,
@@ -21,9 +24,11 @@ import {
   inField,
   missingRoot,
   resetComboboxText,
+  sameKeys,
   splitFocusAttrs,
   toKey,
   trackGroupReset,
+  uniqueValues,
 } from '@shapeon/core'
 import { normalizeProps, useMachine } from '@zag-js/vue'
 import {
@@ -66,24 +71,36 @@ import {
 } from './internal/popup'
 import { useTexts } from './internal/texts'
 import { useVirtualList } from './internal/virtual-list'
+import { Tag } from './tag'
 
-export type { ComboboxApi, ComboboxPlacement, ItemData, ItemValue, PortalTarget }
+export type {
+  ComboboxApi,
+  ComboboxChange,
+  ComboboxPlacement,
+  ComboboxValue,
+  ItemData,
+  ItemValue,
+  PortalTarget,
+}
 
 /** Attributes are spelled the HTML way, as everywhere in Vue. */
-export interface ComboboxOptions<Item extends ItemData = ItemData>
-  extends Omit<CoreComboboxOptions<Item>, 'readOnly'> {
+export interface ComboboxOptions<Item extends ItemData = ItemData, Multiple extends boolean = false>
+  extends Omit<CoreComboboxOptions<Item, Multiple>, 'readOnly'> {
   /** The value is shown and sent, but cannot be changed. */
   readonly?: boolean | undefined
 }
 
-export interface UseComboboxOptions<Item extends ItemData = ItemData>
-  extends ComboboxOptions<Item> {
+export interface UseComboboxOptions<
+  Item extends ItemData = ItemData,
+  Multiple extends boolean = false,
+> extends ComboboxOptions<Item, Multiple> {
   /**
    * Called with the new value; `details.item` is the whole item, with your extra fields.
-   * Both are `null` when the value was cleared: the input emptied, or a form reset.
+   * Both are `null` when the value was cleared: the input emptied, or a form reset. With
+   * `multiple`: the list of values, and `details.items`.
    */
   onValueChange?:
-    | ((value: Item['value'] | null, details: { item: Item | null }) => void)
+    | ((value: ComboboxValue<Item, Multiple>, details: ComboboxChange<Item, Multiple>) => void)
     | undefined
   onOpenChange?: ((open: boolean) => void) | undefined
   /**
@@ -105,15 +122,19 @@ export type UseComboboxReturn<Item extends ItemData = ItemData> = ComputedRef<
 >
 
 /** The combobox without components: bind the attributes to your own elements with `v-bind`. */
-export function useCombobox<Item extends ItemData>(
-  options: MaybeRefOrGetter<UseComboboxOptions<Item>>,
+export function useCombobox<Item extends ItemData, Multiple extends boolean = false>(
+  given: MaybeRefOrGetter<UseComboboxOptions<Item, Multiple>>,
 ): UseComboboxReturn<Item> {
+  // The value is one or a list after `multiple`: the types outside say which.
+  const options = given as MaybeRefOrGetter<UseComboboxOptions<Item, boolean>>
   const id = useId()
   const field = inject(fieldKey, null)
   const control = () => field?.api.value.control
+  const multiple = () => !!toValue(options).multiple
+  const none = () => (multiple() ? [] : null)
   const open = useControlled(() => toValue(options).open, false)
   const controlled = useControlled(() => toValue(options).value, null)
-  const own = shallowRef<Item['value'] | null>(toValue(options).defaultValue ?? null)
+  const own = shallowRef<ComboboxValue<Item, boolean>>(toValue(options).defaultValue ?? none())
   const value = computed(() => (controlled.value === undefined ? own.value : controlled.value))
   // The first value that the app gave: a form reset returns to it, as to defaultValue.
   let first = toValue(options).value
@@ -126,6 +147,8 @@ export function useCombobox<Item extends ItemData>(
   // What is typed; `null` while the input shows the label of the value.
   const search = shallowRef<string | null>(null)
   const picked = shallowRef<Item | null>(null)
+  // With `multiple`: the items picked so far, as results from a server can leave them out.
+  const picks = shallowRef<readonly Item[]>([])
   // The item that the input showed last: its label stays after a refused pick, and when results
   // from a server leave it out.
   const shown = shallowRef<Item | null>(null)
@@ -135,14 +158,27 @@ export function useCombobox<Item extends ItemData>(
   const matches = computed(() => comboboxMatches(items.value, search.value, filter.value))
   const collection = computed(() => comboboxCollection(matches.value))
   const state = computed(() => {
-    const item = comboboxItem(items.value, value.value, [picked.value, shown.value])
-    const text = search.value ?? item?.label ?? ''
+    const many = multiple()
+    // By its shape, not by `multiple` alone: the two can disagree for a moment when it changes.
+    const given = value.value as Item['value'] | Item['value'][] | null | undefined
+    const one = many || Array.isArray(given) ? null : (given ?? null)
+    const item = comboboxItem(items.value, one, [picked.value, shown.value])
+    const values = many
+      ? uniqueValues(Array.isArray(given) ? given : given == null ? [] : [given])
+      : one === null
+        ? []
+        : [one]
+    const selected = many ? comboboxItems(items.value, values, picks.value) : item ? [item] : []
+    // With `multiple` the input is only for searching: the picked items are tags.
+    const text = search.value ?? (many ? '' : (item?.label ?? ''))
     return {
       items: items.value,
       matches: matches.value,
       collection: collection.value,
-      value: value.value,
+      value: one,
       item,
+      values,
+      selected,
       text,
     }
   })
@@ -185,13 +221,24 @@ export function useCombobox<Item extends ItemData>(
   }
   const change: ComboboxHandlers<Item>['onValueChange'] = (next, details) => {
     if (details.item) picked.value = details.item
-    if (toKey(next) === toKey(value.value)) return
+    if (toKey(next) === toKey(value.value as Item['value'] | null)) return
     own.value = next
-    toValue(options).onValueChange?.(next, details)
+    toValue(options).onValueChange?.(next, details as never)
+  }
+  const changeAll = (next: Item['value'][], details: { items: Item[] }) => {
+    const kept = new Set(details.items.map((item) => String(item.value)))
+    picks.value = [...picks.value.filter((item) => !kept.has(String(item.value))), ...details.items]
+    if (sameKeys(next, state.value.values)) return
+    own.value = next
+    toValue(options).onValueChange?.(next, details as never)
   }
   const handlers: ComboboxHandlers<Item> = {
     onValueChange: (next, details) => {
       change(next, details)
+      endSearch()
+    },
+    onValuesChange: (next, details) => {
+      changeAll(next, details)
       endSearch()
     },
     onOpenChange: (isOpen) => {
@@ -201,8 +248,8 @@ export function useCombobox<Item extends ItemData>(
     onType: (text) => {
       search.value = text
       searchChanged(text)
-      // An empty input is no value: Backspace to the start clears it.
-      if (text === '') change(null, { item: null })
+      // An empty input is no value: Backspace to the start clears it. Not the tags of `multiple`.
+      if (text === '' && !multiple()) change(null, { item: null })
     },
     onLeave: endSearch,
   }
@@ -246,9 +293,14 @@ export function useCombobox<Item extends ItemData>(
         form: toValue(options).form,
         onReset: () => {
           const { defaultValue } = toValue(options)
-          const back = (defaultValue !== undefined ? defaultValue : first) ?? null
-          const backItem = comboboxItem(items.value, back, [picked.value, shown.value])
+          const back = (defaultValue !== undefined ? defaultValue : first) ?? none()
           endSearch()
+          if (Array.isArray(back)) {
+            changeAll(back, { items: comboboxItems(items.value, back, picks.value) })
+            resetComboboxText(service, '')
+            return
+          }
+          const backItem = comboboxItem(items.value, back, [picked.value, shown.value])
           change(back, { item: backItem })
           resetComboboxText(service, backItem?.label ?? '')
         },
@@ -278,6 +330,7 @@ const rootProps = {
   ...controlProps,
   // Required unless an `api` is given: the types say which.
   items: { type: Array, default: undefined },
+  multiple: optionalBoolean,
   modelValue: anyProp,
   modelModifiers: anyProp,
   defaultValue: anyProp,
@@ -300,14 +353,14 @@ const rootProps = {
 
 const rootEmits = ['update:modelValue', 'update:open', 'searchChange', 'loadMore']
 
-export interface ComboboxRootOptions<Item extends ItemData>
-  extends Omit<ComboboxOptions<Item>, 'value'>,
+export interface ComboboxRootOptions<Item extends ItemData, Multiple extends boolean = false>
+  extends Omit<ComboboxOptions<Item, Multiple>, 'value'>,
     GivenApi<UseComboboxReturn<Item>> {
-  /** The selected value, for `v-model`. `null` for none. */
-  modelValue?: Item['value'] | null | undefined
-  /** The second argument has the whole item, with your extra fields. */
+  /** The selected value, for `v-model`: `null` for none, or a list with `multiple`. */
+  modelValue?: ComboboxValue<Item, Multiple> | undefined
+  /** The second argument has the whole item, or the items with `multiple`, with your extra fields. */
   'onUpdate:modelValue'?:
-    | ((value: Item['value'] | null, details: { item: Item | null }) => void)
+    | ((value: ComboboxValue<Item, Multiple>, details: ComboboxChange<Item, Multiple>) => void)
     | undefined
   /** For `v-model:open`. */
   'onUpdate:open'?: ((open: boolean) => void) | undefined
@@ -320,15 +373,15 @@ export interface ComboboxRootOptions<Item extends ItemData>
   onLoadMore?: ((details: { signal: AbortSignal }) => void) | undefined
 }
 
-export type ComboboxRootProps<Item extends ItemData = ItemData> = PartProps<
-  'div',
-  OptionsOrApi<ComboboxRootOptions<Item>, UseComboboxReturn<Item>>
->
+export type ComboboxRootProps<
+  Item extends ItemData = ItemData,
+  Multiple extends boolean = false,
+> = PartProps<'div', OptionsOrApi<ComboboxRootOptions<Item, Multiple>, UseComboboxReturn<Item>>>
 
-/** Holds the state. Renders a `<div>`, with the hidden input that sends the value. */
-export const ComboboxRoot: <Item extends ItemData>(
-  props: ComboboxRootProps<Item>,
-) => GenericResult<ComboboxRootProps<Item>, DefaultSlot> = /* @__PURE__ */ define(
+/** Holds the state. Renders a `<div>`, with the hidden inputs that send the value. */
+export const ComboboxRoot: <Item extends ItemData, Multiple extends boolean = false>(
+  props: ComboboxRootProps<Item, Multiple>,
+) => GenericResult<ComboboxRootProps<Item, Multiple>, DefaultSlot> = /* @__PURE__ */ define(
   'ComboboxRoot',
   rootProps,
   rootEmits,
@@ -340,8 +393,8 @@ export const ComboboxRoot: <Item extends ItemData>(
         useCombobox(() => {
           const { as: _as, api: _api, modelValue, modelModifiers: _modifiers, ...options } = props
           return {
-            ...(options as unknown as ComboboxOptions),
-            value: modelValue as ItemValue | null | undefined,
+            ...(options as unknown as ComboboxOptions<ItemData, boolean>),
+            value: modelValue as ComboboxValue<ItemData, boolean> | undefined,
             onValueChange: (value, details) => emit('update:modelValue', value, details),
             onOpenChange: (open) => emit('update:open', open),
             onSearchChange: (search, details) => emit('searchChange', search, details),
@@ -354,7 +407,11 @@ export const ComboboxRoot: <Item extends ItemData>(
     return () =>
       renderPart('div', props.as, attrs, raw(api.value.getRootProps()), () => [
         slots.default?.(),
-        h('input', raw(api.value.getHiddenInputProps())),
+        ...(api.value.multiple
+          ? api.value.values.map((value) =>
+              h('input', { key: String(value), ...raw(api.value.getHiddenInputProps(value)) }),
+            )
+          : [h('input', raw(api.value.getHiddenInputProps()))]),
       ])
   },
 )
@@ -394,6 +451,61 @@ export const ComboboxControl: PartComponent<'div'> = /* @__PURE__ */ defineCombo
   'ComboboxControl',
   'div',
   (api) => api.getControlProps(),
+)
+
+export interface ComboboxTagsSlots<Item extends ItemData = ItemData> {
+  /** Content of a tag. Default: the item's label. */
+  default?: ((props: { item: Item }) => VNodeChild) | undefined
+}
+
+/** How long a removal may take, such as a request to a server, before the focus no longer follows. */
+const TAG_WAIT = 10_000
+
+/**
+ * With `multiple`: a tag for each selected item, before the input in `ComboboxControl`, each with
+ * a button that takes it out (none while disabled or read-only). Without `multiple`, nothing.
+ */
+export const ComboboxTags: <Item extends ItemData>(
+  props: Record<string, never>,
+) => GenericResult<Record<string, never>, ComboboxTagsSlots<Item>> = /* @__PURE__ */ define(
+  'ComboboxTags',
+  {},
+  [],
+  (_props, { slots }) => {
+    const api = useComboboxContext('ComboboxTags')
+    // When the last tag was asked to go: once it is gone, now or after a request, the focus goes
+    // to the input, as no other tag is left. Not if the app keeps it, or the focus went elsewhere.
+    let asked = 0
+    watch(
+      () => api.value.selected.length,
+      (count) => {
+        if (count > 0 || !asked || Date.now() - asked > TAG_WAIT) return
+        asked = 0
+        const active = document.activeElement
+        if (!active || active === document.body) api.value.focus()
+      },
+      { flush: 'post' },
+    )
+    return () => {
+      const { multiple, selected, editable } = api.value
+      if (!multiple) return null
+      return selected.map((item) =>
+        h(
+          Tag,
+          {
+            key: String(item.value),
+            onRemove: editable
+              ? () => {
+                  if (api.value.selected.length === 1) asked = Date.now()
+                  api.value.removeValue(item.value)
+                }
+              : undefined,
+          },
+          { default: () => (slots.default ? slots.default({ item }) : item.label) },
+        ),
+      )
+    }
+  },
 )
 
 export type ComboboxInputProps = PartProps<'input'>
@@ -546,9 +658,12 @@ export const ComboboxLoading: PartComponent<'div'> = /* @__PURE__ */ define(
   },
 )
 
-export type ComboboxProps<Item extends ItemData = ItemData> = PartProps<
+export type ComboboxProps<
+  Item extends ItemData = ItemData,
+  Multiple extends boolean = false,
+> = PartProps<
   'div',
-  OptionsOrApi<ComboboxRootOptions<Item>, UseComboboxReturn<Item>> & {
+  OptionsOrApi<ComboboxRootOptions<Item, Multiple>, UseComboboxReturn<Item>> & {
     /** Leave it out inside a `Field`, which has its own. */
     label?: string | undefined
     /** Focuses the input when the page opens. */
@@ -562,6 +677,8 @@ export interface ComboboxSlots<Item extends ItemData = ItemData> {
   item?: ((props: { item: Item }) => VNodeChild) | undefined
   /** Shown in the list while results load, such as your spinner. Default: `loadingLabel`. */
   loading?: (() => VNodeChild) | undefined
+  /** Content of a tag of `multiple`. Default: the item's label. */
+  tag?: ((props: { item: Item }) => VNodeChild) | undefined
 }
 
 /**
@@ -573,9 +690,9 @@ export interface ComboboxSlots<Item extends ItemData = ItemData> {
  * <Combobox v-model="city" label="City" :items="cities" />
  * ```
  */
-export const Combobox: <Item extends ItemData>(
-  props: ComboboxProps<Item>,
-) => GenericResult<ComboboxProps<Item>, ComboboxSlots<Item>> = /* @__PURE__ */ define(
+export const Combobox: <Item extends ItemData, Multiple extends boolean = false>(
+  props: ComboboxProps<Item, Multiple>,
+) => GenericResult<ComboboxProps<Item, Multiple>, ComboboxSlots<Item>> = /* @__PURE__ */ define(
   'Combobox',
   { ...rootProps, label: anyProp },
   rootEmits,
@@ -589,6 +706,8 @@ export const Combobox: <Item extends ItemData>(
       const labelSlot = shownSlot(slots.label, label)
       const itemSlot = slots.item
       const loadingSlot = slots.loading
+      const tagSlot = slots.tag
+      const many = !!(root.multiple ?? (root.api as UseComboboxReturn | undefined)?.value.multiple)
       const [focus, rest] = splitFocusAttrs(attrs)
       return h(
         ComboboxRoot as never,
@@ -606,7 +725,12 @@ export const Combobox: <Item extends ItemData>(
           default: () => [
             labelSlot && h(ComboboxLabel, null, { default: labelSlot }),
             h(ComboboxControl, null, {
-              default: () => [h(ComboboxInput, focus), h(ComboboxTrigger)],
+              default: () => [
+                // Only with `multiple`: an empty part would still leave a comment in the control.
+                ...(many ? [h(ComboboxTags as never, null, tagSlot && { default: tagSlot })] : []),
+                h(ComboboxInput, focus),
+                h(ComboboxTrigger),
+              ],
             }),
             h(
               ComboboxContent,

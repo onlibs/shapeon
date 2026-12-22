@@ -285,6 +285,13 @@ const page = ref(3)
             />
           </Field>
           <Combobox label="Viloyat" :items="regions" placeholder="Qidiring" />
+          <Combobox
+            label="Hududlar"
+            multiple
+            :items="regions"
+            :default-value="['an', 'fg', 'nm']"
+            placeholder="Qoʻshish"
+          />
           <CheckboxGroup label="Qoʻshimcha xizmatlar" :items="extras" :default-value="['call']" />
           <PinInput label="Tasdiqlash kodi" :count="4" otp />
           <FileUpload label="Hujjatlar" :accept="['.pdf', '.jpg']" :max-files="3" />

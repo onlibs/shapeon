@@ -9,6 +9,7 @@ const sent = ref('')
 const town = ref<number | null>(null)
 const search = ref('')
 const picky = ref<number | null>(1)
+const towns = ref<number[]>([1])
 
 // Items from a "server": the cities that start with the text, after a moment.
 const found = shallowRef<City[]>(cities)
@@ -43,6 +44,22 @@ function loadMore({ signal }: { signal: AbortSignal }) {
     clearTimeout(timer)
     pagedLoading.value = false
   })
+}
+
+// The same "server" for several towns: a picked town stays a tag when the results leave it out.
+const foundMany = shallowRef<City[]>(cities)
+const loadingMany = ref(false)
+let lastMany = 0
+function lookUpMany(text: string) {
+  const call = ++lastMany
+  loadingMany.value = true
+  setTimeout(() => {
+    if (call !== lastMany) return
+    foundMany.value = cities.filter((city) =>
+      city.label.toLowerCase().startsWith(text.toLowerCase()),
+    )
+    loadingMany.value = false
+  }, 300)
 }
 
 function submit(event: Event) {
@@ -108,6 +125,21 @@ function noSamarqand(value: number | null) {
         <Button type="reset">Reset</Button>
       </div>
     </form>
+    <form aria-label="Stops">
+      <Combobox v-model="towns" label="Stops" name="towns" multiple :items="cities" placeholder="Add a town" />
+      <Combobox
+        label="Found stops"
+        name="remote-towns"
+        multiple
+        :items="foundMany"
+        :filter="false"
+        :loading="loadingMany"
+        @search-change="lookUpMany"
+      />
+      <Combobox label="Fixed stops" multiple readonly :items="cities" :default-value="[1, 2]" />
+      <Button type="reset">Start the stops again</Button>
+    </form>
+    <output data-testid="stops-state">{{ JSON.stringify(towns) }}</output>
     <output data-testid="search">{{ sent }}</output>
     <output data-testid="search-state">{{ JSON.stringify({ town, search, picky }) }}</output>
     <output data-testid="paged-state">

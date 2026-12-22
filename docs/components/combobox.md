@@ -86,9 +86,35 @@ The list needs a height of its own, such as the `max-height` that the [kit](/gui
 
 <kbd>Esc</kbd>, or focus leaving the input, puts the selected item's label back. Emptying the input clears the value (`null`). If your change handler refuses a pick, the old label stays.
 
+### Several values
+
+`multiple` makes the value a list. The picked items show as tags before the input, each with a button that takes it out, and the list stays open after a pick, with the input empty for the next search. A click on a picked item in the list takes it out again. <kbd>Backspace</kbd> in the empty input takes out the last tag. Search, results from a server and long lists work as with one value: a picked item stays a tag when the results leave it out.
+
+::: code-group
+
+```tsx [React]
+const [towns, setTowns] = useState<number[]>([])
+
+<Combobox label="Towns" multiple items={cities} value={towns} onValueChange={setTowns} />
+```
+
+```vue [Vue]
+<script setup lang="ts">
+const towns = ref<number[]>([])
+</script>
+
+<template>
+  <Combobox v-model="towns" label="Towns" multiple :items="cities" />
+</template>
+```
+
+:::
+
+The change handler gets the list of values and `details.items`, the whole items. With the parts, put `ComboboxTags` before the input in `ComboboxControl`: it draws the tags with [`Tag`](/components/tag), and nothing without `multiple`. `renderTag` (React) or the `tag` slot (Vue) changes what a tag says. A disabled or read-only combobox shows its tags with no buttons.
+
 ### In a form
 
-Give `name`, and the form sends the selected item's `value` through a hidden input, not the text of the input. Nothing is sent while nothing is selected. A form reset returns to `defaultValue`, or to the first value of a controlled combobox.
+Give `name`, and the form sends the selected item's `value` through a hidden input, not the text of the input; with `multiple`, each value under the same name. Nothing is sent while nothing is selected. A form reset returns to `defaultValue`, or to the first value of a controlled combobox.
 
 ## Accessibility
 
@@ -100,9 +126,12 @@ Give `name`, and the form sends the selected item's `value` through a hidden inp
 | <kbd>Home</kbd>, <kbd>End</kbd> | In an open list, moves the highlight to the first or last item. |
 | <kbd>Enter</kbd> | Picks the highlighted item. |
 | <kbd>Esc</kbd> | Closes the list; the input shows the selected label again. |
+| <kbd>Backspace</kbd> | With `multiple`, in the empty input: takes out the last tag. |
 | <kbd>Tab</kbd> | Closes the list and moves on. |
 
 The input is a `combobox`, and the list a `listbox`. Screen readers hear how many results there are, or that there are none, once typing stops (`resultsLabel`, `emptyLabel`). The visible "no results" text is hidden from them, so it is not read twice. The button next to the input opens the list and is not a tab stop.
+
+With `multiple`, the list is `aria-multiselectable` and picked items are `aria-selected`. Each tag's button is a tab stop before the input, named "Remove" and the tag's words. When a tag goes, the focus moves to the next tag's button, or to the input after the last one.
 
 ## Styling
 
@@ -112,6 +141,7 @@ The input is a `combobox`, and the list a `listbox`. Screen readers hear how man
 | `combobox-label` | `<label>` | `data-disabled`, `data-invalid`, `data-readonly`, `data-required`, `data-focus` |
 | `combobox-control` | `<div>`, around the input and buttons | `data-state="open"` / `"closed"`, `data-focus`, `data-disabled`, `data-invalid` |
 | `combobox-input` | `<input>` | `data-state`, `data-invalid` |
+| `tag`, `tag-label`, `tag-remove` | the tags of `multiple`, in the control before the input (see [Tag](/components/tag#styling)) | |
 | `combobox-trigger` | `<button>` | `data-state`, `data-disabled`, `data-readonly`, `data-invalid` |
 | `combobox-clear-trigger` | `<button>` | `data-invalid` |
 | `combobox-positioner` | `<div>` | |

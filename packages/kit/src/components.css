@@ -312,6 +312,21 @@
     padding-inline-end: calc(var(--shapeon-space) * 1);
   }
 
+  /* The tags of a combobox with `multiple`: before the input, on as many lines as they need. */
+  :where([data-shapeon~="combobox-control"]:has(> [data-shapeon~="tag"])) {
+    flex-wrap: wrap;
+    row-gap: var(--shapeon-space);
+    padding-block: var(--shapeon-space);
+    padding-inline-start: calc(var(--shapeon-space) * 1.5);
+  }
+  :where(
+    [data-shapeon~="combobox-control"]:has(> [data-shapeon~="tag"])
+      > [data-shapeon~="combobox-input"]
+  ) {
+    flex: 1 1 4rem;
+    min-inline-size: 4rem;
+  }
+
   /* Small square buttons inside a control: open, clear, step. */
   :where(
     [data-shapeon~="select-clear-trigger"],
