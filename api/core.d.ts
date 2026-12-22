@@ -324,6 +324,8 @@ function connectRadioGroup<Item extends ItemData, Props = Attrs>(service: Servic
 
 function connectSelect<Item extends ItemData, Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined, list?: Pick<SelectOptions, "hasMore" | "loading" | "loadingLabel" | "virtual">, more?: MoreLoader, texts?: Texts["select"]): SelectApi<Item, Props>;
 
+function connectSlider<Props = Attrs>(service: Service, given: SliderOptions, words: SliderWords, normalize: Normalize, field: FieldControl | undefined): SliderApi<Props>;
+
 function connectSwitch<Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined): SwitchApi<Props>;
 
 function connectTabs<Props = Attrs>(service: Service, options: TabsOptions, memory: TabsMemory, normalize: Normalize): TabsApi<Props>;
@@ -800,6 +802,8 @@ const isComplete: (mask: Mask, value: string) => boolean
 function isHotkey(hotkey: string, event: KeyboardEvent): boolean;
 
 type IsoDate = string;
+
+const isRange: (options: Pick<SliderOptions, "value" | "defaultValue">) => boolean
 
 interface ItemData<Value extends ItemValue = ItemValue> {
     value: Value;
@@ -1377,6 +1381,74 @@ interface SelectOptions<Item extends ItemData = ItemData> extends ControlOptions
 
 type SelectPlacement = "top" | "top-start" | "top-end" | "bottom" | "bottom-start" | "bottom-end";
 
+interface SliderApi<Props = Attrs> {
+    value: SliderValue;
+    values: number[];
+    dragging: boolean;
+    setValue(value: SliderValue): void;
+    focus(): void;
+    formatValue(value: number): string;
+    thumbLabel(index: number): string | undefined;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getControlProps(): Props;
+    getTrackProps(): Props;
+    getRangeProps(): Props;
+    getThumbProps(index: number): Props;
+    getInputProps(index: number): Props;
+    getValueTextProps(): Props;
+    getMarkerGroupProps(): Props;
+    getMarkerProps(value: number): Props;
+}
+
+function sliderBounds(options: SliderOptions): {
+    min: number;
+    max: number;
+    step: number;
+    largeStep: number | undefined;
+    minStepsBetweenThumbs: number;
+};
+
+function sliderFormat(options: Pick<SliderOptions, "locale" | "formatOptions">, words: SliderWords): (value: number) => string;
+
+function sliderList(value: unknown): number[] | undefined;
+
+const sliderMachine: Machine
+
+function sliderMachineProps(id: string, given: SliderOptions, memory: SliderMemory, words: SliderWords, onValueChange: (value: SliderValue) => void, onValueChangeEnd: ((value: SliderValue) => void) | undefined, field: FieldControl | undefined): Defined<Props>;
+
+function sliderMarks(marks: readonly number[] | null | undefined): number[];
+
+interface SliderMemory {
+    value: number[] | undefined;
+}
+
+const sliderOptionKeys: Record<keyof SliderOptions, true>
+
+interface SliderOptions<Value extends SliderValue = SliderValue> extends Omit<ControlOptions, "required"> {
+    value?: Value | undefined;
+    defaultValue?: Value | undefined;
+    min?: number | undefined;
+    max?: number | undefined;
+    step?: number | undefined;
+    largeStep?: number | undefined;
+    minStepsBetweenThumbs?: number | undefined;
+    orientation?: "horizontal" | "vertical" | undefined;
+    thumbLabels?: readonly string[] | undefined;
+    locale?: string | undefined;
+    formatOptions?: Intl.NumberFormatOptions | undefined;
+}
+
+type SliderValue = number | readonly number[];
+
+const sliderValueOf: (list: readonly number[], range: boolean) => SliderValue
+
+interface SliderWords {
+    start: string;
+    end: string;
+    number: NumberWords | undefined;
+}
+
 function sortBy(query: DataTableQuery, key: string): DataTableQuery;
 
 type SortDirection = "asc" | "desc";
@@ -1512,6 +1584,10 @@ interface Texts {
     };
     select: {
         loading: string;
+    };
+    slider: {
+        start: string;
+        end: string;
     };
     pagination: {
         label: string;

@@ -158,6 +158,11 @@
       "types": "./dist/skeleton.d.ts",
       "import": "./dist/skeleton.js"
     },
+    "./slider": {
+      "@shapeon/source": "./src/slider.tsx",
+      "types": "./dist/slider.d.ts",
+      "import": "./dist/slider.js"
+    },
     "./switch": {
       "@shapeon/source": "./src/switch.tsx",
       "types": "./dist/switch.d.ts",
@@ -326,6 +331,10 @@
       "./skeleton": {
         "types": "./dist/skeleton.d.ts",
         "import": "./dist/skeleton.js"
+      },
+      "./slider": {
+        "types": "./dist/slider.d.ts",
+        "import": "./dist/slider.js"
       },
       "./switch": {
         "types": "./dist/switch.d.ts",

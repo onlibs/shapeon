@@ -41,6 +41,7 @@ import { Progress } from './progress'
 import { RadioGroup, useRadioGroup } from './radio-group'
 import { Select, type UseSelectReturn, useSelect } from './select'
 import { Skeleton } from './skeleton'
+import { Slider, SliderRoot, SliderThumb, useSlider } from './slider'
 import { Switch, type UseSwitchReturn, useSwitch } from './switch'
 import { Tabs, TabsList, TabsRoot, TabsTrigger, useTabs } from './tabs'
 import { Tag } from './tag'
@@ -946,6 +947,164 @@ it('checkbox group: a reset goes back to defaultValue, and a refused change is f
   expect(onValueChange.mock.calls).toEqual([[[2], { items: [items[1]] }]])
   // The app kept [1], and so does the form.
   expect(new FormData(find('form') as HTMLFormElement).getAll('days')).toEqual(['1'])
+})
+
+const thumbs = () => [...document.querySelectorAll<HTMLElement>('[role=slider]')]
+const key = (element: HTMLElement | undefined, name: string) =>
+  act(async () => {
+    element?.focus()
+    element?.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }))
+  })
+
+it('slider: on the server, named by its field, each thumb of a range with its own name', () => {
+  const html = renderToString(
+    <Field label="Price">
+      <Slider defaultValue={[100, 400]} max={500} name="price" />
+    </Field>,
+  )
+  expect(html.match(/role="slider"/g)).toHaveLength(2)
+  expect(html).toContain('aria-valuenow="100"')
+  expect(html).toContain('aria-valuenow="400"')
+  expect(html).toContain('aria-label="Minimum"')
+  expect(html).toContain('aria-label="Maximum"')
+  expect(error).not.toHaveBeenCalled()
+})
+
+it('slider: keys move it, a number stays a number and a list a list', async () => {
+  const one = vi.fn()
+  const two = vi.fn()
+  await render(
+    <>
+      <Slider aria-label="Volume" defaultValue={5} max={10} onValueChange={one} />
+      <Slider thumbLabels={['From', 'To']} defaultValue={[2, 8]} max={10} onValueChange={two} />
+    </>,
+  )
+  const [volume, from, to] = thumbs()
+  expect(volume?.getAttribute('aria-label')).toBe('Volume')
+  await key(volume, 'ArrowRight')
+  expect(one.mock.lastCall).toEqual([6])
+  await key(volume, 'End')
+  expect(one.mock.lastCall).toEqual([10])
+  await key(to, 'ArrowLeft')
+  expect(two.mock.lastCall).toEqual([[2, 7]])
+  expect(from?.getAttribute('aria-label')).toBe('From')
+  // No label is drawn outside a Field: the thumbs point at none.
+  expect(to?.hasAttribute('aria-labelledby')).toBe(false)
+  expect(volume?.hasAttribute('aria-labelledby')).toBe(false)
+  expect(error).not.toHaveBeenCalled()
+})
+
+it('slider: numbers in the language of the texts, and the form gets each thumb', async () => {
+  await render(
+    <ShapeonProvider texts={uz}>
+      <form aria-label="Filter">
+        <Slider
+          aria-label="Narx"
+          name="price"
+          defaultValue={[1000, 250000]}
+          max={500000}
+          step={1000}
+          formatOptions={{ style: 'currency', currency: 'UZS', maximumFractionDigits: 0 }}
+          showValue
+          marks={[0, 500000]}
+        />
+      </form>
+    </ShapeonProvider>,
+  )
+  const [from] = thumbs()
+  expect(from?.getAttribute('aria-valuetext')).toBe('1\u00a0000\u00a0so‘m')
+  expect(from?.getAttribute('aria-label')).toBe('Narx, Eng kami')
+  expect(find('[data-shapeon~="slider-value-text"]').textContent).toBe(
+    '1\u00a0000\u00a0so‘m – 250\u00a0000\u00a0so‘m',
+  )
+  expect(find('[data-shapeon~="slider-marker"]').textContent).toBe('0\u00a0so‘m')
+  expect(new FormData(find('form') as HTMLFormElement).getAll('price')).toEqual(['1000', '250000'])
+})
+
+it('slider: values that are no numbers, and a range the wrong way round', async () => {
+  const change = vi.fn()
+  await render(
+    <>
+      <Slider aria-label="A" value={Number.NaN} onValueChange={change} />
+      <Slider aria-label="B" defaultValue={'7' as never} min={10} max={0} step={-1} />
+      <Slider aria-label="C" defaultValue={[3, Number.POSITIVE_INFINITY, 9]} max={10} />
+    </>,
+  )
+  const [a, b, c, d] = thumbs()
+  expect(a?.getAttribute('aria-valuenow')).toBe('0')
+  expect(b?.getAttribute('aria-valuemin')).toBe('0')
+  expect(b?.getAttribute('aria-valuemax')).toBe('10')
+  await key(b, 'ArrowRight')
+  expect(b?.getAttribute('aria-valuenow')).toBe('1')
+  expect([c?.getAttribute('aria-valuenow'), d?.getAttribute('aria-valuenow')]).toEqual(['3', '9'])
+  expect(thumbs()).toHaveLength(4)
+})
+
+it('slider: limits the engine cannot work with, a currency Intl does not know, and marks', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  await render(
+    <>
+      <Slider aria-label="Step" defaultValue={40} step={Number.POSITIVE_INFINITY} />
+      <Slider aria-label="Gap" defaultValue={[2, 4]} max={10} minStepsBetweenThumbs={99} />
+      <Slider aria-label="Flat" defaultValue={5} min={5} max={5} />
+      <Slider
+        aria-label="Money"
+        defaultValue={3}
+        formatOptions={{ style: 'currency', currency: 'NOT-A-CODE' }}
+        marks={[0, 50, 50, Number.NaN, 100]}
+        largeStep={-5}
+      />
+    </>,
+  )
+  const [step, from, to, flat, money] = thumbs()
+  // An endless step leaves the value where it was, not at the start.
+  expect(step?.getAttribute('aria-valuenow')).toBe('40')
+  await key(step, 'ArrowRight')
+  expect(step?.getAttribute('aria-valuenow')).toBe('41')
+  // The thumbs keep the distance that fits between them.
+  expect([from?.getAttribute('aria-valuenow'), to?.getAttribute('aria-valuenow')]).toEqual([
+    '2',
+    '4',
+  ])
+  expect(flat?.getAttribute('aria-valuemax')).toBe('6')
+  expect(flat?.getAttribute('style')).not.toContain('NaN')
+  expect(money?.getAttribute('aria-valuetext')).toBe('3')
+  // A large step below zero is the engine's own: ten steps up, never back.
+  await key(money, 'PageUp')
+  expect(Number(money?.getAttribute('aria-valuenow'))).toBeGreaterThan(3)
+  expect(
+    [...document.querySelectorAll('[data-shapeon~="slider-marker"]')].map(
+      (mark) => mark.textContent,
+    ),
+  ).toEqual(['0', '50', '100'])
+})
+
+let probed: ReturnType<typeof useSlider> | undefined
+function SliderProbe() {
+  probed = useSlider({ defaultValue: [10, 20] })
+  return null
+}
+
+it('slider: setValue keeps the shape the app gave', async () => {
+  await render(<SliderProbe />)
+  await act(async () => probed?.setValue(50))
+  expect(probed?.value).toEqual([10, 20])
+  await act(async () => probed?.setValue([12, 18]))
+  expect(probed?.value).toEqual([12, 18])
+  expect(probed?.thumbLabel(1)).toBe('Maximum')
+})
+
+it('slider: parts, and a part outside its root says where it belongs', () => {
+  const html = renderToString(
+    <SliderRoot defaultValue={3}>
+      <SliderThumb index={0} aria-label="Own" />
+    </SliderRoot>,
+  )
+  expect(html).toContain('aria-valuenow="3"')
+  expect(html).toMatch(/<input[^>]*hidden/)
+  expect(() => renderToString(<SliderThumb index={0} />)).toThrow(
+    '<SliderThumb> must be inside <SliderRoot>.',
+  )
 })
 
 it('number input: the form gets the plain number, and a refused change is undone', async () => {

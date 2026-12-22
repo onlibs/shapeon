@@ -607,3 +607,50 @@ fieldset {
   color: var(--danger);
   font-size: 13px;
 }
+
+/* Slider: half a thumb of room at each end, as the kit has it. */
+[data-shapeon~="slider-control"] {
+  display: flex;
+  align-items: center;
+  block-size: 18px;
+  margin-inline: 9px;
+  max-inline-size: 320px;
+  touch-action: none;
+}
+[data-shapeon~="slider-control"][data-orientation="vertical"] {
+  flex-direction: column;
+  inline-size: 18px;
+  block-size: 120px;
+  margin: 9px 0;
+}
+[data-shapeon~="slider-track"] {
+  position: relative;
+  flex: 1;
+  block-size: 4px;
+  background: #ddd;
+}
+[data-shapeon~="slider-track"][data-orientation="vertical"] {
+  inline-size: 4px;
+  block-size: auto;
+}
+[data-shapeon~="slider-range"] {
+  block-size: 100%;
+  inline-size: 100%;
+  background: #333;
+}
+[data-shapeon~="slider-thumb"] {
+  inline-size: 18px;
+  block-size: 18px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid #333;
+}
+[data-shapeon~="slider-marker-group"] {
+  block-size: 1.2em;
+  margin-inline: 9px;
+  max-inline-size: 320px;
+}
+[data-shapeon~="slider-marker"] {
+  translate: -50% 0;
+  white-space: nowrap;
+}

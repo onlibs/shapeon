@@ -23,6 +23,7 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 | [MultiSelect](./multi-select) | `multi-select` | Several choices from a list. |
 | [DatePicker](./date-picker) | `date-picker` | A day or a range of days, typed or from a calendar. |
 | [NumberInput](./number-input) | `number-input` | A number, with limits and formatting. |
+| [Slider](./slider) | `slider` | A number or a range, dragged along a track. |
 | [MaskInput](./mask-input) | `mask-input` | Text in a fixed shape: a phone, a card. |
 | [PinInput](./pin-input) | `pin-input` | A code in boxes, such as one from an SMS. |
 | [FileUpload](./file-upload) | `file-upload` | Files dropped on a zone or picked. |
