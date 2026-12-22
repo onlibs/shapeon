@@ -1,0 +1,7 @@
+# @shapeon/mcp
+
+## 0.4.1
+
+### Patch Changes
+
+- `npx @shapeon/mcp` starts the server: 0.4.0 went up without its command, which npm 11 drops when its path starts with `./`.
