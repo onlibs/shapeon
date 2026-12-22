@@ -1,5 +1,18 @@
 # @shapeon/kit
 
+## 0.4.0
+
+### Minor Changes
+
+- 897187a: New: Accordion, sections that open and close under their headings. One open at a time by default, which closes again; `multiple` opens several, and `collapsible={false}` keeps one open. Each trigger stands in a heading (`<h3>`, or `headingLevel` 2 to 6), the arrow keys, Home and End move between the triggers, and only open content is drawn unless `keepMounted`. Values may be numbers. Parts (`AccordionRoot`, `AccordionItem`, `AccordionHeading`, `AccordionTrigger`, `AccordionContent`, `AccordionIndicator`) and `useAccordion` for your own markup; the kit draws it with a chevron.
+- a1f95be: New: Slider, a number or a range chosen by dragging a thumb along a track or with the keys. A number gives one thumb and a list several, and the change handler gets back the shape it was given; `onValueChangeEnd` (React) or `valueChangeEnd` (Vue) comes once when a drag or a key press ends. It works in a `Field` (its label names the thumbs, its hint and error describe them) and in a form (each thumb's number under `name`), writes the value for screen readers in the language of the texts with `formatOptions`, and names the two thumbs of a range "Minimum" and "Maximum" (`uz`: "Eng kami", "Eng ko‘pi"; `ru`: "Минимум", "Максимум") or by `thumbLabels`. Thumbs stand on their value already in the server's HTML. Values that are not numbers, a range the wrong way round and a step of zero or less fall back to sound ones. Parts, `useSlider`, `marks`, `showValue`, and kit styles.
+- 65e1936: Select, Combobox and MultiSelect take `virtual`: the list draws only the items in view and a few around them, so thousands of items open and scroll as fast as a few. The keyboard reaches every item (the list scrolls to it), and screen readers hear where it stands among all (`aria-posinset`, `aria-setsize`). `virtual` as `{ itemHeight, overscan }` tunes it; the item height is measured from the first items drawn.
+
+### Patch Changes
+
+- 71f6d2a: DatePicker and DateRangePicker take `previousLabel`, as Pagination does. `prevLabel` still works and says once in development what it is now; it goes in 1.0. A new guide, "Update from 0.x", has every name that changed in 0.x, with the old and the new code.
+- c58bbfe: Hostile input is safer. Breadcrumbs and Pagination make no link of an `href` that runs code (`javascript:`, `vbscript:`, `data:`, `blob:`, `filesystem:`, in any case and with the spaces or control characters that browsers ignore). `withTexts` takes only the groups of words that exist, so a file of words cannot carry `__proto__`. Numbers, dates, masks and each value of the data table's address read text of a bounded length, so a huge paste costs no time. Fuzz tests feed the parsers random and hostile text. SECURITY.md says how to report a problem privately.
+
 ## 0.3.1
 
 ### Patch Changes

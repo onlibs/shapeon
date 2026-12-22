@@ -20,7 +20,8 @@ Shapeon grows in stages. Each stage is a set of components that apps need togeth
 | Kit | [A ready look](/guide/kit) for every component in one CSS file: black and white, a dark mode and colour themes. Card, Tag, Skeleton and EmptyState, the components that are only looks. |
 | Dates as typed | A date keeps its shape and stays a real day while typed, in your own `format` |
 | 0.3 Table | [DataTable](/components/data-table) on a core of its own, with no table library under it: sorting, search, filters, selection and pages, done in the browser or on a server with the same state, kept in the address of the page. Large lists stay fast with virtual scrolling. A guide to [build your own kit](/guide/own-kit). |
-| On npm | 0.3.0 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core` and `@shapeon/kit` |
+| 0.4 Review | The components the review found missing first: [Accordion](/components/accordion) and [Slider](/components/slider). Virtual lists in Select, Combobox and MultiSelect. A security review with fuzz tests, the [adapter contract](/guide/adapters), and an [MCP server](/guide/ai#an-mcp-server) for AI assistants. |
+| On npm | 0.4.0 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core`, `@shapeon/kit` and `@shapeon/mcp` |
 
 ## Next
 
@@ -28,9 +29,9 @@ In this order. Each step comes from a real need of the apps that use Shapeon.
 
 | Step | What |
 |---|---|
-| Component review | Shapeon is compared with the big libraries: which components apps still miss, and whether the API leaves room for them. |
-| Security review | Everything that comes from outside is checked as an attacker would use it: typed and pasted text, files, the query in the address, links and attributes, the texts of a language. The parsers of dates, numbers, masks and the query get fuzz tests with random and hostile input. The supply chain too: pinned workflow actions, npm provenance, dependency audits. `SECURITY.md` says how to report a problem privately. |
-| Adapter contract | Anyone can write an adapter for a framework of their own. The `connect…` functions of the core become a documented, stable contract; a guide shows how to write an adapter step by step; and a shared test kit runs the same tests on any adapter, so that it proves it behaves as the React and Vue ones do. |
+| The rest of the review | Popover, Drawer, TimeInput and SegmentedControl: which of them come before the release candidate. |
+| Checks by hand | VoiceOver and NVDA on every component. |
+| Release candidate | The API as it will be in 1.0, used every day in real apps. |
 
 ## Later
 
@@ -40,8 +41,6 @@ In this order. Each step comes from a real need of the apps that use Shapeon.
 | 1.0 | No new components. The API is frozen, and these docs come in Uzbek and Russian too. |
 | After 1.0 | The components that the review finds missing come in minor versions, 1.1, 1.2 and on: each one adds, and nothing breaks. |
 | Figma kit | A Figma file with the same tokens and components as the kit, so that design and code speak one language. A plugin builds it from the kit's tokens: variables with light and dark modes, text styles, and each component with its variants and states. When a token changes, the plugin runs again and updates the file. It comes out free in the Figma Community, in a version after 1.0; which one is not set yet. |
-
-Also planned before 1.0: an MCP server for AI assistants (`@shapeon/mcp`), and checks with VoiceOver and NVDA by hand.
 
 ## Before 1.0
 
