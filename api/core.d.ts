@@ -315,7 +315,7 @@ function connectCheckboxGroup<Item extends ItemData, Props = Attrs>(id: string, 
     readonly current: boolean;
 } | undefined): CheckboxGroupApi<Item, Props>;
 
-function connectCombobox<Item extends ItemData, Props = Attrs>(service: Service, options: Pick<ComboboxOptions<Item, boolean>, "name" | "form" | "disabled" | "emptyLabel" | "loadingLabel" | "hasMore" | "virtual">, state: ComboboxState<Item>, handlers: Pick<ComboboxHandlers<Item>, "onValueChange" | "onValuesChange" | "onType" | "onLeave">, normalize: Normalize, field: FieldControl | undefined, texts?: Texts["combobox"], more?: MoreLoader): ComboboxApi<Item, Props>;
+function connectCombobox<Item extends ItemData, Props = Attrs>(service: Service, options: Pick<ComboboxOptions<Item, boolean>, "name" | "form" | "disabled" | "emptyLabel" | "loadingLabel" | "hasMore" | "virtual" | "filter">, state: ComboboxState<Item>, handlers: Pick<ComboboxHandlers<Item>, "onValueChange" | "onValuesChange" | "onType" | "onLeave">, normalize: Normalize, field: FieldControl | undefined, texts?: Texts["combobox"], more?: MoreLoader): ComboboxApi<Item, Props>;
 
 function connectDataTable<Row, Props = Attrs>(options: DataTableOptions<Row>, query: DataTableQuery, matched: readonly Row[], onQueryChange: (query: DataTableQuery) => void, normalize: Normalize, texts?: Texts["dataTable"], selection?: DataTableSelection<Row>, cursors?: DataTableCursors, drawn?: readonly number[]): DataTableApi<Row, Props>;
 
