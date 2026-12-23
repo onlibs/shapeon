@@ -6,6 +6,13 @@ description: What each Shapeon version brings, and how to update from the one be
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. The same notes are on [GitHub](https://github.com/onlibs/shapeon/releases), one release for each version. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
 
+## 0.5.1
+
+- **Combobox and dates clear**: `clearable` gives Combobox, DatePicker and DateRangePicker the button of Select that empties the value. It stands before the button that opens the list or the calendar and shows only while there is something to clear. A combobox loses its text with the value, a picker a typed day it refused; the focus goes to the input.
+- **No clear button that does nothing**: `ComboboxClearTrigger` and `DatePickerClearTrigger` hide in a disabled or read-only control, and in a combobox whose value has no item yet. The engine showed them there, though a click did nothing.
+
+Nothing to change in your code: update when you like.
+
 ## 0.5.0
 
 The asks of the first app that used the kit every day.
