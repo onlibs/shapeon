@@ -516,6 +516,8 @@ export type ComboboxProps<
   renderTag?: ((item: Item) => ReactNode) | undefined
   /** Shown in the list while results load, such as your spinner. Default: `loadingLabel`. */
   renderLoading?: (() => ReactNode) | undefined
+  /** Shows a button that empties the value, while something is selected. Its name is `clearLabel`. */
+  clearable?: boolean | undefined
 }
 
 /**
@@ -532,6 +534,7 @@ export function Combobox<Item extends ItemData, Multiple extends boolean = false
   renderItem,
   renderTag,
   renderLoading,
+  clearable,
   ...root
 }: ComboboxProps<Item, Multiple>): ReactNode {
   const [focus, rest] = splitFocusAttrs(root)
@@ -541,6 +544,7 @@ export function Combobox<Item extends ItemData, Multiple extends boolean = false
       <ComboboxControl>
         <ComboboxTags render={renderTag} />
         <ComboboxInput {...focus} />
+        {clearable && <ComboboxClearTrigger />}
         <ComboboxTrigger />
       </ComboboxControl>
       <ComboboxContent>

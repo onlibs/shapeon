@@ -666,6 +666,8 @@ export type ComboboxProps<
   OptionsOrApi<ComboboxRootOptions<Item, Multiple>, UseComboboxReturn<Item>> & {
     /** Leave it out inside a `Field`, which has its own. */
     label?: string | undefined
+    /** Shows a button that empties the value, while something is selected. Its name is `clearLabel`. */
+    clearable?: boolean | undefined
     /** Focuses the input when the page opens. */
     autofocus?: boolean | undefined
   }
@@ -694,12 +696,13 @@ export const Combobox: <Item extends ItemData, Multiple extends boolean = false>
   props: ComboboxProps<Item, Multiple>,
 ) => GenericResult<ComboboxProps<Item, Multiple>, ComboboxSlots<Item>> = /* @__PURE__ */ define(
   'Combobox',
-  { ...rootProps, label: anyProp },
+  { ...rootProps, label: anyProp, clearable: Boolean },
   rootEmits,
   (props, { attrs, slots, emit }) =>
     () => {
       const {
         label,
+        clearable,
         modelModifiers: _,
         ...root
       } = props as unknown as ComboboxProps & { modelModifiers?: unknown }
@@ -729,6 +732,7 @@ export const Combobox: <Item extends ItemData, Multiple extends boolean = false>
                 // Only with `multiple`: an empty part would still leave a comment in the control.
                 ...(many ? [h(ComboboxTags as never, null, tagSlot && { default: tagSlot })] : []),
                 h(ComboboxInput, focus),
+                ...(clearable ? [h(ComboboxClearTrigger)] : []),
                 h(ComboboxTrigger),
               ],
             }),

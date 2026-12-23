@@ -317,3 +317,57 @@ test('one value: the control holds only the input and the button, as before `mul
   )
   expect(kinds).toEqual(['combobox-input', 'combobox-trigger'])
 })
+
+test('a clearable combobox empties its value and its text with its button; none where the value cannot change', async ({
+  page,
+}) => {
+  const depot = section(page).getByRole('combobox', { name: 'Depot', exact: true })
+  const root = page.locator('[data-shapeon~="combobox-root"]', {
+    has: page.getByRole('combobox', { name: 'Depot', exact: true }),
+  })
+  const clear = root.getByRole('button', { name: 'Clear' })
+  const sentValue = root.locator('input[name="depot"]')
+  // The button sits between the input and the one that opens the list, and is not a tab stop.
+  const kinds = await root.locator('[data-shapeon~="combobox-control"]').evaluate((element) =>
+    Array.from(element.childNodes)
+      .filter((node) => node.nodeType !== Node.TEXT_NODE || node.textContent?.trim())
+      .map((node) => (node as Element).getAttribute?.('data-shapeon') ?? `#${node.nodeType}`),
+  )
+  expect(kinds).toEqual(['combobox-input', 'combobox-clear-trigger', 'combobox-trigger'])
+  await expect(clear).toHaveAttribute('tabindex', '-1')
+
+  await expect(depot).toHaveValue('Samarqand')
+  await expect(sentValue).toHaveValue('2')
+  await clear.click()
+  await expect(depot).toHaveValue('')
+  await expect(sentValue).toHaveCount(0)
+  await expect(clear).toBeHidden()
+  // The button is gone: the focus is in the input, not on the page.
+  await expect(depot).toBeFocused()
+
+  // A pick brings it back. Then a search, with the list open: the click empties the value and
+  // the text, and closes the list.
+  await page.keyboard.type('tosh')
+  await page.keyboard.press('Enter')
+  await expect(depot).toHaveValue('Toshkent')
+  await expect(clear).toBeVisible()
+  await depot.click()
+  await settle(page)
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.type('sam')
+  await expect(options(page).first()).toBeVisible()
+  await clear.click()
+  await expect(depot).toHaveValue('')
+  await expect(sentValue).toHaveCount(0)
+  await expect(options(page)).toHaveCount(0)
+  await expect(depot).toBeFocused()
+
+  for (const name of ['Fixed depot', 'Closed depot']) {
+    const locked = page.locator('[data-shapeon~="combobox-root"]', {
+      has: page.getByRole('combobox', { name }),
+    })
+    await expect(page.getByRole('combobox', { name })).toHaveValue('Samarqand')
+    await expect(locked.locator('[data-shapeon~="combobox-clear-trigger"]')).toHaveCount(1)
+    await expect(locked.locator('[data-shapeon~="combobox-clear-trigger"]')).toBeHidden()
+  }
+})

@@ -86,6 +86,24 @@ The list needs a height of its own, such as the `max-height` that the [kit](/gui
 
 <kbd>Esc</kbd>, or focus leaving the input, puts the selected item's label back. Emptying the input clears the value (`null`). If your change handler refuses a pick, the old label stays.
 
+### Clearing the value
+
+`clearable` shows a button that empties the value and the text, while something is selected. It sits between the input and the button that opens the list, and is named by `clearLabel` (default: the provider's texts, `Clear`). A click closes the list if it is open, and the focus stays in the input. With `multiple` it takes out every tag. A disabled or read-only combobox shows no button.
+
+::: code-group
+
+```tsx [React]
+<Combobox label="City" items={cities} value={city} onValueChange={setCity} clearable />
+```
+
+```vue [Vue]
+<Combobox v-model="city" label="City" :items="cities" clearable />
+```
+
+:::
+
+With the parts, put `ComboboxClearTrigger` in `ComboboxControl`, before `ComboboxTrigger`.
+
 ### Several values
 
 `multiple` makes the value a list. The picked items show as tags before the input, each with a button that takes it out, and the list stays open after a pick, with the input empty for the next search. A click on a picked item in the list takes it out again. <kbd>Backspace</kbd> in the empty input takes out the last tag. Search, results from a server and long lists work as with one value: a picked item stays a tag when the results leave it out.
@@ -129,7 +147,7 @@ Give `name`, and the form sends the selected item's `value` through a hidden inp
 | <kbd>Backspace</kbd> | With `multiple`, in the empty input: takes out the last tag. |
 | <kbd>Tab</kbd> | Closes the list and moves on. |
 
-The input is a `combobox`, and the list a `listbox`. Screen readers hear how many results there are, or that there are none, once typing stops (`resultsLabel`, `emptyLabel`). The visible "no results" text is hidden from them, so it is not read twice. The button next to the input opens the list and is not a tab stop.
+The input is a `combobox`, and the list a `listbox`. Screen readers hear how many results there are, or that there are none, once typing stops (`resultsLabel`, `emptyLabel`). The visible "no results" text is hidden from them, so it is not read twice. The button next to the input opens the list and is not a tab stop; nor is the clear button: emptying the input clears the value too, and with `multiple` <kbd>Backspace</kbd> takes out the tags.
 
 With `multiple`, the list is `aria-multiselectable` and picked items are `aria-selected`. Each tag's button is a tab stop before the input, named "Remove" and the tag's words. When a tag goes, the focus moves to the next tag's button, or to the input after the last one.
 
@@ -143,7 +161,7 @@ With `multiple`, the list is `aria-multiselectable` and picked items are `aria-s
 | `combobox-input` | `<input>` | `data-state`, `data-invalid` |
 | `tag`, `tag-label`, `tag-remove` | the tags of `multiple`, in the control before the input (see [Tag](/components/tag#styling)) | |
 | `combobox-trigger` | `<button>` | `data-state`, `data-disabled`, `data-readonly`, `data-invalid` |
-| `combobox-clear-trigger` | `<button>` | `data-invalid` |
+| `combobox-clear-trigger` | `<button>`, with `clearable` | `data-invalid`; `hidden` while nothing is selected, and in a disabled or read-only combobox |
 | `combobox-positioner` | `<div>` | |
 | `combobox-content` | `<div>`, the list | `data-state`, `data-empty`, `data-loading` |
 | `combobox-item` | `<div>` | `data-highlighted`, `data-state="checked"` / `"unchecked"`, `data-disabled` |

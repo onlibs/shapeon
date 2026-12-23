@@ -86,7 +86,7 @@
   {
     "name": "react/date-picker",
     "path": "packages/react/dist/date-picker.js",
-    "limit": "43.12 kB",
+    "limit": "43.33 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -170,7 +170,7 @@
   {
     "name": "react: everything",
     "path": "packages/react/dist/*.js",
-    "limit": "140.9 kB",
+    "limit": "141.11 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -212,7 +212,7 @@
   {
     "name": "vue/combobox",
     "path": "packages/vue/dist/combobox.js",
-    "limit": "34.98 kB",
+    "limit": "35.21 kB",
     "ignore": ["vue"]
   },
   {
@@ -242,7 +242,7 @@
   {
     "name": "vue: everything",
     "path": "packages/vue/dist/*.js",
-    "limit": "145.9 kB",
+    "limit": "146.19 kB",
     "ignore": ["vue"]
   },
   {

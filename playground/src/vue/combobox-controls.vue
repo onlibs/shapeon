@@ -139,6 +139,10 @@ function noSamarqand(value: number | null) {
       <Combobox label="Fixed stops" multiple readonly :items="cities" :default-value="[1, 2]" />
       <Button type="reset">Start the stops again</Button>
     </form>
+    <!-- A button that empties the value; none where the value cannot change. -->
+    <Combobox label="Depot" name="depot" :items="cities" :default-value="2" clearable />
+    <Combobox label="Fixed depot" :items="cities" :default-value="2" readonly clearable />
+    <Combobox label="Closed depot" :items="cities" :default-value="2" disabled clearable />
     <output data-testid="stops-state">{{ JSON.stringify(towns) }}</output>
     <output data-testid="search">{{ sent }}</output>
     <output data-testid="search-state">{{ JSON.stringify({ town, search, picky }) }}</output>
