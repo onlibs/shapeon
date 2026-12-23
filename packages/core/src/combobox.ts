@@ -425,7 +425,7 @@ export function connectCombobox<Item extends ItemData, Props = Attrs>(
   service: Service,
   options: Pick<
     ComboboxOptions<Item, boolean>,
-    'name' | 'form' | 'disabled' | 'emptyLabel' | 'loadingLabel' | 'hasMore' | 'virtual'
+    'name' | 'form' | 'disabled' | 'emptyLabel' | 'loadingLabel' | 'hasMore' | 'virtual' | 'filter'
   >,
   state: ComboboxState<Item>,
   handlers: Pick<ComboboxHandlers<Item>, 'onValueChange' | 'onValuesChange' | 'onType' | 'onLeave'>,
@@ -513,8 +513,23 @@ export function connectCombobox<Item extends ItemData, Props = Attrs>(
         // The list is on the page only while it is open.
         'aria-controls': api.open ? input['aria-controls'] : undefined,
         onChange: (event: InputEvent) => {
+          const text = event.currentTarget.value
+          // After a hover or the arrows the engine forgets the highlighted item on a change, and
+          // highlights the first match again only when the matches change. Where they stay, Enter
+          // picked nothing and emptied the input. Only then, and for a search done here: results
+          // from a server are not known yet, and an emptied input searches for nothing.
+          const next =
+            options.filter !== false && text.trim() && service.state.matches('open.interacting')
+              ? comboboxMatches(state.items, text, options.filter)
+              : null
+          const same =
+            next === state.matches ||
+            (next?.length === state.matches.length &&
+              next.every((it, i) => it === state.matches[i]))
           input.onChange(event)
-          handlers.onType(event.currentTarget.value)
+          handlers.onType(text)
+          const first = same ? state.matches.find((it) => !it.disabled) : undefined
+          if (first) api.setHighlightValue(keyOf(first))
         },
         onBlur: (event: BlurEvent) => {
           input.onBlur()

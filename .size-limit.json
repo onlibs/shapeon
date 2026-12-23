@@ -104,7 +104,7 @@
   {
     "name": "react/combobox",
     "path": "packages/react/dist/combobox.js",
-    "limit": "34.6 kB",
+    "limit": "34.89 kB",
     "ignore": ["react", "react-dom"]
   },
   {

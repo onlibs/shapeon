@@ -55,6 +55,51 @@ test('typing finds items, Enter picks the first, and the form gets the value', a
   await expect(box(page, 'Region')).toHaveValue('Fargʻona')
 })
 
+test('more typing that keeps the matches keeps one highlighted, after a hover or the arrows', async ({
+  page,
+}) => {
+  const town = box(page, 'Town')
+  const toshkent = page.getByRole('option', { name: 'Toshkent' })
+  await town.click()
+  await page.keyboard.type('tosh')
+  await expect(options(page)).toHaveText(['Toshkent'])
+  // The pointer leaves the list and comes back to the match.
+  await toshkent.hover()
+  await page.mouse.move(0, 0)
+  await expect(toshkent).not.toHaveAttribute('data-highlighted')
+  await toshkent.hover()
+  await expect(toshkent).toHaveAttribute('data-highlighted', '')
+  // The same matches: the engine forgot the hovered item and highlighted none, so Enter picked
+  // nothing and emptied the input.
+  await page.keyboard.type('k')
+  await settle(page)
+  await expect(toshkent).toHaveAttribute('data-highlighted', '')
+  await page.keyboard.press('Enter')
+  await expect(town).toHaveValue('Toshkent')
+  await expect(state(page)).toContainText('"search":""')
+  // The same after the arrows.
+  await typeOver(page, 'Town', 'tosh')
+  await expect(options(page)).toHaveText(['Toshkent'])
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.type('k')
+  await settle(page)
+  await expect(toshkent).toHaveAttribute('data-highlighted', '')
+  await page.keyboard.press('Enter')
+  await expect(town).toHaveValue('Toshkent')
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+  // An emptied input searches for nothing: none is highlighted, and Enter picks nothing.
+  await town.click()
+  await expect(options(page)).toHaveCount(5)
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.press('Backspace')
+  await settle(page)
+  await expect(page.locator('[role="option"][data-highlighted]')).toHaveCount(0)
+  await page.keyboard.press('Enter')
+  await expect(town).toHaveValue('')
+  await expect(state(page)).toContainText('"town":null')
+})
+
 test('the search ignores case and the kind of apostrophe; no match says so', async ({ page }) => {
   const region = box(page, 'Region')
   await typeOver(page, 'Region', "farg'")
@@ -348,6 +393,11 @@ test('a clearable combobox empties its value and its text with its button; none 
   // A pick brings it back. Then a search, with the list open: the click empties the value and
   // the text, and closes the list.
   await page.keyboard.type('tosh')
+  // The engine highlights the first match a frame after the list opens.
+  await expect(page.getByRole('option', { name: 'Toshkent' })).toHaveAttribute(
+    'data-highlighted',
+    '',
+  )
   await page.keyboard.press('Enter')
   await expect(depot).toHaveValue('Toshkent')
   await expect(clear).toBeVisible()
