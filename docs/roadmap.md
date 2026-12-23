@@ -22,7 +22,7 @@ Shapeon grows in stages. Each stage is a set of components that apps need togeth
 | 0.3 Table | [DataTable](/components/data-table) on a core of its own, with no table library under it: sorting, search, filters, selection and pages, done in the browser or on a server with the same state, kept in the address of the page. Large lists stay fast with virtual scrolling. A guide to [build your own kit](/guide/own-kit). |
 | 0.4 Review | The components the review found missing first: [Accordion](/components/accordion) and [Slider](/components/slider). Virtual lists in Select, Combobox and MultiSelect. A security review with fuzz tests, the [adapter contract](/guide/adapters), and an [MCP server](/guide/ai#an-mcp-server) for AI assistants. |
 | 0.5 The first app | What an app that used the kit every day asked for: a [Select](/components/select#clearing-the-choice), a [Combobox](/components/combobox#clearing-the-value) and [date pickers](/components/date-picker#clearing-the-value) that clear, [tags](/components/tag#removable) that go, several values in a [Combobox](/components/combobox#several-values), a range of so many days, and typed days that cannot be chosen kept and marked. |
-| On npm | 0.5.1 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core`, `@shapeon/kit` and `@shapeon/mcp` |
+| On npm | 0.5.2 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core`, `@shapeon/kit` and `@shapeon/mcp` |
 
 ## Next
 
