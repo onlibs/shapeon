@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.2
+
+### Patch Changes
+
+- Updated dependencies [ccde8a9]
+  - @shapeon/core@0.5.2
+
 ## 0.5.1
 
 ### Patch Changes
