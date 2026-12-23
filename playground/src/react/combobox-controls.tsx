@@ -139,6 +139,10 @@ export function Searches() {
         <Combobox label="Fixed stops" multiple readOnly items={cities} defaultValue={[1, 2]} />
         <Button type="reset">Start the stops again</Button>
       </form>
+      {/* A button that empties the value; none where the value cannot change. */}
+      <Combobox label="Depot" name="depot" items={cities} defaultValue={2} clearable />
+      <Combobox label="Fixed depot" items={cities} defaultValue={2} readOnly clearable />
+      <Combobox label="Closed depot" items={cities} defaultValue={2} disabled clearable />
       <output data-testid="stops-state">{JSON.stringify(towns)}</output>
       <output data-testid="search">{sent}</output>
       <output data-testid="search-state">{JSON.stringify({ town, search, picky })}</output>

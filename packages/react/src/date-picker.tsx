@@ -534,7 +534,13 @@ function SimpleContent({ prevTrigger, nextTrigger }: SimpleTexts): ReactNode {
   )
 }
 
-export type DatePickerProps = DatePickerRootProps & SimpleTexts
+/** What the simple forms add to the root's options. */
+interface SimpleOptions extends SimpleTexts {
+  /** Shows a button that empties the value, while there is one. Its name is `clearLabel`. */
+  clearable?: boolean | undefined
+}
+
+export type DatePickerProps = DatePickerRootProps & SimpleOptions
 
 /**
  * A whole date picker in one element: a label, an input, a button and the calendar. ARIA
@@ -549,6 +555,7 @@ export function DatePicker({
   label,
   prevTrigger,
   nextTrigger,
+  clearable,
   ...root
 }: DatePickerProps): ReactNode {
   const [focus, rest] = splitFocusAttrs(root)
@@ -557,6 +564,7 @@ export function DatePicker({
       {isShown(label) && <DatePickerLabel>{label}</DatePickerLabel>}
       <DatePickerControl>
         <DatePickerInput {...focus} />
+        {clearable && <DatePickerClearTrigger />}
         <DatePickerTrigger />
       </DatePickerControl>
       <SimpleContent prevTrigger={prevTrigger} nextTrigger={nextTrigger} />
@@ -565,7 +573,7 @@ export function DatePicker({
 }
 
 export type DateRangePickerProps = DateRangePickerRootProps &
-  SimpleTexts & {
+  SimpleOptions & {
     /** What stands between the two inputs: `–` when left out. Not read aloud. */
     separator?: ReactNode
   }
@@ -584,6 +592,7 @@ export function DateRangePicker({
   prevTrigger,
   nextTrigger,
   separator,
+  clearable,
   ...root
 }: DateRangePickerProps): ReactNode {
   const [focus, rest] = splitFocusAttrs(root)
@@ -596,6 +605,7 @@ export function DateRangePicker({
           {separator === undefined ? '–' : separator}
         </span>
         <DatePickerInput index={1} />
+        {clearable && <DatePickerClearTrigger />}
         <DatePickerTrigger />
       </DatePickerControl>
       <SimpleContent prevTrigger={prevTrigger} nextTrigger={nextTrigger} />

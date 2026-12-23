@@ -1384,6 +1384,47 @@ it('combobox: a refused change keeps the label, and a reset goes back to the fir
   expect(error).not.toHaveBeenCalled()
 })
 
+it('combobox: no clear button for a value whose item is not known yet, nor where it cannot change', async () => {
+  stubResizeObserver()
+  await render(
+    <>
+      <Combobox label="Known" items={items} value={1} clearable />
+      <Combobox label="Unknown" items={items} value={9} clearable />
+      <Combobox label="Read only" items={items} value={1} readOnly clearable />
+      <Combobox label="Disabled" items={items} value={1} disabled clearable />
+    </>,
+  )
+  const buttons = document.querySelectorAll<HTMLButtonElement>(
+    '[data-shapeon~="combobox-clear-trigger"]',
+  )
+  expect([...buttons].map((button) => button.hidden)).toEqual([false, true, true, true])
+  expect(buttons[0]?.getAttribute('aria-label')).toBe('Clear')
+})
+
+it('combobox: a refused clear keeps the label; with `multiple` the button takes out every value', async () => {
+  stubResizeObserver()
+  const one = vi.fn()
+  const many = vi.fn()
+  await render(
+    <>
+      <Combobox label="Kept" items={items} value={1} onValueChange={one} clearable />
+      <Combobox label="Many" items={items} multiple value={[1, 2]} onValueChange={many} clearable />
+    </>,
+  )
+  const [kept] = document.querySelectorAll<HTMLInputElement>('[role="combobox"]')
+  const [clearOne, clearMany] = document.querySelectorAll<HTMLButtonElement>(
+    '[data-shapeon~="combobox-clear-trigger"]',
+  )
+  await act(async () => clearOne?.click())
+  expect(one).toHaveBeenCalledWith(null, { item: null })
+  // Two frames: the engine writes the text of the input a frame after a change.
+  await act(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))))
+  expect(kept?.value).toBe('One')
+  expect(clearOne?.hidden).toBe(false)
+  await act(async () => clearMany?.click())
+  expect(many).toHaveBeenCalledWith([], { items: [] })
+})
+
 it('multi-select: every value in the form, in the order of the items; refused, reset, required', async () => {
   stubResizeObserver()
   // jsdom cannot scroll; the engine scrolls the highlighted option into view.

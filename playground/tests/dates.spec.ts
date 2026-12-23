@@ -284,3 +284,70 @@ test('a day that cannot be chosen is not taken when typed either', async ({ page
   await expect(workday).toHaveValue('12/18/2026')
   await expect(workday).not.toHaveAttribute('aria-invalid', 'true')
 })
+
+test('a clearable picker empties its value and a refused text; none where the value cannot change', async ({
+  page,
+  browserName,
+}) => {
+  const deadline = section(page).getByLabel('Deadline', { exact: true })
+  const root = section(page).locator('[data-shapeon~="date-picker-root"]', {
+    has: page.getByLabel('Deadline', { exact: true }),
+  })
+  const clear = root.getByRole('button', { name: 'Clear' })
+  const sentValue = root.locator('input[name="deadline"]')
+  await expect(deadline).toHaveValue('12/18/2026')
+  await expect(sentValue).toHaveValue('2026-12-18')
+  await clear.click()
+  await expect(deadline).toHaveValue('')
+  await expect(sentValue).toHaveCount(0)
+  await expect(clear).toBeHidden()
+  // The button is gone: the focus is in the input, not on the page.
+  await expect(deadline).toBeFocused()
+
+  // A day after `max`, typed: refused, the text stays and so does the value. The button empties
+  // both, from the keyboard too: a plain button after the input.
+  await deadline.fill('12/20/2026')
+  await deadline.press('Enter')
+  await deadline.fill('01/05/2027')
+  await deadline.press('Enter')
+  await expect(deadline).toHaveAttribute('aria-invalid', 'true')
+  await expect(sentValue).toHaveValue('2026-12-20')
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+  await expect(clear).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(deadline).toHaveValue('')
+  await expect(deadline).not.toHaveAttribute('aria-invalid', 'true')
+  await expect(sentValue).toHaveCount(0)
+  await expect(deadline).toBeFocused()
+
+  // A range: both ends go. Half a range picked in the calendar can go the same way.
+  const trip = section(page).locator('[data-shapeon~="date-picker-root"]', {
+    has: page.getByRole('group', { name: 'Trip', exact: true }),
+  })
+  const ends = trip.locator('[data-shapeon~="date-picker-input"]')
+  const clearTrip = trip.getByRole('button', { name: 'Clear' })
+  await expect(ends.nth(0)).toHaveValue('12/01/2026')
+  await expect(ends.nth(1)).toHaveValue('12/05/2026')
+  await clearTrip.click()
+  await expect(ends.nth(0)).toHaveValue('')
+  await expect(ends.nth(1)).toHaveValue('')
+  await expect(trip.locator('input[name^="trip-"]')).toHaveCount(0)
+  await expect(ends.nth(0)).toBeFocused()
+  await expect(clearTrip).toBeHidden()
+  await trip.locator('[data-shapeon~="date-picker-trigger"]').click()
+  await day(page, '10').click()
+  await expect(ends.nth(0)).toHaveValue('12/10/2026')
+  await clearTrip.click()
+  await expect(ends.nth(0)).toHaveValue('')
+  await expect(clearTrip).toBeHidden()
+  await expect(trip.locator('input[name^="trip-"]')).toHaveCount(0)
+
+  for (const name of ['Fixed deadline', 'Closed deadline']) {
+    const locked = section(page).locator('[data-shapeon~="date-picker-root"]', {
+      has: page.getByLabel(name),
+    })
+    await expect(page.getByLabel(name)).toHaveValue('12/18/2026')
+    await expect(locked.locator('[data-shapeon~="date-picker-clear-trigger"]')).toHaveCount(1)
+    await expect(locked.locator('[data-shapeon~="date-picker-clear-trigger"]')).toBeHidden()
+  }
+})

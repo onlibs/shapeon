@@ -546,7 +546,12 @@ export function connectCombobox<Item extends ItemData, Props = Attrs>(
       })
     },
     getTriggerProps: () => part('trigger', api.getTriggerProps()),
-    getClearTriggerProps: () => part('clear-trigger', api.getClearTriggerProps()),
+    getClearTriggerProps: () =>
+      part('clear-trigger', api.getClearTriggerProps(), {
+        // The engine shows it in a read-only combobox too, and for a value whose item is still
+        // loading: the input shows nothing to clear there.
+        hidden: !editable || selected.length === 0,
+      }),
     getPositionerProps: () => {
       const attrs = api.getPositionerProps() as Attrs
       return part('positioner', attrs, positionerStyle(attrs))

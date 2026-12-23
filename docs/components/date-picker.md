@@ -115,6 +115,24 @@ A format without its three parts is no format: development says so in the consol
 
 :::
 
+### Clearing the value
+
+`clearable` shows a button that empties the value, while there is one: a day, a range, or half a range picked in the calendar. It sits before the button that opens the calendar, and is named by `clearLabel` (default: the provider's texts, `Clear`). A refused text goes with the value, and the focus goes to the (first) input. A disabled or read-only picker shows no button.
+
+::: code-group
+
+```tsx [React]
+<DateRangePicker label="Period" value={period} onValueChange={setPeriod} clearable />
+```
+
+```vue [Vue]
+<DateRangePicker v-model="period" label="Period" clearable />
+```
+
+:::
+
+With the parts, put `DatePickerClearTrigger` in `DatePickerControl`, before `DatePickerTrigger`.
+
 ### The calendar
 
 The calendar shows the days of a month; the button with the month's name turns it to the months of a year, then the years of a decade. It closes once a day (or the end of a range) is chosen; `closeOnSelect` turns that off. `startOfWeek` sets the first day of a week: `0` for Sunday, `1` for Monday. By default it comes from `locale`: Sunday in `en-US`, Monday in `uz`, `ru` and most of Europe.
@@ -203,6 +221,7 @@ In the input:
 |---|---|
 | <kbd>Enter</kbd> | Reads the typed date. |
 | <kbd>Alt</kbd> + <kbd>↓</kbd> | Opens the calendar, as on the browser's own date input. |
+| <kbd>Tab</kbd> | Moves on: with `clearable` and a value, to the clear button, where <kbd>Enter</kbd> or <kbd>Space</kbd> empties the picker. |
 
 In the calendar:
 
@@ -225,7 +244,7 @@ The days are a `grid`, each cell named with its whole date. The two inputs of a 
 | `date-picker-control` | `<div>`, around the inputs and the button | `data-placeholder-shown`, `data-disabled`, `data-invalid` |
 | `date-picker-input` | `<input>` | `data-state`, `data-placeholder-shown`, `data-invalid`; `aria-invalid` while its typed day is not taken |
 | `date-picker-trigger` | `<button>` | `data-state`, `data-placement`, `data-disabled`, `data-invalid` |
-| `date-picker-clear-trigger` | `<button>` | `data-disabled` |
+| `date-picker-clear-trigger` | `<button>`, with `clearable` | `hidden` while there is no value, and in a disabled or read-only picker |
 | `date-picker-positioner` | `<div>` | |
 | `date-picker-content` | `<div>`, the calendar | `data-state`, `data-placement` |
 | `date-picker-view` | `<div>`, the calendar | `data-view="day"` / `"month"` / `"year"` |

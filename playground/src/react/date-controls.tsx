@@ -97,6 +97,24 @@ export function Dates() {
       {/* A week at most, and no weekends: days that cannot be chosen, also when typed. */}
       <DateRangePicker label="Week" maxDays={7} />
       <DatePicker label="Workday" isDateUnavailable={weekend} />
+      {/* A button that empties the value; none where the value cannot change. */}
+      <DatePicker
+        label="Deadline"
+        name="deadline"
+        min="2026-01-01"
+        max="2026-12-31"
+        defaultValue="2026-12-18"
+        clearable
+      />
+      <DateRangePicker
+        label="Trip"
+        startName="trip-from"
+        endName="trip-to"
+        defaultValue={{ start: '2026-12-01', end: '2026-12-05' }}
+        clearable
+      />
+      <DatePicker label="Fixed deadline" defaultValue="2026-12-18" readOnly clearable />
+      <DatePicker label="Closed deadline" defaultValue="2026-12-18" disabled clearable />
       <output data-testid="dates">{sent}</output>
       <output data-testid="dates-state">{JSON.stringify({ delivery, stay, weekday })}</output>
     </section>

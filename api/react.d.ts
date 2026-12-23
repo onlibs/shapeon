@@ -360,7 +360,7 @@ type UseCheckboxGroupReturn<Item extends ItemData = ItemData> = CheckboxGroupApi
 
 // @shapeon/react/combobox
 
-function Combobox<Item extends ItemData, Multiple extends boolean = false>({ label, renderItem, renderTag, renderLoading, ...root }: ComboboxProps<Item, Multiple>): ReactNode;
+function Combobox<Item extends ItemData, Multiple extends boolean = false>({ label, renderItem, renderTag, renderLoading, clearable, ...root }: ComboboxProps<Item, Multiple>): ReactNode;
 
 interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
     open: boolean;
@@ -480,6 +480,7 @@ type ComboboxProps<Item extends ItemData = ItemData, Multiple extends boolean = 
     renderItem?: ((item: Item) => ReactNode) | undefined;
     renderTag?: ((item: Item) => ReactNode) | undefined;
     renderLoading?: (() => ReactNode) | undefined;
+    clearable?: boolean | undefined;
 };
 
 const ComboboxRoot: <Item extends ItemData, Multiple extends boolean = false>(props: ComboboxRootProps<Item, Multiple>) => ReactNode
@@ -673,7 +674,7 @@ type UseDataTableReturn<Row = unknown> = DataTableApi<Row, HTMLAttributes<HTMLEl
 
 // @shapeon/react/date-picker
 
-function DatePicker({ label, prevTrigger, nextTrigger, ...root }: DatePickerProps): ReactNode;
+function DatePicker({ label, prevTrigger, nextTrigger, clearable, ...root }: DatePickerProps): ReactNode;
 
 interface DatePickerApi<Props = Attrs, Value extends IsoDate | DateRange = IsoDate | DateRange> {
     open: boolean;
@@ -745,7 +746,7 @@ const DatePickerPrevTrigger: PartComponent<"button">
 
 type DatePickerPrevTriggerProps = PartProps<"button">;
 
-type DatePickerProps = DatePickerRootProps & SimpleTexts;
+type DatePickerProps = DatePickerRootProps & SimpleOptions;
 
 const DatePickerRoot: PartComponent<"div", UseDatePickerOptions & GivenApi<UseDatePickerReturn>>
 
@@ -772,7 +773,7 @@ interface DateRange {
     end: IsoDate;
 }
 
-function DateRangePicker({ label, prevTrigger, nextTrigger, separator, ...root }: DateRangePickerProps): ReactNode;
+function DateRangePicker({ label, prevTrigger, nextTrigger, separator, clearable, ...root }: DateRangePickerProps): ReactNode;
 
 interface DateRangePickerOptions extends DatePickerBaseOptions {
     value?: DateRange | null | undefined;
@@ -784,7 +785,7 @@ interface DateRangePickerOptions extends DatePickerBaseOptions {
     maxDays?: number | undefined;
 }
 
-type DateRangePickerProps = DateRangePickerRootProps & SimpleTexts & {
+type DateRangePickerProps = DateRangePickerRootProps & SimpleOptions & {
     separator?: ReactNode;
 };
 

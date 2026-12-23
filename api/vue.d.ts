@@ -499,6 +499,7 @@ type ComboboxPlacement = SelectPlacement;
 
 type ComboboxProps<Item extends ItemData = ItemData, Multiple extends boolean = false> = PartProps<"div", OptionsOrApi<ComboboxRootOptions<Item, Multiple>, UseComboboxReturn<Item>> & {
     label?: string | undefined;
+    clearable?: boolean | undefined;
     autofocus?: boolean | undefined;
 }>;
 

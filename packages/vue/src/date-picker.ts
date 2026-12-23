@@ -607,6 +607,8 @@ export const DatePickerCalendar: PartComponent<'div'> = /* @__PURE__ */ define(
 interface SimpleTexts {
   /** Leave it out inside a `Field`, which has its own. */
   label?: string | undefined
+  /** Shows a button that empties the value, while there is one. Its name is `clearLabel`. */
+  clearable?: boolean | undefined
   /** Focuses the input when the page opens. */
   autofocus?: boolean | undefined
 }
@@ -638,11 +640,12 @@ function defineSimple(name: string, range: boolean) {
       ...commonProps,
       ...(range ? rangeProps : {}),
       label: anyProp,
+      clearable: Boolean,
     },
     rootEmits,
     (props, { attrs, slots, emit }) =>
       () => {
-        const { label, modelModifiers: _, ...root } = props as Record<string, unknown>
+        const { label, clearable, modelModifiers: _, ...root } = props as Record<string, unknown>
         const labelSlot = shownSlot(slots.label, label as string | undefined)
         const [focus, rest] = splitFocusAttrs(attrs)
         const inputs = range
@@ -667,7 +670,13 @@ function defineSimple(name: string, range: boolean) {
           {
             default: () => [
               labelSlot && h(DatePickerLabel, null, { default: labelSlot }),
-              h(DatePickerControl, null, { default: () => [...inputs, h(DatePickerTrigger)] }),
+              h(DatePickerControl, null, {
+                default: () => [
+                  ...inputs,
+                  ...(clearable ? [h(DatePickerClearTrigger)] : []),
+                  h(DatePickerTrigger),
+                ],
+              }),
               h(DatePickerContent, null, {
                 default: () =>
                   h(DatePickerCalendar, null, {

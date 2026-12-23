@@ -335,6 +335,8 @@
   /* Small square buttons inside a control: open, clear, step. */
   :where(
     [data-shapeon~="select-clear-trigger"],
+    [data-shapeon~="combobox-clear-trigger"],
+    [data-shapeon~="date-picker-clear-trigger"],
     [data-shapeon~="combobox-trigger"],
     [data-shapeon~="date-picker-trigger"],
     [data-shapeon~="number-input-increment-trigger"],
@@ -355,6 +357,8 @@
   }
   :where(
     [data-shapeon~="select-clear-trigger"],
+    [data-shapeon~="combobox-clear-trigger"],
+    [data-shapeon~="date-picker-clear-trigger"],
     [data-shapeon~="combobox-trigger"],
     [data-shapeon~="date-picker-trigger"],
     [data-shapeon~="number-input-increment-trigger"],
@@ -379,7 +383,11 @@
   :where([data-shapeon~="date-picker-trigger"]:empty)::before {
     mask-image: var(--shapeon-icon-calendar);
   }
-  :where([data-shapeon~="select-clear-trigger"]:empty)::before {
+  :where(
+    [data-shapeon~="select-clear-trigger"]:empty,
+    [data-shapeon~="combobox-clear-trigger"]:empty,
+    [data-shapeon~="date-picker-clear-trigger"]:empty
+  )::before {
     content: "";
     inline-size: 1rem;
     block-size: 1rem;
@@ -435,7 +443,11 @@
     justify-self: end;
     margin-inline-end: calc(var(--shapeon-control-padding) + 1rem + var(--shapeon-space));
   }
-  :where([data-shapeon~="select-clear-trigger"][hidden]) {
+  :where(
+    [data-shapeon~="select-clear-trigger"][hidden],
+    [data-shapeon~="combobox-clear-trigger"][hidden],
+    [data-shapeon~="date-picker-clear-trigger"][hidden]
+  ) {
     display: none;
   }
   :where(

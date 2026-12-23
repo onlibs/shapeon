@@ -77,6 +77,24 @@ function noWeekend(value: string | null) {
     <!-- A week at most, and no weekends: days that cannot be chosen, also when typed. -->
     <DateRangePicker label="Week" :max-days="7" />
     <DatePicker label="Workday" :is-date-unavailable="weekend" />
+    <!-- A button that empties the value; none where the value cannot change. -->
+    <DatePicker
+      label="Deadline"
+      name="deadline"
+      min="2026-01-01"
+      max="2026-12-31"
+      default-value="2026-12-18"
+      clearable
+    />
+    <DateRangePicker
+      label="Trip"
+      start-name="trip-from"
+      end-name="trip-to"
+      :default-value="{ start: '2026-12-01', end: '2026-12-05' }"
+      clearable
+    />
+    <DatePicker label="Fixed deadline" default-value="2026-12-18" readonly clearable />
+    <DatePicker label="Closed deadline" default-value="2026-12-18" disabled clearable />
     <output data-testid="dates">{{ sent }}</output>
     <output data-testid="dates-state">{{ JSON.stringify({ delivery, stay, weekday }) }}</output>
   </section>

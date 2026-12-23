@@ -1215,7 +1215,12 @@ export function connectDatePicker<Props = Attrs>(
       })
     },
     getTriggerProps: () => part('trigger', api.getTriggerProps()),
-    getClearTriggerProps: () => part('clear-trigger', api.getClearTriggerProps()),
+    getClearTriggerProps: () => {
+      const attrs = api.getClearTriggerProps() as Attrs
+      // The engine shows it in a disabled or read-only picker too, where a click does nothing.
+      const locked = !!service.prop('disabled') || !!service.prop('readOnly')
+      return part('clear-trigger', attrs, { hidden: locked || attrs.hidden })
+    },
     getPositionerProps: () => {
       const attrs = api.getPositionerProps() as Attrs
       return part('positioner', attrs, positionerStyle(attrs))

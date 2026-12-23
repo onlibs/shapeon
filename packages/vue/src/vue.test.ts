@@ -1530,6 +1530,61 @@ it('combobox: a refused change keeps the label, and a reset goes back to the fir
   expect(warn).not.toHaveBeenCalled()
 })
 
+it('combobox: no clear button for a value whose item is not known yet, nor where it cannot change', async () => {
+  stubResizeObserver()
+  await render(() =>
+    h('div', [
+      h(Combobox, { label: 'Known', items, modelValue: 1, clearable: true }),
+      h(Combobox, { label: 'Unknown', items, modelValue: 9, clearable: true }),
+      h(Combobox, { label: 'Read only', items, modelValue: 1, readonly: true, clearable: true }),
+      h(Combobox, { label: 'Disabled', items, modelValue: 1, disabled: true, clearable: true }),
+    ]),
+  )
+  const buttons = document.querySelectorAll<HTMLButtonElement>(
+    '[data-shapeon~="combobox-clear-trigger"]',
+  )
+  expect([...buttons].map((button) => button.hidden)).toEqual([false, true, true, true])
+  expect(buttons[0]?.getAttribute('aria-label')).toBe('Clear')
+})
+
+it('combobox: a refused clear keeps the label; with `multiple` the button takes out every value', async () => {
+  stubResizeObserver()
+  const one = vi.fn()
+  const many = vi.fn()
+  await render(() =>
+    h('div', [
+      h(Combobox, {
+        label: 'Kept',
+        items,
+        modelValue: 1,
+        'onUpdate:modelValue': one,
+        clearable: true,
+      }),
+      h(Combobox, {
+        label: 'Many',
+        items,
+        multiple: true,
+        modelValue: [1, 2],
+        'onUpdate:modelValue': many,
+        clearable: true,
+      }),
+    ]),
+  )
+  const [kept] = document.querySelectorAll<HTMLInputElement>('[role="combobox"]')
+  const [clearOne, clearMany] = document.querySelectorAll<HTMLButtonElement>(
+    '[data-shapeon~="combobox-clear-trigger"]',
+  )
+  clearOne?.click()
+  await vi.waitFor(() => expect(one).toHaveBeenCalledWith(null, { item: null }))
+  // Two frames: the engine writes the text of the input a frame after a change.
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+  await nextTick()
+  expect(kept?.value).toBe('One')
+  expect(clearOne?.hidden).toBe(false)
+  clearMany?.click()
+  await vi.waitFor(() => expect(many).toHaveBeenCalledWith([], { items: [] }))
+})
+
 it('multi-select: every value in the form, in the order of the items; refused, reset, required', async () => {
   stubResizeObserver()
   // jsdom cannot scroll; the engine scrolls the highlighted option into view.
