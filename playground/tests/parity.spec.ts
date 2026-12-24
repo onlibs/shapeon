@@ -122,6 +122,11 @@ const states: Record<string, (page: Page) => Promise<void>> = {
     await section.getByRole('button', { name: 'Show password' }).first().click()
     await expect(section.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'text')
   },
+  'second step': async (page) => {
+    const section = page.getByRole('region', { name: 'Steps' })
+    await section.getByRole('button', { name: 'Next', exact: true }).click()
+    await expect(page.getByTestId('checkout-step')).toHaveText('1')
+  },
   'tooltip open': async (page) => {
     await page.getByRole('button', { name: 'Keep' }).hover()
     await expect(page.getByRole('tooltip')).toBeInViewport()

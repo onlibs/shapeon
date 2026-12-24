@@ -125,6 +125,7 @@ export default defineConfig({
             { text: 'Tabs', link: '/components/tabs' },
             { text: 'Pagination', link: '/components/pagination' },
             { text: 'Breadcrumbs', link: '/components/breadcrumbs' },
+            { text: 'Steps', link: '/components/steps' },
             { text: 'Avatar', link: '/components/avatar' },
             { text: 'Progress', link: '/components/progress' },
             { text: 'DataTable', link: '/components/data-table' },

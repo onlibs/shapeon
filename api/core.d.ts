@@ -189,6 +189,8 @@ function checkItems(component: string, items: readonly {
 
 function checkPicture(image: HTMLImageElement, done: (loaded: boolean) => void): void;
 
+function clampStep(step: unknown, count: number): number;
+
 const columnValue: <Row>(column: DataTableColumn<Row>, row: Row) => unknown
 
 interface ComboboxApi<Item extends ItemData = ItemData, Props = Attrs> {
@@ -352,6 +354,11 @@ function connectRadioGroup<Item extends ItemData, Props = Attrs>(service: Servic
 function connectSelect<Item extends ItemData, Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined, list?: Pick<SelectOptions, "hasMore" | "loading" | "loadingLabel" | "virtual">, more?: MoreLoader, texts?: Texts["select"]): SelectApi<Item, Props>;
 
 function connectSlider<Props = Attrs>(service: Service, given: SliderOptions, words: SliderWords, normalize: Normalize, field: FieldControl | undefined): SliderApi<Props>;
+
+function connectSteps<Props = Attrs>(id: string, options: StepsOptions & {
+    step: number;
+    count: number;
+}, setStep: (step: number) => void, texts: Texts, normalize: Normalize): StepsApi<Props>;
 
 function connectSwitch<Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined): SwitchApi<Props>;
 
@@ -1588,6 +1595,47 @@ function splitProps<Options extends object>(props: object, keys: Record<keyof Op
     rest: Attrs
 ];
 
+interface StepsApi<Props = Attrs> {
+    step: number;
+    count: number;
+    completed: boolean;
+    setStep(step: number): void;
+    goToNext(): void;
+    goToPrev(): void;
+    getStepState(index: number): StepState;
+    getRootProps(): Props;
+    getListProps(): Props;
+    getItemProps(index: number): Props;
+    getTriggerProps(index: number): Props;
+    getIndicatorProps(index: number): Props;
+    getLabelProps(): Props;
+    getDescriptionProps(): Props;
+    statusText(index: number): string;
+    getStatusProps(): Props;
+    getContentProps(index: number): Props;
+    getCompletedProps(): Props;
+    getNextProps(): Props;
+    getPrevProps(): Props;
+}
+
+const stepsOptionKeys: Record<keyof StepsOptions, true>
+
+interface StepsOptions {
+    step?: number | undefined;
+    defaultStep?: number | undefined;
+    linear?: boolean | undefined;
+    orientation?: "horizontal" | "vertical" | undefined;
+    dir?: "ltr" | "rtl" | undefined;
+}
+
+interface StepState {
+    index: number;
+    status: StepStatus;
+    reachable: boolean;
+}
+
+type StepStatus = "complete" | "current" | "upcoming";
+
 function submitWhenTyped(service: Service): void;
 
 interface SwitchApi<Props = Attrs> {
@@ -1723,6 +1771,12 @@ interface Texts {
     passwordInput: {
         show: string;
         hide: string;
+    };
+    steps: {
+        label: string;
+        complete: string;
+        next: string;
+        prev: string;
     };
     pagination: {
         label: string;

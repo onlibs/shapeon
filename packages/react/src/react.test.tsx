@@ -51,6 +51,7 @@ import { RadioGroup, useRadioGroup } from './radio-group'
 import { Select, type UseSelectReturn, useSelect } from './select'
 import { Skeleton } from './skeleton'
 import { Slider, SliderRoot, SliderThumb, useSlider } from './slider'
+import { Steps, useSteps } from './steps'
 import { Switch, type UseSwitchReturn, useSwitch } from './switch'
 import { Tabs, TabsList, TabsRoot, TabsTrigger, useTabs } from './tabs'
 import { Tag } from './tag'
@@ -114,6 +115,12 @@ it('renders on the server without warnings, popups closed', () => {
       <Popover trigger="Info" title="Info" defaultOpen />
       <Drawer trigger="Details" title="Details" defaultOpen />
       <PasswordInput aria-label="Password" defaultValue="secret" />
+      <Steps
+        items={[
+          { label: 'One', content: 'First' },
+          { label: 'Two', content: 'Second' },
+        ]}
+      />
       <Alert type="error" title="No place left" />
       <Toaster />
       <Toaster portal={false} label="In place" />
@@ -142,6 +149,8 @@ it('renders on the server without warnings, popups closed', () => {
   expect(html).toContain('Wrong')
   expect(html).not.toMatch(/role="(dialog|alertdialog|menu|tooltip)"/)
   expect(html).toMatch(/<input[^>]* type="password"[^>]* value="secret"/)
+  expect(html).toMatch(/<button[^>]* aria-current="step"/)
+  expect(html).toMatch(/<div[^>]* hidden=""[^>]*>Second<\/div>/)
   expect(error).not.toHaveBeenCalled()
 })
 
@@ -383,6 +392,37 @@ it('the button of a password input points at its input, whose id is that of the 
   expect(document.querySelector('label')?.htmlFor).toBe(two?.id)
   expect(error.mock.calls.flat().join(' ')).toContain('give it to PasswordInputRoot')
   error.mockReset()
+})
+
+it('steps go in order, and a step given from outside is brought into range', async () => {
+  const onStepChange = vi.fn()
+  const items = [{ label: 'One' }, { label: 'Two' }, { label: 'Three' }]
+  await render(<Steps items={items} step={7} onStepChange={onStepChange} />)
+  const triggers = () =>
+    document.querySelectorAll<HTMLButtonElement>('[data-shapeon~=steps-trigger]')
+  // Seven is past the end: every step is done.
+  expect(find('[data-shapeon~=steps-root]').hasAttribute('data-complete')).toBe(true)
+  expect([...triggers()].map((button) => button.textContent)).toEqual([
+    '1One, completed',
+    '2Two, completed',
+    '3Three, completed',
+  ])
+  await render(<Steps key="again" items={items} defaultStep={0} onStepChange={onStepChange} />)
+  expect(triggers()[2]?.disabled).toBe(true)
+  await act(async () => find('[data-shapeon~=steps-next]').click())
+  expect(onStepChange).toHaveBeenLastCalledWith(1)
+  await act(async () => triggers()[0]?.click())
+  expect(onStepChange).toHaveBeenLastCalledWith(0)
+  expect(find('[data-shapeon~=steps-list]').getAttribute('aria-label')).toBe('Steps')
+  expect(find('[data-shapeon~=steps-list]').getAttribute('role')).toBe('list')
+  // Fewer steps than the open one: every step is done, and the app hears so.
+  await act(async () => find('[data-shapeon~=steps-next]').click())
+  await act(async () => find('[data-shapeon~=steps-next]').click())
+  expect(onStepChange).toHaveBeenLastCalledWith(2)
+  onStepChange.mockClear()
+  await render(<Steps key="again" items={items.slice(0, 1)} onStepChange={onStepChange} />)
+  expect(onStepChange.mock.calls).toEqual([[1]])
+  expect(find('[data-shapeon~=steps-root]').hasAttribute('data-complete')).toBe(true)
 })
 
 it('a hint does not change that its button is disabled', async () => {
@@ -1854,6 +1894,7 @@ function AllGiven() {
       <Popover api={usePopover({})} title="Popover" />
       <Drawer api={useDrawer({})} title="Drawer" />
       <PasswordInput api={usePasswordInput({})} aria-label="Password" />
+      <Steps api={useSteps({ count: 2 })} items={[{ label: 'One' }, { label: 'Two' }]} />
       <FileUpload api={useFileUpload({ name: 'files', maxFiles: 3 })} label="Files" />
       <MaskInput api={useMaskInput({ mask: '##-##' })} aria-label="Code" />
       <Menu api={useMenu({})} items={items}>

@@ -156,6 +156,12 @@
     "ignore": ["react", "react-dom"]
   },
   {
+    "name": "react/steps",
+    "path": "packages/react/dist/steps.js",
+    "limit": "3.43 kB",
+    "ignore": ["react", "react-dom"]
+  },
+  {
     "name": "react/avatar",
     "path": "packages/react/dist/avatar.js",
     "limit": "1.77 kB",
@@ -188,7 +194,7 @@
   {
     "name": "react: everything",
     "path": "packages/react/dist/*.js",
-    "limit": "152.77 kB",
+    "limit": "154.34 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -224,7 +230,7 @@
   {
     "name": "vue/multi-select",
     "path": "packages/vue/dist/multi-select.js",
-    "limit": "32.45 kB",
+    "limit": "32.67 kB",
     "ignore": ["vue"]
   },
   {
@@ -242,7 +248,7 @@
   {
     "name": "vue/file-upload",
     "path": "packages/vue/dist/file-upload.js",
-    "limit": "15.42 kB",
+    "limit": "15.67 kB",
     "ignore": ["vue"]
   },
   {
@@ -254,7 +260,7 @@
   {
     "name": "vue/toast",
     "path": "packages/vue/dist/toast.js",
-    "limit": "5.43 kB",
+    "limit": "5.64 kB",
     "ignore": ["vue"]
   },
   {
@@ -276,15 +282,21 @@
     "ignore": ["vue"]
   },
   {
+    "name": "vue/steps",
+    "path": "packages/vue/dist/steps.js",
+    "limit": "4.24 kB",
+    "ignore": ["vue"]
+  },
+  {
     "name": "vue: everything",
     "path": "packages/vue/dist/*.js",
-    "limit": "158.39 kB",
+    "limit": "160.61 kB",
     "ignore": ["vue"]
   },
   {
     "name": "kit/kit.css",
     "path": "packages/kit/dist/kit.css",
     "rolldown": false,
-    "limit": "9 kB"
+    "limit": "9.59 kB"
   }
 ]

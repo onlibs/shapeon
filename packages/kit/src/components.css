@@ -136,7 +136,9 @@
     [data-shapeon="drawer-close"],
     [data-shapeon="popover-trigger"],
     [data-shapeon="popover-trigger tooltip-trigger"],
-    [data-shapeon="popover-close"]
+    [data-shapeon="popover-close"],
+    [data-shapeon="steps-next"],
+    [data-shapeon="steps-prev"]
   ) {
     display: inline-flex;
     align-items: center;
@@ -173,7 +175,9 @@
     [data-shapeon="drawer-close"],
     [data-shapeon="popover-trigger"],
     [data-shapeon="popover-trigger tooltip-trigger"],
-    [data-shapeon="popover-close"]
+    [data-shapeon="popover-close"],
+    [data-shapeon="steps-next"],
+    [data-shapeon="steps-prev"]
   ):hover:not([data-disabled], [data-loading]) {
     background-image: linear-gradient(var(--shapeon-color-hover), var(--shapeon-color-hover));
   }
@@ -881,6 +885,129 @@
   :where([data-shapeon~="drawer-description"]) {
     margin: 0;
     color: var(--shapeon-color-fg-muted);
+  }
+
+  /* ---- Steps ---- */
+
+  :where([data-shapeon~="steps-root"]) {
+    display: grid;
+    gap: calc(var(--shapeon-space) * 5);
+  }
+  :where([data-shapeon~="steps-list"]) {
+    display: flex;
+    gap: calc(var(--shapeon-space) * 2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  :where([data-shapeon~="steps-list"][data-orientation="vertical"]) {
+    flex-direction: column;
+  }
+  :where([data-shapeon~="steps-item"]) {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: calc(var(--shapeon-space) * 2);
+    min-inline-size: 0;
+  }
+  :where([data-shapeon~="steps-item"]:last-child) {
+    flex: none;
+  }
+  :where([data-shapeon~="steps-item"][data-orientation="vertical"]) {
+    flex-direction: column;
+    align-items: start;
+  }
+  /* The line to the next step, in the accent colour once this one is done. */
+  :where([data-shapeon~="steps-item"]:not(:last-child))::after {
+    content: "";
+    flex: 1;
+    min-inline-size: 1rem;
+    block-size: 2px;
+    border-radius: 1px;
+    background-color: var(--shapeon-color-border);
+  }
+  :where([data-shapeon~="steps-item"][data-orientation="vertical"]:not(:last-child))::after {
+    min-inline-size: 0;
+    inline-size: 2px;
+    min-block-size: 1rem;
+    margin-inline-start: calc(0.875rem - 1px);
+  }
+  :where([data-shapeon~="steps-item"][data-state="complete"]:not(:last-child))::after {
+    background-color: var(--shapeon-color-accent);
+  }
+  :where([data-shapeon~="steps-trigger"]) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: calc(var(--shapeon-space) * 2);
+    margin: calc(var(--shapeon-space) * -1);
+    padding: var(--shapeon-space);
+    border: 0;
+    border-radius: var(--shapeon-radius-sm);
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: var(--shapeon-text-md);
+    text-align: start;
+    cursor: pointer;
+  }
+  :where([data-shapeon~="steps-trigger"]):is(:disabled, [data-state="current"]) {
+    cursor: default;
+  }
+  :where([data-shapeon~="steps-trigger"][data-state="complete"]):hover {
+    background-color: var(--shapeon-color-hover);
+  }
+  :where([data-shapeon~="steps-trigger"][data-state="upcoming"]) {
+    color: var(--shapeon-color-fg-muted);
+  }
+  :where([data-shapeon~="steps-indicator"]) {
+    display: inline-grid;
+    grid-row: span 2;
+    place-items: center;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    border: 1px solid var(--shapeon-color-border-strong);
+    border-radius: 50%;
+    font-size: var(--shapeon-text-sm);
+    font-weight: var(--shapeon-weight-medium);
+    font-variant-numeric: tabular-nums;
+  }
+  :where([data-shapeon~="steps-indicator"]):is([data-state="current"], [data-state="complete"]) {
+    border-color: transparent;
+    background-color: var(--shapeon-color-accent);
+    color: var(--shapeon-color-accent-fg);
+  }
+  /* A step that is done shows a check instead of its number. */
+  :where([data-shapeon~="steps-indicator"][data-state="complete"]) {
+    font-size: 0;
+  }
+  :where([data-shapeon~="steps-indicator"][data-state="complete"])::before {
+    content: "";
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+    background-color: currentColor;
+    mask: var(--shapeon-icon-check) center / contain no-repeat;
+  }
+  :where([data-shapeon~="steps-label"]) {
+    font-weight: var(--shapeon-weight-medium);
+  }
+  :where([data-shapeon~="steps-description"]) {
+    color: var(--shapeon-color-fg-muted);
+    font-size: var(--shapeon-text-sm);
+  }
+  :where([data-shapeon~="steps-actions"]) {
+    display: flex;
+    justify-content: space-between;
+    gap: calc(var(--shapeon-space) * 2);
+  }
+  :where([data-shapeon="steps-next"]) {
+    border-color: transparent;
+    background-color: var(--shapeon-color-accent);
+    color: var(--shapeon-color-accent-fg);
+  }
+  :where([data-shapeon="steps-next"], [data-shapeon="steps-prev"])[aria-disabled="true"] {
+    opacity: 0.55;
+    cursor: not-allowed;
   }
 
   /* ---- Checkbox, Radio, Switch ---- */
