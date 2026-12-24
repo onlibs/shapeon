@@ -165,6 +165,16 @@ export interface Texts {
     /** The same button while the password shows. */
     hide: string
   }
+  steps: {
+    /** The name of the list of steps. */
+    label: string
+    /** Said after the label of a step that is done: "Address, completed". */
+    complete: string
+    /** The button that opens the next step. */
+    next: string
+    /** The button that opens the step before. */
+    prev: string
+  }
   pagination: {
     /** The name of the navigation. */
     label: string
@@ -325,6 +335,7 @@ export const en: Texts = {
   select: { loading: 'Loading more', clear: 'Clear' },
   tag: { remove: 'Remove' },
   passwordInput: { show: 'Show password', hide: 'Hide password' },
+  steps: { label: 'Steps', complete: 'completed', next: 'Next', prev: 'Back' },
   slider: { start: 'Minimum', end: 'Maximum' },
   pagination: {
     label: 'Pagination',
@@ -440,6 +451,7 @@ export const uz: Texts = {
   select: { loading: 'Yana yuklanmoqda', clear: 'Tozalash' },
   tag: { remove: 'Olib tashlash' },
   passwordInput: { show: 'Parolni ko‘rsatish', hide: 'Parolni yashirish' },
+  steps: { label: 'Qadamlar', complete: 'bajarilgan', next: 'Keyingi', prev: 'Orqaga' },
   slider: { start: 'Eng kami', end: 'Eng ko‘pi' },
   pagination: {
     label: 'Sahifalar',
@@ -578,6 +590,7 @@ export const ru: Texts = {
   select: { loading: 'Загрузка', clear: 'Очистить' },
   tag: { remove: 'Удалить' },
   passwordInput: { show: 'Показать пароль', hide: 'Скрыть пароль' },
+  steps: { label: 'Шаги', complete: 'выполнен', next: 'Далее', prev: 'Назад' },
   slider: { start: 'Минимум', end: 'Максимум' },
   pagination: {
     label: 'Страницы',

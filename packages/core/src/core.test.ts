@@ -5,6 +5,7 @@ import {
   attrsOver,
   buttonAttrs,
   checkboxMachineProps,
+  clampStep,
   connectMenu,
   connectRadioGroup,
   connectSelect,
@@ -125,6 +126,19 @@ describe('controls', () => {
     expect(props({}).checked).toBeUndefined()
     expect(props({}).defaultChecked).toBe('indeterminate')
   })
+})
+
+it('a step is a whole number from 0 to the count, whatever it was given', () => {
+  expect(clampStep(2, 3)).toBe(2)
+  expect(clampStep(3, 3)).toBe(3)
+  expect(clampStep(9, 3)).toBe(3)
+  expect(clampStep(-1, 3)).toBe(0)
+  expect(clampStep(1.7, 3)).toBe(1)
+  expect(clampStep(Number.NaN, 3)).toBe(0)
+  expect(clampStep(Number.POSITIVE_INFINITY, 3)).toBe(0)
+  expect(clampStep('2', 3)).toBe(0)
+  expect(clampStep(2, Number.NaN)).toBe(0)
+  expect(clampStep(2, -4)).toBe(0)
 })
 
 it('a drawer that asks a question does not close on a click outside, unless told to', () => {

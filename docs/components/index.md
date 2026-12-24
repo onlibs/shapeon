@@ -55,6 +55,7 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 | [Accordion](./accordion) | `accordion` | Sections that open and close under their headings. |
 | [Pagination](./pagination) | `pagination` | Pages of a long list, with links for search engines. |
 | [Breadcrumbs](./breadcrumbs) | `breadcrumbs` | Where the page is in the site. |
+| [Steps](./steps) | `steps` | The steps of a longer task, such as a checkout. |
 | [Avatar](./avatar) | `avatar` | A photo, or initials when there is none. |
 | [Progress](./progress) | `progress` | How much of a task is done. |
 | [DataTable](./data-table) | `data-table` | Rows ordered, searched, filtered and on pages. |

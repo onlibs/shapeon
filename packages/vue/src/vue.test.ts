@@ -44,6 +44,7 @@ import { RadioGroup, useRadioGroup } from './radio-group'
 import { Select, useSelect } from './select'
 import { Skeleton } from './skeleton'
 import { Slider } from './slider'
+import { Steps, useSteps } from './steps'
 import { Switch, useSwitch } from './switch'
 import { Tabs, useTabs } from './tabs'
 import { Tag } from './tag'
@@ -104,6 +105,12 @@ it('renders on the server without warnings, popups closed', async () => {
         h(Popover, { trigger: 'Info', title: 'Info', defaultOpen: true }),
         h(Drawer, { trigger: 'Details', title: 'Details', defaultOpen: true }),
         h(PasswordInput, { 'aria-label': 'Password', defaultValue: 'secret' }),
+        h(Steps, {
+          items: [
+            { label: 'One', content: 'First' },
+            { label: 'Two', content: 'Second' },
+          ],
+        }),
         h(Input, { defaultValue: 'First' }),
         h(Alert, { type: 'error', title: 'No place left' }),
         h(Toaster),
@@ -134,6 +141,8 @@ it('renders on the server without warnings, popups closed', async () => {
   expect(html).not.toMatch(/<textarea[^>]* value=/)
   expect(html).toContain(' value="First"')
   expect(html).toMatch(/<input[^>]* type="password"[^>]* value="secret"/)
+  expect(html).toMatch(/<button[^>]* aria-current="step"/)
+  expect(withoutComments(html)).toMatch(/<div[^>]* hidden[^>]*>Second<\/div>/)
   expect(html).toContain('>Two</span>')
   expect(html).toContain('Wrong')
   expect(html).not.toMatch(/role="(dialog|alertdialog|menu|tooltip)"/)
@@ -500,6 +509,28 @@ it('a password shows and hides, and hides again when its form is sent', async ()
   ;(find('form') as HTMLFormElement).reset()
   await nextTick()
   expect(update).toHaveBeenCalledTimes(2)
+})
+
+it('steps go in order, and a step given from outside is brought into range', async () => {
+  const update = vi.fn()
+  const items = [{ label: 'One' }, { label: 'Two' }, { label: 'Three' }]
+  const step = ref<number | undefined>(7)
+  await render(() => h(Steps, { items, modelValue: step.value, 'onUpdate:modelValue': update }))
+  const triggers = () =>
+    document.querySelectorAll<HTMLButtonElement>('[data-shapeon~=steps-trigger]')
+  expect(find('[data-shapeon~=steps-root]').hasAttribute('data-complete')).toBe(true)
+  expect([...triggers()].map((button) => button.textContent)).toEqual([
+    '1One, completed',
+    '2Two, completed',
+    '3Three, completed',
+  ])
+  step.value = 0
+  await nextTick()
+  expect(triggers()[2]?.disabled).toBe(true)
+  find('[data-shapeon~=steps-next]').click()
+  expect(update).toHaveBeenLastCalledWith(1)
+  find('[data-shapeon~=steps-list]')
+  expect(find('[data-shapeon~=steps-list]').getAttribute('aria-label')).toBe('Steps')
 })
 
 it('the layer of a dialog is behind its window, also when the app opens it', async () => {
@@ -1952,6 +1983,7 @@ it('takes the api of its hook in every component with state, saying nothing', as
       popover: usePopover({}),
       drawer: useDrawer({}),
       password: usePasswordInput({}),
+      steps: useSteps({ count: 2 }),
       files: useFileUpload({ name: 'files', maxFiles: 3 }),
       mask: useMaskInput({ mask: '##-##' }),
       menu: useMenu({}),
@@ -1975,6 +2007,7 @@ it('takes the api of its hook in every component with state, saying nothing', as
       h(Popover, { api: apis.popover, title: 'Popover' }),
       h(Drawer, { api: apis.drawer, title: 'Drawer' }),
       h(PasswordInput, { api: apis.password, 'aria-label': 'Password' }),
+      h(Steps, { api: apis.steps, items: [{ label: 'One' }, { label: 'Two' }] }),
       h(FileUpload, { api: apis.files, label: 'Files' }),
       h(MaskInput, { api: apis.mask, 'aria-label': 'Code' }),
       h(Menu, { api: apis.menu, items }, () => 'Menu'),

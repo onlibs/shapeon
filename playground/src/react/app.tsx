@@ -50,6 +50,7 @@ import { Passwords } from './password-controls'
 import { Codes } from './pin-controls'
 import { Popups } from './popup-controls'
 import { Sliders } from './slider-controls'
+import { StepsSection } from './steps-controls'
 import { Tables } from './table-controls'
 import { Languages } from './text-controls'
 
@@ -278,6 +279,7 @@ export function App() {
       <Dates />
       <Files />
       <Passwords />
+      <StepsSection />
       <Languages />
       <Pages />
       <Outside />

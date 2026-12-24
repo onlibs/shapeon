@@ -37,6 +37,7 @@ import { RadioGroup } from '@shapeon/vue/radio-group'
 import { Select } from '@shapeon/vue/select'
 import { Skeleton } from '@shapeon/vue/skeleton'
 import { Slider } from '@shapeon/vue/slider'
+import { Steps } from '@shapeon/vue/steps'
 import { Switch } from '@shapeon/vue/switch'
 import { Tabs } from '@shapeon/vue/tabs'
 import { Tag } from '@shapeon/vue/tag'
@@ -299,6 +300,16 @@ const page = ref(3)
 
         <Card as="section">
           <Tabs aria-label="Buyurtma" :items="tabs" default-value="main" />
+          <Steps
+            aria-label="Buyurtma berish"
+            :default-step="1"
+            completed="Buyurtma qabul qilindi."
+            :items="[
+              { label: 'Manzil', description: 'Qayerga', content: 'Toshkent, Amir Temur 1.' },
+              { label: 'Yetkazish', content: 'Kuryer, ertaga.' },
+              { label: 'Toʻlov', content: 'Naqd yoki karta bilan.' },
+            ]"
+          />
           <Pagination v-model:page="page" :page-count="12" />
         </Card>
 

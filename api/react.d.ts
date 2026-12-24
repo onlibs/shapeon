@@ -2169,6 +2169,116 @@ interface UseSliderOptions<Value extends SliderValue = SliderValue> extends Slid
 
 type UseSliderReturn = SliderApi<HTMLAttributes<HTMLElement>>;
 
+// @shapeon/react/steps
+
+interface StepItem {
+    label: ReactNode;
+    description?: ReactNode;
+    content?: ReactNode;
+}
+
+const Steps: (props: StepsProps) => ReactNode
+
+interface StepsApi<Props = Attrs> {
+    step: number;
+    count: number;
+    completed: boolean;
+    setStep(step: number): void;
+    goToNext(): void;
+    goToPrev(): void;
+    getStepState(index: number): StepState;
+    getRootProps(): Props;
+    getListProps(): Props;
+    getItemProps(index: number): Props;
+    getTriggerProps(index: number): Props;
+    getIndicatorProps(index: number): Props;
+    getLabelProps(): Props;
+    getDescriptionProps(): Props;
+    statusText(index: number): string;
+    getStatusProps(): Props;
+    getContentProps(index: number): Props;
+    getCompletedProps(): Props;
+    getNextProps(): Props;
+    getPrevProps(): Props;
+}
+
+const StepsCompleted: PartComponent<"div">
+
+type StepsCompletedProps = PartProps<"div">;
+
+const StepsContent: PartComponent<"div", StepsItemOptions>
+
+type StepsContentProps = PartProps<"div", StepsItemOptions>;
+
+const StepsDescription: PartComponent<"span">
+
+type StepsDescriptionProps = PartProps<"span">;
+
+const StepsIndicator: PartComponent<"span">
+
+type StepsIndicatorProps = PartProps<"span">;
+
+const StepsItem: PartComponent<"li", StepsItemOptions>
+
+interface StepsItemOptions {
+    index: number;
+}
+
+type StepsItemProps = PartProps<"li", StepsItemOptions>;
+
+const StepsLabel: PartComponent<"span">
+
+type StepsLabelProps = PartProps<"span">;
+
+const StepsList: PartComponent<"ol">
+
+type StepsListProps = PartProps<"ol">;
+
+const StepsNext: PartComponent<"button">
+
+type StepsNextProps = PartProps<"button">;
+
+interface StepsOptions {
+    step?: number | undefined;
+    defaultStep?: number | undefined;
+    linear?: boolean | undefined;
+    orientation?: "horizontal" | "vertical" | undefined;
+    dir?: "ltr" | "rtl" | undefined;
+}
+
+const StepsPrev: PartComponent<"button">
+
+type StepsPrevProps = PartProps<"button">;
+
+type StepsProps = Omit<UseStepsOptions, "count"> & GivenApi<UseStepsReturn> & {
+    items: readonly StepItem[];
+    completed?: ReactNode;
+    actions?: boolean | undefined;
+} & Omit<ComponentPropsWithRef<"div">, keyof UseStepsOptions | "children">;
+
+const StepsRoot: PartComponent<"div", RootOptions>
+
+type StepsRootProps = PartProps<"div", RootOptions>;
+
+interface StepState {
+    index: number;
+    status: StepStatus;
+    reachable: boolean;
+}
+
+const StepsTrigger: PartComponent<"button">
+
+type StepsTriggerProps = PartProps<"button">;
+
+function useSteps(options: UseStepsOptions): UseStepsReturn;
+
+interface UseStepsOptions extends StepsOptions {
+    count: number;
+    onStepChange?: ((step: number) => void) | undefined;
+}
+
+type UseStepsReturn = StepsApi<HTMLAttributes<HTMLElement>>;
+
 // @shapeon/react/switch
 
 const Switch: PartComponent<"label", SwitchRootOptions>
@@ -2395,6 +2505,12 @@ interface Texts {
     passwordInput: {
         show: string;
         hide: string;
+    };
+    steps: {
+        label: string;
+        complete: string;
+        next: string;
+        prev: string;
     };
     pagination: {
         label: string;

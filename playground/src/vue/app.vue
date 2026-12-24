@@ -51,6 +51,7 @@ import Passwords from './password-controls.vue'
 import Codes from './pin-controls.vue'
 import Popups from './popup-controls.vue'
 import Sliders from './slider-controls.vue'
+import StepsSection from './steps-controls.vue'
 import Tables from './table-controls.vue'
 import Languages from './text-controls.vue'
 
@@ -129,6 +130,7 @@ const mount = () => {
     <Dates />
     <Files />
     <Passwords />
+    <StepsSection />
     <Languages />
     <Pages />
     <Outside />

@@ -2318,6 +2318,133 @@ interface UseSliderOptions<Value extends SliderValue = SliderValue> extends Slid
 
 type UseSliderReturn = ComputedRef<SliderApi<HTMLAttributes>>;
 
+// @shapeon/vue/steps
+
+interface StepItem {
+    label: string;
+    description?: string | undefined;
+    content?: string | (() => VNodeChild) | undefined;
+}
+
+const Steps: Constructor<{
+    $props: StepsProps;
+    $slots: StepsSlots;
+}>
+
+interface StepsApi<Props = Attrs> {
+    step: number;
+    count: number;
+    completed: boolean;
+    setStep(step: number): void;
+    goToNext(): void;
+    goToPrev(): void;
+    getStepState(index: number): StepState;
+    getRootProps(): Props;
+    getListProps(): Props;
+    getItemProps(index: number): Props;
+    getTriggerProps(index: number): Props;
+    getIndicatorProps(index: number): Props;
+    getLabelProps(): Props;
+    getDescriptionProps(): Props;
+    statusText(index: number): string;
+    getStatusProps(): Props;
+    getContentProps(index: number): Props;
+    getCompletedProps(): Props;
+    getNextProps(): Props;
+    getPrevProps(): Props;
+}
+
+const StepsCompleted: PartComponent<"div">
+
+type StepsCompletedProps = PartProps<"div">;
+
+const StepsContent: PartComponent<"div", StepsItemOptions>
+
+type StepsContentProps = PartProps<"div", StepsItemOptions>;
+
+const StepsDescription: PartComponent<"span">
+
+type StepsDescriptionProps = PartProps<"span">;
+
+const StepsIndicator: PartComponent<"span">
+
+type StepsIndicatorProps = PartProps<"span">;
+
+const StepsItem: PartComponent<"li", StepsItemOptions>
+
+interface StepsItemOptions {
+    index: number;
+}
+
+type StepsItemProps = PartProps<"li", StepsItemOptions>;
+
+const StepsLabel: PartComponent<"span">
+
+type StepsLabelProps = PartProps<"span">;
+
+const StepsList: PartComponent<"ol">
+
+type StepsListProps = PartProps<"ol">;
+
+const StepsNext: PartComponent<"button">
+
+type StepsNextProps = PartProps<"button">;
+
+interface StepsOptions {
+    step?: number | undefined;
+    defaultStep?: number | undefined;
+    linear?: boolean | undefined;
+    orientation?: "horizontal" | "vertical" | undefined;
+    dir?: "ltr" | "rtl" | undefined;
+}
+
+const StepsPrev: PartComponent<"button">
+
+type StepsPrevProps = PartProps<"button">;
+
+type StepsProps<Item extends StepItem = StepItem> = PartProps<"div", Omit<StepsRootOptions, "count"> & {
+    items: readonly Item[];
+    completed?: string | undefined;
+    actions?: boolean | undefined;
+}>;
+
+const StepsRoot: PartComponent<"div", StepsRootOptions>
+
+interface StepsRootOptions extends Omit<StepsOptions, "step">, GivenApi<UseStepsReturn> {
+    count?: number | undefined;
+    modelValue?: number | undefined;
+    "onUpdate:modelValue"?: ((step: number) => void) | undefined;
+}
+
+type StepsRootProps = PartProps<"div", StepsRootOptions>;
+
+interface StepsSlots<Item extends StepItem = StepItem> {
+    content?: ((props: {
+        item: Item;
+        index: number;
+    }) => VNodeChild) | undefined;
+    completed?: (() => VNodeChild) | undefined;
+}
+
+interface StepState {
+    index: number;
+    status: StepStatus;
+    reachable: boolean;
+}
+
+const StepsTrigger: PartComponent<"button">
+
+type StepsTriggerProps = PartProps<"button">;
+
+function useSteps(options: MaybeRefOrGetter<UseStepsOptions>): UseStepsReturn;
+
+interface UseStepsOptions extends StepsOptions {
+    count: number;
+    onStepChange?: ((step: number) => void) | undefined;
+}
+
+type UseStepsReturn = ComputedRef<StepsApi<HTMLAttributes>>;
+
 // @shapeon/vue/switch
 
 const Switch: PartComponent<"label", SwitchRootOptions>
@@ -2562,6 +2689,12 @@ interface Texts {
     passwordInput: {
         show: string;
         hide: string;
+    };
+    steps: {
+        label: string;
+        complete: string;
+        next: string;
+        prev: string;
     };
     pagination: {
         label: string;
