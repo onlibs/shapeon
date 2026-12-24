@@ -79,7 +79,16 @@ export const actions = [
 /** Answers after a moment: no at first, yes after that. */
 export function slowAnswers(): () => Promise<boolean> {
   let calls = 0
-  return () => new Promise((resolve) => setTimeout(() => resolve(++calls > 1), 400))
+  return () =>
+    new Promise((resolve) => {
+      const done = () => resolve(++calls > 1)
+      // A test that holds the answers lets each one go itself, with a `playground:answer` event:
+      // a busy computer then cannot end the work before the test is done with what happens while
+      // it works.
+      if ((window as { holdAnswers?: boolean }).holdAnswers)
+        window.addEventListener('playground:answer', done, { once: true })
+      else setTimeout(done, 400)
+    })
 }
 
 /** Work that succeeds at first and fails after that. */

@@ -235,6 +235,12 @@ test('a tooltip on keyboard focus, on the trigger of a dialog', async ({ page, b
 })
 
 test('a question stays open while it works and when the answer is no', async ({ page }) => {
+  // The work ends when the test says so: a busy computer could end it before Escape and the
+  // click on "Keep it" come, and then they would rightly close the question.
+  await page.evaluate(() => {
+    ;(window as { holdAnswers?: boolean }).holdAnswers = true
+  })
+  const answer = () => page.evaluate(() => window.dispatchEvent(new Event('playground:answer')))
   await button(page, 'Erase').click()
   const dialog = page.getByRole('alertdialog', { name: 'Erase it?' })
   const confirm = dialog.getByRole('button', { name: 'Erase all' })
@@ -248,10 +254,15 @@ test('a question stays open while it works and when the answer is no', async ({ 
   await expect(confirm).toHaveAttribute('data-loading')
   await page.keyboard.press('Escape')
   await dialog.getByRole('button', { name: 'Keep it' }).click({ force: true })
+  await expect(dialog).toBeVisible()
+  await expect(confirm).toHaveAttribute('data-loading')
+  await answer()
   await expect(dialog.getByRole('alert')).toHaveText('Try again')
   await expect(confirm).not.toHaveAttribute('data-loading')
   await expect(log(page)).toHaveText('asked')
   await confirm.click()
+  await expect(confirm).toHaveAttribute('data-loading')
+  await answer()
   await expect(dialog).toHaveCount(0)
   await expect(log(page)).toHaveText('asked, asked')
   await expect(button(page, 'Erase')).toBeFocused()
