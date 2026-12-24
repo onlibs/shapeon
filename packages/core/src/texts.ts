@@ -159,6 +159,12 @@ export interface Texts {
     /** The name of the last thumb of a range. */
     end: string
   }
+  passwordInput: {
+    /** The button that shows the password as text. */
+    show: string
+    /** The same button while the password shows. */
+    hide: string
+  }
   pagination: {
     /** The name of the navigation. */
     label: string
@@ -318,6 +324,7 @@ export const en: Texts = {
   numberInput: { increase: 'Increase', decrease: 'Decrease' },
   select: { loading: 'Loading more', clear: 'Clear' },
   tag: { remove: 'Remove' },
+  passwordInput: { show: 'Show password', hide: 'Hide password' },
   slider: { start: 'Minimum', end: 'Maximum' },
   pagination: {
     label: 'Pagination',
@@ -432,6 +439,7 @@ export const uz: Texts = {
   numberInput: { increase: 'Oshirish', decrease: 'Kamaytirish' },
   select: { loading: 'Yana yuklanmoqda', clear: 'Tozalash' },
   tag: { remove: 'Olib tashlash' },
+  passwordInput: { show: 'Parolni ko‘rsatish', hide: 'Parolni yashirish' },
   slider: { start: 'Eng kami', end: 'Eng ko‘pi' },
   pagination: {
     label: 'Sahifalar',
@@ -569,6 +577,7 @@ export const ru: Texts = {
   numberInput: { increase: 'Увеличить', decrease: 'Уменьшить' },
   select: { loading: 'Загрузка', clear: 'Очистить' },
   tag: { remove: 'Удалить' },
+  passwordInput: { show: 'Показать пароль', hide: 'Скрыть пароль' },
   slider: { start: 'Минимум', end: 'Максимум' },
   pagination: {
     label: 'Страницы',

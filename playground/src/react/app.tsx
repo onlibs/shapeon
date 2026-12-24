@@ -46,6 +46,7 @@ import { Navigation } from './navigation-controls'
 import { Numbers } from './number-controls'
 import { Outside } from './outside-controls'
 import { Pages } from './page-controls'
+import { Passwords } from './password-controls'
 import { Codes } from './pin-controls'
 import { Popups } from './popup-controls'
 import { Sliders } from './slider-controls'
@@ -276,6 +277,7 @@ export function App() {
       <Picks />
       <Dates />
       <Files />
+      <Passwords />
       <Languages />
       <Pages />
       <Outside />

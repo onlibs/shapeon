@@ -138,6 +138,11 @@
       "types": "./dist/pagination.d.ts",
       "import": "./dist/pagination.js"
     },
+    "./password-input": {
+      "@shapeon/source": "./src/password-input.tsx",
+      "types": "./dist/password-input.d.ts",
+      "import": "./dist/password-input.js"
+    },
     "./pin-input": {
       "@shapeon/source": "./src/pin-input.tsx",
       "types": "./dist/pin-input.d.ts",
@@ -325,6 +330,10 @@
       "./pagination": {
         "types": "./dist/pagination.d.ts",
         "import": "./dist/pagination.js"
+      },
+      "./password-input": {
+        "types": "./dist/password-input.d.ts",
+        "import": "./dist/password-input.js"
       },
       "./pin-input": {
         "types": "./dist/pin-input.d.ts",

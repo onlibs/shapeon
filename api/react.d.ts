@@ -1625,6 +1625,47 @@ interface UsePaginationOptions extends PaginationOptions {
 
 type UsePaginationReturn = PaginationApi<HTMLAttributes<HTMLElement>>;
 
+// @shapeon/react/password-input
+
+const PasswordInput: PartComponent<"input", InputOptions & UsePasswordInputOptions & GivenApi<UsePasswordInputReturn>>
+
+interface PasswordInputApi<Props = Attrs> {
+    visible: boolean;
+    setVisible(visible: boolean): void;
+    getRootProps(): Props;
+    getInputProps(): Props;
+    getToggleProps(): Props;
+}
+
+const PasswordInputInput: PartComponent<"input", InputOptions>
+
+type PasswordInputInputProps = PartProps<"input", InputOptions>;
+
+interface PasswordInputOptions {
+    visible?: boolean | undefined;
+    defaultVisible?: boolean | undefined;
+    id?: string | undefined;
+    disabled?: boolean | undefined;
+}
+
+type PasswordInputProps = PartProps<"input", InputOptions & UsePasswordInputOptions & GivenApi<UsePasswordInputReturn>>;
+
+const PasswordInputRoot: PartComponent<"div", UsePasswordInputOptions & GivenApi<UsePasswordInputReturn>>
+
+type PasswordInputRootProps = PartProps<"div", UsePasswordInputOptions & GivenApi<UsePasswordInputReturn>>;
+
+const PasswordInputToggle: PartComponent<"button">
+
+type PasswordInputToggleProps = PartProps<"button">;
+
+function usePasswordInput(options?: UsePasswordInputOptions): UsePasswordInputReturn;
+
+interface UsePasswordInputOptions extends PasswordInputOptions {
+    onVisibleChange?: ((visible: boolean) => void) | undefined;
+}
+
+type UsePasswordInputReturn = PasswordInputApi<HTMLAttributes<HTMLElement>>;
+
 // @shapeon/react/pin-input
 
 const PinInput: PartComponent<"div", UsePinInputOptions & GivenApi<UsePinInputReturn> & {
@@ -2350,6 +2391,10 @@ interface Texts {
     slider: {
         start: string;
         end: string;
+    };
+    passwordInput: {
+        show: string;
+        hide: string;
     };
     pagination: {
         label: string;

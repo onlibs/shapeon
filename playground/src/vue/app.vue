@@ -47,6 +47,7 @@ import Navigation from './navigation-controls.vue'
 import Numbers from './number-controls.vue'
 import Outside from './outside-controls.vue'
 import Pages from './page-controls.vue'
+import Passwords from './password-controls.vue'
 import Codes from './pin-controls.vue'
 import Popups from './popup-controls.vue'
 import Sliders from './slider-controls.vue'
@@ -127,6 +128,7 @@ const mount = () => {
     <Picks />
     <Dates />
     <Files />
+    <Passwords />
     <Languages />
     <Pages />
     <Outside />

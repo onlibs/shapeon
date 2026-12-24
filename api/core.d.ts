@@ -339,6 +339,8 @@ function connectNumberInput<Props = Attrs>(id: string, options: NumberInputOptio
 
 function connectPagination<Props = Attrs>(options: PaginationOptions, current: number | undefined, onPageChange: (page: number) => void, normalize: Normalize, texts?: Texts["pagination"]): PaginationApi<Props>;
 
+function connectPasswordInput<Props = Attrs>(state: PasswordInputState, setVisible: (visible: boolean) => void, normalize: Normalize): PasswordInputApi<Props>;
+
 function connectPinInput<Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined): PinInputApi<Props>;
 
 function connectPopover<Props = Attrs>(service: Service, normalize: Normalize): PopoverApi<Props>;
@@ -841,6 +843,8 @@ interface GroupReset {
 
 function growWithText(element: HTMLTextAreaElement | null): (() => void) | undefined;
 
+function hideOnFormEnd(input: HTMLInputElement | null, hide: () => void): () => void;
+
 function idOf(...parts: string[]): string;
 
 function inField<Options extends ControlOptions>(options: Options, field: FieldControl | undefined): Options;
@@ -1229,6 +1233,32 @@ function parseTypedDate(text: string, locale: string, format?: string): IsoDate 
 function partName(own: string, other?: unknown): string;
 
 function partsOf<Props>(component: string, normalize: Normalize): (part: string, attrs: unknown, extra?: Attrs) => Props;
+
+interface PasswordInputApi<Props = Attrs> {
+    visible: boolean;
+    setVisible(visible: boolean): void;
+    getRootProps(): Props;
+    getInputProps(): Props;
+    getToggleProps(): Props;
+}
+
+function passwordInputAttrs(user: Attrs, own: Attrs): Attrs;
+
+const passwordInputOptionKeys: Record<keyof PasswordInputOptions, true>
+
+interface PasswordInputOptions {
+    visible?: boolean | undefined;
+    defaultVisible?: boolean | undefined;
+    id?: string | undefined;
+    disabled?: boolean | undefined;
+}
+
+interface PasswordInputState {
+    inputId: string;
+    visible: boolean;
+    disabled: boolean;
+    texts: Texts;
+}
 
 function pinCells(value: unknown, kept: ReadonlyArray<string[] | undefined>, count: number): string[];
 
@@ -1689,6 +1719,10 @@ interface Texts {
     slider: {
         start: string;
         end: string;
+    };
+    passwordInput: {
+        show: string;
+        hide: string;
     };
     pagination: {
         label: string;

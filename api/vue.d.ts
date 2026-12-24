@@ -1746,6 +1746,51 @@ interface UsePaginationOptions extends PaginationOptions {
 
 type UsePaginationReturn = ComputedRef<PaginationApi<HTMLAttributes>>;
 
+// @shapeon/vue/password-input
+
+const PasswordInput: PartComponent<"input", InputOptions & PasswordInputRootOptions>
+
+interface PasswordInputApi<Props = Attrs> {
+    visible: boolean;
+    setVisible(visible: boolean): void;
+    getRootProps(): Props;
+    getInputProps(): Props;
+    getToggleProps(): Props;
+}
+
+const PasswordInputInput: PartComponent<"input", InputOptions>
+
+type PasswordInputInputProps = PartProps<"input", InputOptions>;
+
+interface PasswordInputOptions {
+    visible?: boolean | undefined;
+    defaultVisible?: boolean | undefined;
+    id?: string | undefined;
+    disabled?: boolean | undefined;
+}
+
+type PasswordInputProps = PartProps<"input", InputOptions & PasswordInputRootOptions>;
+
+const PasswordInputRoot: PartComponent<"div", PasswordInputRootOptions>
+
+interface PasswordInputRootOptions extends PasswordInputOptions, GivenApi<UsePasswordInputReturn> {
+    "onUpdate:visible"?: ((visible: boolean) => void) | undefined;
+}
+
+type PasswordInputRootProps = PartProps<"div", PasswordInputRootOptions>;
+
+const PasswordInputToggle: PartComponent<"button">
+
+type PasswordInputToggleProps = PartProps<"button">;
+
+function usePasswordInput(options?: MaybeRefOrGetter<UsePasswordInputOptions>): UsePasswordInputReturn;
+
+interface UsePasswordInputOptions extends PasswordInputOptions {
+    onVisibleChange?: ((visible: boolean) => void) | undefined;
+}
+
+type UsePasswordInputReturn = ComputedRef<PasswordInputApi<HTMLAttributes>>;
+
 // @shapeon/vue/pin-input
 
 const PinInput: PartComponent<"div", PinInputRootOptions & {
@@ -2513,6 +2558,10 @@ interface Texts {
     slider: {
         start: string;
         end: string;
+    };
+    passwordInput: {
+        show: string;
+        hide: string;
     };
     pagination: {
         label: string;

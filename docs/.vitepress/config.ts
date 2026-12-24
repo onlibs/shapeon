@@ -110,6 +110,7 @@ export default defineConfig({
             { text: 'NumberInput', link: '/components/number-input' },
             { text: 'Slider', link: '/components/slider' },
             { text: 'MaskInput', link: '/components/mask-input' },
+            { text: 'PasswordInput', link: '/components/password-input' },
             { text: 'PinInput', link: '/components/pin-input' },
             { text: 'FileUpload', link: '/components/file-upload' },
             { text: 'Dialog', link: '/components/dialog' },

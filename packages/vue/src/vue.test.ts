@@ -36,6 +36,7 @@ import { Menu, MenuContent, MenuItem, MenuRoot, useMenu } from './menu'
 import { MultiSelect, useMultiSelect } from './multi-select'
 import { NumberInput, NumberInputRoot, useNumberInput } from './number-input'
 import { Pagination, usePagination } from './pagination'
+import { PasswordInput, usePasswordInput } from './password-input'
 import { PinInput, usePinInput } from './pin-input'
 import { Popover, PopoverClose, usePopover } from './popover'
 import { Progress } from './progress'
@@ -102,6 +103,7 @@ it('renders on the server without warnings, popups closed', async () => {
         h(ConfirmDialog, { trigger: 'Ask', title: 'Sure?', defaultOpen: true }),
         h(Popover, { trigger: 'Info', title: 'Info', defaultOpen: true }),
         h(Drawer, { trigger: 'Details', title: 'Details', defaultOpen: true }),
+        h(PasswordInput, { 'aria-label': 'Password', defaultValue: 'secret' }),
         h(Input, { defaultValue: 'First' }),
         h(Alert, { type: 'error', title: 'No place left' }),
         h(Toaster),
@@ -131,6 +133,7 @@ it('renders on the server without warnings, popups closed', async () => {
   expect(html).toContain('>Area</textarea>')
   expect(html).not.toMatch(/<textarea[^>]* value=/)
   expect(html).toContain(' value="First"')
+  expect(html).toMatch(/<input[^>]* type="password"[^>]* value="secret"/)
   expect(html).toContain('>Two</span>')
   expect(html).toContain('Wrong')
   expect(html).not.toMatch(/role="(dialog|alertdialog|menu|tooltip)"/)
@@ -472,6 +475,31 @@ it('a drawer tells the app once that it closed, and a cancelled close keeps it',
   await vi.waitFor(() => expect(find('[role=dialog]')).toBeNull())
   await new Promise((resolve) => setTimeout(resolve, 50))
   expect(update.mock.calls).toEqual([[true], [false]])
+})
+
+it('a password shows and hides, and hides again when its form is sent', async () => {
+  const update = vi.fn()
+  await render(() =>
+    h('form', { onSubmit: (event: Event) => event.preventDefault() }, [
+      h(PasswordInput, { 'aria-label': 'Password', 'onUpdate:visible': update }),
+    ]),
+  )
+  const input = find('input') as HTMLInputElement
+  const toggle = find('[data-shapeon~=password-input-toggle]')
+  expect(input.type).toBe('password')
+  expect(toggle.getAttribute('aria-label')).toBe('Show password')
+  expect(toggle.getAttribute('aria-controls')).toBe(input.id)
+  toggle.click()
+  await nextTick()
+  expect(input.type).toBe('text')
+  expect(toggle.getAttribute('aria-label')).toBe('Hide password')
+  ;(find('form') as HTMLFormElement).requestSubmit()
+  await nextTick()
+  expect(input.type).toBe('password')
+  expect(update.mock.calls).toEqual([[true], [false]])
+  ;(find('form') as HTMLFormElement).reset()
+  await nextTick()
+  expect(update).toHaveBeenCalledTimes(2)
 })
 
 it('the layer of a dialog is behind its window, also when the app opens it', async () => {
@@ -1923,6 +1951,7 @@ it('takes the api of its hook in every component with state, saying nothing', as
       dialog: useDialog({}),
       popover: usePopover({}),
       drawer: useDrawer({}),
+      password: usePasswordInput({}),
       files: useFileUpload({ name: 'files', maxFiles: 3 }),
       mask: useMaskInput({ mask: '##-##' }),
       menu: useMenu({}),
@@ -1945,6 +1974,7 @@ it('takes the api of its hook in every component with state, saying nothing', as
       h(Dialog, { api: apis.dialog, title: 'Dialog' }),
       h(Popover, { api: apis.popover, title: 'Popover' }),
       h(Drawer, { api: apis.drawer, title: 'Drawer' }),
+      h(PasswordInput, { api: apis.password, 'aria-label': 'Password' }),
       h(FileUpload, { api: apis.files, label: 'Files' }),
       h(MaskInput, { api: apis.mask, 'aria-label': 'Code' }),
       h(Menu, { api: apis.menu, items }, () => 'Menu'),
