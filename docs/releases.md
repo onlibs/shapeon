@@ -6,6 +6,19 @@ description: What each Shapeon version brings, and how to update from the one be
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. The same notes are on [GitHub](https://github.com/onlibs/shapeon/releases), one release for each version. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
 
+## 0.6.0
+
+Panels and steps for the admin pages and the checkout of the first app, and a skill for AI assistants.
+
+- **[Popover](/components/popover)**: a panel next to a button with things to read or to use, such as filters or a share link. Focus goes into it and back; Tab keeps the order of the page; it closes on Escape, a click or focus outside, or `PopoverClose`. A Select or a Combobox inside closes first and leaves the popover open. `modal` keeps focus inside like a dialog.
+- **[Drawer](/components/drawer)**: a panel that slides in from an edge, for the details of a row or a form next to a list. `side` is `end`, `start`, `top` or `bottom`, and follows the direction of the text. Like a dialog it keeps focus inside and stops the page from scrolling; `modal={false}` leaves the page usable. A swipe back to its edge closes it on a touch screen, and the app hears of a close once.
+- **[PasswordInput](/components/password-input)**: a password input with a button that shows it as text, named "Show password" / "Hide password" in the language of the texts. It works like an `Input` in a `Field` and a form, and the password is hidden again when its form is sent or reset.
+- **[Steps](/components/steps)**: the steps of a longer task such as a checkout, an ordered list where the open step has `aria-current="step"` and a done step says so. Steps go in order by default, every content stays on the page so a form keeps what was typed, and a step out of range from a URL is brought into it.
+- **Typed dates kept**: in DatePicker, text typed right after a day was chosen is no longer written over, and a day typed and refused right after another keeps its text and mark.
+- **A skill for AI assistants**: [a skill](/guide/ai#a-skill) that tells an assistant how to write Shapeon code, as a Claude Code plugin that also brings the MCP server, or for any assistant that reads skills.
+
+Nothing to change in your code: update when you like.
+
 ## 0.5.2
 
 - **Enter picks a match after a hover**: in a Combobox, after a hover or the arrows, typing that kept the same matches left none highlighted, so Enter picked nothing and emptied the input. The first match is highlighted now, as when the matches change. Results from a server and an emptied input stay as they were.
