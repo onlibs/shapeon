@@ -276,7 +276,8 @@ it('a popover is named by its title, its close button by its own words', async (
   expect(panel.dataset.shapeon).toBe('popover-content')
   expect(trigger.getAttribute('aria-controls')).toBe(panel.id)
   const name = (attr: string) => document.getElementById(String(panel.getAttribute(attr)))
-  expect(name('aria-labelledby')?.textContent).toBe('Filters')
+  // The engine finds the title and the description a moment after the panel is on the page.
+  await vi.waitFor(() => expect(name('aria-labelledby')?.textContent).toBe('Filters'))
   expect(name('aria-describedby')?.textContent).toBe('Pick some.')
   const close = find('[data-shapeon~=popover-close]')
   expect(close.hasAttribute('aria-label')).toBe(false)
