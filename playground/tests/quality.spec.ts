@@ -59,7 +59,8 @@ test('axe finds nothing, closed and open', async ({ page, browserName }) => {
 
 test('memory does not grow', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Only Chromium counts nodes and listeners.')
-  test.slow()
+  // About a minute on a quiet computer, 30 rounds over many components: room for a busy one too.
+  test.setTimeout(240_000)
   const devtools = await page.context().newCDPSession(page)
   const count = async () => {
     let last = Number.POSITIVE_INFINITY

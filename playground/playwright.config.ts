@@ -30,7 +30,15 @@ export default defineConfig({
     Object.entries(browsers).map(([browser, device]) => ({
       name: `${framework}-${browser}`,
       testIgnore: '**/ssr.spec.ts',
-      use: { ...device, baseURL: `${base}/${framework}.html` },
+      use: {
+        ...device,
+        baseURL: `${base}/${framework}.html`,
+        // Firefox takes a page opened again and again without a click for a bounce tracker and
+        // warns in the console, which fails the test: not what the tests are about.
+        ...(browser === 'firefox' && {
+          launchOptions: { firefoxUserPrefs: { 'privacy.bounceTrackingProtection.mode': 0 } },
+        }),
+      },
     })),
   ),
   webServer: {
