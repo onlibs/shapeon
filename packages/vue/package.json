@@ -88,6 +88,11 @@
       "types": "./dist/dialog.d.ts",
       "import": "./dist/dialog.js"
     },
+    "./drawer": {
+      "@shapeon/source": "./src/drawer.ts",
+      "types": "./dist/drawer.d.ts",
+      "import": "./dist/drawer.js"
+    },
     "./empty-state": {
       "@shapeon/source": "./src/empty-state.ts",
       "types": "./dist/empty-state.d.ts",
@@ -276,6 +281,10 @@
       "./dialog": {
         "types": "./dist/dialog.d.ts",
         "import": "./dist/dialog.js"
+      },
+      "./drawer": {
+        "types": "./dist/drawer.d.ts",
+        "import": "./dist/drawer.js"
       },
       "./empty-state": {
         "types": "./dist/empty-state.d.ts",

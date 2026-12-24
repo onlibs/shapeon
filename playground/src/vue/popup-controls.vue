@@ -3,6 +3,14 @@ import { Button } from '@shapeon/vue/button'
 import { ConfirmDialog } from '@shapeon/vue/confirm-dialog'
 import { DialogClose, DialogContent, DialogRoot, DialogTrigger } from '@shapeon/vue/dialog'
 import {
+  Drawer,
+  DrawerBackdrop,
+  DrawerClose,
+  DrawerContent,
+  DrawerRoot,
+  DrawerTrigger,
+} from '@shapeon/vue/drawer'
+import {
   Menu,
   MenuCheckboxItem,
   MenuContent,
@@ -41,6 +49,8 @@ const hookMenu = useMenu({ placement: 'top-start' })
 const hookTooltip = useTooltip()
 const hookPopover = usePopover({ placement: 'top' })
 const sharing = ref(false)
+const sheet = ref(false)
+const unsaved = ref(false)
 
 const answer = slowAnswers()
 async function erase() {
@@ -174,8 +184,40 @@ async function erase() {
         </div>
       </div>
     </div>
+    <div class="row">
+      <Drawer
+        trigger="Order details"
+        title="Order 1024"
+        description="Paid, not shipped yet."
+        @update:open="(open: boolean) => add(`order ${open}`)"
+      >
+        <Select label="Drawer city" :items="cities" placeholder="Choose" />
+        <DrawerClose>Done</DrawerClose>
+      </Drawer>
+      <DrawerRoot v-model:open="sheet" side="bottom">
+        <DrawerTrigger :as="Button">Sheet</DrawerTrigger>
+        <DrawerBackdrop />
+        <DrawerContent aria-label="Sheet">
+          <DrawerClose @click="(event: MouseEvent) => event.preventDefault()">Stay</DrawerClose>
+          <DrawerClose>Close sheet</DrawerClose>
+        </DrawerContent>
+      </DrawerRoot>
+      <Drawer trigger="Menu panel" title="Sections" side="start" :modal="false">
+        <a href="#orders">Orders</a>
+      </Drawer>
+      <DrawerRoot
+        :open="unsaved"
+        @update:open="(open: boolean) => (open ? (unsaved = true) : add('kept'))"
+      >
+        <DrawerTrigger :as="Button">Draft</DrawerTrigger>
+        <DrawerContent aria-label="Draft">
+          <Button @click="unsaved = false">Discard</Button>
+        </DrawerContent>
+      </DrawerRoot>
+    </div>
     <output data-testid="log">{{ log.join(', ') }}</output>
     <output data-testid="sharing">{{ String(sharing) }}</output>
+    <output data-testid="sheet">{{ String(sheet) }}</output>
     <output data-testid="view">{{ JSON.stringify({ grid, size }) }}</output>
   </section>
 </template>

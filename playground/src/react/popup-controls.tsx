@@ -2,6 +2,14 @@ import { Button } from '@shapeon/react/button'
 import { ConfirmDialog } from '@shapeon/react/confirm-dialog'
 import { DialogClose, DialogContent, DialogRoot, DialogTrigger } from '@shapeon/react/dialog'
 import {
+  Drawer,
+  DrawerBackdrop,
+  DrawerClose,
+  DrawerContent,
+  DrawerRoot,
+  DrawerTrigger,
+} from '@shapeon/react/drawer'
+import {
   Menu,
   MenuCheckboxItem,
   MenuContent,
@@ -93,6 +101,8 @@ export function Popups() {
   const [removing, setRemoving] = useState(false)
   const [error, setError] = useState('')
   const [sharing, setSharing] = useState(false)
+  const [sheet, setSheet] = useState(false)
+  const [unsaved, setUnsaved] = useState(false)
   return (
     <section aria-label="Popups">
       <h2>Menu, Tooltip, ConfirmDialog</h2>
@@ -221,8 +231,37 @@ export function Popups() {
         </PopoverRoot>
         <HookPopover />
       </div>
+      <div className="row">
+        <Drawer
+          trigger="Order details"
+          title="Order 1024"
+          description="Paid, not shipped yet."
+          onOpenChange={(open) => add(`order ${open}`)}
+        >
+          <Select label="Drawer city" items={cities} placeholder="Choose" />
+          <DrawerClose>Done</DrawerClose>
+        </Drawer>
+        <DrawerRoot side="bottom" open={sheet} onOpenChange={setSheet}>
+          <DrawerTrigger as={Button}>Sheet</DrawerTrigger>
+          <DrawerBackdrop />
+          <DrawerContent aria-label="Sheet">
+            <DrawerClose onClick={(event) => event.preventDefault()}>Stay</DrawerClose>
+            <DrawerClose>Close sheet</DrawerClose>
+          </DrawerContent>
+        </DrawerRoot>
+        <Drawer trigger="Menu panel" title="Sections" side="start" modal={false}>
+          <a href="#orders">Orders</a>
+        </Drawer>
+        <DrawerRoot open={unsaved} onOpenChange={(open) => (open ? setUnsaved(true) : add('kept'))}>
+          <DrawerTrigger as={Button}>Draft</DrawerTrigger>
+          <DrawerContent aria-label="Draft">
+            <Button onClick={() => setUnsaved(false)}>Discard</Button>
+          </DrawerContent>
+        </DrawerRoot>
+      </div>
       <output data-testid="log">{log.join(', ')}</output>
       <output data-testid="sharing">{String(sharing)}</output>
+      <output data-testid="sheet">{String(sheet)}</output>
       <output data-testid="view">{JSON.stringify({ grid, size })}</output>
     </section>
   )

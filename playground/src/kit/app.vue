@@ -12,6 +12,7 @@ import { ConfirmDialog } from '@shapeon/vue/confirm-dialog'
 import { DataTable, type DataTableColumn } from '@shapeon/vue/data-table'
 import { DatePicker } from '@shapeon/vue/date-picker'
 import { Dialog } from '@shapeon/vue/dialog'
+import { Drawer, DrawerClose } from '@shapeon/vue/drawer'
 import { EmptyState } from '@shapeon/vue/empty-state'
 import { Field } from '@shapeon/vue/field'
 import { FileUpload } from '@shapeon/vue/file-upload'
@@ -227,6 +228,12 @@ const page = ref(3)
                 <DatePicker label="Yetkazish kuni" />
               </Dialog>
               <ConfirmDialog trigger="Oʻchirish" title="Buyurtmani oʻchirasizmi?" description="Buni qaytarib boʻlmaydi." confirm-label="Ha, oʻchirish" />
+              <Drawer trigger="Tafsilotlar" title="Buyurtma 1024" description="Toʻlangan, hali yuborilmagan.">
+                <Field label="Izoh">
+                  <Input name="note" placeholder="Kuryer uchun" />
+                </Field>
+                <DrawerClose>Yopish</DrawerClose>
+              </Drawer>
             </div>
             <div class="row">
               <Button @click="toaster.success({ title: 'Tayyor', description: 'Hammasi saqlandi.' })">Xabar: tayyor</Button>

@@ -114,6 +114,7 @@ export default defineConfig({
             { text: 'FileUpload', link: '/components/file-upload' },
             { text: 'Dialog', link: '/components/dialog' },
             { text: 'ConfirmDialog', link: '/components/confirm-dialog' },
+            { text: 'Drawer', link: '/components/drawer' },
             { text: 'Menu', link: '/components/menu' },
             { text: 'Popover', link: '/components/popover' },
             { text: 'Tooltip', link: '/components/tooltip' },

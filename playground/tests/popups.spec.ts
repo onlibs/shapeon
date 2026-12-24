@@ -358,3 +358,134 @@ test('a popover by hand', async ({ page }) => {
   await expect(panel).toHaveCount(0)
   await expect(trigger).toBeFocused()
 })
+
+test('a drawer from the end: focus stays inside, comes back, and the app hears once', async ({
+  page,
+  browserName,
+}) => {
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  const trigger = button(page, 'Order details')
+  await trigger.click()
+  const panel = page.getByRole('dialog', { name: 'Order 1024' })
+  await expect(panel).toHaveAccessibleDescription('Paid, not shipped yet.')
+  await expect(panel).toHaveAttribute('aria-modal', 'true')
+  await expect(panel.getByRole('combobox', { name: 'Drawer city' })).toBeFocused()
+  // At the right edge of the screen, the full height.
+  const width = page.viewportSize()?.width ?? 0
+  await expect
+    .poll(async () => {
+      const box = await panel.boundingBox()
+      return box && Math.round(box.x + box.width) === width && box.y === 0
+    })
+    .toBe(true)
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press(tab)
+    expect(await panel.evaluate((el) => el.contains(document.activeElement))).toBe(true)
+  }
+  await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+  // Once, not again when the panel has gone.
+  await page.waitForTimeout(300)
+  await expect(log(page)).toHaveText('order true, order false')
+})
+
+test('a swipe to its edge closes a drawer', async ({ page }) => {
+  await button(page, 'Order details').click()
+  const panel = page.getByRole('dialog', { name: 'Order 1024' })
+  // Polled: the panel slides in first.
+  const width = page.viewportSize()?.width ?? 0
+  await expect
+    .poll(async () => {
+      const box = await panel.boundingBox()
+      return box && Math.round(box.x + box.width)
+    })
+    .toBe(width)
+  const box = await panel.boundingBox()
+  if (!box) throw new Error('No panel')
+  // From an empty place: on a text, the mouse selects it instead, as it should.
+  const y = box.y + box.height - 40
+  await page.mouse.move(box.x + 20, y)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 120, y, { steps: 10 })
+  await page.mouse.move(box.x + 320, y, { steps: 10 })
+  await page.mouse.up()
+  await expect(panel).toHaveCount(0)
+  await expect(log(page)).toHaveText('order true, order false')
+})
+
+test('a sheet from the bottom, controlled; a cancelled close keeps it open', async ({ page }) => {
+  const sheet = page.getByTestId('sheet')
+  const trigger = button(page, 'Sheet')
+  await trigger.click()
+  await expect(sheet).toHaveText('true')
+  const panel = page.getByRole('dialog', { name: 'Sheet' })
+  const height = page.viewportSize()?.height ?? 0
+  await expect
+    .poll(async () => {
+      const box = await panel.boundingBox()
+      return box && Math.round(box.y + box.height) === height && box.x === 0
+    })
+    .toBe(true)
+  await panel.getByRole('button', { name: 'Stay' }).click()
+  await expect(panel).toBeVisible()
+  await expect(sheet).toHaveText('true')
+  await panel.getByRole('button', { name: 'Close sheet' }).click()
+  await expect(panel).toHaveCount(0)
+  await expect(sheet).toHaveText('false')
+  await expect(trigger).toBeFocused()
+  await trigger.click()
+  await page.mouse.click(5, 5)
+  await expect(panel).toHaveCount(0)
+  await expect(sheet).toHaveText('false')
+})
+
+test('a drawer that is not modal leaves the page usable', async ({ page }) => {
+  const scrolls = () =>
+    page.evaluate(() =>
+      [document.documentElement, document.body].map((el) => getComputedStyle(el).overflow),
+    )
+  const before = await scrolls()
+  await button(page, 'Menu panel').click()
+  const panel = page.getByRole('dialog', { name: 'Sections' })
+  await expect(panel).not.toHaveAttribute('aria-modal', 'true')
+  await expect.poll(async () => (await panel.boundingBox())?.x).toBe(0)
+  await expect(panel.getByRole('link', { name: 'Orders' })).toBeFocused()
+  // Screen readers still find the page, and it still scrolls.
+  await expect(button(page, 'Order details')).toBeVisible()
+  expect(await scrolls()).toEqual(before)
+  // No shade over the page: a click there reaches it.
+  await expect(page.locator('[data-shapeon~="drawer-backdrop"]')).toHaveCount(0)
+  const width = page.viewportSize()?.width ?? 0
+  const hit = await page.evaluate(
+    (x) => document.elementFromPoint(x, 5)?.closest('[data-shapeon^="drawer"]')?.outerHTML ?? '',
+    width - 5,
+  )
+  expect(hit).toBe('')
+  await page.mouse.click(width - 5, 5)
+  await expect(panel).toHaveCount(0)
+})
+
+test('a drawer that the app keeps open after a swipe goes back in place', async ({ page }) => {
+  await button(page, 'Draft').click()
+  const panel = page.getByRole('dialog', { name: 'Draft' })
+  const width = page.viewportSize()?.width ?? 0
+  const right = async () => {
+    const box = await panel.boundingBox()
+    return box && Math.round(box.x + box.width)
+  }
+  await expect.poll(right).toBe(width)
+  const box = await panel.boundingBox()
+  if (!box) throw new Error('No panel')
+  const y = box.y + box.height - 40
+  await page.mouse.move(box.x + 20, y)
+  await page.mouse.down()
+  await page.mouse.move(box.x + 120, y, { steps: 10 })
+  await page.mouse.move(box.x + 320, y, { steps: 10 })
+  await page.mouse.up()
+  await expect(log(page)).toHaveText('kept')
+  await expect(panel).not.toHaveAttribute('data-dragging')
+  await expect.poll(right).toBe(width)
+  await panel.getByRole('button', { name: 'Discard' }).click()
+  await expect(panel).toHaveCount(0)
+})

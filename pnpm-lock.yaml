@@ -319,6 +319,9 @@ importers:
       '@zag-js/dom-query':
         specifier: 1.49.0
         version: 1.49.0
+      '@zag-js/drawer':
+        specifier: 1.49.0
+        version: 1.49.0
       '@zag-js/file-upload':
         specifier: 1.49.0
         version: 1.49.0
@@ -2594,6 +2597,9 @@ packages:
 
   '@zag-js/dom-query@1.49.0':
     resolution: {integrity: sha512-2Rm9GfwAIzhjZnwfwls0mXiCZdxaRjExb1aYMMo7pmexCxFlE1bIthokpfG6ZtxlG0HKrYqob41pmGQL/S8nBQ==}
+
+  '@zag-js/drawer@1.49.0':
+    resolution: {integrity: sha512-tQd69THJ7tXiUQgoTIekiXtT5wigjwO2osbS9h+q03eR3YgJUEfHAhMcIDaPDy6AaaPyptj2Nu9man2HIkiUxQ==}
 
   '@zag-js/file-upload@1.49.0':
     resolution: {integrity: sha512-wBwf4Maqy8hUUpmr4sWTPe+8ND39gWLF/Yc3FBxpQvFnusGMcNthqKl+uthvANbsY4Bckv5SyRtg5Ktdy8e33g==}
@@ -7185,6 +7191,18 @@ snapshots:
   '@zag-js/dom-query@1.49.0':
     dependencies:
       '@zag-js/types': 1.49.0
+
+  '@zag-js/drawer@1.49.0':
+    dependencies:
+      '@zag-js/anatomy': 1.49.0
+      '@zag-js/aria-hidden': 1.49.0
+      '@zag-js/core': 1.49.0
+      '@zag-js/dismissable': 1.49.0
+      '@zag-js/dom-query': 1.49.0
+      '@zag-js/focus-trap': 1.49.0
+      '@zag-js/remove-scroll': 1.49.0
+      '@zag-js/types': 1.49.0
+      '@zag-js/utils': 1.49.0
 
   '@zag-js/file-upload@1.49.0':
     dependencies:
