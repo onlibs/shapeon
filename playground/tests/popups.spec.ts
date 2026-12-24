@@ -467,8 +467,8 @@ test('a drawer that is not modal leaves the page usable', async ({ page }) => {
 })
 
 test('a drawer that the app keeps open after a swipe goes back in place', async ({ page }) => {
-  await button(page, 'Unsaved').click()
-  const panel = page.getByRole('dialog', { name: 'Unsaved' })
+  await button(page, 'Draft').click()
+  const panel = page.getByRole('dialog', { name: 'Draft' })
   const width = page.viewportSize()?.width ?? 0
   const right = async () => {
     const box = await panel.boundingBox()

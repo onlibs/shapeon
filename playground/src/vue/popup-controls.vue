@@ -209,8 +209,8 @@ async function erase() {
         :open="unsaved"
         @update:open="(open: boolean) => (open ? (unsaved = true) : add('kept'))"
       >
-        <DrawerTrigger :as="Button">Unsaved</DrawerTrigger>
-        <DrawerContent aria-label="Unsaved">
+        <DrawerTrigger :as="Button">Draft</DrawerTrigger>
+        <DrawerContent aria-label="Draft">
           <Button @click="unsaved = false">Discard</Button>
         </DrawerContent>
       </DrawerRoot>

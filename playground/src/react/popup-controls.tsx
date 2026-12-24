@@ -253,8 +253,8 @@ export function Popups() {
           <a href="#orders">Orders</a>
         </Drawer>
         <DrawerRoot open={unsaved} onOpenChange={(open) => (open ? setUnsaved(true) : add('kept'))}>
-          <DrawerTrigger as={Button}>Unsaved</DrawerTrigger>
-          <DrawerContent aria-label="Unsaved">
+          <DrawerTrigger as={Button}>Draft</DrawerTrigger>
+          <DrawerContent aria-label="Draft">
             <Button onClick={() => setUnsaved(false)}>Discard</Button>
           </DrawerContent>
         </DrawerRoot>
