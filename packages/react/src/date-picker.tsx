@@ -11,6 +11,7 @@ import {
   type DatePickerOptions,
   type DateRange,
   type DateRangePickerOptions,
+  dateMoment,
   datePickerDays,
   datePickerMachine,
   datePickerMachineProps,
@@ -135,7 +136,7 @@ function useEngine(
     setOwn(next)
     ;(onValueChange as ((value: Value) => void) | undefined)?.(next)
     // Undone by the next render if the app keeps its value.
-    setRefused((n) => n + 1)
+    setRefused(dateMoment())
   }
   const service = useMachine(
     datePickerMachine,
@@ -165,7 +166,7 @@ function useEngine(
   const latest = useRef(service)
   latest.current = service
   useEffect(() => {
-    if (refused) restoreDateText(latest.current)
+    if (refused) restoreDateText(latest.current, refused)
   }, [refused])
   // A value from the app while half a range is chosen: the app's value wins.
   const appValue = JSON.stringify(value)
@@ -194,7 +195,7 @@ function useEngine(
     onReset: () => {
       setDraft(null)
       change((defaultValue !== undefined ? defaultValue : first) ?? null)
-      setRefused((n) => n + 1)
+      setRefused(dateMoment())
     },
   }
   const live = useRef(reset)

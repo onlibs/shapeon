@@ -534,6 +534,8 @@ interface DataTableSort {
 
 const dataTableStatusDelay = 500
 
+function dateMoment(): number;
+
 interface DatePickerApi<Props = Attrs, Value extends IsoDate | DateRange = IsoDate | DateRange> {
     open: boolean;
     setOpen(open: boolean): void;
@@ -1414,7 +1416,7 @@ function resetComboboxText(service: Service, text: string): void;
 
 function resetPinInput(service: Service, value: unknown): void;
 
-function restoreDateText(service: Service): void;
+function restoreDateText(service: Service, since?: number): void;
 
 function restoreFileInput(service: Service): void;
 

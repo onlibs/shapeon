@@ -6,6 +6,7 @@ import {
   machine,
   type Service,
 } from '@zag-js/date-picker'
+import { raf, setElementValue } from '@zag-js/dom-query'
 import {
   type Attrs,
   type Defined,
@@ -640,7 +641,64 @@ export interface DatePickerHandlers {
   onOpenChange(open: boolean): void
 }
 
-export const datePickerMachine: Machine = machine as Machine
+/**
+ * When the value changes, the engine writes its text into the inputs a moment later. An input
+ * whose typed day was refused keeps its text instead: the mark says why the form will not go.
+ * A day typed and refused right after another was chosen was written over by the text of that
+ * other day.
+ */
+function keepRefusedText({ implementations, ...rest }: Machine): Machine {
+  type Action = NonNullable<NonNullable<typeof implementations>['actions']>[string]
+  type Params = Parameters<Action>[0]
+  const inputOf = ({ scope, prop }: Params, index: number) =>
+    scope.getById<HTMLInputElement>(
+      prop('ids')?.input?.(index) ?? `datepicker:${scope.id}:input:${index}`,
+    )
+  /**
+   * Whether the user's text stays: a refused one, or one typed since the day that the engine
+   * writes was chosen. A day that the app sets on its own is always written.
+   */
+  const keeps = (params: Params, input: HTMLInputElement) => {
+    if (refusals.has(input)) return true
+    const told = lastTold.get(String(params.scope.id))
+    const days = (params.context.get('value') as DateValue[]).map(toIsoDate).join(',')
+    return !!told && told.days === days && (typedAt.get(input) ?? 0) > told.at
+  }
+  const syncInputElement: Action = (params) => {
+    // Another day than the one told: the app set it, and the user's text does not keep it out.
+    const told = lastTold.get(String(params.scope.id))
+    const days = (params.context.get('value') as DateValue[]).map(toIsoDate).join(',')
+    if (told && told.days !== days) lastTold.delete(String(params.scope.id))
+    raf(() => {
+      for (const index of [0, 1]) {
+        const input = inputOf(params, index)
+        if (!input || keeps(params, input)) continue
+        setElementValue(input, params.computed('valueAsString')[index] || '')
+      }
+      // Written, or kept out by the user's text: that day is done with.
+      if (lastTold.get(String(params.scope.id))?.days === days)
+        lastTold.delete(String(params.scope.id))
+    })
+  }
+  // The text being typed, written back a moment later (Vue renders the value's text over it in
+  // between): not over a refused text.
+  const syncInputValue: Action = (params) => {
+    const { index, value } = params.context.get('inputValue') as { index: number; value: string }
+    queueMicrotask(() => {
+      const input = inputOf(params, index)
+      if (input && !refusals.has(input)) setElementValue(input, value)
+    })
+  }
+  return {
+    ...rest,
+    implementations: {
+      ...implementations,
+      actions: { ...implementations?.actions, syncInputElement, syncInputValue },
+    },
+  } as Machine
+}
+
+export const datePickerMachine: Machine = /* @__PURE__ */ keepRefusedText(machine as Machine)
 
 /** `maxDays` when it is a whole number of days, one or more; else none, with a word in development. */
 function dayLimitOf(maxDays: number | undefined): number | undefined {
@@ -661,7 +719,35 @@ const spanOf = (start: IsoDate, end: IsoDate) => {
  * Inputs whose typed day was not taken: before `min`, after `max`, unavailable, or a range longer
  * than `maxDays`. Their text stays, marked invalid, until it changes or the value does.
  */
-const refusals = /* @__PURE__ */ new WeakMap<HTMLInputElement, { shown: string; text: string }>()
+const refusals = /* @__PURE__ */ new WeakMap<
+  HTMLInputElement,
+  { shown: string; text: string; at: number }
+>()
+
+/**
+ * Counts what happens to the inputs: a refusal, a change told to the app. A step that comes from
+ * a change leaves a refusal made after it alone. With React the change arrives a render later,
+ * and a day typed and refused in between used to lose its mark when it did.
+ */
+let moments = 0
+
+/** A new moment, for an adapter that tells of a change: give it to `restoreDateText`. */
+export function dateMoment(): number {
+  moments += 1
+  return moments
+}
+
+/**
+ * The last change told to the app, by the id of its picker, until the app's answer is rendered.
+ * By id, not by element: the engine finds its inputs in its own root, a shadow root too.
+ */
+const asked = /* @__PURE__ */ new Map<string, { days: string; at: number }>()
+
+/** The same, until the engine has written the text of that day, a frame after it. */
+const lastTold = /* @__PURE__ */ new Map<string, { days: string; at: number }>()
+
+/** When the user last typed in an input. */
+const typedAt = /* @__PURE__ */ new WeakMap<HTMLInputElement, number>()
 
 /** Takes the mark of a refused text off an input: its text changed, or the value did. */
 function clearRefusal(service: Service, input: HTMLInputElement): void {
@@ -784,8 +870,16 @@ export function datePickerMachineProps(
       (isDateUnavailable || first) &&
       ((date: DateValue) => tooFar(date) || !!isDateUnavailable?.(toIsoDate(date))),
     positioning: { placement: placement ?? 'bottom-start', gutter: offset ?? 8 },
-    onValueChange: (details: { value: DateValue[] }) =>
-      handlers.onDaysChange(details.value.map(toIsoDate)),
+    onValueChange: (details: { value: DateValue[] }) => {
+      const told = details.value.map(toIsoDate)
+      // Half a range goes to the adapter's draft, not to the app: nothing to wait for.
+      if (!range || told.length !== 1) {
+        const change = { days: told.join(','), at: dateMoment() }
+        asked.set(id, change)
+        lastTold.set(id, change)
+      }
+      handlers.onDaysChange(told)
+    },
     onOpenChange: (details: { open: boolean }) => handlers.onOpenChange(details.open),
     onInteractOutside: keepOpenForToasts,
     // The engine takes `undefined` as "not set"; its types do not say so.
@@ -927,7 +1021,7 @@ export function connectDatePicker<Props = Attrs>(
   const shown = days.join(',')
   /** Keeps the text of an input, marked invalid with the value it had: the form will not go, and says why. */
   const refuse = (input: HTMLInputElement, why: string) => {
-    refusals.set(input, { shown, text: input.value })
+    refusals.set(input, { shown, text: input.value, at: dateMoment() })
     input.setCustomValidity(why)
     input.setAttribute('aria-invalid', 'true')
   }
@@ -1162,10 +1256,17 @@ export function connectDatePicker<Props = Attrs>(
       // did (a pick of the same day writes it again): no longer wrong. Marks are in the browser only.
       const element = typeof document === 'undefined' ? null : inputOf(index)
       const mark = element ? refusals.get(element) : undefined
+      // A change asked for before the refusal has arrived: the refused text still stands.
+      const before = element ? asked.get(String(service.prop('id'))) : undefined
+      if (mark && before && mark.shown !== shown && before.at < mark.at && before.days === shown)
+        mark.shown = shown
       if (element && mark && (mark.shown !== shown || element.value !== mark.text))
         clearRefusal(service, element)
-      const refused = !!element && refusals.has(element)
+      const refusal = element ? refusals.get(element) : undefined
+      const refused = !!refusal
       return part('input', input, {
+        // Vue writes the text it is given: a refused one, not that of the value.
+        ...(refusal && { defaultValue: refusal.text }),
         'aria-describedby': joinIds(field?.describedBy),
         'aria-invalid': refused || input['aria-invalid'] ? true : undefined,
         'aria-label': range
@@ -1204,6 +1305,7 @@ export function connectDatePicker<Props = Attrs>(
           }
           // Another text: it is read again when typing is over.
           clearRefusal(service, event.currentTarget)
+          typedAt.set(event.currentTarget, dateMoment())
           // The keyboard writes a composition itself: it is put in shape when it ends.
           if (!native.isComposing) shapeText(event.currentTarget, native.inputType, native.data)
           service.send({ type: 'INPUT.CHANGE', value: event.currentTarget.value, index })
@@ -1238,14 +1340,22 @@ export function connectDatePicker<Props = Attrs>(
  * Puts the text of the value back in the inputs: after a change that the app refused, or a
  * form reset, which the engine does not follow.
  */
-export function restoreDateText(service: Service): void {
+export function restoreDateText(service: Service, since: number = Number.POSITIVE_INFINITY): void {
   const api = connect(service, plain)
+  // The app has answered the change: it no longer waits to be shown, and a day it refused is
+  // not the one the engine writes next.
+  const key = String(service.prop('id'))
+  asked.delete(key)
+  if (lastTold.get(key)?.days !== api.value.map(toIsoDate).join(',')) lastTold.delete(key)
   const complete = api.selectionMode === 'range' ? api.value.length === 2 : api.value.length === 1
   for (const index of api.selectionMode === 'range' ? [0, 1] : [0]) {
     const input = service.scope.getById<HTMLInputElement>(
       service.prop('ids')?.input?.(index) ?? `datepicker:${service.prop('id')}:input:${index}`,
     )
-    if (!input) continue
+    // A day typed and refused after the change keeps its text and its mark; so does text typed
+    // since then.
+    if (!input || (refusals.get(input)?.at ?? 0) > since || (typedAt.get(input) ?? 0) > since)
+      continue
     input.value = complete ? (api.valueAsString[index] ?? '') : ''
     clearRefusal(service, input)
   }
