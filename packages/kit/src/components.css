@@ -19,6 +19,7 @@
     [data-shapeon~="menu-content"],
     [data-shapeon~="date-picker-content"],
     [data-shapeon~="dialog-content"],
+    [data-shapeon~="drawer-content"],
     [data-shapeon~="popover-content"]
   ):focus-visible {
     outline: none;
@@ -44,6 +45,16 @@
     to {
       opacity: 0;
       scale: 0.97;
+    }
+  }
+  @keyframes shapeon-drawer-in {
+    from {
+      translate: var(--shapeon-drawer-from);
+    }
+  }
+  @keyframes shapeon-drawer-out {
+    to {
+      translate: var(--shapeon-drawer-from);
     }
   }
   @keyframes shapeon-spin {
@@ -120,6 +131,9 @@
     [data-shapeon="dialog-trigger"],
     [data-shapeon="dialog-trigger tooltip-trigger"],
     [data-shapeon="dialog-close"],
+    [data-shapeon="drawer-trigger"],
+    [data-shapeon="drawer-trigger tooltip-trigger"],
+    [data-shapeon="drawer-close"],
     [data-shapeon="popover-trigger"],
     [data-shapeon="popover-trigger tooltip-trigger"],
     [data-shapeon="popover-close"]
@@ -154,6 +168,9 @@
     [data-shapeon="dialog-trigger"],
     [data-shapeon="dialog-trigger tooltip-trigger"],
     [data-shapeon="dialog-close"],
+    [data-shapeon="drawer-trigger"],
+    [data-shapeon="drawer-trigger tooltip-trigger"],
+    [data-shapeon="drawer-close"],
     [data-shapeon="popover-trigger"],
     [data-shapeon="popover-trigger tooltip-trigger"],
     [data-shapeon="popover-close"]
@@ -756,6 +773,91 @@
     border-color: transparent;
     background-color: var(--shapeon-color-accent);
     color: var(--shapeon-color-accent-fg);
+  }
+
+  /* ---- Drawer ---- */
+
+  :where([data-shapeon~="drawer-backdrop"]) {
+    position: fixed;
+    inset: 0;
+    z-index: var(--shapeon-dialog-z-index, 50);
+    background-color: var(--shapeon-color-overlay);
+    /* Lighter while a swipe takes the drawer away. */
+    opacity: calc(1 - var(--drawer-swipe-progress, 0));
+    animation: shapeon-fade-in calc(var(--shapeon-duration) * 2);
+  }
+  :where([data-shapeon~="drawer-backdrop"])[data-state="closed"] {
+    animation: shapeon-fade-out calc(var(--shapeon-duration) * 2) forwards;
+  }
+  :where([data-shapeon~="drawer-positioner"]) {
+    position: fixed;
+    inset: 0;
+    z-index: var(--shapeon-dialog-z-index, 50);
+    display: flex;
+  }
+  /* The engine names the side by the way a swipe closes it: `right` is the end of a ltr page. */
+  :where([data-shapeon~="drawer-positioner"])[data-swipe-direction="right"] {
+    justify-content: flex-end;
+  }
+  :where([data-shapeon~="drawer-positioner"])[data-swipe-direction="down"] {
+    align-items: flex-end;
+  }
+  :where([data-shapeon~="drawer-content"]) {
+    --shapeon-drawer-from: 100% 0;
+    display: grid;
+    align-content: start;
+    gap: calc(var(--shapeon-space) * 3);
+    inline-size: min(26rem, 100%);
+    block-size: 100%;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: calc(var(--shapeon-space) * 6);
+    background-color: var(--shapeon-color-surface);
+    color: var(--shapeon-color-fg);
+    font-size: var(--shapeon-text-md);
+    box-shadow: var(--shapeon-shadow-lg);
+    outline: none;
+    /* Back in place after a short swipe; the engine stops it while a finger moves the drawer. */
+    transition: transform calc(var(--shapeon-duration) * 2) ease-out;
+    animation: shapeon-drawer-in calc(var(--shapeon-duration) * 2) ease-out;
+  }
+  :where([data-shapeon~="drawer-content"])[data-swipe-direction="left"] {
+    --shapeon-drawer-from: -100% 0;
+  }
+  :where([data-shapeon~="drawer-content"]):is(
+    [data-swipe-direction="up"],
+    [data-swipe-direction="down"]
+  ) {
+    inline-size: 100%;
+    block-size: auto;
+    max-block-size: 85%;
+  }
+  :where([data-shapeon~="drawer-content"])[data-swipe-direction="up"] {
+    --shapeon-drawer-from: 0 -100%;
+    border-end-start-radius: var(--shapeon-radius-lg);
+    border-end-end-radius: var(--shapeon-radius-lg);
+  }
+  :where([data-shapeon~="drawer-content"])[data-swipe-direction="down"] {
+    --shapeon-drawer-from: 0 100%;
+    border-start-start-radius: var(--shapeon-radius-lg);
+    border-start-end-radius: var(--shapeon-radius-lg);
+  }
+  :where([data-shapeon~="drawer-content"])[data-state="closed"] {
+    animation: shapeon-drawer-out calc(var(--shapeon-duration) * 2) ease-in forwards;
+  }
+  /* As in a dialog: a button right inside, not in a row of its own, goes to the end. */
+  :where([data-shapeon~="drawer-content"])
+    > :where([data-shapeon~="button"], [data-shapeon="drawer-close"]) {
+    justify-self: end;
+  }
+  :where([data-shapeon~="drawer-title"]) {
+    margin: 0;
+    font-size: var(--shapeon-text-lg);
+    font-weight: var(--shapeon-weight-strong);
+  }
+  :where([data-shapeon~="drawer-description"]) {
+    margin: 0;
+    color: var(--shapeon-color-fg-muted);
   }
 
   /* ---- Checkbox, Radio, Switch ---- */

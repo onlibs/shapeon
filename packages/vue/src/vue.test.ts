@@ -26,6 +26,7 @@ import { ConfirmDialog } from './confirm-dialog'
 import { DataTable, type DataTableColumn, type DataTableQuery } from './data-table'
 import { DatePicker, DateRangePicker, useDatePicker, useDateRangePicker } from './date-picker'
 import { Dialog, DialogTrigger, useDialog } from './dialog'
+import { Drawer, DrawerClose, useDrawer } from './drawer'
 import { EmptyState } from './empty-state'
 import { Field } from './field'
 import { FileUpload, useFileUpload } from './file-upload'
@@ -100,6 +101,7 @@ it('renders on the server without warnings, popups closed', async () => {
         h(Tooltip, { content: 'Hint', defaultOpen: true }, () => 'Tooltip'),
         h(ConfirmDialog, { trigger: 'Ask', title: 'Sure?', defaultOpen: true }),
         h(Popover, { trigger: 'Info', title: 'Info', defaultOpen: true }),
+        h(Drawer, { trigger: 'Details', title: 'Details', defaultOpen: true }),
         h(Input, { defaultValue: 'First' }),
         h(Alert, { type: 'error', title: 'No place left' }),
         h(Toaster),
@@ -437,6 +439,37 @@ it('a popover is named by its title, its close button by its own words', async (
   expect(close.hasAttribute('aria-label')).toBe(false)
   close.click()
   await vi.waitFor(() => expect(find('[role=dialog]')).toBeNull())
+  expect(update.mock.calls).toEqual([[true], [false]])
+})
+
+it('a drawer tells the app once that it closed, and a cancelled close keeps it', async () => {
+  const update = vi.fn()
+  await render(() =>
+    h(
+      Drawer,
+      { trigger: 'Details', title: 'Order', side: 'start', 'onUpdate:open': update },
+      {
+        default: () => [
+          h(DrawerClose, { onClick: (event: Event) => event.preventDefault() }, () => 'Stay'),
+          h(DrawerClose, null, () => 'Done'),
+        ],
+      },
+    ),
+  )
+  const trigger = find('[data-shapeon~=drawer-trigger]')
+  expect(trigger.getAttribute('aria-haspopup')).toBe('dialog')
+  trigger.click()
+  await vi.waitFor(() => expect(find('[role=dialog]')).not.toBeNull())
+  const panel = find('[role=dialog]')
+  expect(panel.dataset.shapeon).toBe('drawer-content')
+  expect(panel.dataset.swipeDirection).toBe('left')
+  const [stay, done] = document.querySelectorAll<HTMLElement>('[data-shapeon~=drawer-close]')
+  stay?.click()
+  await nextTick()
+  expect(find('[role=dialog]')).not.toBeNull()
+  done?.click()
+  await vi.waitFor(() => expect(find('[role=dialog]')).toBeNull())
+  await new Promise((resolve) => setTimeout(resolve, 50))
   expect(update.mock.calls).toEqual([[true], [false]])
 })
 
@@ -1888,6 +1921,7 @@ it('takes the api of its hook in every component with state, saying nothing', as
       stay: useDateRangePicker({ startName: 'from' }),
       dialog: useDialog({}),
       popover: usePopover({}),
+      drawer: useDrawer({}),
       files: useFileUpload({ name: 'files', maxFiles: 3 }),
       mask: useMaskInput({ mask: '##-##' }),
       menu: useMenu({}),
@@ -1909,6 +1943,7 @@ it('takes the api of its hook in every component with state, saying nothing', as
       h(DateRangePicker, { api: apis.stay, label: 'Stay' }),
       h(Dialog, { api: apis.dialog, title: 'Dialog' }),
       h(Popover, { api: apis.popover, title: 'Popover' }),
+      h(Drawer, { api: apis.drawer, title: 'Drawer' }),
       h(FileUpload, { api: apis.files, label: 'Files' }),
       h(MaskInput, { api: apis.mask, 'aria-label': 'Code' }),
       h(Menu, { api: apis.menu, items }, () => 'Menu'),

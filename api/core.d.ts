@@ -323,6 +323,8 @@ function connectDatePicker<Props = Attrs>(service: Service, normalize: Normalize
 
 function connectDialog<Props = Attrs>(service: Service, normalize: Normalize): DialogApi<Props>;
 
+function connectDrawer<Props = Attrs>(service: Service, normalize: Normalize): DrawerApi<Props>;
+
 function connectField(id: string, options: FieldOptions, rendered: Record<FieldPart, boolean>, normalize: Normalize): FieldApi;
 
 function connectFileUpload<Props = Attrs>(service: Service, options: Pick<FileUploadOptions, "maxFiles" | "maxFileSize" | "minFileSize" | "locale" | "form">, normalize: Normalize, field: FieldControl | undefined, texts?: Texts["fileUpload"], numbers?: NumberWords): FileUploadApi<Props>;
@@ -681,6 +683,40 @@ interface DialogOptions {
     finalFocus?: (() => HTMLElement | null) | undefined;
     dir?: "ltr" | "rtl" | undefined;
 }
+
+interface DrawerApi<Props = Attrs> {
+    open: boolean;
+    modal: boolean;
+    setOpen(open: boolean): void;
+    getTriggerProps(): Props;
+    getBackdropProps(): Props;
+    getPositionerProps(): Props;
+    getContentProps(): Props;
+    getTitleProps(): Props;
+    getDescriptionProps(): Props;
+    getCloseProps(): Props;
+}
+
+const drawerMachine: Machine
+
+function drawerMachineProps(id: string, options: DrawerOptions, onOpenChange: (open: boolean) => void): Defined<MachineProps>;
+
+const drawerOptionKeys: Record<keyof DrawerOptions, true>
+
+interface DrawerOptions {
+    open?: boolean | undefined;
+    defaultOpen?: boolean | undefined;
+    side?: DrawerSide | undefined;
+    modal?: boolean | undefined;
+    role?: "dialog" | "alertdialog" | undefined;
+    closeOnEscape?: boolean | undefined;
+    closeOnInteractOutside?: boolean | undefined;
+    initialFocus?: (() => HTMLElement | null) | undefined;
+    finalFocus?: (() => HTMLElement | null) | undefined;
+    dir?: "ltr" | "rtl" | undefined;
+}
+
+type DrawerSide = "start" | "end" | "top" | "bottom";
 
 function editDateText(locale: string, format: string | undefined, after: string, caretAt?: number, whole?: boolean, deleting?: boolean): {
     text: string;

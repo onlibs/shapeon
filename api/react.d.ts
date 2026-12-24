@@ -891,6 +891,86 @@ interface UseDialogOptions extends DialogOptions {
 
 type UseDialogReturn = DialogApi<HTMLAttributes<HTMLElement>>;
 
+// @shapeon/react/drawer
+
+const Drawer: (props: DrawerProps) => ReactNode
+
+interface DrawerApi<Props = Attrs> {
+    open: boolean;
+    modal: boolean;
+    setOpen(open: boolean): void;
+    getTriggerProps(): Props;
+    getBackdropProps(): Props;
+    getPositionerProps(): Props;
+    getContentProps(): Props;
+    getTitleProps(): Props;
+    getDescriptionProps(): Props;
+    getCloseProps(): Props;
+}
+
+const DrawerBackdrop: PartComponent<"div", DrawerBackdropOptions>
+
+interface DrawerBackdropOptions {
+    portal?: PortalTarget | undefined;
+}
+
+type DrawerBackdropProps = PartProps<"div", DrawerBackdropOptions>;
+
+const DrawerClose: PartComponent<"button">
+
+type DrawerCloseProps = PartProps<"button">;
+
+const DrawerContent: PartComponent<"div", DrawerContentOptions>
+
+type DrawerContentOptions = PopupContentOptions;
+
+type DrawerContentProps = PartProps<"div", DrawerContentOptions>;
+
+const DrawerDescription: PartComponent<"p">
+
+type DrawerDescriptionProps = PartProps<"p">;
+
+interface DrawerOptions {
+    open?: boolean | undefined;
+    defaultOpen?: boolean | undefined;
+    side?: DrawerSide | undefined;
+    modal?: boolean | undefined;
+    role?: "dialog" | "alertdialog" | undefined;
+    closeOnEscape?: boolean | undefined;
+    closeOnInteractOutside?: boolean | undefined;
+    initialFocus?: (() => HTMLElement | null) | undefined;
+    finalFocus?: (() => HTMLElement | null) | undefined;
+    dir?: "ltr" | "rtl" | undefined;
+}
+
+type DrawerProps = DrawerRootProps & DrawerTexts & Omit<ComponentPropsWithRef<"div">, keyof DrawerRootProps | keyof DrawerTexts>;
+
+function DrawerRoot({ children, api, ...options }: DrawerRootProps): ReactNode;
+
+interface DrawerRootProps extends UseDrawerOptions, GivenApi<UseDrawerReturn> {
+    children?: ReactNode;
+}
+
+type DrawerSide = "start" | "end" | "top" | "bottom";
+
+const DrawerTitle: PartComponent<"h2">
+
+type DrawerTitleProps = PartProps<"h2">;
+
+const DrawerTrigger: PartComponent<"button">
+
+type DrawerTriggerProps = PartProps<"button">;
+
+type PortalTarget = boolean | HTMLElement | (() => HTMLElement | null);
+
+function useDrawer(options?: UseDrawerOptions): UseDrawerReturn;
+
+interface UseDrawerOptions extends DrawerOptions {
+    onOpenChange?: ((open: boolean) => void) | undefined;
+}
+
+type UseDrawerReturn = DrawerApi<HTMLAttributes<HTMLElement>>;
+
 // @shapeon/react/empty-state
 
 const EmptyState: PartComponent<"div", EmptyStateSimpleOptions>

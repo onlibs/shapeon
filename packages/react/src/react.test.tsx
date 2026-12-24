@@ -22,6 +22,7 @@ import {
   useDateRangePicker,
 } from './date-picker'
 import { Dialog, DialogTrigger, useDialog } from './dialog'
+import { Drawer, DrawerClose, useDrawer } from './drawer'
 import { EmptyState } from './empty-state'
 import { Field } from './field'
 import { FileUpload, useFileUpload } from './file-upload'
@@ -104,6 +105,7 @@ it('renders on the server without warnings, popups closed', () => {
       </Tooltip>
       <ConfirmDialog trigger="Ask" title="Sure?" defaultOpen />
       <Popover trigger="Info" title="Info" defaultOpen />
+      <Drawer trigger="Details" title="Details" defaultOpen />
       <Alert type="error" title="No place left" />
       <Toaster />
       <Toaster portal={false} label="In place" />
@@ -283,6 +285,47 @@ it('a popover is named by its title, its close button by its own words', async (
   await act(async () => close.click())
   expect(onOpenChange.mock.calls).toEqual([[true], [false]])
   await vi.waitFor(() => expect(find('[role=dialog]')).toBeNull())
+})
+
+it('a drawer tells the app once that it closed, and a cancelled close keeps it', async () => {
+  const onOpenChange = vi.fn()
+  await render(
+    <Drawer trigger="Details" title="Order" side="start" onOpenChange={onOpenChange}>
+      <DrawerClose onClick={(event) => event.preventDefault()}>Stay</DrawerClose>
+      <DrawerClose>Done</DrawerClose>
+    </Drawer>,
+  )
+  const trigger = find('[data-shapeon~=drawer-trigger]')
+  expect(trigger.getAttribute('aria-haspopup')).toBe('dialog')
+  await act(async () => trigger.click())
+  const panel = find('[role=dialog]')
+  expect(panel.dataset.shapeon).toBe('drawer-content')
+  expect(panel.dataset.swipeDirection).toBe('left')
+  const [stay, done] = document.querySelectorAll<HTMLElement>('[data-shapeon~=drawer-close]')
+  await act(async () => stay?.click())
+  expect(find('[role=dialog]')).not.toBeNull()
+  await act(async () => done?.click())
+  await vi.waitFor(() => expect(find('[role=dialog]')).toBeNull())
+  await act(() => new Promise((done) => setTimeout(done, 50)))
+  expect(onOpenChange.mock.calls).toEqual([[true], [false]])
+})
+
+it('a drawer takes its side from the page, and has no backdrop when it is not modal', async () => {
+  document.documentElement.dir = 'rtl'
+  try {
+    await render(
+      <>
+        <Drawer title="Start" side="start" modal={false} defaultOpen />
+        <Drawer title="Given" side="start" dir="ltr" defaultOpen />
+      </>,
+    )
+    const [start, given] = document.querySelectorAll<HTMLElement>('[role=dialog]')
+    expect(start?.dataset.swipeDirection).toBe('right')
+    expect(given?.dataset.swipeDirection).toBe('left')
+    expect(document.querySelectorAll('[data-shapeon~=drawer-backdrop]')).toHaveLength(1)
+  } finally {
+    document.documentElement.removeAttribute('dir')
+  }
 })
 
 it('a hint does not change that its button is disabled', async () => {
@@ -1752,6 +1795,7 @@ function AllGiven() {
       <DateRangePicker api={useDateRangePicker({ startName: 'from' })} label="Stay" />
       <Dialog api={useDialog({})} title="Dialog" />
       <Popover api={usePopover({})} title="Popover" />
+      <Drawer api={useDrawer({})} title="Drawer" />
       <FileUpload api={useFileUpload({ name: 'files', maxFiles: 3 })} label="Files" />
       <MaskInput api={useMaskInput({ mask: '##-##' })} aria-label="Code" />
       <Menu api={useMenu({})} items={items}>

@@ -972,6 +972,98 @@ interface UseDialogOptions extends DialogOptions {
 
 type UseDialogReturn = ComputedRef<DialogApi<HTMLAttributes>>;
 
+// @shapeon/vue/drawer
+
+const Drawer: Constructor<{
+    $props: DrawerProps;
+    $slots: DrawerSlots;
+}>
+
+interface DrawerApi<Props = Attrs> {
+    open: boolean;
+    modal: boolean;
+    setOpen(open: boolean): void;
+    getTriggerProps(): Props;
+    getBackdropProps(): Props;
+    getPositionerProps(): Props;
+    getContentProps(): Props;
+    getTitleProps(): Props;
+    getDescriptionProps(): Props;
+    getCloseProps(): Props;
+}
+
+const DrawerBackdrop: PartComponent<"div", DrawerBackdropOptions>
+
+interface DrawerBackdropOptions {
+    portal?: PortalTarget | undefined;
+}
+
+type DrawerBackdropProps = PartProps<"div", DrawerBackdropOptions>;
+
+const DrawerClose: PartComponent<"button">
+
+type DrawerCloseProps = PartProps<"button">;
+
+const DrawerContent: PartComponent<"div", DrawerContentOptions>
+
+type DrawerContentOptions = PopupContentOptions;
+
+type DrawerContentProps = PartProps<"div", DrawerContentOptions>;
+
+const DrawerDescription: PartComponent<"p">
+
+type DrawerDescriptionProps = PartProps<"p">;
+
+interface DrawerOptions {
+    open?: boolean | undefined;
+    defaultOpen?: boolean | undefined;
+    side?: DrawerSide | undefined;
+    modal?: boolean | undefined;
+    role?: "dialog" | "alertdialog" | undefined;
+    closeOnEscape?: boolean | undefined;
+    closeOnInteractOutside?: boolean | undefined;
+    initialFocus?: (() => HTMLElement | null) | undefined;
+    finalFocus?: (() => HTMLElement | null) | undefined;
+    dir?: "ltr" | "rtl" | undefined;
+}
+
+type DrawerProps = DrawerRootProps & DrawerTexts & Omit<HTMLAttributes, keyof DrawerRootProps | keyof DrawerTexts>;
+
+const DrawerRoot: Constructor<{
+    $props: DrawerRootProps;
+    $slots: DefaultSlot;
+}>
+
+interface DrawerRootProps extends DrawerOptions, GivenApi<UseDrawerReturn> {
+    "onUpdate:open"?: ((open: boolean) => void) | undefined;
+}
+
+type DrawerSide = "start" | "end" | "top" | "bottom";
+
+interface DrawerSlots extends DefaultSlot {
+    trigger?: (() => VNodeChild) | undefined;
+    title?: (() => VNodeChild) | undefined;
+    description?: (() => VNodeChild) | undefined;
+}
+
+const DrawerTitle: PartComponent<"h2">
+
+type DrawerTitleProps = PartProps<"h2">;
+
+const DrawerTrigger: PartComponent<"button">
+
+type DrawerTriggerProps = PartProps<"button">;
+
+type PortalTarget = boolean | string | HTMLElement | (() => HTMLElement | null);
+
+function useDrawer(options?: MaybeRefOrGetter<UseDrawerOptions>): UseDrawerReturn;
+
+interface UseDrawerOptions extends DrawerOptions {
+    onOpenChange?: ((open: boolean) => void) | undefined;
+}
+
+type UseDrawerReturn = ComputedRef<DrawerApi<HTMLAttributes>>;
+
 // @shapeon/vue/empty-state
 
 const EmptyState: PartComponent<"div", EmptyStateSimpleOptions, EmptyStateSlots>

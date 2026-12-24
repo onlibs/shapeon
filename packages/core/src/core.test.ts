@@ -14,6 +14,7 @@ import {
   datePickerMachineProps,
   datePickerTexts,
   deprecated,
+  drawerMachineProps,
   editDateText,
   en,
   fileSizeText,
@@ -124,6 +125,15 @@ describe('controls', () => {
     expect(props({}).checked).toBeUndefined()
     expect(props({}).defaultChecked).toBe('indeterminate')
   })
+})
+
+it('a drawer that asks a question does not close on a click outside, unless told to', () => {
+  const props = (options: Parameters<typeof drawerMachineProps>[1]) =>
+    drawerMachineProps('d', options, () => {}).closeOnInteractOutside
+  expect(props({ role: 'alertdialog' })).toBe(false)
+  expect(props({ role: 'alertdialog', closeOnInteractOutside: true })).toBe(true)
+  expect(props({})).toBeUndefined()
+  expect(props({ closeOnInteractOutside: false })).toBe(false)
 })
 
 it('a radio group gives numbers back, and the whole item', async () => {

@@ -34,6 +34,7 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 |---|---|---|
 | [Dialog](./dialog) | `dialog` | A window over the page. |
 | [ConfirmDialog](./confirm-dialog) | `confirm-dialog` | A question before an action, waiting for its work. |
+| [Drawer](./drawer) | `drawer` | A panel that slides in from an edge of the screen. |
 | [Menu](./menu) | `menu` | A list of actions, with nested menus. |
 | [Popover](./popover) | `popover` | A panel next to a button, with things to read or to use. |
 | [Tooltip](./tooltip) | `tooltip` | A short hint on hover and focus. |
