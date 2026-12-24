@@ -159,7 +159,42 @@ export interface ComboboxHandlers<Item extends ItemData = ItemData> {
   onLeave(): void
 }
 
-export const comboboxMachine: Machine = machine as Machine
+/**
+ * With several values the input is only for searching, and a pick empties it. The engine writes
+ * the emptied text into the input only after the next render; a key typed in between went after
+ * the old text ("tosh" + "sam"). Here the input is emptied with the pick itself.
+ */
+function emptyOnPick({ implementations, ...rest }: Machine): Machine {
+  type Action = NonNullable<NonNullable<typeof implementations>['actions']>[string]
+  type Params = Parameters<Action>[0]
+  const actions = implementations?.actions ?? {}
+  const empty = ({ scope, prop }: Params) => {
+    if (prop('selectionBehavior') !== 'clear') return
+    const input = scope.getById<HTMLInputElement>(
+      prop('ids')?.input ?? `combobox:${scope.id}:input`,
+    )
+    if (input) input.value = ''
+  }
+  // Each picks only when the engine's own check lets it: then the input is emptied too.
+  const selectItem: Action = (params) => {
+    actions.selectItem?.(params)
+    if (params.event.value != null) empty(params)
+  }
+  const selectHighlightedItem: Action = (params) => {
+    actions.selectHighlightedItem?.(params)
+    const highlighted = params.context.get('highlightedValue') as string | null
+    if (highlighted && params.prop('collection').has(highlighted)) empty(params)
+  }
+  return {
+    ...rest,
+    implementations: {
+      ...implementations,
+      actions: { ...actions, selectItem, selectHighlightedItem },
+    },
+  } as Machine
+}
+
+export const comboboxMachine: Machine = /* @__PURE__ */ emptyOnPick(machine as Machine)
 
 export type ComboboxCollection = EngineProps['collection']
 
@@ -396,6 +431,10 @@ interface InputEvent {
   currentTarget: { value: string }
 }
 
+/** The matches on the page when the user last typed in an input: new results differ from them. */
+const typedMatches = new WeakMap<object, string>()
+const matchKeys = (items: readonly ItemData[]) => items.map(keyOf).join('\n')
+
 interface BlurEvent {
   relatedTarget: unknown
 }
@@ -404,6 +443,8 @@ interface KeyEvent {
   key: string
   keyCode?: number
   defaultPrevented: boolean
+  currentTarget: object
+  preventDefault(): void
   isComposing?: boolean
   nativeEvent?: { isComposing?: boolean }
 }
@@ -526,6 +567,7 @@ export function connectCombobox<Item extends ItemData, Props = Attrs>(
             next === state.matches ||
             (next?.length === state.matches.length &&
               next.every((it, i) => it === state.matches[i]))
+          typedMatches.set(event.currentTarget, matchKeys(state.matches))
           input.onChange(event)
           handlers.onType(text)
           const first = same ? state.matches.find((it) => !it.disabled) : undefined
@@ -553,6 +595,34 @@ export function connectCombobox<Item extends ItemData, Props = Attrs>(
           ) {
             removeValue(back.value)
             return
+          }
+          // Enter picks the first match, as in a search box. After typing, the engine highlights
+          // the first of new matches only once they are on the page and a moment has passed (it
+          // hears of them after the render); an Enter in that moment picked nothing, and with
+          // several values it emptied the input. So only there, where the engine is about to
+          // highlight it: while suggesting after typing, with matches that came after the typing,
+          // none of them highlighted (the highlight can still be on an item they left out) and none
+          // on their way, Enter is a click on the first match. A highlight set now would reach the
+          // engine only after the next render.
+          const typed = typedMatches.get(event.currentTarget)
+          const highlighted = api.highlightedValue
+          if (
+            event.key === 'Enter' &&
+            !event.defaultPrevented &&
+            !composing &&
+            editable &&
+            !loading &&
+            !state.matches.some((it) => keyOf(it) === highlighted) &&
+            service.state.matches('open.suggesting') &&
+            typed !== undefined &&
+            typed !== matchKeys(state.matches)
+          ) {
+            const first = state.matches.find((it) => !it.disabled)
+            if (first) {
+              event.preventDefault()
+              service.send({ type: 'ITEM.CLICK', src: 'item-select', value: keyOf(first) })
+              return
+            }
           }
           input.onKeyDown(event)
           // Also with the list closed, where the engine tells nothing: the label comes back.
