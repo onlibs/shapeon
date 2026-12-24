@@ -1,0 +1,19 @@
+{
+  "name": "shapeon",
+  "description": "Write Shapeon code by its rules: a skill on how to use the components, and the MCP server with the docs.",
+  "author": {
+    "name": "Ma'ruf Sheraliyev",
+    "url": "https://github.com/mfs1011"
+  },
+  "homepage": "https://shapeon.onlibs.dev/guide/ai",
+  "repository": "https://github.com/onlibs/shapeon",
+  "license": "MIT",
+  "keywords": ["ui", "components", "headless", "react", "vue"],
+  "icon": "./docs/public/favicon.svg",
+  "mcpServers": {
+    "shapeon": {
+      "command": "npx",
+      "args": ["-y", "@shapeon/mcp@0.5.2"]
+    }
+  }
+}
