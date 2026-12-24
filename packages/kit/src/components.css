@@ -312,9 +312,24 @@
     [data-shapeon~="mask-input"],
     [data-shapeon~="textarea"],
     [data-shapeon~="select-trigger"],
-    [data-shapeon~="multi-select-trigger"]
+    [data-shapeon~="multi-select-trigger"],
+    [data-shapeon~="combobox-control"],
+    [data-shapeon~="date-picker-control"],
+    [data-shapeon~="number-input-control"],
+    [data-shapeon~="password-input-root"]
   ):is([data-disabled], :disabled) {
     opacity: 0.55;
+    cursor: not-allowed;
+  }
+  /* In a disabled box: what is inside it is no use either, and fades with the box, not twice. */
+  :where(
+      [data-shapeon~="combobox-control"],
+      [data-shapeon~="date-picker-control"],
+      [data-shapeon~="number-input-control"],
+      [data-shapeon~="password-input-root"]
+    )[data-disabled]
+    :where(input, button) {
+    opacity: 1;
     cursor: not-allowed;
   }
 

@@ -196,6 +196,22 @@ const page = ref(3)
             <Button data-variant="primary" :loading="saving" @click="save">Saqlash</Button>
           </template>
         </Card>
+        <Card as="section" title="Oʻchiq maydonlar" description="Oʻzgartirib boʻlmaydi va forma bilan yuborilmaydi.">
+          <Field label="Mijoz" disabled>
+            <Input name="locked-client" default-value="Ali Valiyev" />
+          </Field>
+          <div class="two">
+            <Select label="Filial" :items="cities" :default-value="1" disabled />
+            <Combobox label="Tuman" :items="regions" :default-value="regions[0]?.value" disabled />
+          </div>
+          <div class="two">
+            <DatePicker label="Kun" default-value="2026-12-18" disabled />
+            <NumberInput label="Miqdor" :default-value="2" disabled />
+          </div>
+          <Field label="Kirish kodi" disabled>
+            <PasswordInput name="locked-code" default-value="maxfiy-so‘z" />
+          </Field>
+        </Card>
 
         <div class="stack">
           <Card as="section" title="Tugmalar" description="Turi, oʻlchami va holati.">
