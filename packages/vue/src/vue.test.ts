@@ -1997,6 +1997,26 @@ it('combobox: Enter right after results from a server came picks the first, befo
   expect(await enterAsResultsCome(items.slice(1), true)).not.toHaveBeenCalled()
 })
 
+it('combobox with several values: a pick empties the input at once, before the next render', async () => {
+  stubResizeObserver()
+  const change = vi.fn()
+  await render(() =>
+    h(Combobox, { label: 'Stops', items, multiple: true, 'onUpdate:modelValue': change }),
+  )
+  const input = find('[role="combobox"]') as HTMLInputElement
+  input.focus()
+  input.value = 'Tw'
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  await new Promise((done) => setTimeout(done, 50))
+  expect(find('[role=option][data-highlighted]')?.textContent).toBe('Two')
+  // A key typed right after the pick goes into an empty input, not after the old text.
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  expect(input.value).toBe('')
+  await new Promise((done) => setTimeout(done, 50))
+  expect(change).toHaveBeenCalledWith([2], expect.anything())
+  expect(input.value).toBe('')
+})
+
 it('works on the state of its hook, from outside', async () => {
   let api: ReturnType<typeof useNumberInput> | undefined
   const Outside = defineComponent(() => {

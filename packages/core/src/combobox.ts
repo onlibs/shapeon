@@ -159,7 +159,42 @@ export interface ComboboxHandlers<Item extends ItemData = ItemData> {
   onLeave(): void
 }
 
-export const comboboxMachine: Machine = machine as Machine
+/**
+ * With several values the input is only for searching, and a pick empties it. The engine writes
+ * the emptied text into the input only after the next render; a key typed in between went after
+ * the old text ("tosh" + "sam"). Here the input is emptied with the pick itself.
+ */
+function emptyOnPick({ implementations, ...rest }: Machine): Machine {
+  type Action = NonNullable<NonNullable<typeof implementations>['actions']>[string]
+  type Params = Parameters<Action>[0]
+  const actions = implementations?.actions ?? {}
+  const empty = ({ scope, prop }: Params) => {
+    if (prop('selectionBehavior') !== 'clear') return
+    const input = scope.getById<HTMLInputElement>(
+      prop('ids')?.input ?? `combobox:${scope.id}:input`,
+    )
+    if (input) input.value = ''
+  }
+  // Each picks only when the engine's own check lets it: then the input is emptied too.
+  const selectItem: Action = (params) => {
+    actions.selectItem?.(params)
+    if (params.event.value != null) empty(params)
+  }
+  const selectHighlightedItem: Action = (params) => {
+    actions.selectHighlightedItem?.(params)
+    const highlighted = params.context.get('highlightedValue') as string | null
+    if (highlighted && params.prop('collection').has(highlighted)) empty(params)
+  }
+  return {
+    ...rest,
+    implementations: {
+      ...implementations,
+      actions: { ...actions, selectItem, selectHighlightedItem },
+    },
+  } as Machine
+}
+
+export const comboboxMachine: Machine = /* @__PURE__ */ emptyOnPick(machine as Machine)
 
 export type ComboboxCollection = EngineProps['collection']
 

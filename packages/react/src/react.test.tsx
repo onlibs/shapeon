@@ -2041,6 +2041,31 @@ it('combobox: no Enter pick from results that came before the last typing', asyn
   expect(change).not.toHaveBeenCalled()
 })
 
+it('combobox with several values: a pick empties the input at once, before the next render', async () => {
+  stubResizeObserver()
+  const change = vi.fn()
+  await render(<Combobox label="Stops" items={items} multiple onValueChange={change} />)
+  const input = find('[role="combobox"]') as HTMLInputElement
+  await act(async () => {
+    input.focus()
+    typeInto(input, 'Tw')
+  })
+  await act(() => new Promise((done) => setTimeout(done, 50)))
+  expect(find('[role=option][data-highlighted]')?.textContent).toBe('Two')
+  // A key typed right after the pick goes into an empty input, not after the old text. The engine
+  // handles a key a microtask later; React renders the pick only when the act ends.
+  await act(async () => {
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(change).toHaveBeenCalledWith([2], expect.anything())
+    expect(input.value).toBe('')
+  })
+  await act(() => new Promise((done) => setTimeout(done, 50)))
+  expect(change).toHaveBeenCalledWith([2], expect.anything())
+  expect(input.value).toBe('')
+})
+
 let counted: ReturnType<typeof useNumberInput> | undefined
 
 /** A number input worked from outside, with its value shown next to it. */
