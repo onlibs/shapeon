@@ -21,6 +21,14 @@ import { Select } from '@shapeon/react/select'
 <Select v-model="city" label="City" :items="cities" />
 ```
 
+For AI coding assistants there are the docs in one file, an MCP server and a skill with the rules of Shapeon. In Claude Code (2.1.275 or newer), the plugin brings the skill and the server:
+
+```sh
+/plugin install shapeon --marketplace onlibs/shapeon
+```
+
+For other assistants: [Working with AI](https://shapeon.onlibs.dev/guide/ai).
+
 ## Work on it
 
 ```sh

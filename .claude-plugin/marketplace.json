@@ -1,0 +1,12 @@
+{
+  "name": "shapeon",
+  "owner": { "name": "onlibs", "url": "https://github.com/onlibs" },
+  "description": "Shapeon for AI coding assistants.",
+  "plugins": [
+    {
+      "name": "shapeon",
+      "source": ".",
+      "description": "Write Shapeon code by its rules: a skill on how to use the components, and the MCP server with the docs."
+    }
+  ]
+}
