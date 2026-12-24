@@ -330,6 +330,18 @@ it('a drawer tells the app once that it closed, and a cancelled close keeps it',
   expect(onOpenChange.mock.calls).toEqual([[true], [false]])
 })
 
+it('a dialog draws its shade only while it is modal, also when that changes while it is open', async () => {
+  const shade = () => document.querySelectorAll('[data-shapeon~=dialog-backdrop]').length
+  await render(<Dialog title="Beside" modal={false} defaultOpen />)
+  await vi.waitFor(() => expect(find('[role=dialog]')).not.toBeNull())
+  expect(shade()).toBe(0)
+  await render(<Dialog title="Beside" defaultOpen />)
+  await vi.waitFor(() => expect(shade()).toBe(1))
+  await render(<Dialog title="Beside" modal={false} defaultOpen />)
+  await vi.waitFor(() => expect(shade()).toBe(0))
+  expect(find('[role=dialog]')).not.toBeNull()
+})
+
 it('a drawer takes its side from the page, and has no backdrop when it is not modal', async () => {
   document.documentElement.dir = 'rtl'
   try {
