@@ -47,6 +47,32 @@ test('the kit page: axe finds nothing in light and dark mode, in every theme', a
   expect(found).toEqual([])
 })
 
+test('the kit page: the trigger of a popover with a tooltip looks like the other buttons', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(
+    !test.info().project.name.startsWith('vue') || browserName !== 'chromium',
+    'One page, one browser.',
+  )
+  await page.goto('/kit.html')
+  const trigger = page.getByRole('button', { name: 'Saralash', exact: true })
+  await expect(trigger).toHaveAttribute('data-shapeon', 'popover-trigger tooltip-trigger')
+  const look = (button: typeof trigger) =>
+    button.evaluate((el) => {
+      const style = getComputedStyle(el)
+      return [style.borderTopWidth, style.borderRadius, style.paddingInlineStart, style.minHeight]
+    })
+  expect(await look(trigger)).toEqual(
+    await look(page.getByRole('button', { name: 'Yuklab olish', exact: true })),
+  )
+  await trigger.click()
+  const panel = page.getByRole('dialog', { name: 'Saralash' })
+  await expect(panel).toHaveAccessibleDescription('Roʻyxatda faqat shular qoladi.')
+  const { violations } = await new AxeBuilder({ page }).include('[role=dialog]').analyze()
+  expect(violations.map(({ id }) => id)).toEqual([])
+})
+
 test('the kit page: a list and a calendar in a dialog open above it, and a pick keeps it', async ({
   page,
   browserName,

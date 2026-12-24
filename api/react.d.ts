@@ -1611,6 +1611,72 @@ interface UsePinInputOptions extends PinInputOptions {
 
 type UsePinInputReturn = PinInputApi<HTMLAttributes<HTMLElement>>;
 
+// @shapeon/react/popover
+
+type Placement = "top" | "top-start" | "top-end" | "bottom" | "bottom-start" | "bottom-end" | "left" | "left-start" | "left-end" | "right" | "right-start" | "right-end";
+
+const Popover: (props: PopoverProps) => ReactNode
+
+interface PopoverApi<Props = Attrs> {
+    open: boolean;
+    setOpen(open: boolean): void;
+    getTriggerProps(): Props;
+    getPositionerProps(): Props;
+    getContentProps(): Props;
+    getTitleProps(): Props;
+    getDescriptionProps(): Props;
+    getCloseProps(): Props;
+}
+
+const PopoverClose: PartComponent<"button">
+
+type PopoverCloseProps = PartProps<"button">;
+
+const PopoverContent: PartComponent<"div", PopoverContentOptions>
+
+type PopoverContentOptions = PopupContentOptions;
+
+type PopoverContentProps = PartProps<"div", PopoverContentOptions>;
+
+const PopoverDescription: PartComponent<"p">
+
+type PopoverDescriptionProps = PartProps<"p">;
+
+interface PopoverOptions extends PopupOptions {
+    placement?: Placement | undefined;
+    modal?: boolean | undefined;
+    closeOnEscape?: boolean | undefined;
+    closeOnInteractOutside?: boolean | undefined;
+    initialFocus?: (() => HTMLElement | null) | undefined;
+    finalFocus?: (() => HTMLElement | null) | undefined;
+}
+
+type PopoverProps = PopoverRootProps & PopoverTexts & Omit<ComponentPropsWithRef<"div">, keyof PopoverRootProps | keyof PopoverTexts>;
+
+function PopoverRoot({ children, api, ...options }: PopoverRootProps): ReactNode;
+
+interface PopoverRootProps extends UsePopoverOptions, GivenApi<UsePopoverReturn> {
+    children?: ReactNode;
+}
+
+const PopoverTitle: PartComponent<"h2">
+
+type PopoverTitleProps = PartProps<"h2">;
+
+const PopoverTrigger: PartComponent<"button">
+
+type PopoverTriggerProps = PartProps<"button">;
+
+type PortalTarget = boolean | HTMLElement | (() => HTMLElement | null);
+
+function usePopover(options?: UsePopoverOptions): UsePopoverReturn;
+
+interface UsePopoverOptions extends PopoverOptions {
+    onOpenChange?: ((open: boolean) => void) | undefined;
+}
+
+type UsePopoverReturn = PopoverApi<HTMLAttributes<HTMLElement>>;
+
 // @shapeon/react/progress
 
 const Progress: PartComponent<"div", ProgressOptions>

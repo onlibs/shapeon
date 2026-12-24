@@ -339,6 +339,8 @@ function connectPagination<Props = Attrs>(options: PaginationOptions, current: n
 
 function connectPinInput<Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined): PinInputApi<Props>;
 
+function connectPopover<Props = Attrs>(service: Service, normalize: Normalize): PopoverApi<Props>;
+
 function connectProgress<Props = Attrs>(id: string, options: ProgressOptions, normalize: Normalize): ProgressApi<Props>;
 
 function connectRadioGroup<Item extends ItemData, Props = Attrs>(service: Service, items: readonly Item[], normalize: Normalize, field: FieldControl | undefined): RadioGroupApi<Item, Props>;
@@ -1233,6 +1235,32 @@ function placed(content: Element): boolean;
 type Placement = "top" | "top-start" | "top-end" | "bottom" | "bottom-start" | "bottom-end" | "left" | "left-start" | "left-end" | "right" | "right-start" | "right-end";
 
 const plain: Normalize
+
+interface PopoverApi<Props = Attrs> {
+    open: boolean;
+    setOpen(open: boolean): void;
+    getTriggerProps(): Props;
+    getPositionerProps(): Props;
+    getContentProps(): Props;
+    getTitleProps(): Props;
+    getDescriptionProps(): Props;
+    getCloseProps(): Props;
+}
+
+const popoverMachine: Machine
+
+function popoverMachineProps(id: string, options: PopoverOptions, onOpenChange: (open: boolean) => void): Defined<Props>;
+
+const popoverOptionKeys: Record<keyof PopoverOptions, true>
+
+interface PopoverOptions extends PopupOptions {
+    placement?: Placement | undefined;
+    modal?: boolean | undefined;
+    closeOnEscape?: boolean | undefined;
+    closeOnInteractOutside?: boolean | undefined;
+    initialFocus?: (() => HTMLElement | null) | undefined;
+    finalFocus?: (() => HTMLElement | null) | undefined;
+}
 
 const popupOptionKeys: Record<keyof PopupOptions, true>
 

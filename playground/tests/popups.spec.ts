@@ -256,3 +256,105 @@ test('a question stays open while it works and when the answer is no', async ({ 
   await expect(log(page)).toHaveText('asked, asked')
   await expect(button(page, 'Erase')).toBeFocused()
 })
+
+test('a popover: focus goes into it and comes back', async ({ page }) => {
+  const trigger = button(page, 'Filters')
+  await trigger.click()
+  const panel = page.getByRole('dialog', { name: 'Filters' })
+  await expect(panel).toHaveAccessibleDescription('Narrow the list.')
+  await expect(panel).not.toHaveAttribute('aria-modal')
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  await expect.poll(() => isNextTo(trigger, panel)).toBe(true)
+  await expect(panel.getByRole('combobox', { name: 'Popover city' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(panel).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('a select in a popover closes first, the popover stays', async ({ page }) => {
+  await button(page, 'Filters').click()
+  const panel = page.getByRole('dialog', { name: 'Filters' })
+  const select = panel.getByRole('combobox', { name: 'Popover city' })
+  await select.click()
+  await expect(page.getByRole('listbox')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('listbox')).toHaveCount(0)
+  await expect(panel).toBeVisible()
+  await select.click()
+  await page.getByRole('option', { name: 'Buxoro' }).click()
+  await expect(select).toHaveText('Buxoro')
+  await expect(panel).toBeVisible()
+  // For two frames after the list closes, a click still counts as one in the list.
+  await page.waitForTimeout(100)
+  await page.mouse.click(5, 5)
+  await expect(panel).toHaveCount(0)
+  await button(page, 'Filters').click()
+  await panel.getByRole('button', { name: 'Apply' }).click()
+  await expect(panel).toHaveCount(0)
+  await expect(log(page)).toHaveText('applied')
+  await expect(button(page, 'Filters')).toBeFocused()
+})
+
+test('Tab goes from the button into the popover, and out to what follows', async ({
+  page,
+  browserName,
+}) => {
+  // Safari moves between buttons only with Option+Tab, unless the user changes that.
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  const trigger = button(page, 'Filters')
+  await trigger.focus()
+  await page.keyboard.press('Enter')
+  const panel = page.getByRole('dialog', { name: 'Filters' })
+  await expect(panel.getByRole('combobox', { name: 'Popover city' })).toBeFocused()
+  await page.keyboard.press(`Shift+${tab}`)
+  await expect(trigger).toBeFocused()
+  await expect(panel).toBeVisible()
+  await page.keyboard.press(tab)
+  await expect(panel.getByRole('combobox', { name: 'Popover city' })).toBeFocused()
+  await page.keyboard.press(tab)
+  await expect(panel.getByRole('button', { name: 'Apply' })).toBeFocused()
+  // The panel is at the end of the page, but the order is that of the button.
+  await page.keyboard.press(tab)
+  await expect(button(page, 'Send link')).toBeFocused()
+  await expect(panel).toHaveCount(0)
+})
+
+test('a modal popover keeps focus inside, and can be controlled', async ({ page, browserName }) => {
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab'
+  const trigger = button(page, 'Send link')
+  const sharing = page.getByTestId('sharing')
+  await trigger.hover()
+  await expect(page.getByRole('tooltip')).toHaveText('Copies a link')
+  await expect(trigger).toHaveAccessibleDescription('Copies a link')
+  await trigger.click()
+  await expect(sharing).toHaveText('true')
+  const panel = page.getByRole('dialog', { name: 'Link' })
+  await expect(panel).toHaveAttribute('aria-modal', 'true')
+  await expect(panel.getByRole('link', { name: 'Open the link' })).toBeFocused()
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press(tab)
+    expect(await panel.evaluate((el) => el.contains(document.activeElement))).toBe(true)
+  }
+  await page.mouse.click(5, 5)
+  await expect(panel).toHaveCount(0)
+  await expect(sharing).toHaveText('false')
+  await trigger.focus()
+  await page.keyboard.press('Enter')
+  await panel.getByRole('button', { name: 'Close link' }).click()
+  await expect(panel).toHaveCount(0)
+  await expect(sharing).toHaveText('false')
+  await expect(trigger).toBeFocused()
+})
+
+test('a popover by hand', async ({ page }) => {
+  const trigger = button(page, 'Hook popover')
+  await trigger.click()
+  const panel = page.getByRole('dialog', { name: 'Hook panel' })
+  await expect.poll(() => isNextTo(trigger, panel)).toBe(true)
+  const [a, b] = [await trigger.boundingBox(), await panel.boundingBox()]
+  expect(b && a && b.y < a.y).toBe(true)
+  await panel.getByRole('button', { name: 'Close by hand' }).click()
+  await expect(panel).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+})

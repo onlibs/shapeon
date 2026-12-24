@@ -1723,6 +1723,84 @@ interface UsePinInputOptions extends PinInputOptions {
 
 type UsePinInputReturn = ComputedRef<PinInputApi<HTMLAttributes>>;
 
+// @shapeon/vue/popover
+
+type Placement = "top" | "top-start" | "top-end" | "bottom" | "bottom-start" | "bottom-end" | "left" | "left-start" | "left-end" | "right" | "right-start" | "right-end";
+
+const Popover: Constructor<{
+    $props: PopoverProps;
+    $slots: PopoverSlots;
+}>
+
+interface PopoverApi<Props = Attrs> {
+    open: boolean;
+    setOpen(open: boolean): void;
+    getTriggerProps(): Props;
+    getPositionerProps(): Props;
+    getContentProps(): Props;
+    getTitleProps(): Props;
+    getDescriptionProps(): Props;
+    getCloseProps(): Props;
+}
+
+const PopoverClose: PartComponent<"button">
+
+type PopoverCloseProps = PartProps<"button">;
+
+const PopoverContent: PartComponent<"div", PopoverContentOptions>
+
+type PopoverContentOptions = PopupContentOptions;
+
+type PopoverContentProps = PartProps<"div", PopoverContentOptions>;
+
+const PopoverDescription: PartComponent<"p">
+
+type PopoverDescriptionProps = PartProps<"p">;
+
+interface PopoverOptions extends PopupOptions {
+    placement?: Placement | undefined;
+    modal?: boolean | undefined;
+    closeOnEscape?: boolean | undefined;
+    closeOnInteractOutside?: boolean | undefined;
+    initialFocus?: (() => HTMLElement | null) | undefined;
+    finalFocus?: (() => HTMLElement | null) | undefined;
+}
+
+type PopoverProps = PopoverRootProps & PopoverTexts & Omit<HTMLAttributes, keyof PopoverRootProps | keyof PopoverTexts>;
+
+const PopoverRoot: Constructor<{
+    $props: PopoverRootProps;
+    $slots: DefaultSlot;
+}>
+
+interface PopoverRootProps extends PopoverOptions, GivenApi<UsePopoverReturn> {
+    "onUpdate:open"?: ((open: boolean) => void) | undefined;
+}
+
+interface PopoverSlots extends DefaultSlot {
+    trigger?: (() => VNodeChild) | undefined;
+    title?: (() => VNodeChild) | undefined;
+    description?: (() => VNodeChild) | undefined;
+}
+
+const PopoverTitle: PartComponent<"h2">
+
+type PopoverTitleProps = PartProps<"h2">;
+
+const PopoverTrigger: PartComponent<"button">
+
+type PopoverTriggerProps = PartProps<"button">;
+
+type PortalTarget = boolean | string | HTMLElement | (() => HTMLElement | null);
+
+function usePopover(options?: MaybeRefOrGetter<UsePopoverOptions>): UsePopoverReturn;
+
+interface UsePopoverOptions extends PopoverOptions {
+    onOpenChange?: ((open: boolean) => void) | undefined;
+}
+
+type UsePopoverReturn = ComputedRef<PopoverApi<HTMLAttributes>>;
+
 // @shapeon/vue/progress
 
 const Progress: PartComponent<"div", ProgressOptions>

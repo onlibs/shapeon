@@ -331,6 +331,9 @@ importers:
       '@zag-js/pin-input':
         specifier: 1.49.0
         version: 1.49.0
+      '@zag-js/popover':
+        specifier: 1.49.0
+        version: 1.49.0
       '@zag-js/radio-group':
         specifier: 1.49.0
         version: 1.49.0
@@ -2618,6 +2621,9 @@ packages:
 
   '@zag-js/pin-input@1.49.0':
     resolution: {integrity: sha512-TTKAr4k2iauCqA2A/X1DGaSRdiOeyQOHHAucfBKywFJ4g5wak++iaqbn8zzN9hrQkfBsKEoMZ0pUNfFbtyGXRA==}
+
+  '@zag-js/popover@1.49.0':
+    resolution: {integrity: sha512-RMt2aTgrwsKh2mLgaoCEQ73q6Mz2nbZ57SeFoK/Tr933TQoCCb1Hf/szNvkS2UvQhh2jPh8il9revBK5dgV6rQ==}
 
   '@zag-js/popper@1.49.0':
     resolution: {integrity: sha512-piGo18LImdILc1T0iKbbYj8vOagozjDKWJdknwxcpRHA35VwDRigzq5raasNwSvwDszTHtxx0HGvQSiwkAWVTg==}
@@ -7230,6 +7236,19 @@ snapshots:
       '@zag-js/anatomy': 1.49.0
       '@zag-js/core': 1.49.0
       '@zag-js/dom-query': 1.49.0
+      '@zag-js/types': 1.49.0
+      '@zag-js/utils': 1.49.0
+
+  '@zag-js/popover@1.49.0':
+    dependencies:
+      '@zag-js/anatomy': 1.49.0
+      '@zag-js/aria-hidden': 1.49.0
+      '@zag-js/core': 1.49.0
+      '@zag-js/dismissable': 1.49.0
+      '@zag-js/dom-query': 1.49.0
+      '@zag-js/focus-trap': 1.49.0
+      '@zag-js/popper': 1.49.0
+      '@zag-js/remove-scroll': 1.49.0
       '@zag-js/types': 1.49.0
       '@zag-js/utils': 1.49.0
 
