@@ -1715,6 +1715,113 @@ it('date picker: text on the server, ISO in the form, a refused day goes back', 
   expect(error).not.toHaveBeenCalled()
 })
 
+it('date picker: a day typed and refused before the last one is shown keeps its text and mark', async () => {
+  stubResizeObserver()
+  await render(<DatePicker label="Deadline" min="2026-01-01" max="2026-12-31" />)
+  const input = find('[data-shapeon~="date-picker-input"]') as HTMLInputElement
+  const enter = () =>
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  // Both in one turn: React renders the first day only after the second is typed.
+  await act(async () => {
+    input.focus()
+    typeInto(input, '12/20/2026')
+    enter()
+    await Promise.resolve()
+    typeInto(input, '01/05/2027')
+    enter()
+  })
+  // The engine writes the text of a new value a frame later.
+  await act(() => new Promise((done) => setTimeout(done, 50)))
+  expect(input.value).toBe('01/05/2027')
+  expect(input.getAttribute('aria-invalid')).toBe('true')
+  expect(input.validationMessage).not.toBe('')
+  expect(find('input[type="hidden"]')).toBeNull()
+})
+
+it('date picker: a text typed right after a day is chosen is not written over', async () => {
+  stubResizeObserver()
+  await render(<DatePicker label="Deadline" />)
+  const input = find('[data-shapeon~="date-picker-input"]') as HTMLInputElement
+  await act(async () => {
+    input.focus()
+    typeInto(input, '12/20/2026')
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    await Promise.resolve()
+    // Before the engine writes the text of that day, a frame later.
+    typeInto(input, '12/2')
+  })
+  await act(() => new Promise((done) => setTimeout(done, 50)))
+  expect(input.value).toBe('12/2')
+})
+
+/** Sets the day of `AppPicker` from a test. */
+let setDay: (day: string) => void = () => {}
+
+/** A picker whose day the app holds, and sets on its own too. */
+function AppPicker() {
+  const [day, set] = useState<string | null>('2026-02-01')
+  setDay = set
+  return (
+    <DatePicker label="Deadline" max="2026-12-31" value={day} onValueChange={(next) => set(next)} />
+  )
+}
+
+/** Sets the day of `StubbornPicker`, which takes no change from the user. */
+let setOwnDay: (day: string) => void = () => {}
+
+function StubbornPicker() {
+  const [day, set] = useState<string | null>('2026-02-01')
+  setOwnDay = set
+  return <DatePicker label="Deadline" value={day} onValueChange={() => {}} />
+}
+
+it('date picker: a day the app refused and then sets on its own is written', async () => {
+  stubResizeObserver()
+  await render(<StubbornPicker />)
+  const input = find('[data-shapeon~="date-picker-input"]') as HTMLInputElement
+  const frame = () => act(() => new Promise((done) => setTimeout(done, 50)))
+  await act(async () => {
+    input.focus()
+    typeInto(input, '01/10/2026')
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  })
+  await frame()
+  // Refused: the text of the app's day comes back.
+  expect(input.value).toBe('02/01/2026')
+  await act(async () => typeInto(input, '1'))
+  await act(async () => setOwnDay('2026-01-10'))
+  await frame()
+  expect(input.value).toBe('01/10/2026')
+})
+
+it('date picker: a day the app sets again later clears a refusal', async () => {
+  stubResizeObserver()
+  await render(<AppPicker />)
+  const input = find('[data-shapeon~="date-picker-input"]') as HTMLInputElement
+  const enter = () =>
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  const frame = () => act(() => new Promise((done) => setTimeout(done, 50)))
+  // A day the user chose, then one the app sets on its own.
+  await act(async () => {
+    input.focus()
+    typeInto(input, '01/10/2026')
+    enter()
+  })
+  await frame()
+  await act(async () => setDay('2026-03-01'))
+  await frame()
+  // Refused, then the app sets the first day again: the value changed, the text goes with it.
+  await act(async () => {
+    typeInto(input, '01/05/2027')
+    enter()
+  })
+  expect(input.getAttribute('aria-invalid')).toBe('true')
+  await act(async () => setDay('2026-01-10'))
+  await frame()
+  expect(input.getAttribute('aria-invalid')).toBeNull()
+  expect(input.value).toBe('01/10/2026')
+})
+
 it('file upload: on the server, and in a field', async () => {
   const tree = (
     <form>

@@ -10,6 +10,7 @@ import {
   connectDatePicker,
   type DatePickerApi,
   type DateRange,
+  dateMoment,
   datePickerDays,
   datePickerMachine,
   datePickerMachineProps,
@@ -156,7 +157,7 @@ function useEngine(range: boolean, options: MaybeRefOrGetter<EngineOptions>): Pi
     if (same(next, value.value)) return
     own.value = next
     ;(toValue(options).onValueChange as ((value: Value) => void) | undefined)?.(next)
-    refused.value++
+    refused.value = dateMoment()
   }
   const texts = useTexts()
   const settings = () => {
@@ -204,7 +205,7 @@ function useEngine(range: boolean, options: MaybeRefOrGetter<EngineOptions>): Pi
       ),
     ),
   )
-  watch(refused, () => nextTick(() => restoreDateText(service)), { flush: 'post' })
+  watch(refused, (at) => nextTick(() => restoreDateText(service, at)), { flush: 'post' })
   // A value from the app while half a range is chosen: the app's value wins.
   watch(
     () => JSON.stringify(value.value),
@@ -239,7 +240,7 @@ function useEngine(range: boolean, options: MaybeRefOrGetter<EngineOptions>): Pi
           draft.value = null
           const { defaultValue } = toValue(options)
           change(((defaultValue !== undefined ? defaultValue : first) as Value) ?? null)
-          refused.value++
+          refused.value = dateMoment()
         },
       }),
       { current: false },

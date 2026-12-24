@@ -533,6 +533,26 @@ it('steps go in order, and a step given from outside is brought into range', asy
   expect(find('[data-shapeon~=steps-list]').getAttribute('aria-label')).toBe('Steps')
 })
 
+it('date picker: a day typed and refused right after another keeps its text and mark', async () => {
+  stubResizeObserver()
+  await render(() => h(DatePicker, { label: 'Deadline', min: '2026-01-01', max: '2026-12-31' }))
+  const input = find('[data-shapeon~="date-picker-input"]') as HTMLInputElement
+  const type = (text: string) => {
+    input.value = text
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  }
+  input.focus()
+  // Both before Vue renders the first day.
+  type('12/20/2026')
+  type('01/05/2027')
+  // The engine writes the text of a new value a moment later.
+  await new Promise((done) => setTimeout(done, 50))
+  expect(input.value).toBe('01/05/2027')
+  expect(input.getAttribute('aria-invalid')).toBe('true')
+  expect(input.validationMessage).not.toBe('')
+})
+
 it('the layer of a dialog is behind its window, also when the app opens it', async () => {
   const open = ref(false)
   await render(() => h(Dialog, { open: open.value, title: 'Title' }, { default: () => 'Text' }))
