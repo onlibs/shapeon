@@ -157,3 +157,44 @@ test('the kit page: the clear button of a select lies before its chevron, and th
   await expect(page.getByRole('listbox')).toHaveCount(0)
   await expect(trigger).toBeFocused()
 })
+
+test('the kit page: a disabled control fades as a whole, once, also a box with an input inside', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(
+    !test.info().project.name.startsWith('vue') || browserName !== 'chromium',
+    'One page, one browser.',
+  )
+  await page.goto('/kit.html')
+  const card = page.locator('section', { hasText: 'Oʻchiq maydonlar' })
+  // `input` alone: the input inside a PasswordInput is an `input` too.
+  const look = (part: string) =>
+    card
+      .locator(part === 'input' ? '[data-shapeon="input"]' : `[data-shapeon~="${part}"]`)
+      .evaluate((el) => {
+        const fade = (node: Element) => Number(getComputedStyle(node).opacity)
+        // How faded the parts inside are, counting every box around them up to the control.
+        const inside = [...el.querySelectorAll('input:not([type=hidden]), button')].map((node) => {
+          let total = 1
+          for (let at: Element | null = node; at && at !== el; at = at.parentElement)
+            total *= fade(at)
+          return total
+        })
+        return { box: fade(el), cursor: getComputedStyle(el).cursor, inside }
+      })
+  for (const part of ['input', 'select-trigger']) {
+    expect(await look(part), part).toMatchObject({ box: 0.55, cursor: 'not-allowed' })
+  }
+  for (const part of [
+    'combobox-control',
+    'date-picker-control',
+    'number-input-control',
+    'password-input-root',
+  ]) {
+    const { box, cursor, inside } = await look(part)
+    expect({ box, cursor }, part).toEqual({ box: 0.55, cursor: 'not-allowed' })
+    expect(inside.length, part).toBeGreaterThan(0)
+    for (const fade of inside) expect(fade, part).toBe(1)
+  }
+})
