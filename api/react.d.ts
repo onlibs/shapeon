@@ -821,6 +821,7 @@ const Dialog: (props: DialogProps) => ReactNode
 
 interface DialogApi<Props = Attrs> {
     open: boolean;
+    modal: boolean;
     setOpen(open: boolean): void;
     getTriggerProps(): Props;
     getBackdropProps(): Props;

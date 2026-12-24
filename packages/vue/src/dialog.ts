@@ -144,7 +144,7 @@ export interface DialogBackdropOptions {
 
 export type DialogBackdropProps = PartProps<'div', DialogBackdropOptions>
 
-/** The layer between the page and the dialog. */
+/** The layer between the page and the dialog. Only with a modal dialog. */
 export const DialogBackdrop: PartComponent<'div', DialogBackdropOptions> = /* @__PURE__ */ define(
   'DialogBackdrop',
   { portal: anyProp },
@@ -162,8 +162,9 @@ export const DialogBackdrop: PartComponent<'div', DialogBackdropOptions> = /* @_
       if (layer.compareDocumentPosition(window) & Node.DOCUMENT_POSITION_PRECEDING)
         window.before(layer)
     }
+    // A dialog that leaves the page usable has nothing between them.
     return () =>
-      presence.present.value
+      presence.present.value && dialog.value.modal
         ? renderPortal(props.portal as PortalTarget | undefined, mounted.value, () =>
             renderPart(
               'div',

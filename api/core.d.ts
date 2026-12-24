@@ -667,6 +667,7 @@ function deprecated<Fn extends (...args: never[]) => unknown>(old: string, now: 
 
 interface DialogApi<Props = Attrs> {
     open: boolean;
+    modal: boolean;
     setOpen(open: boolean): void;
     getTriggerProps(): Props;
     getBackdropProps(): Props;

@@ -554,6 +554,20 @@ it('date picker: a day typed and refused right after another keeps its text and 
   expect(input.validationMessage).not.toBe('')
 })
 
+it('a dialog draws its shade only while it is modal, also when that changes while it is open', async () => {
+  const shade = () => document.querySelectorAll('[data-shapeon~=dialog-backdrop]').length
+  const modal = ref(false)
+  await render(() => h(Dialog, { title: 'Beside', modal: modal.value, defaultOpen: true }))
+  await vi.waitFor(() => expect(find('[role=dialog]')).not.toBeNull())
+  await nextTick()
+  expect(shade()).toBe(0)
+  modal.value = true
+  await vi.waitFor(() => expect(shade()).toBe(1))
+  modal.value = false
+  await vi.waitFor(() => expect(shade()).toBe(0))
+  expect(find('[role=dialog]')).not.toBeNull()
+})
+
 it('the layer of a dialog is behind its window, also when the app opens it', async () => {
   const open = ref(false)
   await render(() => h(Dialog, { open: open.value, title: 'Title' }, { default: () => 'Text' }))

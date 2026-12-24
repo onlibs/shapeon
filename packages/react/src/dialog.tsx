@@ -92,7 +92,7 @@ export interface DialogBackdropOptions {
 
 export type DialogBackdropProps = PartProps<'div', DialogBackdropOptions>
 
-/** The layer between the page and the dialog. */
+/** The layer between the page and the dialog. Only with a modal dialog. */
 export const DialogBackdrop: PartComponent<'div', DialogBackdropOptions> =
   /* @__PURE__ */ definePart<'div', DialogBackdropOptions>(
     'DialogBackdrop',
@@ -100,7 +100,8 @@ export const DialogBackdrop: PartComponent<'div', DialogBackdropOptions> =
       const dialog = useDialogContext('DialogBackdrop')
       const presence = usePresence(dialog.open)
       const merged = useMergedRef(ref, presence.ref)
-      if (!presence.present) return null
+      // A dialog that leaves the page usable has nothing between them.
+      if (!presence.present || !dialog.modal) return null
       return (
         <Portal target={(portal as PortalTarget | undefined) ?? true}>
           {renderPart('div', props, { ...dialog.getBackdropProps(), hidden: false }, merged)}

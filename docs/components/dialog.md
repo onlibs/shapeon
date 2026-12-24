@@ -46,7 +46,7 @@ Use `Dialog` for a task that needs attention before going on: editing a record, 
 
 ### Your own trigger
 
-`DialogTrigger` takes `as`, so another component can open the dialog: `<DialogTrigger as={Button}>`. In the parts, the title and description are `DialogTitle` and `DialogDescription`, and `DialogBackdrop` is the shade behind.
+`DialogTrigger` takes `as`, so another component can open the dialog: `<DialogTrigger as={Button}>`. In the parts, the title and description are `DialogTitle` and `DialogDescription`, and `DialogBackdrop` is the shade behind, drawn only while the dialog is modal.
 
 ### Focus
 

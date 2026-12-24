@@ -69,6 +69,8 @@ export function dialogMachineProps(
 export interface DialogApi<Props = Attrs> {
   /** Whether the dialog is open. */
   open: boolean
+  /** Whether it blocks the page behind; only then is there a backdrop. */
+  modal: boolean
   /** Opens or closes the dialog. */
   setOpen(open: boolean): void
   getTriggerProps(): Props
@@ -88,6 +90,7 @@ export function connectDialog<Props = Attrs>(
   const part = partsOf<Props>('dialog', normalize)
   return {
     open: api.open,
+    modal: api.modal,
     setOpen: api.setOpen,
     getTriggerProps: () => part('trigger', api.getTriggerProps()),
     getBackdropProps: () => part('backdrop', api.getBackdropProps()),
