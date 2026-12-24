@@ -22,6 +22,14 @@ import { MultiSelect } from '@shapeon/vue/multi-select'
 import { NumberInput } from '@shapeon/vue/number-input'
 import { Pagination } from '@shapeon/vue/pagination'
 import { PinInput } from '@shapeon/vue/pin-input'
+import {
+  PopoverClose,
+  PopoverContent,
+  PopoverDescription,
+  PopoverRoot,
+  PopoverTitle,
+  PopoverTrigger,
+} from '@shapeon/vue/popover'
 import { Progress } from '@shapeon/vue/progress'
 import { RadioGroup } from '@shapeon/vue/radio-group'
 import { Select } from '@shapeon/vue/select'
@@ -201,6 +209,16 @@ const page = ref(3)
             <div class="row">
               <Menu :as="Button" :items="actions">Amallar</Menu>
               <Tooltip :as="Button" content="Buyurtmani PDF qilib yuklab olish">Yuklab olish</Tooltip>
+              <PopoverRoot>
+                <Tooltip :as="PopoverTrigger" content="Roʻyxatni saralash">Saralash</Tooltip>
+                <PopoverContent>
+                  <PopoverTitle>Saralash</PopoverTitle>
+                  <PopoverDescription>Roʻyxatda faqat shular qoladi.</PopoverDescription>
+                  <Checkbox default-checked>Toʻlangan</Checkbox>
+                  <Checkbox>Yuborilgan</Checkbox>
+                  <PopoverClose>Qoʻllash</PopoverClose>
+                </PopoverContent>
+              </PopoverRoot>
               <Dialog trigger="Oynani ochish" title="Manzilni oʻzgartirish" description="Yangi manzil keyingi buyurtmadan boshlab ishlaydi.">
                 <Field label="Manzil">
                   <Input name="address" placeholder="Koʻcha, uy" />

@@ -18,7 +18,8 @@
     [data-shapeon~="multi-select-content"],
     [data-shapeon~="menu-content"],
     [data-shapeon~="date-picker-content"],
-    [data-shapeon~="dialog-content"]
+    [data-shapeon~="dialog-content"],
+    [data-shapeon~="popover-content"]
   ):focus-visible {
     outline: none;
   }
@@ -117,7 +118,11 @@
     [data-shapeon~="button"],
     [data-shapeon~="file-upload-trigger"],
     [data-shapeon="dialog-trigger"],
-    [data-shapeon="dialog-close"]
+    [data-shapeon="dialog-trigger tooltip-trigger"],
+    [data-shapeon="dialog-close"],
+    [data-shapeon="popover-trigger"],
+    [data-shapeon="popover-trigger tooltip-trigger"],
+    [data-shapeon="popover-close"]
   ) {
     display: inline-flex;
     align-items: center;
@@ -147,7 +152,11 @@
     [data-shapeon~="button"],
     [data-shapeon~="file-upload-trigger"],
     [data-shapeon="dialog-trigger"],
-    [data-shapeon="dialog-close"]
+    [data-shapeon="dialog-trigger tooltip-trigger"],
+    [data-shapeon="dialog-close"],
+    [data-shapeon="popover-trigger"],
+    [data-shapeon="popover-trigger tooltip-trigger"],
+    [data-shapeon="popover-close"]
   ):hover:not([data-disabled], [data-loading]) {
     background-image: linear-gradient(var(--shapeon-color-hover), var(--shapeon-color-hover));
   }
@@ -633,6 +642,44 @@
     animation: shapeon-fade-out var(--shapeon-duration) forwards;
   }
 
+  /* ---- Popover ---- */
+
+  :where([data-shapeon~="popover-content"]) {
+    display: grid;
+    gap: calc(var(--shapeon-space) * 2);
+    inline-size: max-content;
+    max-inline-size: min(22rem, calc(100vw - var(--shapeon-space) * 8));
+    max-block-size: var(--shapeon-available-height, none);
+    overflow: auto;
+    padding: calc(var(--shapeon-space) * 4);
+    border: 1px solid var(--shapeon-color-border);
+    border-radius: var(--shapeon-radius-lg);
+    background-color: var(--shapeon-color-surface);
+    color: var(--shapeon-color-fg);
+    font-size: var(--shapeon-text-md);
+    box-shadow: var(--shapeon-shadow-lg);
+    outline: none;
+    animation: shapeon-pop-in var(--shapeon-duration) ease-out;
+  }
+  :where([data-shapeon~="popover-content"])[data-state="closed"] {
+    animation: shapeon-pop-out var(--shapeon-duration) ease-in forwards;
+  }
+  /* Like in a dialog: a button right inside, not in a row of its own, goes to the end. */
+  :where([data-shapeon~="popover-content"])
+    > :where([data-shapeon~="button"], [data-shapeon="popover-close"]) {
+    justify-self: end;
+  }
+  :where([data-shapeon~="popover-title"]) {
+    margin: 0;
+    font-size: var(--shapeon-text-md);
+    font-weight: var(--shapeon-weight-strong);
+  }
+  :where([data-shapeon~="popover-description"]) {
+    margin: 0;
+    color: var(--shapeon-color-fg-muted);
+    font-size: var(--shapeon-text-sm);
+  }
+
   /* ---- Dialog ---- */
 
   :where([data-shapeon~="dialog-backdrop"]) {
@@ -661,6 +708,7 @@
     [data-shapeon~="combobox-content"],
     [data-shapeon~="date-picker-content"],
     [data-shapeon~="menu-content"],
+    [data-shapeon~="popover-content"],
     [data-shapeon~="tooltip-content"]
   ) {
     z-index: var(--shapeon-popup-z-index, calc(var(--shapeon-dialog-z-index, 50) + 10));

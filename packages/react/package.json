@@ -138,6 +138,11 @@
       "types": "./dist/pin-input.d.ts",
       "import": "./dist/pin-input.js"
     },
+    "./popover": {
+      "@shapeon/source": "./src/popover.tsx",
+      "types": "./dist/popover.d.ts",
+      "import": "./dist/popover.js"
+    },
     "./progress": {
       "@shapeon/source": "./src/progress.tsx",
       "types": "./dist/progress.d.ts",
@@ -315,6 +320,10 @@
       "./pin-input": {
         "types": "./dist/pin-input.d.ts",
         "import": "./dist/pin-input.js"
+      },
+      "./popover": {
+        "types": "./dist/popover.d.ts",
+        "import": "./dist/popover.js"
       },
       "./progress": {
         "types": "./dist/progress.d.ts",

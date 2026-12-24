@@ -18,9 +18,18 @@ import {
   MenuTrigger,
   useMenu,
 } from '@shapeon/vue/menu'
+import {
+  Popover,
+  PopoverClose,
+  PopoverContent,
+  PopoverRoot,
+  PopoverTrigger,
+  usePopover,
+} from '@shapeon/vue/popover'
+import { Select } from '@shapeon/vue/select'
 import { Tooltip, useTooltip } from '@shapeon/vue/tooltip'
 import { ref } from 'vue'
-import { actions, slowAnswers } from '../data'
+import { actions, cities, slowAnswers } from '../data'
 
 const log = ref<string[]>([])
 const add = (text: string) => log.value.push(text)
@@ -30,6 +39,8 @@ const removing = ref(false)
 const error = ref('')
 const hookMenu = useMenu({ placement: 'top-start' })
 const hookTooltip = useTooltip()
+const hookPopover = usePopover({ placement: 'top' })
+const sharing = ref(false)
 
 const answer = slowAnswers()
 async function erase() {
@@ -143,7 +154,28 @@ async function erase() {
         <p role="alert">{{ error }}</p>
       </ConfirmDialog>
     </div>
+    <div class="row">
+      <Popover trigger="Filters" title="Filters" description="Narrow the list.">
+        <Select label="Popover city" :items="cities" placeholder="Choose" />
+        <PopoverClose @click="add('applied')">Apply</PopoverClose>
+      </Popover>
+      <PopoverRoot v-model:open="sharing" modal>
+        <Tooltip :as="PopoverTrigger" content="Copies a link">Send link</Tooltip>
+        <PopoverContent aria-label="Link">
+          <a href="#shared">Open the link</a>
+          <PopoverClose aria-label="Close link">×</PopoverClose>
+        </PopoverContent>
+      </PopoverRoot>
+      <button v-bind="hookPopover.getTriggerProps()">Hook popover</button>
+      <div v-if="hookPopover.open" v-bind="hookPopover.getPositionerProps()">
+        <div v-bind="hookPopover.getContentProps()">
+          <h2 v-bind="hookPopover.getTitleProps()">Hook panel</h2>
+          <button type="button" v-bind="hookPopover.getCloseProps()">Close by hand</button>
+        </div>
+      </div>
+    </div>
     <output data-testid="log">{{ log.join(', ') }}</output>
+    <output data-testid="sharing">{{ String(sharing) }}</output>
     <output data-testid="view">{{ JSON.stringify({ grid, size }) }}</output>
   </section>
 </template>

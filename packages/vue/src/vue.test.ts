@@ -36,6 +36,7 @@ import { MultiSelect, useMultiSelect } from './multi-select'
 import { NumberInput, NumberInputRoot, useNumberInput } from './number-input'
 import { Pagination, usePagination } from './pagination'
 import { PinInput, usePinInput } from './pin-input'
+import { Popover, PopoverClose, usePopover } from './popover'
 import { Progress } from './progress'
 import { RadioGroup, useRadioGroup } from './radio-group'
 import { Select, useSelect } from './select'
@@ -98,6 +99,7 @@ it('renders on the server without warnings, popups closed', async () => {
         h(Menu, { items, defaultOpen: true }, () => 'Menu'),
         h(Tooltip, { content: 'Hint', defaultOpen: true }, () => 'Tooltip'),
         h(ConfirmDialog, { trigger: 'Ask', title: 'Sure?', defaultOpen: true }),
+        h(Popover, { trigger: 'Info', title: 'Info', defaultOpen: true }),
         h(Input, { defaultValue: 'First' }),
         h(Alert, { type: 'error', title: 'No place left' }),
         h(Toaster),
@@ -408,6 +410,34 @@ it('a question stays open when its work fails, and the app hears about it', asyn
   expect(String(failed.mock.calls[0]?.[0])).toContain('Offline')
   expect(update).not.toHaveBeenCalled()
   expect(find('[data-shapeon~=confirm-dialog-confirm]').hasAttribute('data-loading')).toBe(false)
+})
+
+it('a popover is named by its title, its close button by its own words', async () => {
+  stubResizeObserver()
+  const update = vi.fn()
+  await render(() =>
+    h(
+      Popover,
+      { trigger: 'Filters', title: 'Filters', description: 'Pick some.', 'onUpdate:open': update },
+      { default: () => h(PopoverClose, null, () => 'Done') },
+    ),
+  )
+  const trigger = find('[data-shapeon~=popover-trigger]')
+  expect(trigger.getAttribute('aria-haspopup')).toBe('dialog')
+  expect(trigger.getAttribute('aria-expanded')).toBe('false')
+  trigger.click()
+  await vi.waitFor(() => expect(find('[role=dialog]')).not.toBeNull())
+  const panel = find('[role=dialog]')
+  expect(panel.dataset.shapeon).toBe('popover-content')
+  expect(trigger.getAttribute('aria-controls')).toBe(panel.id)
+  const name = (attr: string) => document.getElementById(String(panel.getAttribute(attr)))
+  expect(name('aria-labelledby')?.textContent).toBe('Filters')
+  expect(name('aria-describedby')?.textContent).toBe('Pick some.')
+  const close = find('[data-shapeon~=popover-close]')
+  expect(close.hasAttribute('aria-label')).toBe(false)
+  close.click()
+  await vi.waitFor(() => expect(find('[role=dialog]')).toBeNull())
+  expect(update.mock.calls).toEqual([[true], [false]])
 })
 
 it('the layer of a dialog is behind its window, also when the app opens it', async () => {
@@ -1857,6 +1887,7 @@ it('takes the api of its hook in every component with state, saying nothing', as
       day: useDatePicker({ name: 'day' }),
       stay: useDateRangePicker({ startName: 'from' }),
       dialog: useDialog({}),
+      popover: usePopover({}),
       files: useFileUpload({ name: 'files', maxFiles: 3 }),
       mask: useMaskInput({ mask: '##-##' }),
       menu: useMenu({}),
@@ -1877,6 +1908,7 @@ it('takes the api of its hook in every component with state, saying nothing', as
       h(DatePicker, { api: apis.day, label: 'Day' }),
       h(DateRangePicker, { api: apis.stay, label: 'Stay' }),
       h(Dialog, { api: apis.dialog, title: 'Dialog' }),
+      h(Popover, { api: apis.popover, title: 'Popover' }),
       h(FileUpload, { api: apis.files, label: 'Files' }),
       h(MaskInput, { api: apis.mask, 'aria-label': 'Code' }),
       h(Menu, { api: apis.menu, items }, () => 'Menu'),

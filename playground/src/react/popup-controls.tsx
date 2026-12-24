@@ -17,9 +17,18 @@ import {
   MenuTrigger,
   useMenu,
 } from '@shapeon/react/menu'
+import {
+  Popover,
+  PopoverClose,
+  PopoverContent,
+  PopoverRoot,
+  PopoverTrigger,
+  usePopover,
+} from '@shapeon/react/popover'
+import { Select } from '@shapeon/react/select'
 import { Tooltip, useTooltip } from '@shapeon/react/tooltip'
 import { useState } from 'react'
-import { actions, slowAnswers } from '../data'
+import { actions, cities, slowAnswers } from '../data'
 
 function HookMenu({ onSelect }: { onSelect: (name: string) => void }) {
   const menu = useMenu({ placement: 'top-start' })
@@ -55,6 +64,25 @@ function HookTooltip() {
   )
 }
 
+function HookPopover() {
+  const popover = usePopover({ placement: 'top' })
+  return (
+    <>
+      <button {...popover.getTriggerProps()}>Hook popover</button>
+      {popover.open && (
+        <div {...popover.getPositionerProps()}>
+          <div {...popover.getContentProps()}>
+            <h2 {...popover.getTitleProps()}>Hook panel</h2>
+            <button type="button" {...popover.getCloseProps()}>
+              Close by hand
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
+
 const answer = slowAnswers()
 
 export function Popups() {
@@ -64,6 +92,7 @@ export function Popups() {
   const [size, setSize] = useState<number | null>(1)
   const [removing, setRemoving] = useState(false)
   const [error, setError] = useState('')
+  const [sharing, setSharing] = useState(false)
   return (
     <section aria-label="Popups">
       <h2>Menu, Tooltip, ConfirmDialog</h2>
@@ -176,7 +205,24 @@ export function Popups() {
           <p role="alert">{error}</p>
         </ConfirmDialog>
       </div>
+      <div className="row">
+        <Popover trigger="Filters" title="Filters" description="Narrow the list.">
+          <Select label="Popover city" items={cities} placeholder="Choose" />
+          <PopoverClose onClick={() => add('applied')}>Apply</PopoverClose>
+        </Popover>
+        <PopoverRoot modal open={sharing} onOpenChange={setSharing}>
+          <Tooltip as={PopoverTrigger} content="Copies a link">
+            Send link
+          </Tooltip>
+          <PopoverContent aria-label="Link">
+            <a href="#shared">Open the link</a>
+            <PopoverClose aria-label="Close link">×</PopoverClose>
+          </PopoverContent>
+        </PopoverRoot>
+        <HookPopover />
+      </div>
       <output data-testid="log">{log.join(', ')}</output>
+      <output data-testid="sharing">{String(sharing)}</output>
       <output data-testid="view">{JSON.stringify({ grid, size })}</output>
     </section>
   )

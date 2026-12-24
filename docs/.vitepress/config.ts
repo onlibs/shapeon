@@ -115,6 +115,7 @@ export default defineConfig({
             { text: 'Dialog', link: '/components/dialog' },
             { text: 'ConfirmDialog', link: '/components/confirm-dialog' },
             { text: 'Menu', link: '/components/menu' },
+            { text: 'Popover', link: '/components/popover' },
             { text: 'Tooltip', link: '/components/tooltip' },
             { text: 'Toast', link: '/components/toast' },
             { text: 'Alert', link: '/components/alert' },

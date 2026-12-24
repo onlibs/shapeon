@@ -25,7 +25,7 @@ const snapshot = async (page: Page) => {
         // The id of a popup that is not on the page now.
         .map((word) =>
           word.replace(
-            /^(select|combobox|datepicker|dialog|menu|tooltip|tabs):(:\w+:|[^:]+)/,
+            /^(select|combobox|datepicker|dialog|menu|popover|tooltip|tabs):(:\w+:|[^:]+)/,
             '$1',
           ),
         )
@@ -108,6 +108,10 @@ const states: Record<string, (page: Page) => Promise<void>> = {
     await page.getByRole('button', { name: 'View' }).click()
     await page.getByRole('menuitem', { name: 'Share' }).click()
     await expect(page.getByRole('menuitem', { name: 'Email' })).toBeInViewport()
+  },
+  'popover open': async (page) => {
+    await page.getByRole('button', { name: 'Filters', exact: true }).click()
+    await expect(page.getByRole('combobox', { name: 'Popover city' })).toBeFocused()
   },
   'tooltip open': async (page) => {
     await page.getByRole('button', { name: 'Keep' }).hover()

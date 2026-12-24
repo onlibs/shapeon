@@ -37,6 +37,7 @@ import {
 } from './number-input'
 import { Pagination, usePagination } from './pagination'
 import { PinInput, type UsePinInputReturn, usePinInput } from './pin-input'
+import { Popover, PopoverClose, usePopover } from './popover'
 import { Progress } from './progress'
 import { RadioGroup, useRadioGroup } from './radio-group'
 import { Select, type UseSelectReturn, useSelect } from './select'
@@ -102,6 +103,7 @@ it('renders on the server without warnings, popups closed', () => {
         Tooltip
       </Tooltip>
       <ConfirmDialog trigger="Ask" title="Sure?" defaultOpen />
+      <Popover trigger="Info" title="Info" defaultOpen />
       <Alert type="error" title="No place left" />
       <Toaster />
       <Toaster portal={false} label="In place" />
@@ -256,6 +258,31 @@ it('a question closes only for the same opening, and once', async () => {
   await act(async () => confirm().click())
   await act(async () => finish())
   expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false)
+})
+
+it('a popover is named by its title, its close button by its own words', async () => {
+  stubResizeObserver()
+  const onOpenChange = vi.fn()
+  await render(
+    <Popover trigger="Filters" title="Filters" description="Pick some." onOpenChange={onOpenChange}>
+      <PopoverClose>Done</PopoverClose>
+    </Popover>,
+  )
+  const trigger = find('[data-shapeon~=popover-trigger]')
+  expect(trigger.getAttribute('aria-haspopup')).toBe('dialog')
+  expect(trigger.getAttribute('aria-expanded')).toBe('false')
+  await act(async () => trigger.click())
+  const panel = find('[role=dialog]')
+  expect(panel.dataset.shapeon).toBe('popover-content')
+  expect(trigger.getAttribute('aria-controls')).toBe(panel.id)
+  const name = (attr: string) => document.getElementById(String(panel.getAttribute(attr)))
+  expect(name('aria-labelledby')?.textContent).toBe('Filters')
+  expect(name('aria-describedby')?.textContent).toBe('Pick some.')
+  const close = find('[data-shapeon~=popover-close]')
+  expect(close.hasAttribute('aria-label')).toBe(false)
+  await act(async () => close.click())
+  expect(onOpenChange.mock.calls).toEqual([[true], [false]])
+  await vi.waitFor(() => expect(find('[role=dialog]')).toBeNull())
 })
 
 it('a hint does not change that its button is disabled', async () => {
@@ -1724,6 +1751,7 @@ function AllGiven() {
       <DatePicker api={useDatePicker({ name: 'day' })} label="Day" />
       <DateRangePicker api={useDateRangePicker({ startName: 'from' })} label="Stay" />
       <Dialog api={useDialog({})} title="Dialog" />
+      <Popover api={usePopover({})} title="Popover" />
       <FileUpload api={useFileUpload({ name: 'files', maxFiles: 3 })} label="Files" />
       <MaskInput api={useMaskInput({ mask: '##-##' })} aria-label="Code" />
       <Menu api={useMenu({})} items={items}>
