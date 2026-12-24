@@ -11,6 +11,7 @@ import {
   ref,
   shallowRef,
   type VNodeChild,
+  watch,
 } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { Accordion } from './accordion'
@@ -1945,6 +1946,55 @@ it('combobox: the label stays when results leave its item out, and Escape gives 
   await vi.waitFor(() => expect(input.value).toBe('One'))
   expect(change).not.toHaveBeenCalled()
   expect(warn).not.toHaveBeenCalled()
+})
+
+it('combobox: Enter right after results from a server came picks the first, before the engine highlights it', async () => {
+  stubResizeObserver()
+  const settle = () => new Promise((done) => setTimeout(done, 50))
+  const highlighted = () => find('[role=option][data-highlighted]')?.textContent
+  /** Types, then results come and Enter goes in the same moment: before the engine's highlight. */
+  const enterAsResultsCome = async (results: typeof items, loading: boolean) => {
+    const change = vi.fn()
+    const shown = shallowRef(items)
+    const busy = ref(false)
+    // One combobox on the page at a time.
+    app?.unmount()
+    document.body.innerHTML = ''
+    await render(() =>
+      h(Combobox, {
+        label: 'Found',
+        items: shown.value,
+        filter: false,
+        loading: busy.value,
+        'onUpdate:modelValue': change,
+      }),
+    )
+    const input = find('[role="combobox"]') as HTMLInputElement
+    input.focus()
+    input.value = 'Tw'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle()
+    // The engine highlighted the first of the items before the results.
+    expect(highlighted()).toBe('One')
+    // After the render of the results; the engine highlights a moment later.
+    const stop = watch(
+      shown,
+      () => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })),
+      { flush: 'post' },
+    )
+    busy.value = loading
+    shown.value = results
+    await settle()
+    stop()
+    return change
+  }
+  // The results left the highlighted item out: Enter picks their first, as in a search box.
+  expect(await enterAsResultsCome(items.slice(1), false)).toHaveBeenCalledWith(
+    2,
+    expect.objectContaining({ item: items[1] }),
+  )
+  // More results are on their way: the list on the page is for a text typed before.
+  expect(await enterAsResultsCome(items.slice(1), true)).not.toHaveBeenCalled()
 })
 
 it('works on the state of its hook, from outside', async () => {

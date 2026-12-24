@@ -1,4 +1,5 @@
 import { act, type ComponentProps, createRef, type ReactNode, StrictMode, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -1932,6 +1933,112 @@ it('combobox: the label stays when results leave its item out, and Escape gives 
   await vi.waitFor(() => expect(input.value).toBe('One'))
   expect(change).not.toHaveBeenCalled()
   expect(error).not.toHaveBeenCalled()
+})
+
+it('combobox: Enter right after results from a server came picks the first, before the engine highlights it', async () => {
+  stubResizeObserver()
+  const settle = () => act(() => new Promise((done) => setTimeout(done, 50)))
+  const highlighted = () => find('[role=option][data-highlighted]')?.textContent
+  /** Types, then results come and Enter goes in the same moment: before the engine's highlight. */
+  const enterAsResultsCome = async (results: typeof items, loading: boolean) => {
+    const change = vi.fn()
+    const view = (shown: typeof items, busy: boolean) => (
+      <StrictMode>
+        <Combobox
+          key={String(loading)}
+          label="Found"
+          items={shown}
+          filter={false}
+          loading={busy}
+          onValueChange={change}
+        />
+      </StrictMode>
+    )
+    await act(async () => root.render(view(items, false)))
+    const input = find('[role="combobox"]') as HTMLInputElement
+    await act(async () => {
+      input.focus()
+      typeInto(input, 'Tw')
+    })
+    await settle()
+    // The engine highlighted the first of the items before the results.
+    expect(highlighted()).toBe('One')
+    act(() => {
+      flushSync(() => root.render(view(results, loading)))
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    })
+    await settle()
+    return change
+  }
+  // The results left the highlighted item out: Enter picks their first, as in a search box.
+  expect(await enterAsResultsCome(items.slice(1), false)).toHaveBeenCalledWith(
+    2,
+    expect.objectContaining({ item: items[1] }),
+  )
+  // More results are on their way: the list on the page is for a text typed before.
+  expect(await enterAsResultsCome(items.slice(1), true)).not.toHaveBeenCalled()
+})
+
+it('combobox: a list opened again, not typed in, keeps its value on an Enter as results come', async () => {
+  stubResizeObserver()
+  const change = vi.fn()
+  const view = (shown: typeof items) => (
+    <StrictMode>
+      <Combobox
+        label="Found"
+        items={shown}
+        filter={false}
+        defaultValue={1}
+        onValueChange={change}
+      />
+    </StrictMode>
+  )
+  await act(async () => root.render(view(items)))
+  const input = find('[role="combobox"]') as HTMLInputElement
+  // Typed once, then left: the list closes with the value's label in the input.
+  await act(async () => {
+    input.focus()
+    typeInto(input, 'On')
+  })
+  await act(async () => {
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  })
+  await act(() => new Promise((done) => setTimeout(done, 50)))
+  expect(input.value).toBe('One')
+  // Opened again with a click: not suggesting, so the engine picks no result by itself.
+  await act(async () => input.click())
+  await act(() => new Promise((done) => setTimeout(done, 50)))
+  expect(find('[role=listbox]')).not.toBeNull()
+  act(() => {
+    flushSync(() => root.render(view(items.slice(1))))
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+  })
+  await act(() => new Promise((done) => setTimeout(done, 50)))
+  expect(change).not.toHaveBeenCalled()
+})
+
+it('combobox: no Enter pick from results that came before the last typing', async () => {
+  stubResizeObserver()
+  const change = vi.fn()
+  await render(<Combobox label="Found" items={items} filter={false} onValueChange={change} />)
+  const input = find('[role="combobox"]') as HTMLInputElement
+  const settle = () => act(() => new Promise((done) => setTimeout(done, 50)))
+  const key = async (name: string) => {
+    await act(async () => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }))
+    })
+    await settle()
+  }
+  await act(async () => input.focus())
+  await key('ArrowDown')
+  expect(find('[role=option][data-highlighted]')?.textContent).toBe('One')
+  // Typing after the arrow: the engine forgets the highlight; the results on the page are for
+  // the text before, as when an app waits a moment before it searches.
+  await act(async () => typeInto(input, 'T'))
+  await settle()
+  expect(find('[role=option][data-highlighted]')).toBeNull()
+  await key('Enter')
+  expect(change).not.toHaveBeenCalled()
 })
 
 let counted: ReturnType<typeof useNumberInput> | undefined

@@ -254,7 +254,7 @@
   {
     "name": "vue/combobox",
     "path": "packages/vue/dist/combobox.js",
-    "limit": "35.21 kB",
+    "limit": "35.47 kB",
     "ignore": ["vue"]
   },
   {
