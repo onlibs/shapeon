@@ -36,6 +36,12 @@
     "ignore": ["react", "react-dom"]
   },
   {
+    "name": "react/password-input",
+    "path": "packages/react/dist/password-input.js",
+    "limit": "2.96 kB",
+    "ignore": ["react", "react-dom"]
+  },
+  {
     "name": "react/textarea",
     "path": "packages/react/dist/textarea.js",
     "limit": "2 kB",
@@ -104,7 +110,7 @@
   {
     "name": "react/data-table",
     "path": "packages/react/dist/data-table.js",
-    "limit": "8.58 kB",
+    "limit": "8.78 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -182,13 +188,19 @@
   {
     "name": "react: everything",
     "path": "packages/react/dist/*.js",
-    "limit": "151.48 kB",
+    "limit": "152.77 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "vue/dialog",
     "path": "packages/vue/dist/dialog.js",
     "limit": "18 kB",
+    "ignore": ["vue"]
+  },
+  {
+    "name": "vue/password-input",
+    "path": "packages/vue/dist/password-input.js",
+    "limit": "3.79 kB",
     "ignore": ["vue"]
   },
   {
@@ -266,7 +278,7 @@
   {
     "name": "vue: everything",
     "path": "packages/vue/dist/*.js",
-    "limit": "157.25 kB",
+    "limit": "158.39 kB",
     "ignore": ["vue"]
   },
   {

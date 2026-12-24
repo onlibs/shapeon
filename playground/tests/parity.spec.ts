@@ -117,6 +117,11 @@ const states: Record<string, (page: Page) => Promise<void>> = {
     await page.getByRole('button', { name: 'Order details' }).click()
     await expect(page.getByRole('combobox', { name: 'Drawer city' })).toBeFocused()
   },
+  'password shown': async (page) => {
+    const section = page.getByRole('region', { name: 'Passwords' })
+    await section.getByRole('button', { name: 'Show password' }).first().click()
+    await expect(section.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'text')
+  },
   'tooltip open': async (page) => {
     await page.getByRole('button', { name: 'Keep' }).hover()
     await expect(page.getByRole('tooltip')).toBeInViewport()

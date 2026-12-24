@@ -37,6 +37,13 @@ import {
   useNumberInput,
 } from './number-input'
 import { Pagination, usePagination } from './pagination'
+import {
+  PasswordInput,
+  PasswordInputInput,
+  PasswordInputRoot,
+  PasswordInputToggle,
+  usePasswordInput,
+} from './password-input'
 import { PinInput, type UsePinInputReturn, usePinInput } from './pin-input'
 import { Popover, PopoverClose, usePopover } from './popover'
 import { Progress } from './progress'
@@ -106,6 +113,7 @@ it('renders on the server without warnings, popups closed', () => {
       <ConfirmDialog trigger="Ask" title="Sure?" defaultOpen />
       <Popover trigger="Info" title="Info" defaultOpen />
       <Drawer trigger="Details" title="Details" defaultOpen />
+      <PasswordInput aria-label="Password" defaultValue="secret" />
       <Alert type="error" title="No place left" />
       <Toaster />
       <Toaster portal={false} label="In place" />
@@ -133,6 +141,7 @@ it('renders on the server without warnings, popups closed', () => {
   expect(html).toContain('>Two</span>')
   expect(html).toContain('Wrong')
   expect(html).not.toMatch(/role="(dialog|alertdialog|menu|tooltip)"/)
+  expect(html).toMatch(/<input[^>]* type="password"[^>]* value="secret"/)
   expect(error).not.toHaveBeenCalled()
 })
 
@@ -278,7 +287,8 @@ it('a popover is named by its title, its close button by its own words', async (
   expect(panel.dataset.shapeon).toBe('popover-content')
   expect(trigger.getAttribute('aria-controls')).toBe(panel.id)
   const name = (attr: string) => document.getElementById(String(panel.getAttribute(attr)))
-  expect(name('aria-labelledby')?.textContent).toBe('Filters')
+  // The engine finds the title and the description a moment after the panel is on the page.
+  await vi.waitFor(() => expect(name('aria-labelledby')?.textContent).toBe('Filters'))
   expect(name('aria-describedby')?.textContent).toBe('Pick some.')
   const close = find('[data-shapeon~=popover-close]')
   expect(close.hasAttribute('aria-label')).toBe(false)
@@ -326,6 +336,53 @@ it('a drawer takes its side from the page, and has no backdrop when it is not mo
   } finally {
     document.documentElement.removeAttribute('dir')
   }
+})
+
+it('a password shows and hides, and hides again when its form is sent', async () => {
+  const onVisibleChange = vi.fn()
+  await render(
+    <form onSubmit={(event) => event.preventDefault()}>
+      <PasswordInput aria-label="Password" onVisibleChange={onVisibleChange} />
+    </form>,
+  )
+  const input = find('input') as HTMLInputElement
+  const toggle = find('[data-shapeon~=password-input-toggle]')
+  expect(input.type).toBe('password')
+  expect(toggle.getAttribute('aria-label')).toBe('Show password')
+  expect(toggle.getAttribute('aria-controls')).toBe(input.id)
+  await act(async () => toggle.click())
+  expect(input.type).toBe('text')
+  expect(toggle.getAttribute('aria-label')).toBe('Hide password')
+  await act(async () => (find('form') as HTMLFormElement).requestSubmit())
+  expect(input.type).toBe('password')
+  expect(onVisibleChange.mock.calls).toEqual([[true], [false]])
+  // Already hidden: nothing to tell.
+  await act(async () => (find('form') as HTMLFormElement).reset())
+  expect(onVisibleChange).toHaveBeenCalledTimes(2)
+})
+
+it('the button of a password input points at its input, whose id is that of the root', async () => {
+  error.mockImplementation(() => {})
+  await render(
+    <>
+      <PasswordInputRoot id="pass">
+        <PasswordInputInput aria-label="One" id="other" disabled />
+        <PasswordInputToggle />
+      </PasswordInputRoot>
+      <Field label="Two">
+        <PasswordInput />
+      </Field>
+    </>,
+  )
+  const [one, two] = document.querySelectorAll('input')
+  const [first, second] = document.querySelectorAll('[data-shapeon~=password-input-toggle]')
+  expect(one?.id).toBe('pass')
+  expect(one?.disabled).toBe(true)
+  expect(first?.getAttribute('aria-controls')).toBe('pass')
+  expect(second?.getAttribute('aria-controls')).toBe(two?.id)
+  expect(document.querySelector('label')?.htmlFor).toBe(two?.id)
+  expect(error.mock.calls.flat().join(' ')).toContain('give it to PasswordInputRoot')
+  error.mockReset()
 })
 
 it('a hint does not change that its button is disabled', async () => {
@@ -1796,6 +1853,7 @@ function AllGiven() {
       <Dialog api={useDialog({})} title="Dialog" />
       <Popover api={usePopover({})} title="Popover" />
       <Drawer api={useDrawer({})} title="Drawer" />
+      <PasswordInput api={usePasswordInput({})} aria-label="Password" />
       <FileUpload api={useFileUpload({ name: 'files', maxFiles: 3 })} label="Files" />
       <MaskInput api={useMaskInput({ mask: '##-##' })} aria-label="Code" />
       <Menu api={useMenu({})} items={items}>

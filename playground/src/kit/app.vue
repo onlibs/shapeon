@@ -22,6 +22,7 @@ import { Menu } from '@shapeon/vue/menu'
 import { MultiSelect } from '@shapeon/vue/multi-select'
 import { NumberInput } from '@shapeon/vue/number-input'
 import { Pagination } from '@shapeon/vue/pagination'
+import { PasswordInput } from '@shapeon/vue/password-input'
 import { PinInput } from '@shapeon/vue/pin-input'
 import {
   PopoverClose,
@@ -180,6 +181,9 @@ const page = ref(3)
           <RadioGroup label="Yetkazish turi" :items="ways" default-value="courier" orientation="horizontal" />
           <Field label="Email" error="Email toʻliq emas: @ dan keyin domen yozing.">
             <Input name="email" default-value="ali@" />
+          </Field>
+          <Field label="Parol" description="Kamida 8 ta belgi.">
+            <PasswordInput name="password" autocomplete="new-password" default-value="maxfiy-so‘z" />
           </Field>
           <Field label="Izoh">
             <Textarea name="note" placeholder="Kuryer uchun izoh" />

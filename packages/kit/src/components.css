@@ -230,6 +230,7 @@
     [data-shapeon~="combobox-control"],
     [data-shapeon~="date-picker-control"],
     [data-shapeon~="number-input-control"],
+    [data-shapeon~="password-input-root"],
     [data-shapeon~="pin-input-input"]
   ) {
     inline-size: 100%;
@@ -273,7 +274,8 @@
   :where(
     [data-shapeon~="combobox-control"],
     [data-shapeon~="date-picker-control"],
-    [data-shapeon~="number-input-control"]
+    [data-shapeon~="number-input-control"],
+    [data-shapeon~="password-input-root"]
   ):focus-within {
     outline: none;
     border-color: var(--shapeon-color-focus);
@@ -294,7 +296,10 @@
     --shapeon-color-focus: var(--shapeon-color-danger);
   }
   /* A typed day that was not taken: its input is marked, and the control around it shows it. */
-  :where([data-shapeon~="date-picker-control"]:has([aria-invalid="true"])) {
+  :where(
+    [data-shapeon~="date-picker-control"]:has([aria-invalid="true"]),
+    [data-shapeon~="password-input-root"]:has([aria-invalid="true"])
+  ) {
     border-color: var(--shapeon-color-danger);
     --shapeon-color-focus: var(--shapeon-color-danger);
   }
@@ -313,7 +318,8 @@
   :where(
     [data-shapeon~="combobox-input"],
     [data-shapeon~="date-picker-input"],
-    [data-shapeon~="number-input-input"]
+    [data-shapeon~="number-input-input"],
+    [data-shapeon~="password-input-input"]
   ) {
     flex: 1;
     min-inline-size: 0;
@@ -328,14 +334,17 @@
   :where(
     [data-shapeon~="combobox-input"],
     [data-shapeon~="date-picker-input"],
-    [data-shapeon~="number-input-input"]
+    [data-shapeon~="number-input-input"],
+    [data-shapeon~="password-input-input"]
   ):focus-visible {
     outline: none;
+    box-shadow: none;
   }
   :where(
     [data-shapeon~="combobox-control"],
     [data-shapeon~="date-picker-control"],
-    [data-shapeon~="number-input-control"]
+    [data-shapeon~="number-input-control"],
+    [data-shapeon~="password-input-root"]
   ) {
     display: flex;
     align-items: center;
@@ -366,7 +375,8 @@
     [data-shapeon~="combobox-trigger"],
     [data-shapeon~="date-picker-trigger"],
     [data-shapeon~="number-input-increment-trigger"],
-    [data-shapeon~="number-input-decrement-trigger"]
+    [data-shapeon~="number-input-decrement-trigger"],
+    [data-shapeon~="password-input-toggle"]
   ) {
     display: inline-grid;
     flex: none;
@@ -388,7 +398,8 @@
     [data-shapeon~="combobox-trigger"],
     [data-shapeon~="date-picker-trigger"],
     [data-shapeon~="number-input-increment-trigger"],
-    [data-shapeon~="number-input-decrement-trigger"]
+    [data-shapeon~="number-input-decrement-trigger"],
+    [data-shapeon~="password-input-toggle"]
   ):hover {
     background-color: var(--shapeon-color-hover);
     color: var(--shapeon-color-fg);
@@ -420,6 +431,16 @@
     background-color: currentColor;
     mask: var(--shapeon-icon-close) center / contain no-repeat;
   }
+  :where([data-shapeon~="password-input-toggle"]:empty)::before {
+    content: "";
+    inline-size: 1rem;
+    block-size: 1rem;
+    background-color: currentColor;
+    mask: var(--shapeon-icon-eye) center / contain no-repeat;
+  }
+  :where([data-shapeon~="password-input-toggle"][data-state="visible"]:empty)::before {
+    mask-image: var(--shapeon-icon-eye-off);
+  }
   :where([data-shapeon~="tag-remove"]:empty)::before {
     content: "";
     inline-size: 0.75rem;
@@ -431,6 +452,8 @@
     --shapeon-icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     --shapeon-icon-calendar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E");
     --shapeon-icon-close: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E");
+    --shapeon-icon-eye: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
+    --shapeon-icon-eye-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.7 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.2 3.2M6.6 6.6C3.9 8.3 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20'/%3E%3C/svg%3E");
     --shapeon-icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
   }
 
