@@ -104,6 +104,7 @@
     [data-shapeon~="file-upload-label"],
     [data-shapeon~="radio-group-label"],
     [data-shapeon~="checkbox-group-label"],
+    [data-shapeon~="rating-group-label"],
     [data-shapeon~="progress-label"]
   ) {
     color: var(--shapeon-color-fg);
@@ -474,6 +475,8 @@
     --shapeon-icon-eye: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
     --shapeon-icon-eye-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.7 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.2 3.2M6.6 6.6C3.9 8.3 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20'/%3E%3C/svg%3E");
     --shapeon-icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+    --shapeon-icon-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black' stroke='black' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.95z'/%3E%3C/svg%3E");
+    --shapeon-icon-star-outline: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.95z'/%3E%3C/svg%3E");
   }
 
   :where([data-shapeon~="select-trigger"], [data-shapeon~="multi-select-trigger"]) {
@@ -1359,6 +1362,72 @@
     color: var(--shapeon-color-fg-muted);
     font-size: var(--shapeon-text-sm);
     font-variant-numeric: tabular-nums;
+  }
+
+  /* ---- Rating group ---- */
+
+  /*
+   * An empty star is an outline in the colour of a field's border, as visible as one; a filled
+   * star is solid. They differ in shape too, not only in colour. A half shows the solid star over
+   * half of the outline.
+   */
+  :where([data-shapeon~="rating-group-root"]) {
+    --shapeon-rating-size: 1.5rem;
+    --shapeon-rating-fill: var(--shapeon-color-accent);
+    --shapeon-rating-empty: var(--shapeon-color-border-strong);
+    display: grid;
+    gap: calc(var(--shapeon-space) * 1.5);
+    justify-items: start;
+  }
+  :where([data-shapeon~="rating-group-root"][data-invalid]) {
+    --shapeon-rating-empty: var(--shapeon-color-danger);
+  }
+  :where([data-shapeon~="rating-group-control"]) {
+    display: inline-flex;
+    gap: 0.125rem;
+  }
+  :where([data-shapeon~="rating-group-item"]) {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    inline-size: var(--shapeon-rating-size);
+    block-size: var(--shapeon-rating-size);
+    border-radius: var(--shapeon-radius-sm);
+    cursor: pointer;
+  }
+  :where([data-shapeon~="rating-group-item"]:empty)::before,
+  :where([data-shapeon~="rating-group-item"]:empty)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    mask: var(--shapeon-icon-star) center / contain no-repeat;
+  }
+  :where([data-shapeon~="rating-group-item"]:empty)::before {
+    background-color: var(--shapeon-rating-empty);
+    mask-image: var(--shapeon-icon-star-outline);
+  }
+  :where([data-shapeon~="rating-group-item"]:empty)::after {
+    background-color: var(--shapeon-rating-fill);
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path var(--shapeon-duration);
+  }
+  :where([data-shapeon~="rating-group-item"][data-highlighted]:empty)::after {
+    clip-path: inset(0);
+  }
+  :where([data-shapeon~="rating-group-item"][data-half]:empty)::after {
+    clip-path: inset(0 50% 0 0);
+  }
+  :where([data-shapeon~="rating-group-item"][data-half][dir="rtl"]:empty)::after {
+    clip-path: inset(0 0 0 50%);
+  }
+  :where([data-shapeon~="rating-group-item"][data-readonly]) {
+    cursor: default;
+  }
+  :where([data-shapeon~="rating-group-item"][data-disabled]) {
+    cursor: not-allowed;
+  }
+  :where([data-shapeon~="rating-group-root"][data-disabled]) {
+    opacity: 0.5;
   }
 
   /* ---- Accordion ---- */

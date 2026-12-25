@@ -50,6 +50,7 @@ import Pages from './page-controls.vue'
 import Passwords from './password-controls.vue'
 import Codes from './pin-controls.vue'
 import Popups from './popup-controls.vue'
+import Ratings from './rating-controls.vue'
 import Sliders from './slider-controls.vue'
 import StepsSection from './steps-controls.vue'
 import Tables from './table-controls.vue'
@@ -123,6 +124,7 @@ const mount = () => {
     <Choices />
     <Numbers />
     <Sliders />
+    <Ratings />
     <Masks />
     <Codes />
     <Searches />

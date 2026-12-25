@@ -159,6 +159,13 @@ export interface Texts {
     /** The name of the last thumb of a range. */
     end: string
   }
+  ratingGroup: {
+    /**
+     * The name of a star for screen readers: "3 stars". `text` is the number written in the
+     * language, `value` the number itself, to choose the form of the word: "3,5 звезды".
+     */
+    item: (value: number, text: string) => string
+  }
   passwordInput: {
     /** The button that shows the password as text. */
     show: string
@@ -337,6 +344,7 @@ export const en: Texts = {
   passwordInput: { show: 'Show password', hide: 'Hide password' },
   steps: { label: 'Steps', complete: 'completed', next: 'Next', prev: 'Back' },
   slider: { start: 'Minimum', end: 'Maximum' },
+  ratingGroup: { item: (value, text) => (value === 1 ? '1 star' : `${text} stars`) },
   pagination: {
     label: 'Pagination',
     previous: 'Previous page',
@@ -453,6 +461,7 @@ export const uz: Texts = {
   passwordInput: { show: 'Parolni ko‘rsatish', hide: 'Parolni yashirish' },
   steps: { label: 'Qadamlar', complete: 'bajarilgan', next: 'Keyingi', prev: 'Orqaga' },
   slider: { start: 'Eng kami', end: 'Eng ko‘pi' },
+  ratingGroup: { item: (_, text) => `${text} yulduz` },
   pagination: {
     label: 'Sahifalar',
     previous: 'Oldingi sahifa',
@@ -592,6 +601,11 @@ export const ru: Texts = {
   passwordInput: { show: 'Показать пароль', hide: 'Скрыть пароль' },
   steps: { label: 'Шаги', complete: 'выполнен', next: 'Далее', prev: 'Назад' },
   slider: { start: 'Минимум', end: 'Максимум' },
+  ratingGroup: {
+    // A part of a star takes the form of one: "3,5 звезды".
+    item: (value, text) =>
+      `${text} ${Number.isInteger(value) ? forCount(value, 'звезда', 'звезды', 'звёзд') : 'звезды'}`,
+  },
   pagination: {
     label: 'Страницы',
     previous: 'Предыдущая страница',

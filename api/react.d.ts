@@ -1922,6 +1922,71 @@ interface UseRadioGroupOptions<Item extends ItemData = ItemData> extends RadioGr
 
 type UseRadioGroupReturn<Item extends ItemData = ItemData> = RadioGroupApi<Item, HTMLAttributes<HTMLElement>>;
 
+// @shapeon/react/rating-group
+
+const RatingGroup: (props: RatingGroupProps) => ReactNode
+
+interface RatingGroupApi<Props = Attrs> {
+    value: number | null;
+    hoveredValue: number | null;
+    count: number;
+    items: number[];
+    setValue(value: number | null): void;
+    focus(): void;
+    formatValue(value: number): string;
+    getItemState(index: number): RatingGroupItemState;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getControlProps(): Props;
+    getItemProps(index: number): Props;
+    getInputProps(): Props;
+}
+
+const RatingGroupControl: PartComponent<"div">
+
+type RatingGroupControlProps = PartProps<"div">;
+
+const RatingGroupItem: PartComponent<"span", RatingGroupItemOptions>
+
+interface RatingGroupItemOptions {
+    index: number;
+}
+
+type RatingGroupItemProps = PartProps<"span", RatingGroupItemOptions>;
+
+interface RatingGroupItemState {
+    highlighted: boolean;
+    half: boolean;
+    checked: boolean;
+}
+
+const RatingGroupLabel: PartComponent<"label">
+
+type RatingGroupLabelProps = PartProps<"label">;
+
+interface RatingGroupOptions extends ControlOptions {
+    value?: number | null | undefined;
+    defaultValue?: number | null | undefined;
+    count?: number | undefined;
+    allowHalf?: boolean | undefined;
+}
+
+type RatingGroupProps = RatingGroupRootProps & {
+    label?: ReactNode;
+};
+
+const RatingGroupRoot: (props: RatingGroupRootProps) => ReactNode
+
+type RatingGroupRootProps = OptionsOrApi<UseRatingGroupOptions, UseRatingGroupReturn> & Omit<ComponentPropsWithRef<"div">, keyof UseRatingGroupOptions | "api">;
+
+function useRatingGroup(options?: UseRatingGroupOptions): UseRatingGroupReturn;
+
+interface UseRatingGroupOptions extends RatingGroupOptions {
+    onValueChange?: ((value: number | null) => void) | undefined;
+}
+
+type UseRatingGroupReturn = RatingGroupApi<HTMLAttributes<HTMLElement>>;
+
 // @shapeon/react/select
 
 interface ItemData<Value extends ItemValue = ItemValue> {
@@ -2502,6 +2567,9 @@ interface Texts {
     slider: {
         start: string;
         end: string;
+    };
+    ratingGroup: {
+        item: (value: number, text: string) => string;
     };
     passwordInput: {
         show: string;

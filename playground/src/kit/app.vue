@@ -34,6 +34,7 @@ import {
 } from '@shapeon/vue/popover'
 import { Progress } from '@shapeon/vue/progress'
 import { RadioGroup } from '@shapeon/vue/radio-group'
+import { RatingGroup } from '@shapeon/vue/rating-group'
 import { Select } from '@shapeon/vue/select'
 import { Skeleton } from '@shapeon/vue/skeleton'
 import { Slider } from '@shapeon/vue/slider'
@@ -341,6 +342,7 @@ const page = ref(3)
             />
           </Field>
           <Combobox label="Viloyat" :items="regions" placeholder="Qidiring" />
+          <RatingGroup label="Xizmat sifati" :default-value="3.5" allow-half />
           <Combobox
             label="Hududlar"
             multiple

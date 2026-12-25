@@ -98,7 +98,7 @@
   {
     "name": "react/multi-select",
     "path": "packages/react/dist/multi-select.js",
-    "limit": "32.02 kB",
+    "limit": "32.09 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -116,7 +116,7 @@
   {
     "name": "react/file-upload",
     "path": "packages/react/dist/file-upload.js",
-    "limit": "14.9 kB",
+    "limit": "14.96 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -153,6 +153,12 @@
     "name": "react/slider",
     "path": "packages/react/dist/slider.js",
     "limit": "15.56 kB",
+    "ignore": ["react", "react-dom"]
+  },
+  {
+    "name": "react/rating-group",
+    "path": "packages/react/dist/rating-group.js",
+    "limit": "10.88 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -194,7 +200,7 @@
   {
     "name": "react: everything",
     "path": "packages/react/dist/*.js",
-    "limit": "154.92 kB",
+    "limit": "157.46 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -282,6 +288,12 @@
     "ignore": ["vue"]
   },
   {
+    "name": "vue/rating-group",
+    "path": "packages/vue/dist/rating-group.js",
+    "limit": "11.21 kB",
+    "ignore": ["vue"]
+  },
+  {
     "name": "vue/steps",
     "path": "packages/vue/dist/steps.js",
     "limit": "4.24 kB",
@@ -290,13 +302,13 @@
   {
     "name": "vue: everything",
     "path": "packages/vue/dist/*.js",
-    "limit": "160.93 kB",
+    "limit": "163.95 kB",
     "ignore": ["vue"]
   },
   {
     "name": "kit/kit.css",
     "path": "packages/kit/dist/kit.css",
     "rolldown": false,
-    "limit": "9.59 kB"
+    "limit": "9.91 kB"
   }
 ]
