@@ -2073,6 +2073,78 @@ interface UseRadioGroupOptions<Item extends ItemData = ItemData> extends RadioGr
 
 type UseRadioGroupReturn<Item extends ItemData = ItemData> = ComputedRef<RadioGroupApi<Item, HTMLAttributes>>;
 
+// @shapeon/vue/rating-group
+
+const RatingGroup: (props: RatingGroupProps) => GenericResult<RatingGroupProps, RatingGroupSlots>
+
+interface RatingGroupApi<Props = Attrs> {
+    value: number | null;
+    hoveredValue: number | null;
+    count: number;
+    items: number[];
+    setValue(value: number | null): void;
+    focus(): void;
+    formatValue(value: number): string;
+    getItemState(index: number): RatingGroupItemState;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getControlProps(): Props;
+    getItemProps(index: number): Props;
+    getInputProps(): Props;
+}
+
+const RatingGroupControl: PartComponent<"div">
+
+type RatingGroupControlProps = PartProps<"div">;
+
+const RatingGroupItem: PartComponent<"span", RatingGroupItemOptions>
+
+interface RatingGroupItemOptions {
+    index: number;
+}
+
+type RatingGroupItemProps = PartProps<"span", RatingGroupItemOptions>;
+
+interface RatingGroupItemState {
+    highlighted: boolean;
+    half: boolean;
+    checked: boolean;
+}
+
+const RatingGroupLabel: PartComponent<"label">
+
+type RatingGroupLabelProps = PartProps<"label">;
+
+interface RatingGroupOptions extends Omit<RatingGroupOptions, "readOnly"> {
+    readonly?: boolean | undefined;
+}
+
+type RatingGroupProps = PartProps<"div", OptionsOrApi<RatingGroupRootOptions, UseRatingGroupReturn> & {
+    label?: string | undefined;
+}>;
+
+const RatingGroupRoot: (props: RatingGroupRootProps) => GenericResult<RatingGroupRootProps, DefaultSlot>
+
+interface RatingGroupRootOptions extends Omit<RatingGroupOptions, "value">, GivenApi<UseRatingGroupReturn> {
+    modelValue?: number | null | undefined;
+    autofocus?: boolean | undefined;
+    "onUpdate:modelValue"?: ((value: number | null) => void) | undefined;
+}
+
+type RatingGroupRootProps = PartProps<"div", OptionsOrApi<RatingGroupRootOptions, UseRatingGroupReturn>>;
+
+interface RatingGroupSlots {
+    label?: (() => VNodeChild) | undefined;
+}
+
+function useRatingGroup(options?: MaybeRefOrGetter<UseRatingGroupOptions>): UseRatingGroupReturn;
+
+interface UseRatingGroupOptions extends RatingGroupOptions {
+    onValueChange?: ((value: number | null) => void) | undefined;
+}
+
+type UseRatingGroupReturn = ComputedRef<RatingGroupApi<HTMLAttributes>>;
+
 // @shapeon/vue/select
 
 interface ItemData<Value extends ItemValue = ItemValue> {
@@ -2686,6 +2758,9 @@ interface Texts {
     slider: {
         start: string;
         end: string;
+    };
+    ratingGroup: {
+        item: (value: number, text: string) => string;
     };
     passwordInput: {
         show: string;

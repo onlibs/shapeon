@@ -47,8 +47,9 @@ const snapshot = async (page: Page) => {
       // StrictMode (development only) leaves a second one each, so their number differs.
       if (node.hasAttribute('data-live-announcer')) return
       const attrs = [...node.attributes]
-        // `selected`: Vue moves it with the choice, React leaves it. The form tests cover resets.
-        .filter(({ name }) => !['style', 'data-v-app', 'id', 'selected'].includes(name))
+        // `selected`, `checked`: Vue moves the attribute with the choice, React only the property.
+        // The form tests cover resets.
+        .filter(({ name }) => !['style', 'data-v-app', 'id', 'selected', 'checked'].includes(name))
         // Vue sets this one too; on a <textarea> it means nothing.
         .filter(({ name }) => node.localName !== 'textarea' || name !== 'value')
         .map(({ name, value }) => `${name}="${clean(value)}"`)
@@ -121,6 +122,11 @@ const states: Record<string, (page: Page) => Promise<void>> = {
     const section = page.getByRole('region', { name: 'Passwords' })
     await section.getByRole('button', { name: 'Show password' }).first().click()
     await expect(section.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'text')
+  },
+  'rating chosen': async (page) => {
+    const section = page.getByRole('region', { name: 'Ratings' })
+    await section.getByRole('radio', { name: '4 stars', exact: true }).first().click()
+    await expect(page.getByTestId('ratings-state')).toHaveText('{"service":4}')
   },
   'second step': async (page) => {
     const section = page.getByRole('region', { name: 'Steps' })

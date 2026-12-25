@@ -163,6 +163,11 @@
       "types": "./dist/radio-group.d.ts",
       "import": "./dist/radio-group.js"
     },
+    "./rating-group": {
+      "@shapeon/source": "./src/rating-group.ts",
+      "types": "./dist/rating-group.d.ts",
+      "import": "./dist/rating-group.js"
+    },
     "./select": {
       "@shapeon/source": "./src/select.ts",
       "types": "./dist/select.d.ts",
@@ -351,6 +356,10 @@
       "./radio-group": {
         "types": "./dist/radio-group.d.ts",
         "import": "./dist/radio-group.js"
+      },
+      "./rating-group": {
+        "types": "./dist/rating-group.d.ts",
+        "import": "./dist/rating-group.js"
       },
       "./select": {
         "types": "./dist/select.d.ts",

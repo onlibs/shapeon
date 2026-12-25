@@ -351,6 +351,8 @@ function connectProgress<Props = Attrs>(id: string, options: ProgressOptions, no
 
 function connectRadioGroup<Item extends ItemData, Props = Attrs>(service: Service, items: readonly Item[], normalize: Normalize, field: FieldControl | undefined): RadioGroupApi<Item, Props>;
 
+function connectRatingGroup<Props = Attrs>(service: Service, given: RatingGroupOptions, words: RatingGroupWords, normalize: Normalize, field: FieldControl | undefined): RatingGroupApi<Props>;
+
 function connectSelect<Item extends ItemData, Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined, list?: Pick<SelectOptions, "hasMore" | "loading" | "loadingLabel" | "virtual">, more?: MoreLoader, texts?: Texts["select"]): SelectApi<Item, Props>;
 
 function connectSlider<Props = Attrs>(service: Service, given: SliderOptions, words: SliderWords, normalize: Normalize, field: FieldControl | undefined): SliderApi<Props>;
@@ -837,6 +839,8 @@ function findItem<Item extends {
 
 const flag: (on: unknown) => "" | undefined
 
+function focusRatingStar(service: Service): void;
+
 function formatIsoDate(day: IsoDate, locale: string, format?: string): string;
 
 function formatMask(mask: Mask, value: string): string;
@@ -890,6 +894,8 @@ interface ItemData<Value extends ItemValue = ItemValue> {
 type ItemValue = string | number;
 
 function joinIds(...ids: unknown[]): string | undefined;
+
+function keepInCount(service: Service, count: unknown): void;
 
 function keepOutOfForms(name: string): () => void;
 
@@ -1407,6 +1413,49 @@ interface RadioGroupOptions<Item extends ItemData = ItemData> extends ControlOpt
     orientation?: "vertical" | "horizontal" | undefined;
 }
 
+function ratingCount(count: unknown): number;
+
+interface RatingGroupApi<Props = Attrs> {
+    value: number | null;
+    hoveredValue: number | null;
+    count: number;
+    items: number[];
+    setValue(value: number | null): void;
+    focus(): void;
+    formatValue(value: number): string;
+    getItemState(index: number): RatingGroupItemState;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getControlProps(): Props;
+    getItemProps(index: number): Props;
+    getInputProps(): Props;
+}
+
+interface RatingGroupItemState {
+    highlighted: boolean;
+    half: boolean;
+    checked: boolean;
+}
+
+const ratingGroupMachine: Machine
+
+function ratingGroupMachineProps(id: string, given: RatingGroupOptions, words: RatingGroupWords, onValueChange: (value: number | null) => void, field: FieldControl | undefined): Defined<Props>;
+
+const ratingGroupOptionKeys: Record<keyof RatingGroupOptions, true>
+
+interface RatingGroupOptions extends ControlOptions {
+    value?: number | null | undefined;
+    defaultValue?: number | null | undefined;
+    count?: number | undefined;
+    allowHalf?: boolean | undefined;
+}
+
+interface RatingGroupWords {
+    locale: string;
+    item: (value: number, text: string) => string;
+    number: NumberWords | undefined;
+}
+
 function readMask(mask: string): Mask;
 
 function rejectionText(rejection: FileRejection, options: Pick<FileUploadOptions, "maxFiles" | "maxFileSize" | "minFileSize" | "locale">, texts?: Texts["fileUpload"], numbers?: NumberWords): string;
@@ -1770,6 +1819,9 @@ interface Texts {
     slider: {
         start: string;
         end: string;
+    };
+    ratingGroup: {
+        item: (value: number, text: string) => string;
     };
     passwordInput: {
         show: string;

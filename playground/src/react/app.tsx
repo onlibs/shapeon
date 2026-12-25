@@ -49,6 +49,7 @@ import { Pages } from './page-controls'
 import { Passwords } from './password-controls'
 import { Codes } from './pin-controls'
 import { Popups } from './popup-controls'
+import { Ratings } from './rating-controls'
 import { Sliders } from './slider-controls'
 import { StepsSection } from './steps-controls'
 import { Tables } from './table-controls'
@@ -272,6 +273,7 @@ export function App() {
       <Choices />
       <Numbers />
       <Sliders />
+      <Ratings />
       <Masks />
       <Codes />
       <Searches />

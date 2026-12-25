@@ -340,6 +340,9 @@ importers:
       '@zag-js/radio-group':
         specifier: 1.49.0
         version: 1.49.0
+      '@zag-js/rating-group':
+        specifier: 1.49.0
+        version: 1.49.0
       '@zag-js/select':
         specifier: 1.49.0
         version: 1.49.0
@@ -2636,6 +2639,9 @@ packages:
 
   '@zag-js/radio-group@1.49.0':
     resolution: {integrity: sha512-elyDEHYeWGNvi2HeFYUA833wJ+ERL1UUkL+mRfxozGpn1xSadxH7Ds7la4e68vinxqiYgSWtd004o2/641iATg==}
+
+  '@zag-js/rating-group@1.49.0':
+    resolution: {integrity: sha512-bV7n1xzboowj4cmmCH4dEAtY3vHfzcHAgWJwqI7k30yopsa7vriauXsPSnnWMDx3a4gzaiYKy9AFMdaoADg3+w==}
 
   '@zag-js/react@1.49.0':
     resolution: {integrity: sha512-g/ENdcq9SbllKVKC9Lhy9ILsrZuGP3F1+3xIl/rNY+mgRfYx9GBqTSZdoRbXW6y71+pKxOBGTlWIqU7Pzegy8A==}
@@ -7282,6 +7288,14 @@ snapshots:
       '@zag-js/core': 1.49.0
       '@zag-js/dom-query': 1.49.0
       '@zag-js/focus-visible': 1.49.0
+      '@zag-js/types': 1.49.0
+      '@zag-js/utils': 1.49.0
+
+  '@zag-js/rating-group@1.49.0':
+    dependencies:
+      '@zag-js/anatomy': 1.49.0
+      '@zag-js/core': 1.49.0
+      '@zag-js/dom-query': 1.49.0
       '@zag-js/types': 1.49.0
       '@zag-js/utils': 1.49.0
 

@@ -42,6 +42,7 @@ import { PinInput, usePinInput } from './pin-input'
 import { Popover, PopoverClose, usePopover } from './popover'
 import { Progress } from './progress'
 import { RadioGroup, useRadioGroup } from './radio-group'
+import { RatingGroup } from './rating-group'
 import { Select, useSelect } from './select'
 import { Skeleton } from './skeleton'
 import { Slider } from './slider'
@@ -2213,4 +2214,94 @@ it('says where a part belongs', async () => {
   await expect(renderToString(createSSRApp({ render: () => h(DialogTrigger) }))).rejects.toThrow(
     '[shapeon] <DialogTrigger> must be inside <DialogRoot>.',
   )
+})
+
+const stars = (root: ParentNode = document) => [
+  ...root.querySelectorAll<HTMLElement>('[data-shapeon~="rating-group-item"]'),
+]
+const frame = () => new Promise<void>((done) => requestAnimationFrame(() => done()))
+/** A key as the browser sends it: one that can be prevented. */
+const pressKey = async (element: HTMLElement | undefined, name: string) => {
+  element?.focus()
+  element?.dispatchEvent(
+    new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }),
+  )
+  await nextTick()
+  await frame()
+  await nextTick()
+}
+
+it('rating: on the server, named by its field, the input checked', async () => {
+  const html = await renderToString(
+    createSSRApp({
+      render: () =>
+        h(Field, { label: 'Service' }, () => h(RatingGroup, { name: 'service', defaultValue: 3 })),
+    }),
+  )
+  expect(html.match(/role="radio"/g)).toHaveLength(5)
+  const input = html.match(/<input[^>]*>/)?.[0]
+  expect(input).toContain('type="radio"')
+  expect(input).toContain('value="3"')
+  expect(input).toContain('checked')
+  expect(warn).not.toHaveBeenCalled()
+})
+
+it('rating: v-model and keys, below the first star there is none', async () => {
+  const value = ref<number | null>(2)
+  await render(() =>
+    h(RatingGroup, {
+      label: 'Service',
+      modelValue: value.value,
+      'onUpdate:modelValue': (next: number | null) => {
+        value.value = next
+      },
+    }),
+  )
+  const [one, two] = stars()
+  await pressKey(two, 'ArrowRight')
+  expect(value.value).toBe(3)
+  expect(document.activeElement?.getAttribute('aria-posinset')).toBe('3')
+  await pressKey(document.activeElement as HTMLElement, 'Home')
+  await pressKey(document.activeElement as HTMLElement, 'ArrowLeft')
+  expect(value.value).toBeNull()
+  expect(document.activeElement).toBe(one)
+  expect(one?.tabIndex).toBe(0)
+  expect(find('[role=radiogroup]').getAttribute('aria-labelledby')).toBe(
+    find('[data-shapeon~="rating-group-label"]').id,
+  )
+  expect(warn).not.toHaveBeenCalled()
+})
+
+it('rating: the form gets the rating, nothing for none, asks when required; texts and count', async () => {
+  const count = ref(5)
+  await render(() =>
+    h(ShapeonProvider, { texts: uz }, () =>
+      h('form', { 'aria-label': 'Review' }, [
+        h(RatingGroup, { 'aria-label': 'Food', name: 'food', defaultValue: 3.5, allowHalf: true }),
+        h(RatingGroup, { 'aria-label': 'Service', name: 'service', required: true }),
+        h(RatingGroup, {
+          'aria-label': 'Average',
+          name: 'average',
+          required: true,
+          readonly: true,
+        }),
+        h(RatingGroup, { 'aria-label': 'Off', name: 'off', defaultValue: 2, disabled: true }),
+        h(RatingGroup, { 'aria-label': 'Less', name: 'less', count: count.value, defaultValue: 5 }),
+      ]),
+    ),
+  )
+  const form = find('form') as HTMLFormElement
+  expect([...new FormData(form)]).toEqual([
+    ['food', '3.5'],
+    ['less', '5'],
+  ])
+  expect(form.checkValidity()).toBe(false)
+  expect(find('[name=average]').hasAttribute('required')).toBe(false)
+  expect(stars(find('[aria-label="Food"]'))[3]?.getAttribute('aria-label')).toBe('3,5 yulduz')
+  count.value = 3
+  await nextTick()
+  await nextTick()
+  expect(stars(find('[aria-label="Less"]'))).toHaveLength(3)
+  expect(new FormData(form).get('less')).toBe('3')
+  expect(warn).not.toHaveBeenCalled()
 })

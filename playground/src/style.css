@@ -686,3 +686,21 @@ fieldset {
   translate: -50% 0;
   white-space: nowrap;
 }
+
+/* Rating group: a square for each star, filled up to the rating. */
+[data-shapeon~="rating-group-control"] {
+  display: inline-flex;
+  gap: 2px;
+}
+[data-shapeon~="rating-group-item"] {
+  inline-size: 20px;
+  block-size: 20px;
+  border: 1px solid #333;
+  background: #fff;
+}
+[data-shapeon~="rating-group-item"][data-highlighted] {
+  background: #333;
+}
+[data-shapeon~="rating-group-item"][data-half] {
+  background: linear-gradient(to right, #333 50%, #fff 50%);
+}

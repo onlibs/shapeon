@@ -49,6 +49,7 @@ import { PinInput, type UsePinInputReturn, usePinInput } from './pin-input'
 import { Popover, PopoverClose, usePopover } from './popover'
 import { Progress } from './progress'
 import { RadioGroup, useRadioGroup } from './radio-group'
+import { RatingGroup, RatingGroupRoot, useRatingGroup } from './rating-group'
 import { Select, type UseSelectReturn, useSelect } from './select'
 import { Skeleton } from './skeleton'
 import { Slider, SliderRoot, SliderThumb, useSlider } from './slider'
@@ -57,7 +58,7 @@ import { Switch, type UseSwitchReturn, useSwitch } from './switch'
 import { Tabs, TabsList, TabsRoot, TabsTrigger, useTabs } from './tabs'
 import { Tag } from './tag'
 import { Textarea } from './textarea'
-import { ShapeonProvider, uz } from './texts'
+import { ru, ShapeonProvider, uz } from './texts'
 import { createToaster, Toaster, ToastRoot, toaster } from './toast'
 import { Tooltip, useTooltip } from './tooltip'
 
@@ -2363,4 +2364,201 @@ it('select: a virtual list draws part of its items, each with its place among al
   expect(document.querySelector('[data-shapeon="select-space"]')?.getAttribute('aria-hidden')).toBe(
     'true',
   )
+})
+
+const stars = (root: ParentNode = document) => [
+  ...root.querySelectorAll<HTMLElement>('[data-shapeon~="rating-group-item"]'),
+]
+const frame = () => act(() => new Promise<void>((done) => requestAnimationFrame(() => done())))
+/** A key as the browser sends it: one that can be prevented. */
+const press = async (element: HTMLElement | undefined, name: string) => {
+  await act(async () => {
+    element?.focus()
+    element?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }),
+    )
+  })
+  await frame()
+}
+
+it('rating: on the server, named and described by its field, the input checked', () => {
+  const html = renderToString(
+    <Field label="Service" description="From 1 to 5.">
+      <RatingGroup name="service" defaultValue={3} />
+    </Field>,
+  )
+  expect(html.match(/role="radio"/g)).toHaveLength(5)
+  expect(html).toContain('aria-checked="true"')
+  const input = html.match(/<input[^>]*>/)?.[0]
+  expect(input).toContain('type="radio"')
+  expect(input).toContain('value="3"')
+  expect(input).toContain('checked=""')
+  expect(input).toContain('name="service"')
+  expect(error).not.toHaveBeenCalled()
+})
+
+function Rated({ change }: { change: (value: number | null) => void }) {
+  const [value, setValue] = useState<number | null>(2)
+  return (
+    <RatingGroup
+      label="Service"
+      value={value}
+      onValueChange={(next) => {
+        change(next)
+        setValue(next)
+      }}
+    />
+  )
+}
+
+it('rating: keys change it, the app has the last word, below the first star there is none', async () => {
+  const change = vi.fn()
+  await render(<Rated change={change} />)
+  const [one, two] = stars()
+  expect(two?.tabIndex).toBe(0)
+  await press(two, 'ArrowRight')
+  expect(change.mock.lastCall).toEqual([3])
+  expect(document.activeElement?.getAttribute('aria-posinset')).toBe('3')
+  await press(document.activeElement as HTMLElement, 'Home')
+  await press(document.activeElement as HTMLElement, 'ArrowLeft')
+  expect(change.mock.lastCall).toEqual([null])
+  // No star is the rating: the first takes the focus, and Tab finds it.
+  expect(document.activeElement).toBe(one)
+  expect(one?.tabIndex).toBe(0)
+  await press(one, 'End')
+  expect(change.mock.lastCall).toEqual([5])
+  expect(find('[role=radiogroup]').getAttribute('aria-labelledby')).toBe(
+    find('[data-shapeon~="rating-group-label"]').id,
+  )
+  expect(error).not.toHaveBeenCalled()
+})
+
+it('rating: the form gets the rating under its name, nothing for none, and asks when required', async () => {
+  await render(
+    <form aria-label="Review">
+      <RatingGroup aria-label="Food" name="food" defaultValue={3.5} allowHalf />
+      <RatingGroup aria-label="Service" name="service" required />
+      <RatingGroup aria-label="Average" name="average" required readOnly />
+      <RatingGroup aria-label="Off" name="off" defaultValue={2} disabled />
+      <RatingGroup aria-label="Nameless" defaultValue={4} />
+    </form>,
+  )
+  const form = find('form') as HTMLFormElement
+  expect([...new FormData(form)]).toEqual([['food', '3.5']])
+  // A required rating with none stops the form; a read-only one is not asked for.
+  expect(form.checkValidity()).toBe(false)
+  const [service, average] = [
+    ...form.querySelectorAll<HTMLInputElement>('[name=service], [name=average]'),
+  ]
+  expect(service?.validity.valueMissing).toBe(true)
+  expect(average?.required).toBe(false)
+  expect(find('[aria-label="Food"]').getAttribute('aria-required')).toBeNull()
+  expect(find('[aria-label="Service"]').getAttribute('aria-required')).toBe('true')
+  // The input is no radio for screen readers, and the keys go on to the stars.
+  expect(service?.getAttribute('aria-hidden')).toBe('true')
+  expect(service?.tabIndex).toBe(-1)
+  await act(async () => service?.click())
+  await frame()
+  expect(service?.checked).toBe(false)
+  expect(document.activeElement?.getAttribute('aria-label')).toBe('1 star')
+  await press(stars(find('[aria-label="Service"]'))[2], 'ArrowRight')
+  expect([...new FormData(form)]).toEqual([
+    ['food', '3.5'],
+    ['service', '1'],
+  ])
+  expect(form.checkValidity()).toBe(true)
+})
+
+it('rating: the names of the stars in the language of the texts', async () => {
+  await render(
+    <>
+      <RatingGroup aria-label="En" defaultValue={2} />
+      <ShapeonProvider texts={uz}>
+        <RatingGroup aria-label="Uz" defaultValue={3.5} allowHalf />
+      </ShapeonProvider>
+      <ShapeonProvider texts={ru}>
+        <RatingGroup aria-label="Ru" defaultValue={2.5} allowHalf />
+      </ShapeonProvider>
+    </>,
+  )
+  const names = (label: string) =>
+    stars(find(`[aria-label="${label}"]`)).map((star) => star.getAttribute('aria-label'))
+  expect(names('En')).toEqual(['1 star', '2 stars', '3 stars', '4 stars', '5 stars'])
+  expect(names('Uz')[3]).toBe('3,5 yulduz')
+  expect(names('Ru')).toEqual(['1 звезда', '2 звезды', '2,5 звезды', '4 звезды', '5 звёзд'])
+})
+
+it('rating: a count and values that are no sound numbers', async () => {
+  await render(
+    <>
+      <RatingGroup aria-label="A" count={Number.NaN} defaultValue={Number.NaN} />
+      <RatingGroup aria-label="B" count={1e9} defaultValue={-2} />
+      <RatingGroup aria-label="C" count={2.7} defaultValue={99} />
+      <RatingGroup aria-label="D" count={0} defaultValue={2.4} />
+      <RatingGroup aria-label="E" defaultValue={2.3} allowHalf />
+      <RatingGroup aria-label="F" defaultValue={'3' as never} />
+    </>,
+  )
+  const of = (label: string) => stars(find(`[aria-label="${label}"]`))
+  const checked = (label: string) =>
+    of(label).findIndex((star) => star.getAttribute('aria-checked') === 'true') + 1
+  expect(of('A')).toHaveLength(5)
+  expect(checked('A')).toBe(0)
+  expect(of('B')).toHaveLength(100)
+  expect(checked('B')).toBe(0)
+  expect(of('C')).toHaveLength(2)
+  expect(checked('C')).toBe(2)
+  expect(of('D')).toHaveLength(5)
+  expect(checked('D')).toBe(2)
+  expect(of('E')[2]?.getAttribute('aria-label')).toBe('2.5 stars')
+  expect(checked('F')).toBe(0)
+})
+
+function Shrinking({ change }: { change: (value: number | null) => void }) {
+  const [count, setCount] = useState(5)
+  return (
+    <>
+      <RatingGroup aria-label="Rated" count={count} defaultValue={5} onValueChange={change} />
+      <button type="button" onClick={() => setCount(3)}>
+        Fewer
+      </button>
+    </>
+  )
+}
+
+it('rating: fewer stars than the rating bring it down to the last one', async () => {
+  const change = vi.fn()
+  await render(<Shrinking change={change} />)
+  await act(async () => find('button').click())
+  expect(change.mock.lastCall).toEqual([3])
+  expect(stars()).toHaveLength(3)
+  expect(stars()[2]?.tabIndex).toBe(0)
+})
+
+let ownRating: ReturnType<typeof useRatingGroup> | undefined
+function OwnRating() {
+  ownRating = useRatingGroup({ defaultValue: 4, count: 4 })
+  return <RatingGroupRoot api={ownRating} aria-label="Own" />
+}
+
+it('rating: parts and the hook give the same state', async () => {
+  await render(<OwnRating />)
+  const rating = () => ownRating
+  expect(rating()?.value).toBe(4)
+  expect(rating()?.items).toEqual([1, 2, 3, 4])
+  expect(rating()?.formatValue(3.5)).toBe('3.5')
+  await act(async () => rating()?.setValue(null))
+  expect(rating()?.value).toBeNull()
+  await act(async () => rating()?.setValue(9))
+  expect(rating()?.value).toBe(4)
+  // While the pointer rests on a star, the app's value is set, not the star under the pointer.
+  const second = stars()[1]
+  await act(async () => {
+    second?.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }))
+    second?.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }))
+  })
+  expect(rating()?.hoveredValue).toBe(2)
+  await act(async () => rating()?.setValue(3))
+  expect(rating()?.value).toBe(3)
+  expect(error).not.toHaveBeenCalled()
 })

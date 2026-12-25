@@ -109,6 +109,7 @@ export default defineConfig({
             { text: 'DatePicker', link: '/components/date-picker' },
             { text: 'NumberInput', link: '/components/number-input' },
             { text: 'Slider', link: '/components/slider' },
+            { text: 'RatingGroup', link: '/components/rating-group' },
             { text: 'MaskInput', link: '/components/mask-input' },
             { text: 'PasswordInput', link: '/components/password-input' },
             { text: 'PinInput', link: '/components/pin-input' },
