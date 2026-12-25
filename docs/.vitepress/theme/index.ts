@@ -4,6 +4,7 @@ import { h, nextTick } from 'vue'
 import FrameworkBlock from './FrameworkBlock.vue'
 import FrameworkMemory from './FrameworkMemory.vue'
 import { startFramework, syncCodeGroups } from './framework'
+import HeroBackdrop from './hero/HeroBackdrop.vue'
 import KitThemes from './KitThemes.vue'
 import { setKitTheme, storedKitTheme } from './kit'
 import LiveDemo from './LiveDemo.vue'
@@ -14,12 +15,20 @@ import './demo.css'
 export default {
   extends: DefaultTheme,
   // Shapeon is for any framework: no switch in the bar. The code tabs choose, for every page.
-  Layout: () => h(DefaultTheme.Layout, null, { 'layout-bottom': () => h(FrameworkMemory) }),
+  Layout: () =>
+    h(DefaultTheme.Layout, null, {
+      'layout-bottom': () => h(FrameworkMemory),
+      // The live background of the home page; the mark sits where a hero image would.
+      'home-hero-before': () => h(HeroBackdrop),
+      'home-hero-image': () => h('div', { class: 'hero-anchor' }),
+    }),
   enhanceApp({ app, router }) {
     // Short names: pages use them often.
     app.component('Demo', LiveDemo)
     app.component('Fw', FrameworkBlock)
     app.component('KitThemes', KitThemes)
+    // The place at the end of the home page where its live background ends in the word Shapeon.
+    app.component('HeroFinale', () => h('div', { class: 'hero-finale', 'aria-hidden': 'true' }))
     if (typeof window === 'undefined') return
     startFramework()
     setKitTheme(storedKitTheme())

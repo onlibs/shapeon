@@ -35,3 +35,5 @@ features:
 ::: warning In 0.x
 The API may change in any minor version until 1.0; the [releases](/releases) say how to update. See the [roadmap](/roadmap).
 :::
+
+<HeroFinale />
