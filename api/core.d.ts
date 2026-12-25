@@ -368,6 +368,8 @@ function connectTabs<Props = Attrs>(service: Service, options: TabsOptions, memo
 
 function connectToaster<Content, Props = Attrs>(store: ToastStore<Content>, id: string, state: ToasterState<Content>, options: ToasterOptions, normalize: Normalize, texts?: Texts["toast"]): ToasterApi<Content, Props>;
 
+function connectToggleGroup<Item extends ItemData, Multiple extends boolean = false, Props = Attrs>(service: Service, options: ToggleGroupOptions<Item, Multiple>, normalize: Normalize): ToggleGroupApi<Item, Multiple, Props>;
+
 function connectTooltip<Props = Attrs>(service: Service, normalize: Normalize): TooltipApi<Props>;
 
 const controlOptionKeys: Record<keyof ControlOptions, true>
@@ -1939,6 +1941,48 @@ interface ToastStore<Content = unknown> {
 type ToastType = MessageType | "loading";
 
 function toCalendarDate(value: unknown): CalendarDate | undefined;
+
+interface ToggleGroupApi<Item extends ItemData = ItemData, Multiple extends boolean = false, Props = Attrs> {
+    value: ToggleGroupValue<Item, Multiple>;
+    items: Item[];
+    setValue(value: ToggleGroupValue<Item, Multiple>): void;
+    focus(): void;
+    getItemState(item: Item): ToggleGroupItemState;
+    getRootProps(): Props;
+    getItemProps(item: Item): Props;
+}
+
+type ToggleGroupChange<Item extends ItemData = ItemData, Multiple extends boolean = false> = Multiple extends true ? {
+    items: Item[];
+} : {
+    item: Item | null;
+};
+
+interface ToggleGroupItemState {
+    pressed: boolean;
+    disabled: boolean;
+}
+
+const toggleGroupMachine: Machine
+
+function toggleGroupMachineProps<Item extends ItemData, Multiple extends boolean>(id: string, options: ToggleGroupOptions<Item, Multiple>, onValueChange: (value: ToggleGroupValue<Item, Multiple>, details: ToggleGroupChange<Item, Multiple>) => void): Defined<Props>;
+
+const toggleGroupOptionKeys: Record<keyof ToggleGroupOptions, true>
+
+interface ToggleGroupOptions<Item extends ItemData = ItemData, Multiple extends boolean = false> {
+    items: readonly Item[];
+    multiple?: Multiple | undefined;
+    value?: ToggleGroupValue<Item, Multiple> | undefined;
+    defaultValue?: ToggleGroupValue<Item, Multiple> | undefined;
+    deselectable?: boolean | undefined;
+    disabled?: boolean | undefined;
+    orientation?: "horizontal" | "vertical" | undefined;
+    loopFocus?: boolean | undefined;
+    id?: string | undefined;
+    dir?: "ltr" | "rtl" | undefined;
+}
+
+type ToggleGroupValue<Item extends ItemData = ItemData, Multiple extends boolean = false> = Multiple extends true ? Item["value"][] : Item["value"] | null;
 
 const toIsoDate: (date: DateValue) => IsoDate
 

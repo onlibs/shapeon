@@ -60,6 +60,7 @@ import { Tag } from './tag'
 import { Textarea } from './textarea'
 import { ru, ShapeonProvider, uz } from './texts'
 import { createToaster, Toaster, ToastRoot, toaster } from './toast'
+import { ToggleGroup, useToggleGroup } from './toggle-group'
 import { Tooltip, useTooltip } from './tooltip'
 
 const none: { value: number; label: string }[] = []
@@ -2561,4 +2562,182 @@ it('rating: parts and the hook give the same state', async () => {
   await act(async () => rating()?.setValue(3))
   expect(rating()?.value).toBe(3)
   expect(error).not.toHaveBeenCalled()
+})
+
+const alignments = [
+  { value: 'left', label: 'Left' },
+  { value: 'center', label: 'Center' },
+  { value: 'right', label: 'Right' },
+  { value: 'justify', label: 'Justify', disabled: true },
+]
+const buttonsOf = (label: string) => [
+  ...find(`[aria-label="${label}"]`).querySelectorAll<HTMLButtonElement>('button'),
+]
+const named = (label: string, text: string) =>
+  buttonsOf(label).find((button) => button.textContent === text) as HTMLButtonElement
+
+it('toggle group: on the server, one Tab stop on the pressed button, none on the group', () => {
+  const html = renderToString(
+    <>
+      <ToggleGroup aria-label="Alignment" items={alignments} defaultValue="center" />
+      <ToggleGroup aria-label="Format" items={items} multiple defaultValue={[2]} />
+    </>,
+  )
+  expect(html).toContain('role="radiogroup"')
+  expect(html).toMatch(/aria-checked="true"[^>]*tabindex="0"|tabindex="0"[^>]*aria-checked="true"/)
+  expect(html.match(/tabindex="0"/g)).toHaveLength(2)
+  expect(html).toContain('aria-pressed="true"')
+  expect(html).not.toMatch(/data-shapeon="toggle-group-root"[^>]*tabindex/)
+  expect(error).not.toHaveBeenCalled()
+})
+
+function Aligned({ change }: { change: (value: string | null) => void }) {
+  const [value, setValue] = useState<string | null>('center')
+  return (
+    <ToggleGroup
+      aria-label="Alignment"
+      items={alignments}
+      value={value}
+      onValueChange={(next) => {
+        change(next)
+        setValue(next)
+      }}
+    />
+  )
+}
+
+it('toggle group: the arrows move the focus at once, past a disabled button and round', async () => {
+  const change = vi.fn()
+  await render(<Aligned change={change} />)
+  const center = named('Alignment', 'Center')
+  await press(center, 'ArrowRight')
+  expect(document.activeElement).toBe(named('Alignment', 'Right'))
+  await press(named('Alignment', 'Right'), 'ArrowRight')
+  expect(document.activeElement).toBe(named('Alignment', 'Left'))
+  await press(named('Alignment', 'Left'), 'End')
+  expect(document.activeElement).toBe(named('Alignment', 'Right'))
+  await press(named('Alignment', 'Right'), 'Home')
+  expect(document.activeElement).toBe(named('Alignment', 'Left'))
+  // Up and down do nothing in a row.
+  await press(named('Alignment', 'Left'), 'ArrowDown')
+  expect(document.activeElement).toBe(named('Alignment', 'Left'))
+  await act(async () => named('Alignment', 'Left').click())
+  expect(change.mock.lastCall).toEqual(['left'])
+  expect(named('Alignment', 'Left').getAttribute('aria-checked')).toBe('true')
+  expect(named('Alignment', 'Left').tabIndex).toBe(0)
+  // A click on the pressed one leaves none pressed.
+  await act(async () => named('Alignment', 'Left').click())
+  expect(change.mock.lastCall).toEqual([null])
+  await act(async () => named('Alignment', 'Justify').click())
+  expect(change).toHaveBeenCalledTimes(2)
+  expect(error).not.toHaveBeenCalled()
+})
+
+it('toggle group: several pressed, in the order of the items, with their items', async () => {
+  const change = vi.fn()
+  await render(
+    <ToggleGroup
+      aria-label="Format"
+      items={alignments}
+      multiple
+      defaultValue={['right']}
+      onValueChange={change}
+    />,
+  )
+  await act(async () => named('Format', 'Left').click())
+  expect(change.mock.lastCall?.[0]).toEqual(['left', 'right'])
+  expect(change.mock.lastCall?.[1].items.map((item: { label: string }) => item.label)).toEqual([
+    'Left',
+    'Right',
+  ])
+  expect(named('Format', 'Left').getAttribute('aria-pressed')).toBe('true')
+  expect(find('[aria-label="Format"]').getAttribute('role')).toBe('group')
+})
+
+it('toggle group: a column, right to left, no looping, and a disabled group', async () => {
+  await render(
+    <>
+      <ToggleGroup aria-label="Column" items={alignments} orientation="vertical" />
+      <ToggleGroup aria-label="Rtl" items={alignments} dir="rtl" loopFocus={false} />
+      <ToggleGroup aria-label="Off" items={alignments} defaultValue="left" disabled />
+    </>,
+  )
+  await press(named('Column', 'Left'), 'ArrowRight')
+  expect(document.activeElement).toBe(named('Column', 'Left'))
+  await press(named('Column', 'Left'), 'ArrowDown')
+  expect(document.activeElement).toBe(named('Column', 'Center'))
+  await press(named('Rtl', 'Center'), 'ArrowLeft')
+  expect(document.activeElement).toBe(named('Rtl', 'Right'))
+  await press(named('Rtl', 'Right'), 'ArrowLeft')
+  // The last one that can be pressed: no way round without `loopFocus`.
+  expect(document.activeElement).toBe(named('Rtl', 'Right'))
+  expect(buttonsOf('Off').map((button) => [button.disabled, button.tabIndex])).toEqual([
+    [true, -1],
+    [true, -1],
+    [true, -1],
+    [true, -1],
+  ])
+})
+
+let ownGroup: ReturnType<typeof useToggleGroup<(typeof alignments)[number], true>> | undefined
+function OwnGroup() {
+  ownGroup = useToggleGroup({ items: alignments, multiple: true, defaultValue: 'left' as never })
+  return null
+}
+
+it('toggle group: values that are no values, and the hook', async () => {
+  const group = () => ownGroup
+  await render(
+    <>
+      <ToggleGroup aria-label="A" items={alignments} defaultValue={['left'] as never} />
+      <ToggleGroup aria-label="B" items={alignments} defaultValue={Number.NaN as never} />
+      <ToggleGroup aria-label="C" items={alignments} defaultValue={'nowhere' as never} />
+      <OwnGroup />
+    </>,
+  )
+  for (const label of ['A', 'B', 'C'])
+    expect(
+      buttonsOf(label).filter((button) => button.getAttribute('aria-checked') === 'true'),
+    ).toEqual([])
+  // With nothing pressed, the first button that can be pressed is the stop.
+  expect(named('C', 'Left').tabIndex).toBe(0)
+  expect(group()?.value).toEqual([])
+  await act(async () => group()?.setValue(['right', 'right', 'nowhere']))
+  // A value with no item stays, after those of the items: its item can come later.
+  expect(group()?.value).toEqual(['right', 'nowhere'])
+  expect(group()?.items.map((item) => item.label)).toEqual(['Right'])
+  expect(error).not.toHaveBeenCalled()
+})
+
+it('toggle group: a change keeps a value with no item, keys with a modifier, an empty id', async () => {
+  const change = vi.fn()
+  await render(
+    <>
+      <ToggleGroup
+        aria-label="Kept"
+        items={alignments}
+        multiple
+        value={['later']}
+        onValueChange={change}
+      />
+      <ToggleGroup aria-label="Plain" items={alignments} id="" />
+    </>,
+  )
+  await act(async () => named('Kept', 'Left').click())
+  expect(change.mock.lastCall?.[0]).toEqual(['left', 'later'])
+  expect(change.mock.lastCall?.[1].items).toHaveLength(1)
+  const left = named('Plain', 'Left')
+  left.focus()
+  const alt = new KeyboardEvent('keydown', {
+    key: 'ArrowRight',
+    altKey: true,
+    bubbles: true,
+    cancelable: true,
+  })
+  await act(async () => left.dispatchEvent(alt))
+  expect(alt.defaultPrevented).toBe(false)
+  expect(document.activeElement).toBe(left)
+  // With an empty id the group still finds its buttons.
+  await press(left, 'ArrowRight')
+  expect(document.activeElement).toBe(named('Plain', 'Center'))
 })

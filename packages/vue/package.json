@@ -213,6 +213,11 @@
       "types": "./dist/textarea.d.ts",
       "import": "./dist/textarea.js"
     },
+    "./toggle-group": {
+      "@shapeon/source": "./src/toggle-group.ts",
+      "types": "./dist/toggle-group.d.ts",
+      "import": "./dist/toggle-group.js"
+    },
     "./toast": {
       "@shapeon/source": "./src/toast.ts",
       "types": "./dist/toast.d.ts",
@@ -396,6 +401,10 @@
       "./textarea": {
         "types": "./dist/textarea.d.ts",
         "import": "./dist/textarea.js"
+      },
+      "./toggle-group": {
+        "types": "./dist/toggle-group.d.ts",
+        "import": "./dist/toggle-group.js"
       },
       "./toast": {
         "types": "./dist/toast.d.ts",

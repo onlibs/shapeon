@@ -103,6 +103,7 @@ export default defineConfig({
             { text: 'CheckboxGroup', link: '/components/checkbox-group' },
             { text: 'RadioGroup', link: '/components/radio-group' },
             { text: 'Switch', link: '/components/switch' },
+            { text: 'ToggleGroup', link: '/components/toggle-group' },
             { text: 'Select', link: '/components/select' },
             { text: 'Combobox', link: '/components/combobox' },
             { text: 'MultiSelect', link: '/components/multi-select' },

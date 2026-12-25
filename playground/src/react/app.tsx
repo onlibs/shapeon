@@ -54,6 +54,7 @@ import { Sliders } from './slider-controls'
 import { StepsSection } from './steps-controls'
 import { Tables } from './table-controls'
 import { Languages } from './text-controls'
+import { Toggles } from './toggle-controls'
 
 function Buttons() {
   const [clicks, setClicks] = useState(0)
@@ -274,6 +275,7 @@ export function App() {
       <Numbers />
       <Sliders />
       <Ratings />
+      <Toggles />
       <Masks />
       <Codes />
       <Searches />

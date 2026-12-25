@@ -1279,6 +1279,60 @@
     font-size: var(--shapeon-text-md);
   }
 
+  /* ---- Toggle group ---- */
+
+  /* A pressed button is filled with the accent: told apart by more than a shade. */
+  :where([data-shapeon~="toggle-group-root"]) {
+    display: inline-flex;
+    /* As wide as its buttons, also in a grid or a column of a form. */
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    gap: 0.125rem;
+    padding: 0.125rem;
+    border: 1px solid var(--shapeon-input-border);
+    border-radius: var(--shapeon-radius-md);
+    background-color: var(--shapeon-input-bg);
+  }
+  :where([data-shapeon~="toggle-group-root"][data-orientation="vertical"]) {
+    flex-direction: column;
+  }
+  :where([data-shapeon~="toggle-group-item"]) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--shapeon-space) * 1.5);
+    min-block-size: 2rem;
+    padding: calc(var(--shapeon-space) * 1.5) calc(var(--shapeon-space) * 3);
+    border: 0;
+    border-radius: max(0px, calc(var(--shapeon-radius-md) - 0.1875rem));
+    background: none;
+    color: var(--shapeon-color-fg);
+    font: inherit;
+    font-size: var(--shapeon-text-sm);
+    font-weight: var(--shapeon-weight-medium);
+    cursor: pointer;
+    transition:
+      background-color var(--shapeon-duration),
+      color var(--shapeon-duration);
+  }
+  :where([data-shapeon~="toggle-group-item"]):hover {
+    background-color: color-mix(in oklab, var(--shapeon-color-fg) 7%, transparent);
+  }
+  :where([data-shapeon~="toggle-group-item"][data-state="on"]) {
+    background-color: var(--shapeon-color-accent);
+    color: var(--shapeon-color-accent-fg);
+  }
+  :where([data-shapeon~="toggle-group-item"][data-disabled]) {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  :where([data-shapeon~="toggle-group-item"][data-disabled]):hover {
+    background-color: transparent;
+  }
+  :where([data-shapeon~="toggle-group-item"][data-state="on"][data-disabled]):hover {
+    background-color: var(--shapeon-color-accent);
+  }
+
   /* ---- Slider ---- */
 
   :where([data-shapeon~="slider-root"]) {

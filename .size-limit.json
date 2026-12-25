@@ -162,6 +162,12 @@
     "ignore": ["react", "react-dom"]
   },
   {
+    "name": "react/toggle-group",
+    "path": "packages/react/dist/toggle-group.js",
+    "limit": "8.37 kB",
+    "ignore": ["react", "react-dom"]
+  },
+  {
     "name": "react/steps",
     "path": "packages/react/dist/steps.js",
     "limit": "3.43 kB",
@@ -200,7 +206,7 @@
   {
     "name": "react: everything",
     "path": "packages/react/dist/*.js",
-    "limit": "157.46 kB",
+    "limit": "159.7 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -294,6 +300,12 @@
     "ignore": ["vue"]
   },
   {
+    "name": "vue/toggle-group",
+    "path": "packages/vue/dist/toggle-group.js",
+    "limit": "8.48 kB",
+    "ignore": ["vue"]
+  },
+  {
     "name": "vue/steps",
     "path": "packages/vue/dist/steps.js",
     "limit": "4.24 kB",
@@ -302,13 +314,13 @@
   {
     "name": "vue: everything",
     "path": "packages/vue/dist/*.js",
-    "limit": "163.95 kB",
+    "limit": "166.35 kB",
     "ignore": ["vue"]
   },
   {
     "name": "kit/kit.css",
     "path": "packages/kit/dist/kit.css",
     "rolldown": false,
-    "limit": "9.91 kB"
+    "limit": "10.07 kB"
   }
 ]
