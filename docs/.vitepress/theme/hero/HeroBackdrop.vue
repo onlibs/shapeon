@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The live background of the home page, under all of it, and the story it tells down the page.
 // The dark theme has the wall of pins (H); the light one has the tiles on springs (E), the mark made
-// of tiles (F) or the liquid (J), picked once a visit. Scrolling down, each ends in its own way in
+// of tiles (F) or the liquid (J), a new one each time the site is opened, never the same twice in a
+// row; `?hero=springs`, `mark` or `ferro` in the address shows that one. Scrolling down, each ends in its own way in
 // the word Shapeon, in its place at the end of the page (HeroFinale). The mark sits in the hero's
 // image column, and the effect fades over the hero's words.
 //
@@ -10,7 +11,7 @@
 // effect that cannot run (no WebGL, its context lost, its file not loaded) gives way to the tiles.
 import { useData } from 'vitepress'
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import type { Box, HeroEffect, Stage, StartEffect } from './effect'
+import { type Box, type HeroEffect, pick, type Stage, type StartEffect } from './effect'
 
 const effects: Record<string, () => Promise<{ start: StartEffect }>> = {
   springs: () => import('./springs'),
@@ -41,24 +42,35 @@ let watcher: ResizeObserver | null = null
 let shown: IntersectionObserver | null = null
 let relayoutTimer = 0
 
-/** The light theme's effect for this visit: the same on every page until the tab is closed. */
+/** The light theme's effect: the one the address asks for, else a new one, not the last shown. */
 function lightPick() {
-  try {
-    const kept = sessionStorage.getItem(KEY)
-    if (kept && LIGHT.includes(kept)) return kept
-    const picked = LIGHT[Math.floor(Math.random() * LIGHT.length)] ?? FALLBACK
-    sessionStorage.setItem(KEY, picked)
-    return picked
-  } catch {
-    return FALLBACK
+  const asked = new URLSearchParams(window.location.search).get('hero')
+  if (asked && LIGHT.includes(asked)) {
+    pick.light = asked
+    return asked
   }
+  if (pick.light) return pick.light
+  let last: string | null = null
+  try {
+    last = localStorage.getItem(KEY)
+  } catch {
+    // Storage may be off: then any of them.
+  }
+  const choices = LIGHT.filter((name) => name !== last)
+  pick.light = choices[Math.floor(Math.random() * choices.length)] ?? FALLBACK
+  try {
+    localStorage.setItem(KEY, pick.light)
+  } catch {
+    // Not kept: the next visit may show the same one.
+  }
+  return pick.light
 }
 
 function home() {
   return layer.value?.parentElement ?? null
 }
 
-/** The whole home page, from the top of the window, under the bar. */
+/** The whole home page, from the top of the window under the bar down to the footer. */
 function measure() {
   const page = home()
   if (!page) return
@@ -66,7 +78,8 @@ function measure() {
     Number.parseFloat(
       getComputedStyle(document.documentElement).getPropertyValue('--vp-nav-height'),
     ) || 64
-  height.value = page.offsetHeight + nav
+  const below = Number.parseFloat(getComputedStyle(page).marginBottom) || 0
+  height.value = page.offsetHeight + nav + below
 }
 
 function stage(): Stage | null {

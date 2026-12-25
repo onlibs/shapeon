@@ -6,6 +6,7 @@ import {
   calmness,
   context2d,
   DARK,
+  drawBand,
   GREY,
   type HeroEffect,
   inside,
@@ -17,6 +18,7 @@ import {
   type Spring,
   type Stage,
   type StartEffect,
+  softBottom,
   stretch,
   wordSpots,
 } from './effect'
@@ -26,6 +28,8 @@ type Tile = Spring & {
   /** One of the faint tiles around the mark: it stays, and fades as the reader goes down. */
   ring: boolean
   travels: boolean
+  /** It shares its home with the tile before: hidden until it leaves home. */
+  twin: boolean
   tx: number
   ty: number
   delay: number
@@ -47,6 +51,9 @@ export const start: StartEffect = (canvas, options) => {
   let progress = 0
   let shown = 0
   let neckY = 0
+  let view: number | null = null
+  let from = Number.NEGATIVE_INFINITY
+  let to = Number.POSITIVE_INFINITY
   const layout = () => {
     const box = stage.mark
     const place = markIn(box)
@@ -85,6 +92,7 @@ export const start: StartEffect = (canvas, options) => {
             shade: 226,
             ring: true,
             travels: false,
+            twin: false,
             tx: x,
             ty: y,
             delay: 0,
@@ -104,7 +112,7 @@ export const start: StartEffect = (canvas, options) => {
     }
     const travel: Tile[] =
       targets.length > 0
-        ? pair(targets, homes).map(([[tx, ty], [hx, hy, shade]], i) => ({
+        ? pair(targets, homes).map(([[tx, ty], [hx, hy, shade], twin], i) => ({
             hx,
             hy,
             ox: 0,
@@ -115,6 +123,7 @@ export const start: StartEffect = (canvas, options) => {
             shade,
             ring: false,
             travels: true,
+            twin,
             tx,
             ty,
             delay: (i / Math.max(targets.length, homes.length)) * 0.55,
@@ -131,6 +140,7 @@ export const start: StartEffect = (canvas, options) => {
             shade,
             ring: false,
             travels: false,
+            twin: false,
             tx: hx,
             ty: hy,
             delay: 0,
@@ -144,12 +154,15 @@ export const start: StartEffect = (canvas, options) => {
     const u = 1 - k
     const x = u * u * tile.hx + 2 * u * k * tile.neck + k * k * tile.tx + tile.ox
     const y = u * u * tile.hy + 2 * u * k * neckY + k * k * tile.ty + tile.oy + wave
+    if (y < from || y > to) return
     const ring = tile.ring
     const alpha = ring
       ? inside(tile.hx - area.x, tile.hy - area.y, area.width, area.height, 90) *
         calmness(tile.hx, tile.hy, stage.calm) *
         (1 - shown)
-      : 1
+      : tile.twin
+        ? Math.min(1, Math.max(0, k) * 6)
+        : 1
     if (alpha < 0.02) return
     const lift = Math.min(1, Math.hypot(tile.ox, tile.oy) / 22)
     const size = (gap / 100) * ((ring ? 0.34 : 0.62) + 0.45 * lift) * (k >= 1 ? 0.8 : 1)
@@ -175,8 +188,9 @@ export const start: StartEffect = (canvas, options) => {
       if (!options.still) pointer.move(x, y)
     },
     leave: () => pointer.leave(),
-    scroll(next) {
+    scroll(next, at) {
       progress = next
+      view = at
     },
     frame() {
       if (!options.still) {
@@ -201,7 +215,9 @@ export const start: StartEffect = (canvas, options) => {
         pointer.rest()
       }
       const ctx = context2d(canvas, stage.width, stage.height)
-      if (!ctx) return
+      if (!ctx)
+        return // A still frame is drawn once, for the whole page; a moving one, around the window.
+      ;[from, to] = options.still ? drawBand(null) : drawBand(view)
       for (const tile of tiles) {
         if (options.still) {
           draw(ctx, tile, 0, 0)
@@ -215,6 +231,7 @@ export const start: StartEffect = (canvas, options) => {
             : 0
         draw(ctx, tile, k, wave)
       }
+      softBottom(ctx, stage.width, stage.height)
     },
     destroy() {
       tiles = []

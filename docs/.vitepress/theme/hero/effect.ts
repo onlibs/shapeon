@@ -49,6 +49,9 @@ export interface EffectOptions extends Stage {
 
 export type StartEffect = (canvas: HTMLCanvasElement, options: EffectOptions) => HeroEffect | null
 
+/** The light theme's effect, picked once a page load: moving between pages keeps it. */
+export const pick: { light: string | null } = { light: null }
+
 /** The two shapes of the mark, in its own units: about 149 wide and 142 high, around (68.5, 25). */
 export const DARK =
   'M0 23.607A38.197 38.197 0 0 1 21.115 -10.557L78.885 -39.443A14.59 14.59 0 0 1 100 -26.393L100 2.786A38.197 38.197 0 0 1 78.885 36.95L21.115 65.836A14.59 14.59 0 0 1 0 52.786Z'
@@ -97,6 +100,27 @@ export function context2d(canvas: HTMLCanvasElement, width: number, height: numb
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
   ctx.clearRect(0, 0, width, height)
   return ctx
+}
+
+/**
+ * Fades out the bottom of what is drawn, so that nothing ends in a hard line where the stage ends,
+ * even a tile pushed or pulled past it.
+ */
+export function softBottom(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  edge = 90,
+) {
+  const fade = ctx.createLinearGradient(0, height - edge, 0, height)
+  fade.addColorStop(0, 'rgba(0,0,0,0)')
+  fade.addColorStop(1, 'rgba(0,0,0,1)')
+  ctx.save()
+  ctx.globalAlpha = 1
+  ctx.globalCompositeOperation = 'destination-out'
+  ctx.fillStyle = fade
+  ctx.fillRect(0, height - edge, width, edge)
+  ctx.restore()
 }
 
 /** How far a point is inside the box, faded over `edge` pixels: soft edges for a field of tiles. */
@@ -218,13 +242,31 @@ export function stretch(progress: number, delay: number, span: number) {
 
 /**
  * Targets and homes in pairs, in the same order across: as many pairs as the longer list, so no
- * home is left out and no target stays empty; the shorter list repeats.
+ * home is left out and no target stays empty; the shorter list repeats. The third value says the
+ * home is the same as the pair before's: a tile from it should not show until it leaves home, or
+ * two tiles stand on one place.
  */
-export function pair<T, U>(targets: T[], homes: U[]): [T, U][] {
+export function pair<T, U>(targets: T[], homes: U[]): [T, U, boolean][] {
   if (targets.length === 0 || homes.length === 0) return []
   const n = Math.max(targets.length, homes.length)
-  return Array.from({ length: n }, (_, i) => [
-    targets[Math.floor((i * targets.length) / n)] as T,
-    homes[Math.floor((i * homes.length) / n)] as U,
-  ])
+  return Array.from({ length: n }, (_, i) => {
+    const home = Math.floor((i * homes.length) / n)
+    const before = Math.floor(((i - 1) * homes.length) / n)
+    return [
+      targets[Math.floor((i * targets.length) / n)] as T,
+      homes[home] as U,
+      i > 0 && home === before,
+    ]
+  })
+}
+
+/**
+ * The stretch of the stage, from top to bottom, that a moving frame draws: the window, with half a
+ * window more above and below, so that a quick scroll shows no gap before the next frame. Before
+ * the window's place is known (`at` null), all of it.
+ */
+export function drawBand(at: number | null): [number, number] {
+  if (at === null) return [Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY]
+  const height = window.innerHeight
+  return [at - height / 2 - 60, at + height * 1.5 + 60]
 }

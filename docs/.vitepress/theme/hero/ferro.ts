@@ -64,7 +64,8 @@ void main() {
   vec3 c = mix(vec3(0.0), vec3(clamp(ca, 0.0, 1.0)), ma);
   c = mix(c, vec3(clamp(cb, 0.0, 1.0)), mb);
   float liquid = max(ma, mb);
-  gl_FragColor = vec4(c * liquid, alpha);
+  float edge = smoothstep(0.0, 90.0, p.y);
+  gl_FragColor = vec4(c * liquid, alpha) * edge;
 }`
 
 interface Drop {

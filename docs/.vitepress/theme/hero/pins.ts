@@ -5,11 +5,13 @@ import {
   calmness,
   context2d,
   DARK,
+  drawBand,
   GREY,
   type HeroEffect,
   inside,
   type Stage,
   type StartEffect,
+  softBottom,
   wordMask,
 } from './effect'
 
@@ -124,8 +126,11 @@ export const start: StartEffect = (canvas, options) => {
       if (!ctx) return
       const big = (gap / 100) * 0.62
       const most = 44
+      // A still frame is drawn once, for the whole page; a moving one, around the window.
+      const [from, to] = options.still ? drawBand(null) : drawBand(top)
       // Back rows first: a pin in front covers the one behind it.
       for (const p of pins) {
+        if (p.y < from || p.y > to) continue
         const h = Math.max(0, p.h)
         const fine = p.y > wordBox.y - gap && p.y < wordBox.y + wordBox.height + gap
         const lift = h * (fine ? most / 2 : most)
@@ -154,6 +159,7 @@ export const start: StartEffect = (canvas, options) => {
         shape(ctx, p.x - lift * 0.28, p.y - lift, angle, size)
       }
       ctx.globalAlpha = 1
+      softBottom(ctx, width, height)
     },
     destroy() {
       pins = []
