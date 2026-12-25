@@ -7,7 +7,8 @@ export const test = base.extend<{ page: Page }>({
     page.on('console', (message) => {
       if (['error', 'warning'].includes(message.type())) problems.push(message.text())
     })
-    page.on('pageerror', (error) => problems.push(String(error)))
+    // With its stack: an error that comes only under load is found by where it was thrown.
+    page.on('pageerror', (error) => problems.push(`${error}\n${error.stack ?? ''}`.trim()))
     await page.goto('')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await use(page)

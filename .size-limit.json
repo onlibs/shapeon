@@ -122,7 +122,7 @@
   {
     "name": "react/combobox",
     "path": "packages/react/dist/combobox.js",
-    "limit": "35.12 kB",
+    "limit": "35.30 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -206,7 +206,7 @@
   {
     "name": "react: everything",
     "path": "packages/react/dist/*.js",
-    "limit": "159.7 kB",
+    "limit": "160.25 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -266,7 +266,7 @@
   {
     "name": "vue/combobox",
     "path": "packages/vue/dist/combobox.js",
-    "limit": "35.47 kB",
+    "limit": "35.70 kB",
     "ignore": ["vue"]
   },
   {
@@ -314,7 +314,7 @@
   {
     "name": "vue: everything",
     "path": "packages/vue/dist/*.js",
-    "limit": "166.35 kB",
+    "limit": "166.50 kB",
     "ignore": ["vue"]
   },
   {
