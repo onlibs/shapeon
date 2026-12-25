@@ -52,6 +52,7 @@ import { Tabs, useTabs } from './tabs'
 import { Tag } from './tag'
 import { Textarea } from './textarea'
 import { ShapeonProvider, uz } from './texts'
+import { Timer } from './timer'
 import { createToaster, Toaster, ToastRoot, toaster } from './toast'
 import { ToggleGroup } from './toggle-group'
 import { Tooltip, useTooltip } from './tooltip'
@@ -2380,5 +2381,23 @@ it('toggle group: v-model, the arrows move the focus at once, a slot for the con
   await nextTick()
   expect(many.value).toEqual(['left', 'right'])
   expect(named('Format', 'Left on').getAttribute('aria-pressed')).toBe('true')
+  expect(warn).not.toHaveBeenCalled()
+})
+
+it('timer: on the server the time from the start, named for screen readers', async () => {
+  const html = await renderToString(
+    createSSRApp({
+      render: () => [
+        h(Timer, { countdown: true, startMs: 125_000, controls: true }),
+        h(ShapeonProvider, { texts: uz }, () => h(Timer, { startMs: 3_661_000 })),
+      ],
+    }),
+  )
+  expect(html).toContain('role="timer"')
+  expect(html).toContain('aria-label="2 minutes 5 seconds"')
+  expect(html).toContain('aria-label="1 soat 1 daqiqa 1 soniya"')
+  expect(withoutComments(html)).toMatch(
+    />02<\/span><span[^>]*aria-hidden="true"[^>]*>:<\/span><span[^>]*>05</,
+  )
   expect(warn).not.toHaveBeenCalled()
 })

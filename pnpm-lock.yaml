@@ -355,6 +355,9 @@ importers:
       '@zag-js/tabs':
         specifier: 1.49.0
         version: 1.49.0
+      '@zag-js/timer':
+        specifier: 1.49.0
+        version: 1.49.0
       '@zag-js/toggle-group':
         specifier: 1.49.0
         version: 1.49.0
@@ -2672,6 +2675,9 @@ packages:
 
   '@zag-js/tabs@1.49.0':
     resolution: {integrity: sha512-6L7CliIS2RRyJfbiX4mDduBUbek9+SCo8gE0yzpTGMok4SKsWyG3XXHPnVpCzJEgqXKqLu03Jw0I+ehSpA/KyA==}
+
+  '@zag-js/timer@1.49.0':
+    resolution: {integrity: sha512-Ve9fymbtIc3dGReClaQyM42IYQBc7rRM8V9+ShAquy1WO0+b+qUj+gPPHKEbatKAx7/hCf/mCQab7w77EG0ekg==}
 
   '@zag-js/toggle-group@1.49.0':
     resolution: {integrity: sha512-5jIGiFcSoEIUObcZ4ChVXcFwziSiCqK7SOLLvPwY+zrKi0aUIOsV/MuQAfh3Eev8WaHIJY26Ci+rGmm6juxBGA==}
@@ -7354,6 +7360,14 @@ snapshots:
       '@zag-js/utils': 1.49.0
 
   '@zag-js/tabs@1.49.0':
+    dependencies:
+      '@zag-js/anatomy': 1.49.0
+      '@zag-js/core': 1.49.0
+      '@zag-js/dom-query': 1.49.0
+      '@zag-js/types': 1.49.0
+      '@zag-js/utils': 1.49.0
+
+  '@zag-js/timer@1.49.0':
     dependencies:
       '@zag-js/anatomy': 1.49.0
       '@zag-js/core': 1.49.0

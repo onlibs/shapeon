@@ -159,6 +159,16 @@ export interface Texts {
     /** The name of the last thumb of a range. */
     end: string
   }
+  timer: {
+    /** The time for screen readers. Days and hours only when there are some: "2 minutes 5 seconds". */
+    label: (time: { days: number; hours: number; minutes: number; seconds: number }) => string
+    /** The buttons, by what they do. */
+    start: string
+    pause: string
+    resume: string
+    reset: string
+    restart: string
+  }
   ratingGroup: {
     /**
      * The name of a star for screen readers: "3 stars". `text` is the number written in the
@@ -345,6 +355,24 @@ export const en: Texts = {
   steps: { label: 'Steps', complete: 'completed', next: 'Next', prev: 'Back' },
   slider: { start: 'Minimum', end: 'Maximum' },
   ratingGroup: { item: (value, text) => (value === 1 ? '1 star' : `${text} stars`) },
+  timer: {
+    label: ({ days, hours, minutes, seconds }) => {
+      const say = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`
+      return [
+        days > 0 && say(days, 'day'),
+        (days > 0 || hours > 0) && say(hours, 'hour'),
+        say(minutes, 'minute'),
+        say(seconds, 'second'),
+      ]
+        .filter(Boolean)
+        .join(' ')
+    },
+    start: 'Start',
+    pause: 'Pause',
+    resume: 'Resume',
+    reset: 'Reset',
+    restart: 'Restart',
+  },
   pagination: {
     label: 'Pagination',
     previous: 'Previous page',
@@ -462,6 +490,22 @@ export const uz: Texts = {
   steps: { label: 'Qadamlar', complete: 'bajarilgan', next: 'Keyingi', prev: 'Orqaga' },
   slider: { start: 'Eng kami', end: 'Eng ko‘pi' },
   ratingGroup: { item: (_, text) => `${text} yulduz` },
+  timer: {
+    label: ({ days, hours, minutes, seconds }) =>
+      [
+        days > 0 && `${days} kun`,
+        (days > 0 || hours > 0) && `${hours} soat`,
+        `${minutes} daqiqa`,
+        `${seconds} soniya`,
+      ]
+        .filter(Boolean)
+        .join(' '),
+    start: 'Boshlash',
+    pause: 'To‘xtatish',
+    resume: 'Davom ettirish',
+    reset: 'Boshiga qaytarish',
+    restart: 'Qayta boshlash',
+  },
   pagination: {
     label: 'Sahifalar',
     previous: 'Oldingi sahifa',
@@ -605,6 +649,22 @@ export const ru: Texts = {
     // A part of a star takes the form of one: "3,5 звезды".
     item: (value, text) =>
       `${text} ${Number.isInteger(value) ? forCount(value, 'звезда', 'звезды', 'звёзд') : 'звезды'}`,
+  },
+  timer: {
+    label: ({ days, hours, minutes, seconds }) =>
+      [
+        days > 0 && `${days} ${forCount(days, 'день', 'дня', 'дней')}`,
+        (days > 0 || hours > 0) && `${hours} ${forCount(hours, 'час', 'часа', 'часов')}`,
+        `${minutes} ${forCount(minutes, 'минута', 'минуты', 'минут')}`,
+        `${seconds} ${forCount(seconds, 'секунда', 'секунды', 'секунд')}`,
+      ]
+        .filter(Boolean)
+        .join(' '),
+    start: 'Старт',
+    pause: 'Пауза',
+    resume: 'Продолжить',
+    reset: 'Сбросить',
+    restart: 'Заново',
   },
   pagination: {
     label: 'Страницы',

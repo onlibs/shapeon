@@ -55,6 +55,7 @@ import Sliders from './slider-controls.vue'
 import StepsSection from './steps-controls.vue'
 import Tables from './table-controls.vue'
 import Languages from './text-controls.vue'
+import Timers from './timer-controls.vue'
 import Toggles from './toggle-controls.vue'
 
 const clicks = ref(0)
@@ -127,6 +128,7 @@ const mount = () => {
     <Sliders />
     <Ratings />
     <Toggles />
+    <Timers />
     <Masks />
     <Codes />
     <Searches />

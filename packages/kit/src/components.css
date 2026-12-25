@@ -139,7 +139,8 @@
     [data-shapeon="popover-trigger tooltip-trigger"],
     [data-shapeon="popover-close"],
     [data-shapeon="steps-next"],
-    [data-shapeon="steps-prev"]
+    [data-shapeon="steps-prev"],
+    [data-shapeon="timer-action-trigger"]
   ) {
     display: inline-flex;
     align-items: center;
@@ -178,7 +179,8 @@
     [data-shapeon="popover-trigger tooltip-trigger"],
     [data-shapeon="popover-close"],
     [data-shapeon="steps-next"],
-    [data-shapeon="steps-prev"]
+    [data-shapeon="steps-prev"],
+    [data-shapeon="timer-action-trigger"]
   ):hover:not([data-disabled], [data-loading]) {
     background-image: linear-gradient(var(--shapeon-color-hover), var(--shapeon-color-hover));
   }
@@ -1277,6 +1279,38 @@
   :where([data-shapeon~="tabs-content"]) {
     padding-block: calc(var(--shapeon-space) * 4);
     font-size: var(--shapeon-text-md);
+  }
+
+  /* ---- Timer ---- */
+
+  :where([data-shapeon~="timer-root"]) {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: start;
+    gap: calc(var(--shapeon-space) * 3);
+  }
+  /* The digits keep their width as they change, so the time does not move. */
+  :where([data-shapeon~="timer-area"]) {
+    display: inline-flex;
+    align-items: baseline;
+    color: var(--shapeon-color-fg);
+    font-size: var(--shapeon-text-xl);
+    font-weight: var(--shapeon-weight-medium);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+  :where([data-shapeon~="timer-separator"]) {
+    padding-inline: 0.0625em;
+    color: var(--shapeon-color-fg-muted);
+  }
+  :where([data-shapeon~="timer-control"]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--shapeon-space) * 2);
+  }
+  /* A button is shown as a button: the one that would do nothing stays hidden. */
+  :where([data-shapeon~="timer-action-trigger"][hidden]) {
+    display: none;
   }
 
   /* ---- Toggle group ---- */

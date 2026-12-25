@@ -54,6 +54,7 @@ import { Sliders } from './slider-controls'
 import { StepsSection } from './steps-controls'
 import { Tables } from './table-controls'
 import { Languages } from './text-controls'
+import { Timers } from './timer-controls'
 import { Toggles } from './toggle-controls'
 
 function Buttons() {
@@ -276,6 +277,7 @@ export function App() {
       <Sliders />
       <Ratings />
       <Toggles />
+      <Timers />
       <Masks />
       <Codes />
       <Searches />

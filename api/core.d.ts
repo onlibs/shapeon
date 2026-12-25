@@ -366,6 +366,8 @@ function connectSwitch<Props = Attrs>(service: Service, normalize: Normalize, fi
 
 function connectTabs<Props = Attrs>(service: Service, options: TabsOptions, memory: TabsMemory, normalize: Normalize): TabsApi<Props>;
 
+function connectTimer<Props = Attrs>(service: Service, options: TimerOptions, normalize: Normalize): TimerApi<Props>;
+
 function connectToaster<Content, Props = Attrs>(store: ToastStore<Content>, id: string, state: ToasterState<Content>, options: ToasterOptions, normalize: Normalize, texts?: Texts["toast"]): ToasterApi<Content, Props>;
 
 function connectToggleGroup<Item extends ItemData, Multiple extends boolean = false, Props = Attrs>(service: Service, options: ToggleGroupOptions<Item, Multiple>, normalize: Normalize): ToggleGroupApi<Item, Multiple, Props>;
@@ -1822,6 +1824,19 @@ interface Texts {
         start: string;
         end: string;
     };
+    timer: {
+        label: (time: {
+            days: number;
+            hours: number;
+            minutes: number;
+            seconds: number;
+        }) => string;
+        start: string;
+        pause: string;
+        resume: string;
+        reset: string;
+        restart: string;
+    };
     ratingGroup: {
         item: (value: number, text: string) => string;
     };
@@ -1853,6 +1868,72 @@ type TextsOverride = {
 } & {
     [Group in Exclude<keyof Texts, "locale" | "number">]?: Partial<Texts[Group]>;
 };
+
+type TimerAction = "start" | "pause" | "resume" | "reset" | "restart";
+
+interface TimerApi<Props = Attrs> {
+    running: boolean;
+    paused: boolean;
+    value: number;
+    time: TimerTime;
+    progress: number;
+    units: TimerUnit[];
+    formatUnit(unit: TimerUnit): string;
+    start(): void;
+    pause(): void;
+    resume(): void;
+    reset(): void;
+    restart(): void;
+    getRootProps(): Props;
+    getAreaProps(): Props;
+    getItemProps(unit: TimerUnit): Props;
+    getSeparatorProps(): Props;
+    getControlProps(): Props;
+    getActionTriggerProps(action: TimerAction): Props;
+}
+
+function timerBounds(options: TimerOptions): {
+    countdown: boolean;
+    startMs: number;
+    targetMs: number | undefined;
+    interval: number;
+    shifted: boolean;
+};
+
+const timerMachine: Machine
+
+function timerMachineProps(id: string, options: TimerOptions, words: TimerWords, onComplete: (() => void) | undefined): Defined<Props>;
+
+interface TimerMemory {
+    value: number | undefined;
+}
+
+const timerOptionKeys: Record<keyof TimerOptions, true>
+
+interface TimerOptions {
+    countdown?: boolean | undefined;
+    startMs?: number | undefined;
+    targetMs?: number | undefined;
+    autoStart?: boolean | undefined;
+    interval?: number | undefined;
+    id?: string | undefined;
+}
+
+function timerRendered(service: Service, options: TimerOptions, memory: TimerMemory, onTick: ((value: number, time: TimerTime) => void) | undefined): void;
+
+interface TimerTime {
+    days: number;
+    hours: number;
+    minutes: number;
+    seconds: number;
+    milliseconds: number;
+}
+
+type TimerUnit = "days" | "hours" | "minutes" | "seconds";
+
+interface TimerWords {
+    label: (time: TimerTime) => string;
+}
 
 interface ToastAction<Content = unknown> {
     label: Content;

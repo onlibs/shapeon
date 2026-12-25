@@ -130,6 +130,7 @@ export default defineConfig({
             { text: 'Steps', link: '/components/steps' },
             { text: 'Avatar', link: '/components/avatar' },
             { text: 'Progress', link: '/components/progress' },
+            { text: 'Timer', link: '/components/timer' },
             { text: 'DataTable', link: '/components/data-table' },
             { text: 'Card', link: '/components/card' },
             { text: 'Tag', link: '/components/tag' },
