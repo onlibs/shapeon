@@ -31,3 +31,33 @@
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+/* The home page: a live background under all of it (hero/HeroBackdrop.vue). The hero's image
+   column stays, empty, as the place of the mark. */
+.VPHome {
+  position: relative;
+  isolation: isolate;
+}
+.VPHero .image-bg {
+  display: none;
+}
+.hero-anchor {
+  position: absolute;
+  inset: 0;
+}
+@media (min-width: 960px) {
+  .VPHero .image-container {
+    min-height: 440px;
+    transform: none;
+  }
+}
+/* Where the home page's background ends its story, in the word Shapeon. */
+.hero-finale {
+  height: 200px;
+  margin-top: 48px;
+}
+@media (min-width: 768px) {
+  .hero-finale {
+    height: 320px;
+  }
+}
