@@ -421,3 +421,89 @@ test('a clearable combobox empties its value and its text with its button; none 
     await expect(locked.locator('[data-shapeon~="combobox-clear-trigger"]')).toBeHidden()
   }
 })
+
+/**
+ * Animation frames of the page wait until `flush`: what a slow device does when keys come before
+ * the next frame. Cancelling one still works.
+ */
+async function holdFrames(page: Page) {
+  await page.evaluate(() => {
+    const w = window as unknown as Record<string, unknown>
+    const queue = new Map<number, FrameRequestCallback>()
+    const request = window.requestAnimationFrame.bind(window)
+    const cancel = window.cancelAnimationFrame.bind(window)
+    let next = 0
+    window.requestAnimationFrame = (callback) => {
+      next -= 1
+      queue.set(next, callback)
+      return next
+    }
+    window.cancelAnimationFrame = (id) => (id < 0 ? queue.delete(id) : cancel(id)) as undefined
+    // Frames asked for by a flushed one run too, and the page gets its own frames back whatever
+    // happens.
+    w.flushFrames = () => {
+      try {
+        while (queue.size > 0) {
+          const callbacks = [...queue.values()]
+          queue.clear()
+          for (const callback of callbacks) callback(performance.now())
+        }
+      } finally {
+        window.requestAnimationFrame = request
+        window.cancelAnimationFrame = cancel
+      }
+    }
+  })
+}
+const flushFrames = (page: Page) =>
+  page.evaluate(() => (window as unknown as { flushFrames: () => void }).flushFrames())
+
+test('keys before the frame that opens the list win over its highlight of the value', async ({
+  page,
+}) => {
+  const town = box(page, 'Town')
+  await town.click()
+  await page.getByRole('option', { name: 'Samarqand' }).click()
+  await expect(town).toHaveValue('Samarqand')
+  // The arrow goes to the first town; the frame of the opening must not take it to the value.
+  await holdFrames(page)
+  await town.click()
+  await page.keyboard.press('ArrowDown')
+  await flushFrames(page)
+  await settle(page)
+  await expect(page.locator('[role="option"][data-highlighted]')).toHaveText(['Toshkent'])
+  await page.keyboard.press('Escape')
+  // End too: the last town stays highlighted.
+  await holdFrames(page)
+  await town.click()
+  await page.keyboard.press('End')
+  await flushFrames(page)
+  await settle(page)
+  await expect(page.locator('[role="option"][data-highlighted]')).toHaveText(['Nukus'])
+  await page.keyboard.press('Escape')
+  // An input emptied before that frame stays without a highlight.
+  await holdFrames(page)
+  await town.click()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.press('Backspace')
+  // Frames are held: wait for what needs none.
+  await expect(town).toHaveValue('')
+  await expect(page.locator('[role="option"][data-highlighted]')).toHaveCount(0)
+  await flushFrames(page)
+  await settle(page)
+  await expect(page.locator('[role="option"][data-highlighted]')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await page.getByRole('heading', { level: 1 }).click()
+  // Text selected before the frame that focuses the input stays selected: Backspace takes all of it.
+  await town.click()
+  await page.getByRole('option', { name: 'Samarqand' }).click()
+  await expect(town).toHaveValue('Samarqand')
+  await page.getByRole('heading', { level: 1 }).click()
+  await holdFrames(page)
+  await town.click()
+  await page.keyboard.press('ControlOrMeta+a')
+  await flushFrames(page)
+  await page.keyboard.press('Backspace')
+  await expect(town).toHaveValue('')
+})

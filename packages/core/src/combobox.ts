@@ -194,7 +194,94 @@ function emptyOnPick({ implementations, ...rest }: Machine): Machine {
   } as Machine
 }
 
-export const comboboxMachine: Machine = /* @__PURE__ */ emptyOnPick(machine as Machine)
+/**
+ * On opening, the engine highlights the selected item a frame later, and nothing called that off:
+ * an arrow key in that frame went to its item and then back to the selected one, and an input
+ * emptied by then got the selected item highlighted again. What the user does first wins: a key,
+ * typing or the pointer calls that frame off. Only that one: the engine also asks the frame for
+ * the first match once typed results are on the page, and that request stays.
+ */
+function userFirst({ implementations, ...rest }: Machine): Machine {
+  type Action = NonNullable<NonNullable<typeof implementations>['actions']>[string]
+  type Params = Parameters<Action>[0]
+  const actions = implementations?.actions ?? {}
+  /** Frames whose request is the opening highlight of the selected item. */
+  const opening = new WeakSet<object>()
+  const frameOf = (params: Params) => params.refs.get('highlightFrame') as { cancel(): void }
+  const wrap = (name: string, before: (params: Params) => void): Action => {
+    const action = actions[name]
+    return (params) => {
+      before(params)
+      action?.(params)
+    }
+  }
+  const first = (name: string) =>
+    wrap(name, (params) => {
+      const frame = frameOf(params)
+      if (opening.delete(frame)) frame.cancel()
+    })
+  const open = (name: string): Action => {
+    const action = actions[name]
+    return (params) => {
+      action?.(params)
+      opening.add(frameOf(params))
+    }
+  }
+  return {
+    ...rest,
+    implementations: {
+      ...implementations,
+      actions: {
+        ...actions,
+        highlightFirstSelectedItem: open('highlightFirstSelectedItem'),
+        highlightFirstOrSelectedItem: open('highlightFirstOrSelectedItem'),
+        highlightLastOrSelectedItem: open('highlightLastOrSelectedItem'),
+        // Home and End, and the first match of results; they also run at once (the list is always
+        // on the page), so they would be undone too.
+        highlightFirstItem: first('highlightFirstItem'),
+        highlightLastItem: first('highlightLastItem'),
+        setInputValue: first('setInputValue'),
+        highlightNextItem: first('highlightNextItem'),
+        highlightPrevItem: first('highlightPrevItem'),
+        setHighlightedValue: first('setHighlightedValue'),
+      },
+    },
+  } as Machine
+}
+
+/**
+ * On opening, the engine focuses the input a frame later and puts the caret at the end, also when
+ * the input has the focus already. A frame that comes late, on a slow device or under load, undid
+ * what the user did meanwhile: after an arrow key, Ctrl+A and Backspace took one letter, not the
+ * whole text. Here the caret goes to the end only while it is where it was when the list opened.
+ */
+function keepSelection({ implementations, ...rest }: Machine): Machine {
+  type Action = NonNullable<NonNullable<typeof implementations>['actions']>[string]
+  type Params = Parameters<Action>[0]
+  const actions = implementations?.actions ?? {}
+  const inputOf = ({ scope, prop }: Params) =>
+    scope.getById<HTMLInputElement>(prop('ids')?.input ?? `combobox:${scope.id}:input`)
+  const setInitialFocus: Action = (params) => {
+    const before = inputOf(params)
+    const was = before && [before.value, before.selectionStart, before.selectionEnd].join()
+    requestAnimationFrame(() => {
+      const input = inputOf(params)
+      if (!input) return
+      if (!params.scope.isActiveElement(input)) input.focus({ preventScroll: true })
+      else if ([input.value, input.selectionStart, input.selectionEnd].join() !== was) return
+      input.setSelectionRange(input.value.length, input.value.length)
+    })
+  }
+  return {
+    ...rest,
+    implementations: { ...implementations, actions: { ...actions, setInitialFocus } },
+  } as Machine
+}
+
+// Each call is marked: a bundle that does not use the combobox drops all of them.
+export const comboboxMachine: Machine = /* @__PURE__ */ keepSelection(
+  /* @__PURE__ */ userFirst(/* @__PURE__ */ emptyOnPick(machine as Machine)),
+)
 
 export type ComboboxCollection = EngineProps['collection']
 
