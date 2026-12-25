@@ -128,6 +128,13 @@ const states: Record<string, (page: Page) => Promise<void>> = {
     await section.getByRole('radio', { name: '4 stars', exact: true }).first().click()
     await expect(page.getByTestId('ratings-state')).toHaveText('{"service":4}')
   },
+  'toggles pressed': async (page) => {
+    const section = page.getByRole('region', { name: 'Toggles' })
+    await section.getByRole('button', { name: 'Italic', exact: true }).click()
+    await expect(page.getByTestId('toggles-state')).toHaveText(
+      '{"align":"center","format":["bold","italic"]}',
+    )
+  },
   'second step': async (page) => {
     const section = page.getByRole('region', { name: 'Steps' })
     await section.getByRole('button', { name: 'Next', exact: true }).click()

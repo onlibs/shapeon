@@ -704,3 +704,16 @@ fieldset {
 [data-shapeon~="rating-group-item"][data-half] {
   background: linear-gradient(to right, #333 50%, #fff 50%);
 }
+
+/* Toggle group: a pressed button is dark. */
+[data-shapeon~="toggle-group-root"] {
+  display: inline-flex;
+  gap: 2px;
+}
+[data-shapeon~="toggle-group-root"][data-orientation="vertical"] {
+  flex-direction: column;
+}
+[data-shapeon~="toggle-group-item"][data-state="on"] {
+  background: #333;
+  color: #fff;
+}

@@ -45,6 +45,7 @@ import { Tag } from '@shapeon/vue/tag'
 import { Textarea } from '@shapeon/vue/textarea'
 import { ShapeonProvider, uz } from '@shapeon/vue/texts'
 import { Toaster, toaster } from '@shapeon/vue/toast'
+import { ToggleGroup } from '@shapeon/vue/toggle-group'
 import { Tooltip } from '@shapeon/vue/tooltip'
 import { ref, watchEffect } from 'vue'
 import { orders } from '../data'
@@ -343,6 +344,15 @@ const page = ref(3)
           </Field>
           <Combobox label="Viloyat" :items="regions" placeholder="Qidiring" />
           <RatingGroup label="Xizmat sifati" :default-value="3.5" allow-half />
+          <ToggleGroup
+            aria-label="Koʻrinish"
+            :items="[
+              { value: 'list', label: 'Roʻyxat' },
+              { value: 'grid', label: 'Jadval' },
+              { value: 'map', label: 'Xarita' },
+            ]"
+            default-value="list"
+          />
           <Combobox
             label="Hududlar"
             multiple

@@ -53,6 +53,7 @@ import { Tag } from './tag'
 import { Textarea } from './textarea'
 import { ShapeonProvider, uz } from './texts'
 import { createToaster, Toaster, ToastRoot, toaster } from './toast'
+import { ToggleGroup } from './toggle-group'
 import { Tooltip, useTooltip } from './tooltip'
 
 const items = [
@@ -2303,5 +2304,81 @@ it('rating: the form gets the rating, nothing for none, asks when required; text
   await nextTick()
   expect(stars(find('[aria-label="Less"]'))).toHaveLength(3)
   expect(new FormData(form).get('less')).toBe('3')
+  expect(warn).not.toHaveBeenCalled()
+})
+
+const alignments = [
+  { value: 'left', label: 'Left' },
+  { value: 'center', label: 'Center' },
+  { value: 'right', label: 'Right' },
+  { value: 'justify', label: 'Justify', disabled: true },
+]
+const buttonsOf = (label: string) => [
+  ...find(`[aria-label="${label}"]`).querySelectorAll<HTMLButtonElement>('button'),
+]
+const named = (label: string, text: string) =>
+  buttonsOf(label).find((button) => button.textContent?.trim() === text) as HTMLButtonElement
+
+it('toggle group: on the server, one Tab stop on the pressed button, none on the group', async () => {
+  const html = await renderToString(
+    createSSRApp({
+      render: () => [
+        h(ToggleGroup, { 'aria-label': 'Alignment', items: alignments, defaultValue: 'center' }),
+        h(ToggleGroup, { 'aria-label': 'Format', items, multiple: true, defaultValue: [2] }),
+      ],
+    }),
+  )
+  expect(html).toContain('role="radiogroup"')
+  expect(html.match(/tabindex="0"/g)).toHaveLength(2)
+  expect(html).toContain('aria-pressed="true"')
+  expect(html).not.toMatch(/data-shapeon="toggle-group-root"[^>]*tabindex/)
+  expect(warn).not.toHaveBeenCalled()
+})
+
+it('toggle group: v-model, the arrows move the focus at once, a slot for the content', async () => {
+  const value = ref<string | null>('center')
+  const many = ref<string[]>(['right'])
+  await render(() => [
+    h(ToggleGroup as never, {
+      'aria-label': 'Alignment',
+      items: alignments,
+      modelValue: value.value,
+      'onUpdate:modelValue': (next: string | null) => {
+        value.value = next
+      },
+    }),
+    h(
+      ToggleGroup as never,
+      {
+        'aria-label': 'Format',
+        items: alignments,
+        multiple: true,
+        modelValue: many.value,
+        'onUpdate:modelValue': (next: string[]) => {
+          many.value = next
+        },
+      },
+      {
+        item: ({ item, state }: { item: { label: string }; state: { pressed: boolean } }) =>
+          `${item.label}${state.pressed ? ' on' : ''}`,
+      },
+    ),
+  ])
+  const center = named('Alignment', 'Center')
+  center.focus()
+  center.dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }),
+  )
+  expect(document.activeElement).toBe(named('Alignment', 'Right'))
+  named('Alignment', 'Right').click()
+  await nextTick()
+  await nextTick()
+  expect(value.value).toBe('right')
+  expect(named('Alignment', 'Right').tabIndex).toBe(0)
+  named('Format', 'Left').click()
+  await nextTick()
+  await nextTick()
+  expect(many.value).toEqual(['left', 'right'])
+  expect(named('Format', 'Left on').getAttribute('aria-pressed')).toBe('true')
   expect(warn).not.toHaveBeenCalled()
 })

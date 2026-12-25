@@ -18,6 +18,7 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 | [CheckboxGroup](./checkbox-group) | `checkbox-group` | Several choices under one name. |
 | [RadioGroup](./radio-group) | `radio-group` | One choice, all of them visible. |
 | [Switch](./switch) | `switch` | On or off, taking effect at once. |
+| [ToggleGroup](./toggle-group) | `toggle-group` | Buttons that stay pressed: one of them, or several. |
 | [Select](./select) | `select` | One choice from a list. |
 | [Combobox](./combobox) | `combobox` | One choice from a long list, found by typing. |
 | [MultiSelect](./multi-select) | `multi-select` | Several choices from a list. |

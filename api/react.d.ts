@@ -2631,6 +2631,78 @@ interface TextareaOptions {
 
 type TextareaProps = PartProps<"textarea", TextareaOptions>;
 
+// @shapeon/react/toggle-group
+
+interface ItemData<Value extends ItemValue = ItemValue> {
+    value: Value;
+    label: string;
+    disabled?: boolean | undefined;
+}
+
+type ItemValue = string | number;
+
+function ToggleGroup<Item extends ItemData, Multiple extends boolean = false>({ renderItem, ...root }: ToggleGroupProps<Item, Multiple>): ReactNode;
+
+interface ToggleGroupApi<Item extends ItemData = ItemData, Multiple extends boolean = false, Props = Attrs> {
+    value: ToggleGroupValue<Item, Multiple>;
+    items: Item[];
+    setValue(value: ToggleGroupValue<Item, Multiple>): void;
+    focus(): void;
+    getItemState(item: Item): ToggleGroupItemState;
+    getRootProps(): Props;
+    getItemProps(item: Item): Props;
+}
+
+type ToggleGroupChange<Item extends ItemData = ItemData, Multiple extends boolean = false> = Multiple extends true ? {
+    items: Item[];
+} : {
+    item: Item | null;
+};
+
+const ToggleGroupItem: PartComponent<"button", ToggleGroupItemOptions>
+
+interface ToggleGroupItemOptions {
+    item: ItemData;
+}
+
+type ToggleGroupItemProps = PartProps<"button", ToggleGroupItemOptions>;
+
+interface ToggleGroupItemState {
+    pressed: boolean;
+    disabled: boolean;
+}
+
+interface ToggleGroupOptions<Item extends ItemData = ItemData, Multiple extends boolean = false> {
+    items: readonly Item[];
+    multiple?: Multiple | undefined;
+    value?: ToggleGroupValue<Item, Multiple> | undefined;
+    defaultValue?: ToggleGroupValue<Item, Multiple> | undefined;
+    deselectable?: boolean | undefined;
+    disabled?: boolean | undefined;
+    orientation?: "horizontal" | "vertical" | undefined;
+    loopFocus?: boolean | undefined;
+    id?: string | undefined;
+    dir?: "ltr" | "rtl" | undefined;
+}
+
+type ToggleGroupProps<Item extends ItemData = ItemData, Multiple extends boolean = false> = ToggleGroupRootProps<Item, Multiple> & {
+    renderItem?: ((item: Item, state: ToggleGroupItemState) => ReactNode) | undefined;
+};
+
+const ToggleGroupRoot: <Item extends ItemData, Multiple extends boolean = false>(props: ToggleGroupRootProps<Item, Multiple>) => ReactNode
+
+type ToggleGroupRootProps<Item extends ItemData = ItemData, Multiple extends boolean = false> = OptionsOrApi<UseToggleGroupOptions<Item, Multiple>, UseToggleGroupReturn<Item, Multiple>> & Omit<ComponentPropsWithRef<"div">, keyof UseToggleGroupOptions | "api">;
+
+type ToggleGroupValue<Item extends ItemData = ItemData, Multiple extends boolean = false> = Multiple extends true ? Item["value"][] : Item["value"] | null;
+
+function useToggleGroup<Item extends ItemData, Multiple extends boolean = false>(options: UseToggleGroupOptions<Item, Multiple>): UseToggleGroupReturn<Item, Multiple>;
+
+interface UseToggleGroupOptions<Item extends ItemData = ItemData, Multiple extends boolean = false> extends ToggleGroupOptions<Item, Multiple> {
+    onValueChange?: ((value: ToggleGroupValue<Item, Multiple>, details: ToggleGroupChange<Item, Multiple>) => void) | undefined;
+}
+
+type UseToggleGroupReturn<Item extends ItemData = ItemData, Multiple extends boolean = false> = ToggleGroupApi<Item, Multiple, HTMLAttributes<HTMLElement>>;
+
 // @shapeon/react/toast
 
 const createToaster: () => ToastStore
