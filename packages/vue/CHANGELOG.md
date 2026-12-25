@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.1
+
+### Patch Changes
+
+- afb2897: Combobox with `multiple`: a pick empties the input at once. The engine wrote the emptied text into the input only after the next render, and a key typed in between went after the old text, so a quick next search became "tosh" + "sam" and found nothing.
+- 67b0f58: Combobox: Enter right after results from a server came picks the first one. The engine highlights new results a moment after they are on the page; an Enter in that moment picked nothing, and with `multiple` it also emptied the input. Now, only where the engine is about to highlight the first result (after typing, with results that came after it, none of them highlighted and none on their way), Enter picks it as a click would. A list opened again without typing, results from before the last typing, and results still loading are left as they were.
+- 9158741: Dialog: `modal={false}` draws no shade behind the window, as its docs say. `DialogBackdrop` renders only while the dialog is modal, like `DrawerBackdrop`, and `DialogApi` (and `useDialog`) tells it with `modal`.
+- Updated dependencies [afb2897]
+- Updated dependencies [67b0f58]
+- Updated dependencies [9158741]
+  - @shapeon/core@0.6.1
+
 ## 0.6.0
 
 ### Minor Changes

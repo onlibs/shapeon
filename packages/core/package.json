@@ -1,6 +1,6 @@
 {
   "name": "@shapeon/core",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Framework-free core of Shapeon. Internal: use @shapeon/react or @shapeon/vue.",
   "license": "MIT",
   "author": "Ma'ruf Sheraliyev (https://github.com/mfs1011)",
