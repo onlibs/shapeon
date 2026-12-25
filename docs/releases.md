@@ -6,6 +6,15 @@ description: What each Shapeon version brings, and how to update from the one be
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. The same notes are on [GitHub](https://github.com/onlibs/shapeon/releases), one release for each version. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
 
+## 0.6.1
+
+- **Enter picks the first result from a server**: in a Combobox, an Enter right after results from a server came picked nothing, and with `multiple` it also emptied the input. Now it picks the first result as a click would, where the engine was about to highlight it. A list opened again without typing, older results and results still loading stay as they were.
+- **A pick empties the input at once**: in a Combobox with `multiple`, the text typed right after a pick went after the old text, so a quick next search found nothing.
+- **No shade behind a dialog that is not modal**: `modal={false}` on a Dialog draws no backdrop, as its docs say. `DialogApi` (and `useDialog`) tells it with `modal`.
+- **Disabled boxes look disabled**: in the kit, a disabled Combobox, DatePicker, NumberInput or PasswordInput fades as a whole, as a disabled Input or Select does.
+
+Nothing to change in your code: update when you like.
+
 ## 0.6.0
 
 Panels and steps for the admin pages and the checkout of the first app, and a skill for AI assistants.
