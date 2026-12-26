@@ -5,6 +5,7 @@ import { Avatar } from '@shapeon/vue/avatar'
 import { Breadcrumbs } from '@shapeon/vue/breadcrumbs'
 import { Button } from '@shapeon/vue/button'
 import { Card } from '@shapeon/vue/card'
+import { Carousel } from '@shapeon/vue/carousel'
 import { Checkbox } from '@shapeon/vue/checkbox'
 import { CheckboxGroup } from '@shapeon/vue/checkbox-group'
 import { Combobox } from '@shapeon/vue/combobox'
@@ -149,6 +150,13 @@ function save() {
   }, 1200)
 }
 const page = ref(3)
+const slides = [
+  { title: 'Yangi kolleksiya', color: 'linear-gradient(135deg, #f97316, #db2777)' },
+  { title: 'Bepul yetkazish', color: 'linear-gradient(135deg, #0ea5e9, #6366f1)' },
+  { title: 'Chegirma 20%', color: 'linear-gradient(135deg, #22c55e, #0d9488)' },
+  { title: 'Sovgʻa kartasi', color: 'linear-gradient(135deg, #a855f7, #ec4899)' },
+  { title: 'Hafta mahsuloti', color: 'linear-gradient(135deg, #eab308, #f97316)' },
+]
 </script>
 
 <template>
@@ -161,6 +169,23 @@ const page = ref(3)
 
     <main class="page">
       <Breadcrumbs :items="path" />
+
+      <section class="bleed">
+        <h2>Haftaning takliflari</h2>
+        <Carousel
+          aria-label="Haftaning takliflari"
+          :items="slides"
+          :slides-per-page="3"
+          :spacing="16"
+          loop="infinite"
+          data-bleed
+          data-fade
+        >
+          <template #item="{ item }">
+            <div class="slide" :style="{ background: item.color }">{{ item.title }}</div>
+          </template>
+        </Carousel>
+      </section>
 
       <div class="grid">
         <Card as="section" title="Yangi buyurtma" description="Mijoz va yetkazib berish maʼlumotlari.">
@@ -292,6 +317,20 @@ const page = ref(3)
           </Card>
         </div>
 
+        <Card as="section" title="Karusel: strelkalar pastda, cheksiz (infinite)" class="wide">
+          <Carousel aria-label="Aksiyalar" :items="slides" :slides-per-page="2" :spacing="12" autoplay>
+            <template #item="{ item }">
+              <div class="slide" :style="{ background: item.color }">{{ item.title }}</div>
+            </template>
+          </Carousel>
+        </Card>
+        <Card as="section" title="Karusel: strelkalar slayd ustida, orqaga (rewind)" class="wide">
+          <Carousel aria-label="Mahsulot rasmlari" :items="slides" data-controls="overlay" loop="rewind">
+            <template #item="{ item }">
+              <div class="slide" :style="{ background: item.color }">{{ item.title }}</div>
+            </template>
+          </Carousel>
+        </Card>
         <Card as="section" title="Buyurtmalar" class="wide">
           <DataTable
             :rows="orderRows"

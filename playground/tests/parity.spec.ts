@@ -140,6 +140,36 @@ const states: Record<string, (page: Page) => Promise<void>> = {
     await section.getByRole('button', { name: 'Next', exact: true }).click()
     await expect(page.getByTestId('checkout-step')).toHaveText('1')
   },
+  // Round the end, onto the copies and back: the slides in view are those of the page.
+  'carousel round the end': async (page) => {
+    const region = page
+      .getByRole('region', { name: 'Carousels' })
+      .getByRole('region', { name: 'Infinite', exact: true })
+    const next = region.getByRole('button', { name: 'Next slide' })
+    for (const shown of [2, 4, 1]) {
+      await next.click()
+      await expect(
+        region.getByRole('button', { name: `Go to slide ${shown + 1}` }),
+      ).toHaveAttribute('aria-current', 'true')
+      await expect
+        .poll(() =>
+          region.locator('[data-shapeon~="carousel-item-group"]').evaluate(
+            (row) =>
+              new Promise<boolean>((done) => {
+                const from = row.scrollLeft
+                setTimeout(
+                  () =>
+                    done(
+                      row.scrollLeft === from && getComputedStyle(row).scrollSnapType !== 'none',
+                    ),
+                  150,
+                )
+              }),
+          ),
+        )
+        .toBe(true)
+    }
+  },
   'tooltip open': async (page) => {
     await page.getByRole('button', { name: 'Keep' }).hover()
     await expect(page.getByRole('tooltip')).toBeInViewport()

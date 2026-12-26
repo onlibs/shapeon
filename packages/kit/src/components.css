@@ -477,6 +477,8 @@
     --shapeon-icon-eye: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
     --shapeon-icon-eye-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.7 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.2 3.2M6.6 6.6C3.9 8.3 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M2 2l20 20'/%3E%3C/svg%3E");
     --shapeon-icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+    --shapeon-icon-play: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cpath d='M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z'/%3E%3C/svg%3E");
+    --shapeon-icon-pause: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Crect x='6' y='5' width='4' height='14' rx='1'/%3E%3Crect x='14' y='5' width='4' height='14' rx='1'/%3E%3C/svg%3E");
     --shapeon-icon-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black' stroke='black' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.95z'/%3E%3C/svg%3E");
     --shapeon-icon-star-outline: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.95z'/%3E%3C/svg%3E");
   }
@@ -1450,6 +1452,238 @@
     color: var(--shapeon-color-fg-muted);
     font-size: var(--shapeon-text-sm);
     font-variant-numeric: tabular-nums;
+  }
+
+  /* ---- Carousel ---- */
+
+  :where([data-shapeon~="carousel-root"]) {
+    position: relative;
+    display: grid;
+    gap: calc(var(--shapeon-space) * 3);
+    min-inline-size: 0;
+  }
+  /* The engine scrolls the row and hides its scrollbar in Firefox; here in the others too. */
+  :where([data-shapeon~="carousel-item-group"]) {
+    border-radius: var(--shapeon-radius-md);
+    outline-offset: 2px;
+  }
+  :where([data-shapeon~="carousel-item-group"])::-webkit-scrollbar {
+    display: none;
+  }
+  :where([data-shapeon~="carousel-control"]) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--shapeon-space) * 3);
+  }
+  :where(
+    [data-shapeon~="carousel-prev-trigger"],
+    [data-shapeon~="carousel-next-trigger"],
+    [data-shapeon~="carousel-autoplay-trigger"]
+  ) {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    padding: 0;
+    border: 1px solid var(--shapeon-color-border-strong);
+    border-radius: 50%;
+    background-color: var(--shapeon-color-surface);
+    color: var(--shapeon-color-fg);
+    box-shadow: var(--shapeon-shadow-sm);
+    cursor: pointer;
+    transition:
+      background-color var(--shapeon-duration),
+      opacity var(--shapeon-duration);
+  }
+  :where(
+    [data-shapeon~="carousel-prev-trigger"],
+    [data-shapeon~="carousel-next-trigger"],
+    [data-shapeon~="carousel-autoplay-trigger"]
+  ):hover:not(:disabled) {
+    background-image: linear-gradient(var(--shapeon-color-hover), var(--shapeon-color-hover));
+  }
+  :where(
+    [data-shapeon~="carousel-prev-trigger"],
+    [data-shapeon~="carousel-next-trigger"]
+  ):disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  :where([data-shapeon~="carousel-autoplay-trigger"][hidden]) {
+    display: none;
+  }
+  :where(
+    [data-shapeon~="carousel-prev-trigger"],
+    [data-shapeon~="carousel-next-trigger"],
+    [data-shapeon~="carousel-autoplay-trigger"]
+  ):empty::before {
+    content: "";
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    background-color: currentColor;
+    mask: var(--shapeon-icon-chevron) center / contain no-repeat;
+  }
+  /* The chevron points down: a quarter turn to each side, the other way right to left. */
+  :where([data-shapeon~="carousel-prev-trigger"]):empty::before {
+    rotate: 90deg;
+  }
+  :where([data-shapeon~="carousel-next-trigger"]):empty::before {
+    rotate: -90deg;
+  }
+  :where([data-shapeon~="carousel-prev-trigger"][dir="rtl"]):empty::before {
+    rotate: -90deg;
+  }
+  :where([data-shapeon~="carousel-next-trigger"][dir="rtl"]):empty::before {
+    rotate: 90deg;
+  }
+  :where([data-shapeon~="carousel-prev-trigger"][data-orientation="vertical"]):empty::before {
+    rotate: 180deg;
+  }
+  :where([data-shapeon~="carousel-next-trigger"][data-orientation="vertical"]):empty::before {
+    rotate: 0deg;
+  }
+  :where([data-shapeon~="carousel-autoplay-trigger"]):empty::before {
+    mask-image: var(--shapeon-icon-play);
+  }
+  :where([data-shapeon~="carousel-autoplay-trigger"][data-pressed]):empty::before {
+    mask-image: var(--shapeon-icon-pause);
+  }
+  :where([data-shapeon~="carousel-indicator-group"]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+  }
+  /* A column of slides needs a height to share among them. */
+  :where([data-shapeon~="carousel-item-group"][data-orientation="vertical"]) {
+    block-size: var(--shapeon-carousel-height, 18rem);
+  }
+  /* An indicator with content, such as a thumbnail: faded, and clear with a ring when it shows. */
+  :where([data-shapeon~="carousel-indicator"]):not(:empty) {
+    padding: 0;
+    overflow: hidden;
+    border: 2px solid transparent;
+    border-radius: var(--shapeon-radius-sm);
+    background: none;
+    opacity: 0.6;
+    cursor: pointer;
+    transition:
+      opacity var(--shapeon-duration),
+      border-color var(--shapeon-duration);
+  }
+  :where([data-shapeon~="carousel-indicator"][aria-current="true"]):not(:empty) {
+    border-color: var(--shapeon-color-accent);
+    opacity: 1;
+  }
+  /* A dot, and a longer one for the page that shows: told apart by shape, not only by colour. */
+  :where([data-shapeon~="carousel-indicator"]):empty {
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background-color: var(--shapeon-color-border-strong);
+    cursor: pointer;
+    transition:
+      inline-size var(--shapeon-duration),
+      background-color var(--shapeon-duration);
+  }
+  :where([data-shapeon~="carousel-indicator"][aria-current="true"]):empty {
+    inline-size: 1.5rem;
+    background-color: var(--shapeon-color-accent);
+  }
+  /*
+   * Out to the edges of the screen (data-bleed on the root): the slides stop at the edges of the
+   * page's column, as the rest of the page, and the row goes on past them to the screen's edges,
+   * where the next slides show. The root is the container its column is measured by.
+   */
+  :where([data-shapeon~="carousel-root"][data-bleed]) {
+    /* How far past the column the row goes: to the screen's edges, or set it for a narrower frame. */
+    --shapeon-carousel-gutter: calc(50vw - 50cqw);
+    container-type: inline-size;
+  }
+  :where([data-shapeon~="carousel-root"][data-bleed])
+    :where([data-shapeon~="carousel-item-group"]) {
+    margin-inline: calc(-1 * var(--shapeon-carousel-gutter));
+    padding-inline: var(--shapeon-carousel-gutter);
+    scroll-padding-inline: var(--shapeon-carousel-gutter);
+    border-radius: 0;
+  }
+  /*
+   * The edges fade out (data-fade): within the column, a strip of --shapeon-carousel-fade on a side
+   * with more to see; out to the screen's edges with data-bleed, the whole part past the column,
+   * from the column's edge to nothing at the screen's edge.
+   */
+  :where([data-shapeon~="carousel-root"][data-fade]) {
+    --shapeon-carousel-fade: 3rem;
+    --shapeon-carousel-fade-start: 0px;
+    --shapeon-carousel-fade-end: 0px;
+  }
+  :where([data-shapeon~="carousel-root"][data-fade][data-can-scroll-prev]) {
+    --shapeon-carousel-fade-start: var(--shapeon-carousel-fade);
+  }
+  :where([data-shapeon~="carousel-root"][data-fade][data-can-scroll-next]) {
+    --shapeon-carousel-fade-end: var(--shapeon-carousel-fade);
+  }
+  :where([data-shapeon~="carousel-root"][data-fade][data-bleed]) {
+    --shapeon-carousel-fade-start: var(--shapeon-carousel-gutter);
+    --shapeon-carousel-fade-end: var(--shapeon-carousel-gutter);
+  }
+  :where([data-shapeon~="carousel-root"][data-fade]) :where([data-shapeon~="carousel-item-group"]) {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--shapeon-carousel-fade-start),
+      #000 calc(100% - var(--shapeon-carousel-fade-end)),
+      transparent
+    );
+  }
+  :where([data-shapeon~="carousel-root"][data-fade][dir="rtl"])
+    :where([data-shapeon~="carousel-item-group"]) {
+    mask-image: linear-gradient(
+      to left,
+      transparent,
+      #000 var(--shapeon-carousel-fade-start),
+      #000 calc(100% - var(--shapeon-carousel-fade-end)),
+      transparent
+    );
+  }
+  :where([data-shapeon~="carousel-root"][data-fade][data-orientation="vertical"])
+    :where([data-shapeon~="carousel-item-group"]) {
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      #000 var(--shapeon-carousel-fade-start),
+      #000 calc(100% - var(--shapeon-carousel-fade-end)),
+      transparent
+    );
+  }
+
+  /* The arrows over the slides, at their sides: data-controls="overlay" on the root. */
+  :where([data-shapeon~="carousel-root"][data-controls="overlay"])
+    :where([data-shapeon~="carousel-prev-trigger"], [data-shapeon~="carousel-next-trigger"]) {
+    position: absolute;
+    inset-block-start: calc((100% - 2.25rem - var(--shapeon-space) * 3) / 2 - 1.125rem);
+    z-index: 1;
+  }
+  :where([data-shapeon~="carousel-root"][data-controls="overlay"])
+    :where([data-shapeon~="carousel-prev-trigger"]) {
+    inset-inline-start: calc(var(--shapeon-space) * 2);
+  }
+  :where([data-shapeon~="carousel-root"][data-controls="overlay"])
+    :where([data-shapeon~="carousel-next-trigger"]) {
+    inset-inline-end: calc(var(--shapeon-space) * 2);
+  }
+  :where([data-shapeon~="carousel-root"][data-controls="overlay"])
+    :where(
+      [data-shapeon~="carousel-prev-trigger"],
+      [data-shapeon~="carousel-next-trigger"]
+    ):disabled {
+    opacity: 0;
+    pointer-events: none;
   }
 
   /* ---- Rating group ---- */

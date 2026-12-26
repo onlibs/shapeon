@@ -34,6 +34,7 @@ import { createToaster, Toaster } from '@shapeon/react/toast'
 import { Tooltip } from '@shapeon/react/tooltip'
 import { useState } from 'react'
 import { cities, langs, manyItems, photo, years } from '../data'
+import { Carousels } from './carousel-controls'
 import { Choices } from './choice-controls'
 import { Searches } from './combobox-controls'
 import { Dates } from './date-controls'
@@ -278,6 +279,7 @@ export function App() {
       <Ratings />
       <Toggles />
       <Timers />
+      <Carousels />
       <Masks />
       <Codes />
       <Searches />

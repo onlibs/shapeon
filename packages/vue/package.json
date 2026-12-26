@@ -53,6 +53,11 @@
       "types": "./dist/card.d.ts",
       "import": "./dist/card.js"
     },
+    "./carousel": {
+      "@shapeon/source": "./src/carousel.ts",
+      "types": "./dist/carousel.d.ts",
+      "import": "./dist/carousel.js"
+    },
     "./checkbox": {
       "@shapeon/source": "./src/checkbox.ts",
       "types": "./dist/checkbox.d.ts",
@@ -278,6 +283,10 @@
       "./card": {
         "types": "./dist/card.d.ts",
         "import": "./dist/card.js"
+      },
+      "./carousel": {
+        "types": "./dist/carousel.d.ts",
+        "import": "./dist/carousel.js"
       },
       "./checkbox": {
         "types": "./dist/checkbox.d.ts",

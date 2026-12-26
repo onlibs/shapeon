@@ -2,6 +2,15 @@ import { Alert } from '@shapeon/react/alert'
 import { Avatar } from '@shapeon/react/avatar'
 import { Breadcrumbs } from '@shapeon/react/breadcrumbs'
 import { Button } from '@shapeon/react/button'
+import {
+  CarouselControl,
+  CarouselIndicatorGroup,
+  CarouselItem,
+  CarouselItemGroup,
+  CarouselNextTrigger,
+  CarouselPrevTrigger,
+  CarouselRoot,
+} from '@shapeon/react/carousel'
 import { Checkbox } from '@shapeon/react/checkbox'
 import { CheckboxGroup } from '@shapeon/react/checkbox-group'
 import { Combobox } from '@shapeon/react/combobox'
@@ -86,6 +95,20 @@ export default function Page() {
       <Pagination pageCount={12} page={4} href="?page={page}" />
       <Breadcrumbs items={[{ label: 'Start', href: '/' }, { label: 'Server page' }]} />
       <Progress label="Server progress" value={60} />
+      <CarouselRoot aria-label="Server slides" count={5} slidesPerPage={2} loop="rewind">
+        <CarouselItemGroup>
+          {['One', 'Two', 'Three', 'Four', 'Five'].map((slide, index) => (
+            <CarouselItem key={slide} index={index}>
+              {slide}
+            </CarouselItem>
+          ))}
+        </CarouselItemGroup>
+        <CarouselControl>
+          <CarouselPrevTrigger />
+          <CarouselIndicatorGroup />
+          <CarouselNextTrigger />
+        </CarouselControl>
+      </CarouselRoot>
     </main>
   )
 }

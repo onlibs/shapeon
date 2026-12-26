@@ -32,13 +32,13 @@
   {
     "name": "react/number-input",
     "path": "packages/react/dist/number-input.js",
-    "limit": "5.64 kB",
+    "limit": "5.71 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "react/password-input",
     "path": "packages/react/dist/password-input.js",
-    "limit": "2.96 kB",
+    "limit": "3.06 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -92,7 +92,7 @@
   {
     "name": "react/select",
     "path": "packages/react/dist/select.js",
-    "limit": "32.25 kB",
+    "limit": "32.33 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -110,13 +110,13 @@
   {
     "name": "react/data-table",
     "path": "packages/react/dist/data-table.js",
-    "limit": "8.78 kB",
+    "limit": "8.84 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "react/file-upload",
     "path": "packages/react/dist/file-upload.js",
-    "limit": "15.07 kB",
+    "limit": "15.15 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -152,13 +152,13 @@
   {
     "name": "react/slider",
     "path": "packages/react/dist/slider.js",
-    "limit": "15.66 kB",
+    "limit": "15.73 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "react/rating-group",
     "path": "packages/react/dist/rating-group.js",
-    "limit": "10.99 kB",
+    "limit": "11.06 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -170,13 +170,19 @@
   {
     "name": "react/timer",
     "path": "packages/react/dist/timer.js",
-    "limit": "9.12 kB",
+    "limit": "9.19 kB",
+    "ignore": ["react", "react-dom"]
+  },
+  {
+    "name": "react/carousel",
+    "path": "packages/react/dist/carousel.js",
+    "limit": "15.99 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "react/steps",
     "path": "packages/react/dist/steps.js",
-    "limit": "3.43 kB",
+    "limit": "3.53 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -188,13 +194,13 @@
   {
     "name": "react/pagination",
     "path": "packages/react/dist/pagination.js",
-    "limit": "3.11 kB",
+    "limit": "3.19 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "react/breadcrumbs",
     "path": "packages/react/dist/breadcrumbs.js",
-    "limit": "2.40 kB",
+    "limit": "2.47 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -212,7 +218,7 @@
   {
     "name": "react: everything",
     "path": "packages/react/dist/*.js",
-    "limit": "163.77 kB",
+    "limit": "171.15 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -224,7 +230,7 @@
   {
     "name": "vue/password-input",
     "path": "packages/vue/dist/password-input.js",
-    "limit": "3.79 kB",
+    "limit": "3.88 kB",
     "ignore": ["vue"]
   },
   {
@@ -260,7 +266,7 @@
   {
     "name": "vue/data-table",
     "path": "packages/vue/dist/data-table.js",
-    "limit": "9.49 kB",
+    "limit": "9.55 kB",
     "ignore": ["vue"]
   },
   {
@@ -272,7 +278,7 @@
   {
     "name": "vue/combobox",
     "path": "packages/vue/dist/combobox.js",
-    "limit": "35.76 kB",
+    "limit": "35.84 kB",
     "ignore": ["vue"]
   },
   {
@@ -296,13 +302,13 @@
   {
     "name": "vue/slider",
     "path": "packages/vue/dist/slider.js",
-    "limit": "15.88 kB",
+    "limit": "15.94 kB",
     "ignore": ["vue"]
   },
   {
     "name": "vue/rating-group",
     "path": "packages/vue/dist/rating-group.js",
-    "limit": "11.33 kB",
+    "limit": "11.39 kB",
     "ignore": ["vue"]
   },
   {
@@ -314,25 +320,31 @@
   {
     "name": "vue/timer",
     "path": "packages/vue/dist/timer.js",
-    "limit": "9.25 kB",
+    "limit": "9.32 kB",
+    "ignore": ["vue"]
+  },
+  {
+    "name": "vue/carousel",
+    "path": "packages/vue/dist/carousel.js",
+    "limit": "16.34 kB",
     "ignore": ["vue"]
   },
   {
     "name": "vue/steps",
     "path": "packages/vue/dist/steps.js",
-    "limit": "4.29 kB",
+    "limit": "4.36 kB",
     "ignore": ["vue"]
   },
   {
     "name": "vue: everything",
     "path": "packages/vue/dist/*.js",
-    "limit": "170.45 kB",
+    "limit": "178.27 kB",
     "ignore": ["vue"]
   },
   {
     "name": "kit/kit.css",
     "path": "packages/kit/dist/kit.css",
     "rolldown": false,
-    "limit": "10.19 kB"
+    "limit": "11.31 kB"
   }
 ]

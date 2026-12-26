@@ -84,3 +84,32 @@
     animation: none;
   }
 }
+
+/* The carousel examples: slides of colour and a title, no pictures to load. */
+.demo .slide {
+  display: grid;
+  place-items: center;
+  block-size: 10rem;
+  border-radius: 0.75rem;
+  color: #fff;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.demo .slide.tall {
+  block-size: 100%;
+}
+.demo .chip {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.demo .thumb {
+  display: block;
+  inline-size: 3.5rem;
+  block-size: 2.5rem;
+}

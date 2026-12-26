@@ -304,6 +304,9 @@ importers:
       '@zag-js/auto-resize':
         specifier: 1.49.0
         version: 1.49.0
+      '@zag-js/carousel':
+        specifier: 1.49.0
+        version: 1.49.0
       '@zag-js/checkbox':
         specifier: 1.49.0
         version: 1.49.0
@@ -2576,6 +2579,9 @@ packages:
   '@zag-js/auto-resize@1.49.0':
     resolution: {integrity: sha512-CNSftYpfoMw/cnHksLmlQNIp4Pr3xspPjj3yHBpZbVVBa3ghSpDTh0J39UFZjg7T/SJYGnkn4611TmihaTNY2w==}
 
+  '@zag-js/carousel@1.49.0':
+    resolution: {integrity: sha512-ChR28ro072e8RiiIj8R/Y80SVmZRo/q7Y0vD9GXuPTcs5dIy/tOURG5A2cUa8FRqBD6Htg2LOuyj4qyGNxR/Fg==}
+
   '@zag-js/checkbox@1.49.0':
     resolution: {integrity: sha512-mKCXCrV4MCewM9e3AFrEBrjm8VG1OxFJ2zllDeGd2B0ALh76EUw/IQhlQpNB1j24nZ47e8n6o/Wlv7dW0N2zng==}
 
@@ -2660,6 +2666,9 @@ packages:
 
   '@zag-js/remove-scroll@1.49.0':
     resolution: {integrity: sha512-Fdrfr5qy2ICIOMiTNJA9M+oOU30BgqBUcIq3/hSdKVA3tdhAaFchMOs14YoK24uHifKwjwbvizhlLxoGtxq5Tw==}
+
+  '@zag-js/scroll-snap@1.49.0':
+    resolution: {integrity: sha512-6hOeDr+E9q/DRs6MQpyEoZnQdLp6U/D7i3mXEiuvGwhQctk1xs+rOubUQKtye/FghN/Yeec7+Tz0+jbgxMkyyg==}
 
   '@zag-js/select@1.49.0':
     resolution: {integrity: sha512-VwuKkTVu3jSh+cToBFgIqn4q0O32y/wpI1Gf1B0I/Ftv1bHm9THLsiOt+G5NGroVmqSnY8CT5acsu00k+z61Yw==}
@@ -7140,6 +7149,15 @@ snapshots:
     dependencies:
       '@zag-js/dom-query': 1.49.0
 
+  '@zag-js/carousel@1.49.0':
+    dependencies:
+      '@zag-js/anatomy': 1.49.0
+      '@zag-js/core': 1.49.0
+      '@zag-js/dom-query': 1.49.0
+      '@zag-js/scroll-snap': 1.49.0
+      '@zag-js/types': 1.49.0
+      '@zag-js/utils': 1.49.0
+
   '@zag-js/checkbox@1.49.0':
     dependencies:
       '@zag-js/anatomy': 1.49.0
@@ -7323,6 +7341,10 @@ snapshots:
   '@zag-js/rect-utils@1.49.0': {}
 
   '@zag-js/remove-scroll@1.49.0':
+    dependencies:
+      '@zag-js/dom-query': 1.49.0
+
+  '@zag-js/scroll-snap@1.49.0':
     dependencies:
       '@zag-js/dom-query': 1.49.0
 
