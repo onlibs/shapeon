@@ -2759,6 +2759,19 @@ interface Texts {
         start: string;
         end: string;
     };
+    timer: {
+        label: (time: {
+            days: number;
+            hours: number;
+            minutes: number;
+            seconds: number;
+        }) => string;
+        start: string;
+        pause: string;
+        resume: string;
+        reset: string;
+        restart: string;
+    };
     ratingGroup: {
         item: (value: number, text: string) => string;
     };
@@ -2829,6 +2842,100 @@ interface TextareaOptions {
 }
 
 type TextareaProps = PartProps<"textarea", TextareaOptions>;
+
+// @shapeon/vue/timer
+
+const Timer: (props: TimerProps) => GenericResult<TimerProps, Record<string, never>>
+
+type TimerAction = "start" | "pause" | "resume" | "reset" | "restart";
+
+const TimerActionTrigger: PartComponent<"button", TimerActionTriggerOptions>
+
+interface TimerActionTriggerOptions {
+    action: TimerAction;
+}
+
+type TimerActionTriggerProps = PartProps<"button", TimerActionTriggerOptions>;
+
+interface TimerApi<Props = Attrs> {
+    running: boolean;
+    paused: boolean;
+    value: number;
+    time: TimerTime;
+    progress: number;
+    units: TimerUnit[];
+    formatUnit(unit: TimerUnit): string;
+    start(): void;
+    pause(): void;
+    resume(): void;
+    reset(): void;
+    restart(): void;
+    getRootProps(): Props;
+    getAreaProps(): Props;
+    getItemProps(unit: TimerUnit): Props;
+    getSeparatorProps(): Props;
+    getControlProps(): Props;
+    getActionTriggerProps(action: TimerAction): Props;
+}
+
+const TimerArea: PartComponent<"div">
+
+type TimerAreaProps = PartProps<"div">;
+
+const TimerControl: PartComponent<"div">
+
+type TimerControlProps = PartProps<"div">;
+
+const TimerItem: PartComponent<"span", TimerItemOptions>
+
+interface TimerItemOptions {
+    unit: TimerUnit;
+}
+
+type TimerItemProps = PartProps<"span", TimerItemOptions>;
+
+interface TimerOptions {
+    countdown?: boolean | undefined;
+    startMs?: number | undefined;
+    targetMs?: number | undefined;
+    autoStart?: boolean | undefined;
+    interval?: number | undefined;
+    id?: string | undefined;
+}
+
+type TimerProps = PartProps<"div", OptionsOrApi<TimerRootOptions, UseTimerReturn> & {
+    controls?: boolean | undefined;
+}>;
+
+const TimerRoot: (props: TimerRootProps) => GenericResult<TimerRootProps, DefaultSlot>
+
+interface TimerRootOptions extends TimerOptions, GivenApi<UseTimerReturn> {
+}
+
+type TimerRootProps = PartProps<"div", OptionsOrApi<TimerRootOptions, UseTimerReturn>>;
+
+const TimerSeparator: PartComponent<"span">
+
+type TimerSeparatorProps = PartProps<"span">;
+
+interface TimerTime {
+    days: number;
+    hours: number;
+    minutes: number;
+    seconds: number;
+    milliseconds: number;
+}
+
+type TimerUnit = "days" | "hours" | "minutes" | "seconds";
+
+function useTimer(options?: MaybeRefOrGetter<UseTimerOptions>): UseTimerReturn;
+
+interface UseTimerOptions extends TimerOptions {
+    onTick?: ((value: number, time: TimerTime) => void) | undefined;
+    onComplete?: (() => void) | undefined;
+}
+
+type UseTimerReturn = ComputedRef<TimerApi<HTMLAttributes>>;
 
 // @shapeon/vue/toggle-group
 

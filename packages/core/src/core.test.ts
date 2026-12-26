@@ -10,6 +10,7 @@ import {
   connectRadioGroup,
   connectSelect,
   connectSwitch,
+  connectTimer,
   dateFormatOf,
   datePickerDays,
   datePickerMachineProps,
@@ -42,6 +43,9 @@ import {
   splitFocusAttrs,
   switchMachine,
   switchMachineProps,
+  timerBounds,
+  timerMachine,
+  timerMachineProps,
   toCalendarDate,
   uz,
   weekStartOf,
@@ -701,5 +705,59 @@ describe('the adapter of the guide (docs/guide/adapters.md)', () => {
     expect(find('[data-control]').getAttribute('data-state')).toBe('checked')
     machine.stop()
     root.remove()
+  })
+})
+
+describe('timer', () => {
+  const words = { label: () => '' }
+  const cases: [string, Parameters<typeof timerBounds>[0]][] = [
+    ['below zero', { countdown: true, startMs: -5 }],
+    ['an interval of zero', { startMs: 10, interval: 0 }],
+    ['nothing to count down', { countdown: true, startMs: 1000, targetMs: 4000 }],
+    ['nothing to count up', { startMs: 10_000, targetMs: 5000 }],
+    ['the largest times', { countdown: true, startMs: 2 ** 53, targetMs: 2 ** 53 }],
+    ['the largest start', { startMs: 1e308, targetMs: 1e308 }],
+    ['not numbers', { startMs: Number.NaN, targetMs: Number.POSITIVE_INFINITY, interval: -1 }],
+  ]
+  it.each(cases)(
+    '%s: the engine takes the limits, and the app never sees the added millisecond',
+    (_, options) => {
+      const machine = new VanillaMachine(
+        timerMachine,
+        timerMachineProps('t', options, words, undefined),
+      )
+      expect(() => machine.start()).not.toThrow()
+      const api = connectTimer(machine.service, options, normalizeProps)
+      const bounds = timerBounds(options)
+      expect(bounds.interval).toBeGreaterThan(0)
+      if (bounds.shifted) {
+        const shown = options.countdown ? (bounds.targetMs ?? 0) : bounds.startMs
+        expect(api.value).toBe(shown)
+        expect(api.time.milliseconds).toBe(shown % 1000)
+      }
+      machine.stop()
+    },
+  )
+
+  it('a reset in the frame after a restart stops the timer, as the button says', async () => {
+    const options = { countdown: true, startMs: 5000 }
+    const machine = new VanillaMachine(
+      timerMachine,
+      timerMachineProps('t', options, words, undefined),
+    )
+    machine.start()
+    const api = () => connectTimer(machine.service, options, normalizeProps)
+    // The engine takes each event a microtask later.
+    const settled = () => new Promise((done) => setTimeout(done, 0))
+    api().start()
+    await settled()
+    api().restart()
+    await settled()
+    expect(machine.service.state.get()).toBe('running:temp')
+    api().reset()
+    await settled()
+    expect(machine.service.state.get()).toBe('idle')
+    expect(api().value).toBe(5000)
+    machine.stop()
   })
 })

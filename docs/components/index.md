@@ -60,6 +60,7 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 | [Steps](./steps) | `steps` | The steps of a longer task, such as a checkout. |
 | [Avatar](./avatar) | `avatar` | A photo, or initials when there is none. |
 | [Progress](./progress) | `progress` | How much of a task is done. |
+| [Timer](./timer) | `timer` | A countdown or a stopwatch. |
 | [DataTable](./data-table) | `data-table` | Rows ordered, searched, filtered and on pages. |
 
 ## Looks

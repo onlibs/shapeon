@@ -59,6 +59,7 @@ import { Tabs, TabsList, TabsRoot, TabsTrigger, useTabs } from './tabs'
 import { Tag } from './tag'
 import { Textarea } from './textarea'
 import { ru, ShapeonProvider, uz } from './texts'
+import { Timer, TimerActionTrigger, TimerRoot } from './timer'
 import { createToaster, Toaster, ToastRoot, toaster } from './toast'
 import { ToggleGroup, useToggleGroup } from './toggle-group'
 import { Tooltip, useTooltip } from './tooltip'
@@ -2740,4 +2741,59 @@ it('toggle group: a change keeps a value with no item, keys with a modifier, an 
   // With an empty id the group still finds its buttons.
   await press(left, 'ArrowRight')
   expect(document.activeElement).toBe(named('Plain', 'Center'))
+})
+
+it('timer: on the server the time from the start, named for screen readers in each language', () => {
+  const html = renderToString(
+    <>
+      <Timer countdown startMs={125_000} controls />
+      <ShapeonProvider texts={uz}>
+        <Timer startMs={3_661_000} />
+      </ShapeonProvider>
+      <ShapeonProvider texts={ru}>
+        <Timer startMs={122_000} />
+      </ShapeonProvider>
+    </>,
+  )
+  expect(html).toContain('role="timer"')
+  expect(html).toContain('aria-label="2 minutes 5 seconds"')
+  expect(html).toContain('aria-label="1 soat 1 daqiqa 1 soniya"')
+  expect(html).toContain('aria-label="2 минуты 2 секунды"')
+  expect(html.replace(/<!-- -->/g, '')).toMatch(
+    />02<\/span><span[^>]*aria-hidden="true"[^>]*>:<\/span><span[^>]*>05</,
+  )
+  // Only the buttons that would do something show.
+  const buttons = (html.match(/<button[^>]*>/g) ?? []).map((tag) => [
+    tag.match(/data-action="(\w+)"/)?.[1],
+    tag.includes('hidden=""'),
+  ])
+  expect(buttons).toEqual([
+    ['start', false],
+    ['pause', true],
+    ['resume', true],
+    ['reset', true],
+  ])
+  expect(error).not.toHaveBeenCalled()
+})
+
+it('timer: limits the engine threw on, and an action it does not know', async () => {
+  await render(
+    <>
+      <Timer data-testid="a" countdown startMs={-5} interval={0} />
+      <Timer data-testid="b" startMs={Number.NaN} targetMs={Number.POSITIVE_INFINITY} />
+      <Timer data-testid="c" startMs={10_000} targetMs={5_000} />
+      <Timer data-testid="d" countdown startMs={1_000} targetMs={4_000} />
+      <TimerRoot data-testid="e">
+        <TimerActionTrigger action={'explode' as never}>Boom</TimerActionTrigger>
+      </TimerRoot>
+    </>,
+  )
+  const text = (id: string) => find(`[data-testid="${id}"] [role=timer]`).textContent
+  expect(text('a')).toBe('00:00')
+  expect(text('b')).toBe('00:00')
+  expect(text('c')).toBe('00:10')
+  // A countdown that has nothing to count shows its end.
+  expect(text('d')).toBe('00:04')
+  expect((find('[data-testid="e"] button') as HTMLButtonElement).hidden).toBe(true)
+  expect(error).not.toHaveBeenCalled()
 })

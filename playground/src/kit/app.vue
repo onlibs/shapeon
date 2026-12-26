@@ -44,6 +44,7 @@ import { Tabs } from '@shapeon/vue/tabs'
 import { Tag } from '@shapeon/vue/tag'
 import { Textarea } from '@shapeon/vue/textarea'
 import { ShapeonProvider, uz } from '@shapeon/vue/texts'
+import { Timer } from '@shapeon/vue/timer'
 import { Toaster, toaster } from '@shapeon/vue/toast'
 import { ToggleGroup } from '@shapeon/vue/toggle-group'
 import { Tooltip } from '@shapeon/vue/tooltip'
@@ -344,6 +345,7 @@ const page = ref(3)
           </Field>
           <Combobox label="Viloyat" :items="regions" placeholder="Qidiring" />
           <RatingGroup label="Xizmat sifati" :default-value="3.5" allow-half />
+          <Timer countdown :start-ms="90000" controls />
           <ToggleGroup
             aria-label="Koʻrinish"
             :items="[

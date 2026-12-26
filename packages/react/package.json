@@ -213,6 +213,11 @@
       "types": "./dist/textarea.d.ts",
       "import": "./dist/textarea.js"
     },
+    "./timer": {
+      "@shapeon/source": "./src/timer.tsx",
+      "types": "./dist/timer.d.ts",
+      "import": "./dist/timer.js"
+    },
     "./toggle-group": {
       "@shapeon/source": "./src/toggle-group.tsx",
       "types": "./dist/toggle-group.d.ts",
@@ -405,6 +410,10 @@
       "./textarea": {
         "types": "./dist/textarea.d.ts",
         "import": "./dist/textarea.js"
+      },
+      "./timer": {
+        "types": "./dist/timer.d.ts",
+        "import": "./dist/timer.js"
       },
       "./toggle-group": {
         "types": "./dist/toggle-group.d.ts",
