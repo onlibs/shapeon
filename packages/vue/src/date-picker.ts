@@ -205,7 +205,14 @@ function useEngine(range: boolean, options: MaybeRefOrGetter<EngineOptions>): Pi
       ),
     ),
   )
-  watch(refused, (at) => nextTick(() => restoreDateText(service, at)), { flush: 'post' })
+  watch(
+    refused,
+    async (at) => {
+      await nextTick()
+      restoreDateText(service, at)
+    },
+    { flush: 'post' },
+  )
   // A value from the app while half a range is chosen: the app's value wins.
   watch(
     () => JSON.stringify(value.value),

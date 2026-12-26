@@ -366,7 +366,7 @@ export const SelectContent: PartComponent<'div', SelectContentOptions> = /* @__P
   popupContentProps,
   [],
   (props, { attrs, slots }) => {
-    const { select, items } = useSelectContext('SelectContent')
+    const { select } = useSelectContext('SelectContent')
     return usePopup(
       () => select.value.open,
       props,

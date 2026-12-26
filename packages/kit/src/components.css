@@ -1498,16 +1498,17 @@
       opacity var(--shapeon-duration);
   }
   :where(
-    [data-shapeon~="carousel-prev-trigger"],
-    [data-shapeon~="carousel-next-trigger"],
-    [data-shapeon~="carousel-autoplay-trigger"]
-  ):hover:not(:disabled) {
+    :is(
+      [data-shapeon~="carousel-prev-trigger"],
+      [data-shapeon~="carousel-next-trigger"],
+      [data-shapeon~="carousel-autoplay-trigger"]
+    ):hover:not(:disabled)
+  ) {
     background-image: linear-gradient(var(--shapeon-color-hover), var(--shapeon-color-hover));
   }
   :where(
-    [data-shapeon~="carousel-prev-trigger"],
-    [data-shapeon~="carousel-next-trigger"]
-  ):disabled {
+    :is([data-shapeon~="carousel-prev-trigger"], [data-shapeon~="carousel-next-trigger"]):disabled
+  ) {
     opacity: 0.4;
     cursor: default;
   }
@@ -1515,10 +1516,12 @@
     display: none;
   }
   :where(
-    [data-shapeon~="carousel-prev-trigger"],
-    [data-shapeon~="carousel-next-trigger"],
-    [data-shapeon~="carousel-autoplay-trigger"]
-  ):empty::before {
+    :is(
+      [data-shapeon~="carousel-prev-trigger"],
+      [data-shapeon~="carousel-next-trigger"],
+      [data-shapeon~="carousel-autoplay-trigger"]
+    ):empty
+  )::before {
     content: "";
     inline-size: 1.125rem;
     block-size: 1.125rem;
@@ -1526,28 +1529,28 @@
     mask: var(--shapeon-icon-chevron) center / contain no-repeat;
   }
   /* The chevron points down: a quarter turn to each side, the other way right to left. */
-  :where([data-shapeon~="carousel-prev-trigger"]):empty::before {
+  :where([data-shapeon~="carousel-prev-trigger"]:empty)::before {
     rotate: 90deg;
   }
-  :where([data-shapeon~="carousel-next-trigger"]):empty::before {
+  :where([data-shapeon~="carousel-next-trigger"]:empty)::before {
     rotate: -90deg;
   }
-  :where([data-shapeon~="carousel-prev-trigger"][dir="rtl"]):empty::before {
+  :where([data-shapeon~="carousel-prev-trigger"][dir="rtl"]:empty)::before {
     rotate: -90deg;
   }
-  :where([data-shapeon~="carousel-next-trigger"][dir="rtl"]):empty::before {
+  :where([data-shapeon~="carousel-next-trigger"][dir="rtl"]:empty)::before {
     rotate: 90deg;
   }
-  :where([data-shapeon~="carousel-prev-trigger"][data-orientation="vertical"]):empty::before {
+  :where([data-shapeon~="carousel-prev-trigger"][data-orientation="vertical"]:empty)::before {
     rotate: 180deg;
   }
-  :where([data-shapeon~="carousel-next-trigger"][data-orientation="vertical"]):empty::before {
+  :where([data-shapeon~="carousel-next-trigger"][data-orientation="vertical"]:empty)::before {
     rotate: 0deg;
   }
-  :where([data-shapeon~="carousel-autoplay-trigger"]):empty::before {
+  :where([data-shapeon~="carousel-autoplay-trigger"]:empty)::before {
     mask-image: var(--shapeon-icon-play);
   }
-  :where([data-shapeon~="carousel-autoplay-trigger"][data-pressed]):empty::before {
+  :where([data-shapeon~="carousel-autoplay-trigger"][data-pressed]:empty)::before {
     mask-image: var(--shapeon-icon-pause);
   }
   :where([data-shapeon~="carousel-indicator-group"]) {
@@ -1562,7 +1565,7 @@
     block-size: var(--shapeon-carousel-height, 18rem);
   }
   /* An indicator with content, such as a thumbnail: faded, and clear with a ring when it shows. */
-  :where([data-shapeon~="carousel-indicator"]):not(:empty) {
+  :where([data-shapeon~="carousel-indicator"]:not(:empty)) {
     padding: 0;
     overflow: hidden;
     border: 2px solid transparent;
@@ -1574,12 +1577,12 @@
       opacity var(--shapeon-duration),
       border-color var(--shapeon-duration);
   }
-  :where([data-shapeon~="carousel-indicator"][aria-current="true"]):not(:empty) {
+  :where([data-shapeon~="carousel-indicator"][aria-current="true"]:not(:empty)) {
     border-color: var(--shapeon-color-accent);
     opacity: 1;
   }
   /* A dot, and a longer one for the page that shows: told apart by shape, not only by colour. */
-  :where([data-shapeon~="carousel-indicator"]):empty {
+  :where([data-shapeon~="carousel-indicator"]:empty) {
     inline-size: 0.5rem;
     block-size: 0.5rem;
     padding: 0;
@@ -1591,7 +1594,7 @@
       inline-size var(--shapeon-duration),
       background-color var(--shapeon-duration);
   }
-  :where([data-shapeon~="carousel-indicator"][aria-current="true"]):empty {
+  :where([data-shapeon~="carousel-indicator"][aria-current="true"]:empty) {
     inline-size: 1.5rem;
     background-color: var(--shapeon-color-accent);
   }
@@ -1679,9 +1682,8 @@
   }
   :where([data-shapeon~="carousel-root"][data-controls="overlay"])
     :where(
-      [data-shapeon~="carousel-prev-trigger"],
-      [data-shapeon~="carousel-next-trigger"]
-    ):disabled {
+      :is([data-shapeon~="carousel-prev-trigger"], [data-shapeon~="carousel-next-trigger"]):disabled
+    ) {
     opacity: 0;
     pointer-events: none;
   }

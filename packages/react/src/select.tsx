@@ -35,7 +35,7 @@ import {
 } from 'react'
 import { useControlled } from './internal/controlled'
 import { FieldContext } from './internal/field-context'
-import { type GivenApi, itemsOf, madeIn, type OptionsOrApi, useGiven } from './internal/given'
+import { itemsOf, madeIn, type OptionsOrApi, useGiven } from './internal/given'
 import { isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 import { type PopupContentOptions, type PortalTarget, usePopup } from './internal/popup'
@@ -253,7 +253,7 @@ export const SelectContent: PartComponent<'div', SelectContentOptions> = /* @__P
   'div',
   SelectContentOptions
 >('SelectContent', (props, ref) => {
-  const { select, items } = useSelectContext('SelectContent')
+  const { select } = useSelectContext('SelectContent')
   return usePopup(
     select.open,
     props,

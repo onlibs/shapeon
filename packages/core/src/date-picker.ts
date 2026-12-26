@@ -312,6 +312,8 @@ function readByShape(typed: string, locale: string, format?: string): IsoDate | 
   const signs = format ? [...new Set(format.replace(/dd|mm|yyyy/g, ''))] : []
   if ([...typed].some((char) => !/[\d\s./-]/.test(char) && !signs.includes(char))) return undefined
   const numbers = typed.match(/\d+/g)
+  // Not `numbers?.length`: the build target spells that out longer.
+  // biome-ignore lint/complexity/useOptionalChain: shorter once built
   if (!numbers || numbers.length !== 3) return undefined
   const order = shapeOf(locale, format)
     .map((part) => part.type)
