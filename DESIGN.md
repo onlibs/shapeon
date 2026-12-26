@@ -19,13 +19,14 @@ tayyor kit yoki dasturchining o'z CSS'i beradi. Writeon bilan bitta oila, lekin 
 | Faqat ko'rinishdan iborat komponentlar (Card, Tag, Skeleton, EmptyState) kit bosqichida | Qabul qilindi |
 | Kit: bitta uslub (neytral), standart rangi qora-oq, rangli temalar va to'q rejim bilan (87-qoida) | Qabul qilindi, 2026-12-20 |
 | 1.0 gacha API o'zgarishi mumkin, keyin faqat major'da: [VERSIONING.md](VERSIONING.md) | Qabul qilindi |
+| Carousel kutubxona ichida, boshqa komponentlar kabi o'z kirish nuqtasi bilan (`@shapeon/react/carousel`), alohida paket emas: ishlatmagan ilovaga tushmaydi, Zag bitta versiyada qoladi, core, kit va docs umumiy | Qabul qilindi, 2026-12-25 |
 | Quyidagi hamma narsa | Taklif, prototipda sinalgan joylari 10-bo'limda |
 
 ## 2. Maqsad va chegara
 
 **Maqsad:** oddiy ish bitta qatorda, murakkab ish ham mumkin, keraksiz kod ilovaga tushmaydi.
 
-**Kirmaydi:** grafik, matn muharriri (Writeon bor), xarita, karusel, ikonka to'plami, forma validatsiyasi.
+**Kirmaydi:** grafik, matn muharriri (Writeon bor), xarita, ikonka to'plami, forma validatsiyasi. Karusel avval shu ro'yxatda edi; 2026-12-25 dan u 0.8 rejasida (1-bo'limdagi qaror).
 
 ## 3. Paketlar
 
@@ -232,7 +233,7 @@ Solishtirildi: Radix Primitives, React Aria Components, Ark UI (Zag), shadcn/ui,
 
 **Yo'q, kamroq kerak:** TagsInput (yoki Combobox/MultiSelect'da erkin qiymat), Steps, TreeView, Rating, ColorPicker, HoverCard, PasswordInput (ko'rsatish tugmasi), Spinner, Separator, ScrollArea, Splitter, buyruq palitrasi (Combobox ustida), Select'da guruhlar.
 
-**Rejada yo'q** (2-bo'lim chegarasi): grafiklar, matn muharriri, xaritalar, karusel, ikon to'plami, forma validatsiyasi.
+**Rejada yo'q** (2-bo'lim chegarasi): grafiklar, matn muharriri, xaritalar, ikon to'plami, forma validatsiyasi.
 
 **API joy qoldirganmi:** ha, yuqoridagilarning birortasi ham hozirgi API'ni buzmaydi.
 - Select, Combobox, MultiSelect'dagi guruhlar: elementga ixtiyoriy `group` maydoni qo'shiladi, qolgani o'zgarmaydi.
