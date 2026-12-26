@@ -24,9 +24,9 @@
 /* Popups over the code blocks and the sidebar (25), under the site's navigation (30). A dialog
    and a drawer go over the navigation, their panel over their own backdrop. */
 [data-shapeon*="positioner"]:not(
-    [data-shapeon~="dialog-positioner"],
-    [data-shapeon~="drawer-positioner"]
-  ) {
+  [data-shapeon~="dialog-positioner"],
+  [data-shapeon~="drawer-positioner"]
+) {
   z-index: 26;
 }
 :root {
