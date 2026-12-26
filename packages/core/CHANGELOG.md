@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.0
+
+### Minor Changes
+
+- 2e6a3bc: New: RatingGroup, a rating with stars chosen with the pointer or the arrow keys, in halves with `allowHalf`. The value is a number from 1 to `count` (5 by default, at most 100) or `null` for none, which is what the change handler gets when the arrow keys go below the first star or a form is reset. It works in a `Field` (its label names the stars and moves the focus to them, its hint and error describe them) and in a form: the rating is sent under `name`, nothing is sent while there is none, and `required` stops the form with the browser's own question. The stars are named for screen readers in the language of the texts ("3 stars", `uz`: "3,5 yulduz", `ru`: "2 звезды"). The keys work right after a click while the pointer still rests on the stars, and the focus stays on a star Tab can reach. A count or a value that is not a sound number falls back to a sound one. Parts, `useRatingGroup`, and kit styles: an empty star is an outline as visible as a field's border, a filled one solid.
+- 57358db: New: Timer, a time that runs: a countdown from `startMs` to `targetMs`, or a stopwatch. `autoStart`, `interval`, `onTick` (React) or `tick` (Vue) with the time in milliseconds and in its parts, `onComplete` or `complete` as the timer shows its end. `controls` adds buttons to start, pause, resume and reset it, named from the texts and shown only while they would do something. It shows minutes and seconds, and hours and days when it can reach them, and names the time for screen readers in the language of the texts ("2 minutes 5 seconds", `uz`: "2 daqiqa 5 soniya", `ru`: "2 минуты 5 секунд"). Changes from the engine: a countdown completes as it shows its end, not a tick later; ticks tell the time on the page (in React they told the one before); a new `startMs` runs the timer only if it ran or `autoStart` is on; Reset stops the timer at its start, also after a countdown ended; times below zero, an interval of zero and an action it does not know no longer break the page. Parts, `useTimer`, and kit styles.
+- 9e0f3df: New: ToggleGroup, buttons that stay pressed: one of them (a `radiogroup`, the value one value or `null`, a click on the pressed button leaves none unless `deselectable` is false) or several with `multiple` (a `group` of `aria-pressed` buttons, the value a list in the order of `items`). The change handler's second argument has the whole items. The group is one stop for Tab, on the pressed button or else the first one that can be pressed, already in the server's HTML; the arrow keys move the focus at once, past disabled buttons and round (`loopFocus`), right to left with `dir="rtl"`, up and down with `orientation="vertical"`, and Home and End go to the ends. A value with no item stays in the value; one that is not a string or a number is left out. Keys with a modifier (Alt+Left) are left to the browser. Parts, `useToggleGroup`, `renderItem` (React) or the `item` slot (Vue), and kit styles: a pressed button is filled with the accent.
+
+### Patch Changes
+
+- 2969a21: Combobox: what the user does right after opening the list is no longer undone by the frame that opens it, on a slow device or under load. An arrow key, Home or End pressed before that frame keeps its item (the frame took the highlight back to the selected one), an input emptied before it gets no highlight, and text selected before it stays selected (Ctrl+A and Backspace took one letter, not the whole text).
+
 ## 0.6.1
 
 ### Patch Changes

@@ -23,7 +23,8 @@ Shapeon grows in stages. Each stage is a set of components that apps need togeth
 | 0.4 Review | The components the review found missing first: [Accordion](/components/accordion) and [Slider](/components/slider). Virtual lists in Select, Combobox and MultiSelect. A security review with fuzz tests, the [adapter contract](/guide/adapters), and an [MCP server](/guide/ai#an-mcp-server) for AI assistants. |
 | 0.5 The first app | What an app that used the kit every day asked for: a [Select](/components/select#clearing-the-choice), a [Combobox](/components/combobox#clearing-the-value) and [date pickers](/components/date-picker#clearing-the-value) that clear, [tags](/components/tag#removable) that go, several values in a [Combobox](/components/combobox#several-values), a range of so many days, and typed days that cannot be chosen kept and marked. |
 | 0.6 Panels and steps | [Popover](/components/popover), [Drawer](/components/drawer), [PasswordInput](/components/password-input) and [Steps](/components/steps), for the admin pages and the checkout of the first app. A [skill](/guide/ai#a-skill) for AI assistants. |
-| On npm | 0.6.1 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core`, `@shapeon/kit` and `@shapeon/mcp` |
+| 0.7 Small controls | [RatingGroup](/components/rating-group), [ToggleGroup](/components/toggle-group) and [Timer](/components/timer): a rating for a shop, buttons that stay pressed, and the countdown before a code is sent again. |
+| On npm | 0.7.0 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core`, `@shapeon/kit` and `@shapeon/mcp` |
 
 ## Next
 
@@ -31,7 +32,7 @@ In this order. Each step comes from a real need of the apps that use Shapeon.
 
 | Step | What |
 |---|---|
-| 0.7 | RatingGroup, Carousel, ToggleGroup, TimeInput, CascadeSelect and Timer: for a shop, and for forms of places and codes sent by SMS. |
+| 0.8 | TimeInput, Carousel and CascadeSelect: a time typed in its parts, pictures of a shop, and places chosen region by region. |
 | Checks by hand | VoiceOver and NVDA on every component. |
 | Release candidate | The API as it will be in 1.0, used every day in real apps. |
 

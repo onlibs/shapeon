@@ -6,6 +6,17 @@ description: What each Shapeon version brings, and how to update from the one be
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. The same notes are on [GitHub](https://github.com/onlibs/shapeon/releases), one release for each version. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
 
+## 0.7.0
+
+Three small controls, and a Combobox that keeps what the user did right after opening it.
+
+- **[RatingGroup](/components/rating-group)**: a rating with stars, chosen with the pointer or the arrow keys, in halves with `allowHalf`. It works in a `Field` and in a form: the rating is sent under `name`, nothing while there is none, and `required` stops the form with the browser's own question. The stars are named in the language of the texts. In the kit an empty star is an outline as visible as a field's border.
+- **[ToggleGroup](/components/toggle-group)**: buttons that stay pressed, one of them (a radio group) or several with `multiple`. The group is one stop for Tab, on the pressed button, and the arrow keys move between the buttons at once.
+- **[Timer](/components/timer)**: a countdown, such as "send the code again in 0:30", or a stopwatch, with buttons to start, pause, resume and reset it. A countdown completes as it shows its end.
+- **Combobox after opening**: on a slow device or under load, the frame that opens the list undid what the user did meanwhile. An arrow key, Home or End went back to the selected item, an emptied input got it highlighted again, and Ctrl+A with Backspace took one letter instead of the whole text. What the user does first now wins.
+
+Nothing to change in your code: update when you like.
+
 ## 0.6.1
 
 - **Enter picks the first result from a server**: in a Combobox, an Enter right after results from a server came picked nothing, and with `multiple` it also emptied the input. Now it picks the first result as a click would, where the engine was about to highlight it. A list opened again without typing, older results and results still loading stay as they were.
