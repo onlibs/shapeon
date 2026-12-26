@@ -20,6 +20,7 @@ tayyor kit yoki dasturchining o'z CSS'i beradi. Writeon bilan bitta oila, lekin 
 | Kit: bitta uslub (neytral), standart rangi qora-oq, rangli temalar va to'q rejim bilan (87-qoida) | Qabul qilindi, 2026-12-20 |
 | 1.0 gacha API o'zgarishi mumkin, keyin faqat major'da: [VERSIONING.md](VERSIONING.md) | Qabul qilindi |
 | Carousel kutubxona ichida, boshqa komponentlar kabi o'z kirish nuqtasi bilan (`@shapeon/react/carousel`), alohida paket emas: ishlatmagan ilovaga tushmaydi, Zag bitta versiyada qoladi, core, kit va docs umumiy | Qabul qilindi, 2026-12-25 |
+| Flagman komponentlar 1.0 dan oldin keladi: boshqa kutubxonalarda kam uchraydigan yoki kuchli qismi pullik bo'lganlar. Maqsad: birinchi versiyaning o'zidayoq "zo'r kutubxona ekan" degan taassurot. Oddiy maska yoki format kabi narsalar emas (ularni moslashuvchan primitivlar ustida har kim yozadi), o'zi yozishga oylar ketadigan narsalar. Avval umumiy yadrolar: sichqoncha, barmoq va klaviatura bilan ishlaydigan sudrab-tashlash va vaqt yadrosi (vaqt o'qi, takrorlanish qoidalari, mintaqalar), DataTable kabi o'z kodimiz bilan. Ular ustida: Calendar (kun, hafta, oy, yil; voqealar va eslatmalar), resurs timeline (ish grafiklari: xodimlar, xonalar), Kanban. Keyin ehtiyojga qarab: Gantt, slot tanlash, DataGrid (Excel'dek tahrir), TreeGrid, Pivot, filtr quruvchi, dashboard to'ri | Qabul qilindi, 2026-12-26 (foydalanuvchi); ish hali boshlanmagan |
 | Quyidagi hamma narsa | Taklif, prototipda sinalgan joylari 10-bo'limda |
 
 ## 2. Maqsad va chegara
@@ -212,6 +213,7 @@ Hammasini birdan yozmaymiz. 0.3 gacha hamma komponent stilsiz, ko'rinishini ishl
 | 0.2 Murakkab kiritish | CheckboxGroup (bitta Field'da bir nechta belgi), NumberInput, DatePicker (oraliq bilan), Combobox, MultiSelect, FileUpload, MaskInput (telefon, karta), OTP, Progress, Breadcrumbs | Forma ko'p bo'lgan ilovalar uchun |
 | 0.3 Jadval | DataTable: saralash, qidiruv, filtr holati, tanlash, sahifalash, server rejimi, virtual qatorlar | Eng katta ish. Zag'da yo'q; TanStack o'rniga o'z yadrosi (90-qoida) |
 | Kit | Yuqoridagi komponentlarning tayyor ko'rinishi va faqat ko'rinishdan iborat Card, Tag, Skeleton, EmptyState | Dizayni alohida muhokama qilinadi |
+| Flagmanlar | Sudrab-tashlash va vaqt yadrolari; Calendar, resurs timeline (ish grafiklari), Kanban; keyin Gantt, slot tanlash, DataGrid, TreeGrid, Pivot | Birinchi taassurot: bozorda kam yoki pullik komponentlar (1-bo'limdagi qaror) |
 | 1.0 Ommaga | Yangi komponent yo'q | API qotiriladi, kit, docs 3 tilda va MCP tayyor |
 
 ### 0.4 tahlil: katta kutubxonalar bilan solishtirish

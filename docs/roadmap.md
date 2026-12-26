@@ -33,6 +33,7 @@ In this order. Each step comes from a real need of the apps that use Shapeon.
 | Step | What |
 |---|---|
 | 0.8 | TimeInput, Carousel and CascadeSelect: a time typed in its parts, pictures of a shop, and places chosen region by region. |
+| Flagship components | Components few libraries give, or give only for a fee, so that 1.0 is strong from its first day. First two shared engines of our own: drag and drop that works with a mouse, a finger and the keyboard, and a time engine (a time axis, repeating rules, time zones). On them: a Calendar with day, week, month and year views and events and notes you drag and resize, a resource timeline for work schedules (people, rooms), and a Kanban board. Then, as apps need them: Gantt, a picker of free time slots, and on the DataTable core an editable DataGrid, a tree grid and a pivot table. |
 | Checks by hand | VoiceOver and NVDA on every component. |
 | Release candidate | The API as it will be in 1.0, used every day in real apps. |
 
@@ -50,6 +51,7 @@ In this order. Each step comes from a real need of the apps that use Shapeon.
 1.0 comes when all of this is true, not on a date:
 
 - The 0.1, 0.2 and 0.3 components and the kit are done.
+- The first flagship components are done: the Calendar, the resource timeline and the Kanban board.
 - At least two real apps, one in React and one in Vue, have used it every day.
 - The last two minor versions did not break the API.
 - The whole public API has been read through once more: names, defaults, extra exports.
