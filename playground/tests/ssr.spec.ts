@@ -36,6 +36,12 @@ test('the server sends the content', async ({ request, baseURL }) => {
   expect(ids).toHaveLength(2)
   for (const id of ids) expect(html).toContain(`id="${id}"`)
   expect(html).not.toContain('role="dialog"')
+  // Every slide, and an indicator for each page: two slides at a time, the last page ends at the
+  // fifth slide.
+  expect(html).toContain('aria-label="Server slides"')
+  expect(html).toContain('aria-label="2 of 5"')
+  expect(html).toContain('aria-label="Go to slide 3"')
+  expect(html).not.toContain('aria-label="Go to slide 4"')
 })
 
 test('hydrates without a mismatch and works', async ({ page }) => {
@@ -58,6 +64,13 @@ test('hydrates without a mismatch and works', async ({ page }) => {
   await page.getByRole('button', { name: 'Confirm' }).click()
   await expect(page.getByRole('alertdialog')).toHaveCount(0)
   await expect(page.getByRole('region', { name: 'Notifications (Alt+T)' })).toBeEmpty()
+  const slides = page.getByRole('region', { name: 'Server slides' })
+  await expect(slides.getByRole('button', { name: /^Go to slide/ })).toHaveCount(3)
+  await slides.getByRole('button', { name: 'Next slide' }).click()
+  await expect(slides.getByRole('button', { name: 'Go to slide 2' })).toHaveAttribute(
+    'aria-current',
+    'true',
+  )
   await page.getByRole('button', { name: 'Open', exact: true }).click()
   await expect(page.getByRole('dialog', { name: 'Server title' })).toBeVisible()
   await page.getByRole('button', { name: 'Close' }).click()

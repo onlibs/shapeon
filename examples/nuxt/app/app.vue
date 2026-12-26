@@ -3,6 +3,7 @@ import { Alert } from '@shapeon/vue/alert'
 import { Avatar } from '@shapeon/vue/avatar'
 import { Breadcrumbs } from '@shapeon/vue/breadcrumbs'
 import { Button } from '@shapeon/vue/button'
+import { Carousel } from '@shapeon/vue/carousel'
 import { Checkbox } from '@shapeon/vue/checkbox'
 import { CheckboxGroup } from '@shapeon/vue/checkbox-group'
 import { Combobox } from '@shapeon/vue/combobox'
@@ -79,5 +80,13 @@ const cities = [
     <Pagination :page-count="12" :page="4" href="?page={page}" />
     <Breadcrumbs :items="[{ label: 'Start', href: '/' }, { label: 'Server page' }]" />
     <Progress label="Server progress" :value="60" />
+    <Carousel
+      aria-label="Server slides"
+      :items="['One', 'Two', 'Three', 'Four', 'Five']"
+      :slides-per-page="2"
+      loop="rewind"
+    >
+      <template #item="{ item }">{{ item }}</template>
+    </Carousel>
   </main>
 </template>

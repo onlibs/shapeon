@@ -717,3 +717,17 @@ fieldset {
   background: #333;
   color: #fff;
 }
+
+/* Carousel: the slides of the tests, and the height a column of them shares. */
+.slide {
+  display: grid;
+  place-items: center;
+  height: 60px;
+  background: #e3e5e8;
+}
+[data-shapeon~="carousel-item-group"][data-orientation="vertical"] {
+  height: 140px;
+}
+[data-shapeon~="carousel-item-group"][data-orientation="vertical"] .slide {
+  height: 100%;
+}

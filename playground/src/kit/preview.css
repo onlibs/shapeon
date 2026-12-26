@@ -62,3 +62,23 @@ body {
 .wide {
   grid-column: 1 / -1;
 }
+
+/* Slides of the carousel examples: colour and a title, no pictures to load. */
+.slide {
+  display: grid;
+  place-items: center;
+  block-size: 11rem;
+  border-radius: 0.75rem;
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+/* A row out to the screen's edges: the page does not scroll sideways for a scrollbar's width. */
+body {
+  overflow-x: clip;
+}
+.bleed h2 {
+  margin: 0 0 12px;
+  font-size: 1.125rem;
+}

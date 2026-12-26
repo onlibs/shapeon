@@ -35,6 +35,7 @@ import { createToaster, Toaster } from '@shapeon/vue/toast'
 import { Tooltip } from '@shapeon/vue/tooltip'
 import { ref } from 'vue'
 import { cities, langs, manyItems, photo, years } from '../data'
+import Carousels from './carousel-controls.vue'
 import Choices from './choice-controls.vue'
 import Searches from './combobox-controls.vue'
 import Dates from './date-controls.vue'
@@ -129,6 +130,7 @@ const mount = () => {
     <Ratings />
     <Toggles />
     <Timers />
+    <Carousels />
     <Masks />
     <Codes />
     <Searches />

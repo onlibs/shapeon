@@ -159,6 +159,18 @@ export interface Texts {
     /** The name of the last thumb of a range. */
     end: string
   }
+  carousel: {
+    /** The buttons that go to the next and to the previous page. */
+    next: string
+    prev: string
+    /** The button that goes to a page, from 1: "Go to slide 3". */
+    indicator: (page: number) => string
+    /** The name of a slide, from 0: "3 of 10". */
+    item: (index: number, count: number) => string
+    /** The autoplay button, while it stands and while it runs. */
+    autoplayStart: string
+    autoplayStop: string
+  }
   timer: {
     /** The time for screen readers. Days and hours only when there are some: "2 minutes 5 seconds". */
     label: (time: { days: number; hours: number; minutes: number; seconds: number }) => string
@@ -355,6 +367,14 @@ export const en: Texts = {
   steps: { label: 'Steps', complete: 'completed', next: 'Next', prev: 'Back' },
   slider: { start: 'Minimum', end: 'Maximum' },
   ratingGroup: { item: (value, text) => (value === 1 ? '1 star' : `${text} stars`) },
+  carousel: {
+    next: 'Next slide',
+    prev: 'Previous slide',
+    indicator: (page) => `Go to slide ${page}`,
+    item: (index, count) => `${index + 1} of ${count}`,
+    autoplayStart: 'Start slide rotation',
+    autoplayStop: 'Stop slide rotation',
+  },
   timer: {
     label: ({ days, hours, minutes, seconds }) => {
       const say = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`
@@ -490,6 +510,14 @@ export const uz: Texts = {
   steps: { label: 'Qadamlar', complete: 'bajarilgan', next: 'Keyingi', prev: 'Orqaga' },
   slider: { start: 'Eng kami', end: 'Eng ko‘pi' },
   ratingGroup: { item: (_, text) => `${text} yulduz` },
+  carousel: {
+    next: 'Keyingi slayd',
+    prev: 'Oldingi slayd',
+    indicator: (page) => `${page}-slaydga o‘tish`,
+    item: (index, count) => `${count} tadan ${index + 1}-slayd`,
+    autoplayStart: 'Slaydlarni aylantirish',
+    autoplayStop: 'Aylantirishni to‘xtatish',
+  },
   timer: {
     label: ({ days, hours, minutes, seconds }) =>
       [
@@ -649,6 +677,14 @@ export const ru: Texts = {
     // A part of a star takes the form of one: "3,5 звезды".
     item: (value, text) =>
       `${text} ${Number.isInteger(value) ? forCount(value, 'звезда', 'звезды', 'звёзд') : 'звезды'}`,
+  },
+  carousel: {
+    next: 'Следующий слайд',
+    prev: 'Предыдущий слайд',
+    indicator: (page) => `Перейти к слайду ${page}`,
+    item: (index, count) => `${index + 1} из ${count}`,
+    autoplayStart: 'Запустить смену слайдов',
+    autoplayStop: 'Остановить смену слайдов',
   },
   timer: {
     label: ({ days, hours, minutes, seconds }) =>

@@ -62,6 +62,12 @@ export const booleanOrObject: {
   default: undefined
 } = { type: [Boolean, Object], default: undefined }
 
+/** `true` alone, as a bare attribute, or a word: `loop`, `loop="infinite"`. */
+export const booleanOrString: {
+  type: [BooleanConstructor, StringConstructor]
+  default: undefined
+} = { type: [Boolean, String], default: undefined }
+
 /** A prop of any type. */
 export const anyProp: { type: null; default: undefined } = { type: null, default: undefined }
 

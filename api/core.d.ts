@@ -132,6 +132,96 @@ interface CalendarWords {
     date: (day: number, month: number, year: number, weekday: number) => string;
 }
 
+interface CarouselApi<Props = Attrs> {
+    page: number;
+    pageCount: number;
+    playing: boolean;
+    autoplay: boolean;
+    canScrollNext: boolean;
+    canScrollPrev: boolean;
+    progressText: string;
+    scrollTo(page: number): void;
+    scrollToIndex(index: number): void;
+    scrollNext(): void;
+    scrollPrev(): void;
+    play(): void;
+    pause(): void;
+    getRootProps(): Props;
+    getControlProps(): Props;
+    getItemGroupProps(): Props;
+    getItemProps(index: number): Props;
+    getPrevTriggerProps(): Props;
+    getNextTriggerProps(): Props;
+    getIndicatorGroupProps(): Props;
+    getIndicatorProps(page: number): Props;
+    getAutoplayTriggerProps(): Props;
+    getProgressTextProps(): Props;
+    clones: number[];
+    getCloneProps(index: number): Props;
+}
+
+function carouselBounds(options: CarouselOptions): {
+    count: number;
+    slidesPerPage: number;
+    slidesPerMove: number | "auto";
+    spacing: string;
+    padding: string | undefined;
+    delay: number;
+};
+
+function carouselClones(options: CarouselOptions): number[];
+
+function carouselLoop(options: CarouselOptions): "none" | "rewind" | "infinite";
+
+const carouselMachine: Machine
+
+function carouselMachineProps(id: string, options: CarouselOptions, words: CarouselWords, onPageChange: ((page: number) => void) | undefined): Defined<Props>;
+
+const carouselMemory: (options: CarouselOptions) => CarouselMemory
+
+interface CarouselMemory {
+    wanted: boolean;
+    hovered: boolean;
+    autoplay: boolean;
+}
+
+function carouselMounted(service: Service, memory: CarouselMemory): () => void;
+
+const carouselOptionKeys: Record<keyof CarouselOptions, true>
+
+interface CarouselOptions {
+    count: number;
+    slidesPerPage?: number | undefined;
+    slidesPerMove?: number | "auto" | undefined;
+    spacing?: number | string | undefined;
+    padding?: number | string | undefined;
+    loop?: boolean | "rewind" | "infinite" | undefined;
+    autoplay?: boolean | {
+        delay: number;
+    } | undefined;
+    allowMouseDrag?: boolean | undefined;
+    orientation?: "horizontal" | "vertical" | undefined;
+    autoSize?: boolean | undefined;
+    page?: number | undefined;
+    defaultPage?: number | undefined;
+    id?: string | undefined;
+    dir?: "ltr" | "rtl" | undefined;
+}
+
+function carouselRound(options: CarouselOptions): {
+    move: number;
+    step: number;
+} | undefined;
+
+interface CarouselWords {
+    next: string;
+    prev: string;
+    indicator: (page: number) => string;
+    item: (index: number, count: number) => string;
+    autoplayStart: string;
+    autoplayStop: string;
+}
+
 interface CheckboxApi<Props = Attrs> {
     checked: boolean;
     indeterminate: boolean;
@@ -310,6 +400,8 @@ function connectAccordion<Props = Attrs>(service: Service, options: AccordionOpt
 function connectAvatar<Props = Attrs>(options: AvatarOptions, status: AvatarStatus, onResult: (result: AvatarResult) => void, normalize: Normalize): AvatarApi<Props>;
 
 function connectBreadcrumbs<Props = Attrs>(options: BreadcrumbsOptions, normalize: Normalize, texts?: Texts["breadcrumbs"]): BreadcrumbsApi<Props>;
+
+function connectCarousel<Props = Attrs>(service: Service, options: CarouselOptions, memory: CarouselMemory, normalize: Normalize): CarouselApi<Props>;
 
 function connectCheckbox<Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined): CheckboxApi<Props>;
 
@@ -1823,6 +1915,14 @@ interface Texts {
     slider: {
         start: string;
         end: string;
+    };
+    carousel: {
+        next: string;
+        prev: string;
+        indicator: (page: number) => string;
+        item: (index: number, count: number) => string;
+        autoplayStart: string;
+        autoplayStop: string;
     };
     timer: {
         label: (time: {

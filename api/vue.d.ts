@@ -279,6 +279,138 @@ const CardTitle: PartComponent<"div">
 
 type CardTitleProps = PartProps<"div">;
 
+// @shapeon/vue/carousel
+
+const Carousel: <Item>(props: CarouselProps<Item>) => GenericResult<CarouselProps<Item>, CarouselSlots<Item>>
+
+interface CarouselApi<Props = Attrs> {
+    page: number;
+    pageCount: number;
+    playing: boolean;
+    autoplay: boolean;
+    canScrollNext: boolean;
+    canScrollPrev: boolean;
+    progressText: string;
+    scrollTo(page: number): void;
+    scrollToIndex(index: number): void;
+    scrollNext(): void;
+    scrollPrev(): void;
+    play(): void;
+    pause(): void;
+    getRootProps(): Props;
+    getControlProps(): Props;
+    getItemGroupProps(): Props;
+    getItemProps(index: number): Props;
+    getPrevTriggerProps(): Props;
+    getNextTriggerProps(): Props;
+    getIndicatorGroupProps(): Props;
+    getIndicatorProps(page: number): Props;
+    getAutoplayTriggerProps(): Props;
+    getProgressTextProps(): Props;
+    clones: number[];
+    getCloneProps(index: number): Props;
+}
+
+const CarouselAutoplayTrigger: PartComponent<"button">
+
+type CarouselAutoplayTriggerProps = PartProps<"button">;
+
+const CarouselControl: PartComponent<"div">
+
+type CarouselControlProps = PartProps<"div">;
+
+const CarouselIndicator: PartComponent<"button", CarouselIndicatorOptions>
+
+const CarouselIndicatorGroup: PartComponent<"div">
+
+type CarouselIndicatorGroupProps = PartProps<"div">;
+
+interface CarouselIndicatorOptions {
+    page: number;
+}
+
+type CarouselIndicatorProps = PartProps<"button", CarouselIndicatorOptions>;
+
+const CarouselItem: PartComponent<"div", CarouselItemOptions>
+
+const CarouselItemClone: PartComponent<"div", CarouselItemCloneOptions>
+
+interface CarouselItemCloneOptions {
+    index: number;
+}
+
+type CarouselItemCloneProps = PartProps<"div", CarouselItemCloneOptions>;
+
+const CarouselItemGroup: PartComponent<"div">
+
+type CarouselItemGroupProps = PartProps<"div">;
+
+interface CarouselItemOptions {
+    index: number;
+}
+
+type CarouselItemProps = PartProps<"div", CarouselItemOptions>;
+
+const CarouselNextTrigger: PartComponent<"button">
+
+type CarouselNextTriggerProps = PartProps<"button">;
+
+interface CarouselOptions {
+    count: number;
+    slidesPerPage?: number | undefined;
+    slidesPerMove?: number | "auto" | undefined;
+    spacing?: number | string | undefined;
+    padding?: number | string | undefined;
+    loop?: boolean | "rewind" | "infinite" | undefined;
+    autoplay?: boolean | {
+        delay: number;
+    } | undefined;
+    allowMouseDrag?: boolean | undefined;
+    orientation?: "horizontal" | "vertical" | undefined;
+    autoSize?: boolean | undefined;
+    page?: number | undefined;
+    defaultPage?: number | undefined;
+    id?: string | undefined;
+    dir?: "ltr" | "rtl" | undefined;
+}
+
+const CarouselPrevTrigger: PartComponent<"button">
+
+type CarouselPrevTriggerProps = PartProps<"button">;
+
+const CarouselProgressText: PartComponent<"span">
+
+type CarouselProgressTextProps = PartProps<"span">;
+
+type CarouselProps<Item = unknown> = PartProps<"div", Omit<CarouselRootOptions, "count"> & {
+    items: readonly Item[];
+    indicators?: boolean | undefined;
+}>;
+
+const CarouselRoot: (props: CarouselRootProps) => GenericResult<CarouselRootProps, DefaultSlot>
+
+interface CarouselRootOptions extends Omit<CarouselOptions, "page">, GivenApi<UseCarouselReturn> {
+    modelValue?: number | undefined;
+    "onUpdate:modelValue"?: ((page: number) => void) | undefined;
+}
+
+type CarouselRootProps = PartProps<"div", OptionsOrApi<CarouselRootOptions, UseCarouselReturn>>;
+
+interface CarouselSlots<Item = unknown> {
+    item?: ((props: {
+        item: Item;
+        index: number;
+    }) => VNodeChild) | undefined;
+}
+
+function useCarousel(options: MaybeRefOrGetter<UseCarouselOptions>): UseCarouselReturn;
+
+interface UseCarouselOptions extends CarouselOptions {
+    onPageChange?: ((page: number) => void) | undefined;
+}
+
+type UseCarouselReturn = ComputedRef<CarouselApi<HTMLAttributes>>;
+
 // @shapeon/vue/checkbox
 
 const Checkbox: PartComponent<"label", CheckboxRootOptions, CheckboxSlots>
@@ -2758,6 +2890,14 @@ interface Texts {
     slider: {
         start: string;
         end: string;
+    };
+    carousel: {
+        next: string;
+        prev: string;
+        indicator: (page: number) => string;
+        item: (index: number, count: number) => string;
+        autoplayStart: string;
+        autoplayStop: string;
     };
     timer: {
         label: (time: {

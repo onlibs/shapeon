@@ -61,6 +61,7 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 | [Avatar](./avatar) | `avatar` | A photo, or initials when there is none. |
 | [Progress](./progress) | `progress` | How much of a task is done. |
 | [Timer](./timer) | `timer` | A countdown or a stopwatch. |
+| [Carousel](./carousel) | `carousel` | Slides that scroll: banners, cards, the photos of a product. |
 | [DataTable](./data-table) | `data-table` | Rows ordered, searched, filtered and on pages. |
 
 ## Looks
