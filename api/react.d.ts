@@ -428,6 +428,7 @@ interface CascadeSelectApi<Item extends CascadeItem = CascadeItem, Props = Attrs
     getContentProps(): Props;
     getSearchProps(): Props;
     getBackTriggerProps(): Props;
+    getLevelsProps(): Props;
     getColumnProps(column: number): Props;
     getColumnStatusProps(column: number): Props;
     getRetryTriggerProps(column: number): Props;
@@ -482,6 +483,10 @@ type CascadeSelectItemProps = PartProps<"div", CascadeSelectItemOptions>;
 const CascadeSelectLabel: PartComponent<"label">
 
 type CascadeSelectLabelProps = PartProps<"label">;
+
+const CascadeSelectLevels: PartComponent<"div">
+
+type CascadeSelectLevelsProps = PartProps<"div">;
 
 const CascadeSelectMatch: PartComponent<"div", CascadeSelectMatchOptions>
 

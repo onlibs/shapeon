@@ -346,6 +346,7 @@ interface CascadeSelectApi<Item extends CascadeItem = CascadeItem, Props = Attrs
     getContentProps(): Props;
     getSearchProps(): Props;
     getBackTriggerProps(): Props;
+    getLevelsProps(): Props;
     getColumnProps(column: number): Props;
     getColumnStatusProps(column: number): Props;
     getRetryTriggerProps(column: number): Props;
