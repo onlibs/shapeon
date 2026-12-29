@@ -51,6 +51,7 @@ import { controlProps, shownSlot } from './internal/input'
 import {
   anyProp,
   define,
+  type GenericResult,
   optionalBoolean,
   type PartComponent,
   type PartProps,
@@ -721,7 +722,21 @@ export const CascadeSelectMatch: PartComponent<'div', CascadeSelectMatchOptions>
           props.as,
           attrs,
           raw(api.value.getMatchProps(index)),
-          slots.default ?? (() => (found ? matchText(api.value, found) : null)),
+          // In one text: the parts of a match are no items of the row, with space between them.
+          slots.default ??
+            (() =>
+              found
+                ? h(
+                    'span',
+                    raw(
+                      api.value.getItemTextProps({
+                        column: -1,
+                        item: found.items[found.items.length - 1] as CascadeItem,
+                      }),
+                    ),
+                    matchText(api.value, found),
+                  )
+                : null),
         )
       }
     },
@@ -775,37 +790,38 @@ export type CascadeSelectProps<Item extends CascadeItem = CascadeItem> = PartPro
  * <CascadeSelect v-model="place" label="Address" :items="regions" />
  * ```
  */
-export const CascadeSelect: PartComponent<'div', CascadeSelectSimpleOptions> =
-  /* @__PURE__ */ define(
-    'CascadeSelect',
-    { ...rootProps, label: anyProp },
-    rootEmits,
-    (props, { attrs, slots, emit }) =>
-      () => {
-        const { label, ...root } = props as unknown as CascadeSelectSimpleOptions
-        const labelSlot = shownSlot(slots.label, label)
-        const [focus, rest] = splitFocusAttrs(attrs)
-        return h(
-          CascadeSelectRoot as never,
-          {
-            ...root,
-            ...rest,
-            'onUpdate:modelValue': (value: unknown, details: unknown) =>
-              emit('update:modelValue', value, details),
-            'onUpdate:open': (open: boolean) => emit('update:open', open),
-          },
-          {
-            default: () => [
-              labelSlot && h(CascadeSelectLabel, null, { default: labelSlot }),
-              h(CascadeSelectControl, null, {
-                default: () => [
-                  h(CascadeSelectTrigger, focus),
-                  root.clearable ? h(CascadeSelectClearTrigger) : null,
-                ],
-              }),
-              h(CascadeSelectContent),
-            ],
-          },
-        )
-      },
-  )
+export const CascadeSelect: <Item extends CascadeItem>(
+  props: CascadeSelectProps<Item>,
+) => GenericResult<CascadeSelectProps<Item>, Record<string, never>> = /* @__PURE__ */ define(
+  'CascadeSelect',
+  { ...rootProps, label: anyProp },
+  rootEmits,
+  (props, { attrs, slots, emit }) =>
+    () => {
+      const { label, ...root } = props as unknown as CascadeSelectSimpleOptions
+      const labelSlot = shownSlot(slots.label, label)
+      const [focus, rest] = splitFocusAttrs(attrs)
+      return h(
+        CascadeSelectRoot as never,
+        {
+          ...root,
+          ...rest,
+          'onUpdate:modelValue': (value: unknown, details: unknown) =>
+            emit('update:modelValue', value, details),
+          'onUpdate:open': (open: boolean) => emit('update:open', open),
+        },
+        {
+          default: () => [
+            labelSlot && h(CascadeSelectLabel, null, { default: labelSlot }),
+            h(CascadeSelectControl, null, {
+              default: () => [
+                h(CascadeSelectTrigger, focus),
+                root.clearable ? h(CascadeSelectClearTrigger) : null,
+              ],
+            }),
+            h(CascadeSelectContent),
+          ],
+        },
+      )
+    },
+)

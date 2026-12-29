@@ -400,7 +400,9 @@ export interface CascadeSelectActions<Item extends CascadeItem = CascadeItem> {
 
 /** What an item part needs: the level it is in, by its place among the levels, and the item. */
 export interface CascadeItemProps<Item extends CascadeItem = CascadeItem> {
+  /** The level it is in, by its place from the top: `0` for the top. */
   column: number
+  /** The item it stands for. */
   item: Item
 }
 
@@ -413,6 +415,7 @@ export interface CascadeSelectApi<Item extends CascadeItem = CascadeItem, Props 
   text: string
   /** What the form gets: the last value of the path, as a text; empty for none. */
   formValue: string
+  /** Whether the levels are open. */
   open: boolean
   /** The levels open, from the top. */
   columns: CascadeColumn<Item>[]
@@ -434,7 +437,9 @@ export interface CascadeSelectApi<Item extends CascadeItem = CascadeItem, Props 
   words: Texts['cascadeSelect']
   /** Sets the path, `null` for none: one that cannot be chosen is not taken. */
   setValue(value: readonly Item['value'][] | null): void
+  /** Empties the choice. */
   clear(): void
+  /** Opens the levels where the value is, or closes them. */
   setOpen(open: boolean): void
   /** Moves the focus to the trigger. */
   focus(): void

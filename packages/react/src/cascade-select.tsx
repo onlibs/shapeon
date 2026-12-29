@@ -562,7 +562,17 @@ export const CascadeSelectMatch: PartComponent<'div', CascadeSelectMatchOptions>
         props,
         { ...api.getMatchProps(index as number) },
         ref,
-        found ? <MatchText api={api} found={found} /> : null,
+        // In one text: the parts of a match are no items of the row, with space between them.
+        found ? (
+          <span
+            {...(api.getItemTextProps({
+              column: -1,
+              item: found.items[found.items.length - 1] as CascadeItem,
+            }) as object)}
+          >
+            <MatchText api={api} found={found} />
+          </span>
+        ) : null,
       )
     },
   )

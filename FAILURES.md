@@ -44,6 +44,14 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2026-12-29: the narrow-screen kit test of CascadeSelect found a back button on a wide screen
+
+- **Where:** `kit.spec.ts`, the new CascadeSelect test, `vue-chromium`, `vue-webkit` and `vue-firefox`. Copies in `.shapeon-failures/2026-12-29-cascade-kit-narrow/`.
+- **Seen:** `toBeHidden()` of the button "Orqaga" got a visible one.
+- **Status:** Fixed.
+- **Cause:** the test was wrong. The button it found was the "Orqaga" of the Steps on the same page (`data-shapeon="steps-prev"`), as the call log says; the select's own was hidden.
+- **Fix:** the test looks for the back button inside the levels.
+
 ### 2026-12-29: the axe test of an open CascadeSelect counted 2 matches, not 3
 
 - **Where:** `quality.spec.ts`, the new scan of a CascadeSelect search, every project run.

@@ -249,3 +249,33 @@ test('the kit page: each way a skeleton moves, tuned by its variables, and still
   expect(await look('wave')).toMatchObject({ after: 'none' })
   expect(await look('shimmer')).toMatchObject({ image: 'none' })
 })
+
+test('a cascade select: levels side by side, one at a time on a narrow screen', async ({
+  page,
+}) => {
+  test.skip(!test.info().project.name.startsWith('vue'), 'The kit page is in Vue.')
+  await page.goto('/kit.html')
+  const address = page.getByRole('combobox', { name: 'Manzil', exact: true })
+  // Its own back button: the steps of the page have an "Orqaga" too.
+  const back = page
+    .locator('[data-shapeon~="cascade-select-content"]')
+    .getByRole('button', { name: 'Orqaga' })
+  await address.click()
+  // Its value's levels open, side by side.
+  for (const name of ['Manzil', 'Toshkent', 'Chilonzor'])
+    await expect(page.getByRole('listbox', { name, exact: true })).toBeVisible()
+  await expect(back).toBeHidden()
+  await page.keyboard.press('Escape')
+
+  await page.setViewportSize({ width: 390, height: 800 })
+  await address.click()
+  // Only the last level, with a back button that goes up a level.
+  await expect(page.getByRole('listbox', { name: 'Chilonzor', exact: true })).toBeVisible()
+  await expect(page.getByRole('listbox', { name: 'Toshkent', exact: true })).toBeHidden()
+  await back.click()
+  await expect(page.getByRole('listbox', { name: 'Toshkent', exact: true })).toBeVisible()
+  await expect(page.getByRole('listbox', { name: 'Chilonzor', exact: true })).toHaveCount(0)
+  // The levels fit the screen.
+  const box = await page.locator('[data-shapeon~="cascade-select-content"]').boundingBox()
+  expect(box && box.x >= 0 && box.x + box.width <= 390).toBe(true)
+})

@@ -107,6 +107,7 @@ export default defineConfig({
             { text: 'Select', link: '/components/select' },
             { text: 'Combobox', link: '/components/combobox' },
             { text: 'MultiSelect', link: '/components/multi-select' },
+            { text: 'CascadeSelect', link: '/components/cascade-select' },
             { text: 'DatePicker', link: '/components/date-picker' },
             { text: 'TimeInput', link: '/components/time-input' },
             { text: 'NumberInput', link: '/components/number-input' },
