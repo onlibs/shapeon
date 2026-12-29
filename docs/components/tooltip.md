@@ -6,7 +6,7 @@ description: A short hint in plain text on hover and focus. The simple form is t
 import { Button } from '@shapeon/vue/button'
 import { Tooltip } from '@shapeon/vue/tooltip'
 import { tooltip } from '../configurators/tooltip'
-import FreshPreview from '../configurators/FreshPreview.vue'
+import FreshPreview from '../.vitepress/theme/FreshPreview'
 </script>
 
 # Tooltip

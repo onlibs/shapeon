@@ -2,6 +2,13 @@
 description: Buttons that stay pressed, one of them or several, such as the alignment of a text or bold and italic. One stop for Tab, the arrow keys between the buttons.
 ---
 
+<script setup>
+import { ToggleGroup } from '@shapeon/vue/toggle-group'
+import { alignments } from '../configurators/items'
+import { toggleGroup } from '../configurators/toggle-group'
+import FreshPreview from '../.vitepress/theme/FreshPreview'
+</script>
+
 # ToggleGroup
 
 Buttons that stay pressed: one of them, or several with `multiple`.
@@ -21,6 +28,14 @@ Buttons that stay pressed: one of them, or several with `multiple`.
 Use `ToggleGroup` for settings that take effect at once and sit close to what they change: the alignment of a text, bold and italic, a list or a grid view. It is not a form control: for a choice that a form sends, use [RadioGroup](./radio-group) or [CheckboxGroup](./checkbox-group). To switch between panels of content, use [Tabs](./tabs).
 
 ## Examples
+
+### Try the options
+
+Choose one pressed button or several, what a click on the pressed one does, and the direction, and copy the code: only what differs from the defaults is written.
+
+<Configurator :schema="toggleGroup" v-slot="{ props }">
+  <FreshPreview :of="ToggleGroup" aria-label="Alignment" :items="alignments" v-bind="props" />
+</Configurator>
 
 ### One or several
 

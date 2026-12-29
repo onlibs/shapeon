@@ -5,7 +5,7 @@ description: A rating with stars, chosen with the pointer or the arrow keys, in 
 <script setup>
 import { RatingGroup } from '@shapeon/vue/rating-group'
 import { ratingGroup } from '../configurators/rating-group'
-import FreshPreview from '../configurators/FreshPreview.vue'
+import FreshPreview from '../.vitepress/theme/FreshPreview'
 </script>
 
 # RatingGroup

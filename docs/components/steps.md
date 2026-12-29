@@ -2,6 +2,13 @@
 description: The steps of a longer task, such as a checkout. Says to screen readers which step is open and which are done, keeps what was typed in every step, and names its buttons in the language of the texts.
 ---
 
+<script setup>
+import { Steps } from '@shapeon/vue/steps'
+import { checkout } from '../configurators/items'
+import { steps } from '../configurators/steps'
+import FreshPreview from '../.vitepress/theme/FreshPreview'
+</script>
+
 # Steps
 
 The steps of a longer task: where you are, what is done, what is ahead.
@@ -21,6 +28,14 @@ The steps of a longer task: where you are, what is done, what is ahead.
 Use `Steps` for a task that is easier in parts done one after another: a checkout, signing up, a long form. For views that people switch between freely, use [Tabs](./tabs); for the place of a page in the site, [Breadcrumbs](./breadcrumbs).
 
 ## Examples
+
+### Try the options
+
+Choose the step at first, the order, the buttons and the direction, and copy the code: only what differs from the defaults is written.
+
+<Configurator :schema="steps" v-slot="{ props }">
+  <FreshPreview :of="Steps" aria-label="Checkout" completed="Thank you: the order is placed." :items="checkout" v-bind="props" />
+</Configurator>
 
 ### The simple form
 

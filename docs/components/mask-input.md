@@ -5,7 +5,7 @@ description: Text in a fixed shape, such as a phone or a card number. The value 
 <script setup>
 import { MaskInput } from '@shapeon/vue/mask-input'
 import { maskInput } from '../configurators/mask-input'
-import FreshPreview from '../configurators/FreshPreview.vue'
+import FreshPreview from '../.vitepress/theme/FreshPreview'
 </script>
 
 # MaskInput

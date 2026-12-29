@@ -5,7 +5,7 @@ description: A time typed in its parts, 14:30 or 02:30 PM, with a list of times 
 <script setup>
 import { TimeInput } from '@shapeon/vue/time-input'
 import { timeInput } from '../configurators/time-input'
-import FreshPreview from '../configurators/FreshPreview.vue'
+import FreshPreview from '../.vitepress/theme/FreshPreview'
 </script>
 
 # TimeInput

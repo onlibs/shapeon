@@ -6,7 +6,7 @@ description: Choose one item from a list. Sends the item's value with a form, wo
 import { Select } from '@shapeon/vue/select'
 import { cities } from '../configurators/items'
 import { select } from '../configurators/select'
-import FreshPreview from '../configurators/FreshPreview.vue'
+import FreshPreview from '../.vitepress/theme/FreshPreview'
 </script>
 
 # Select

@@ -2,6 +2,13 @@
 description: Sections that open and close under their headings, one at a time or several. Each trigger stands in a heading, arrow keys move between them, and only open content is drawn unless keepMounted.
 ---
 
+<script setup>
+import { Accordion } from '@shapeon/vue/accordion'
+import { questions } from '../configurators/items'
+import { accordion } from '../configurators/accordion'
+import FreshPreview from '../.vitepress/theme/FreshPreview'
+</script>
+
 # Accordion
 
 Sections that open and close under their headings: questions and answers, filters, long settings.
@@ -21,6 +28,14 @@ Sections that open and close under their headings: questions and answers, filter
 Use `Accordion` when people read one or a few sections of many and the page would be long with all of them open: questions and answers, the filters of a catalog. When each section is one view of the same thing, use [Tabs](./tabs); when everything must be read, leave it open.
 
 ## Examples
+
+### Try the options
+
+Choose the item open at first, one open or several, and copy the code: only what differs from the defaults is written.
+
+<Configurator :schema="accordion" v-slot="{ props }">
+  <FreshPreview :of="Accordion" :items="questions" v-bind="props" />
+</Configurator>
 
 ### Which items are open
 

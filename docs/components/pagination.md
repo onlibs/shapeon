@@ -2,6 +2,12 @@
 description: Pages of a long list. Buttons that stay in place, no ellipsis for a single page, and links for search engines with href.
 ---
 
+<script setup>
+import { Pagination } from '@shapeon/vue/pagination'
+import { pagination } from '../configurators/pagination'
+import FreshPreview from '../.vitepress/theme/FreshPreview'
+</script>
+
 # Pagination
 
 Pages of a long list.
@@ -21,6 +27,14 @@ Pages of a long list.
 Use `Pagination` for a list that has pages: search results, a table, a catalogue. For a feed people only scroll down, load more as they reach the end instead.
 
 ## Examples
+
+### Try the options
+
+Choose how many pages, the page at first and which pages show around it and at the ends, and copy the code: the number of pages is always written, the rest only where it differs from the defaults.
+
+<Configurator :schema="pagination" v-slot="{ props }">
+  <FreshPreview :of="Pagination" v-bind="props" />
+</Configurator>
 
 ### Buttons that stay in place
 

@@ -6,7 +6,7 @@ description: A panel next to a button, with things to read or to use. Focus goes
 import { Checkbox } from '@shapeon/vue/checkbox'
 import { Popover, PopoverClose } from '@shapeon/vue/popover'
 import { popover } from '../configurators/popover'
-import FreshPreview from '../configurators/FreshPreview.vue'
+import FreshPreview from '../.vitepress/theme/FreshPreview'
 </script>
 
 # Popover
