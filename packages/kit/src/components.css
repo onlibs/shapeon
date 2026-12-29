@@ -68,6 +68,33 @@
       opacity: 0.55;
     }
   }
+  @keyframes shapeon-skeleton-wave {
+    from {
+      translate: calc(-100% * var(--shapeon-skeleton-flow));
+    }
+    60%,
+    to {
+      translate: calc(100% * var(--shapeon-skeleton-flow));
+    }
+  }
+  /* The middle of a 400vw image from 50vw before the screen to 50vw past it. */
+  @keyframes shapeon-skeleton-shimmer {
+    from {
+      background-position: -250vw 0;
+    }
+    to {
+      background-position: -50vw 0;
+    }
+  }
+  @keyframes shapeon-skeleton-breathe {
+    50% {
+      background-color: color-mix(
+        in oklab,
+        var(--shapeon-color-muted),
+        var(--shapeon-color-fg) calc(var(--shapeon-skeleton-strength, 0.07) * 100%)
+      );
+    }
+  }
   @keyframes shapeon-slide {
     from {
       translate: -100%;
@@ -2523,12 +2550,80 @@
   :where([data-shapeon~="tag-remove"]):hover {
     background-color: color-mix(in oklab, var(--shapeon-tone) 22%, transparent);
   }
+  /*
+   * A skeleton pulses; `data-animation` moves it another way. The app tunes it with
+   * --shapeon-skeleton-duration, -delay (one shape after the other), -angle, -band (how wide the
+   * light is) and -strength (how strong). The light comes from the text colour: darker than the
+   * shape in light mode, lighter in dark mode.
+   */
   :where([data-shapeon~="skeleton"]) {
+    --shapeon-skeleton-flow: 1;
+    --shapeon-skeleton-light: color-mix(
+      in oklab,
+      var(--shapeon-color-fg) calc(var(--shapeon-skeleton-strength, 0.07) * 100%),
+      transparent
+    );
     display: block;
     min-block-size: 0.75rem;
     border-radius: var(--shapeon-radius-sm);
     background-color: var(--shapeon-color-muted);
-    animation: shapeon-pulse 1.6s ease-in-out infinite;
+    animation: shapeon-pulse var(--shapeon-skeleton-duration, 1.6s) ease-in-out
+      var(--shapeon-skeleton-delay, 0s) infinite;
+  }
+  /* The light goes the way of reading. */
+  :where([data-shapeon~="skeleton"]:dir(rtl)) {
+    --shapeon-skeleton-flow: -1;
+  }
+  /* A band of light from start to end, over the shape. */
+  :where([data-shapeon~="skeleton"][data-animation="wave"]) {
+    position: relative;
+    overflow: hidden;
+    animation: none;
+  }
+  :where([data-shapeon~="skeleton"][data-animation="wave"])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      var(--shapeon-skeleton-angle, 90deg),
+      transparent calc(50% - var(--shapeon-skeleton-band, 60%) / 2),
+      var(--shapeon-skeleton-light) 50%,
+      transparent calc(50% + var(--shapeon-skeleton-band, 60%) / 2)
+    );
+    translate: calc(-100% * var(--shapeon-skeleton-flow));
+    /* Its sides fade out: at a slant, the light would end at them in a line. */
+    mask-image: linear-gradient(90deg, transparent, #000 30%, #000 70%, transparent);
+    animation: shapeon-skeleton-wave var(--shapeon-skeleton-duration, 1.6s) ease-in-out
+      var(--shapeon-skeleton-delay, 0s) infinite;
+  }
+  /*
+   * One light for the whole page: the background is fixed to the viewport, so every shape shows
+   * the same light at the same place. Browsers that do not fix it (iOS Safari) move it per shape.
+   * The image is four screens wide, the light in its middle a share of one screen: its edges stay
+   * off the screen while the light passes, also at a slant.
+   */
+  :where([data-shapeon~="skeleton"][data-animation="shimmer"]) {
+    background-image: linear-gradient(
+      var(--shapeon-skeleton-angle, 90deg),
+      transparent calc(50% - var(--shapeon-skeleton-band, 60%) / 8),
+      var(--shapeon-skeleton-light) 50%,
+      transparent calc(50% + var(--shapeon-skeleton-band, 60%) / 8)
+    );
+    background-size: 400vw 100%;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    animation: shapeon-skeleton-shimmer calc(var(--shapeon-skeleton-duration, 1.6s) * 1.25) linear
+      var(--shapeon-skeleton-delay, 0s) infinite;
+  }
+  :where([data-shapeon~="skeleton"][data-animation="shimmer"]:dir(rtl)) {
+    animation-direction: reverse;
+  }
+  /* The colour, not the opacity: the same on any background. */
+  :where([data-shapeon~="skeleton"][data-animation="breathe"]) {
+    animation-name: shapeon-skeleton-breathe;
+  }
+  :where([data-shapeon~="skeleton"][data-animation="none"]) {
+    animation: none;
   }
   :where([data-shapeon~="empty-state"]) {
     display: grid;
@@ -2564,9 +2659,14 @@
 
   @media (prefers-reduced-motion: reduce) {
     :where([data-shapeon]),
-    :where([data-shapeon])::before {
+    :where([data-shapeon])::before,
+    :where([data-shapeon~="skeleton"])::after {
       animation: none;
       transition: none;
+    }
+    /* A light that stands still would be a stripe: none. */
+    :where([data-shapeon~="skeleton"][data-animation="shimmer"]) {
+      background-image: none;
     }
   }
   @media (forced-colors: active) {

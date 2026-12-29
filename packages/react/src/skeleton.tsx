@@ -4,9 +4,21 @@
  * @packageDocumentation
  */
 
+import { type SkeletonAnimation, skeletonAnimation } from '@shapeon/core'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 
-export type SkeletonProps = PartProps<'span'>
+export type { SkeletonAnimation }
+
+export interface SkeletonOptions {
+  /**
+   * How it moves while the content loads: `pulse` (default), `wave`, `shimmer` (one light over
+   * every skeleton of the page), `breathe` (its colour, not its opacity) or `none`. Where the
+   * reader asks for less motion, every kind stands still.
+   */
+  animation?: SkeletonAnimation | undefined
+}
+
+export type SkeletonProps = PartProps<'span', SkeletonOptions>
 
 /**
  * A shape that stands for a line, a picture or a button while they load. Screen readers skip it:
@@ -19,8 +31,18 @@ export type SkeletonProps = PartProps<'span'>
  * </div>
  * ```
  */
-export const Skeleton: PartComponent<'span'> = /* @__PURE__ */ definePart<'span'>(
-  'Skeleton',
-  (props, ref) =>
-    renderPart('span', props, { 'data-shapeon': 'skeleton', 'aria-hidden': true }, ref),
+export const Skeleton: PartComponent<'span', SkeletonOptions> = /* @__PURE__ */ definePart<
+  'span',
+  SkeletonOptions
+>('Skeleton', ({ animation, ...props }, ref) =>
+  renderPart(
+    'span',
+    props,
+    {
+      'data-shapeon': 'skeleton',
+      'aria-hidden': true,
+      'data-animation': skeletonAnimation(animation),
+    },
+    ref,
+  ),
 )

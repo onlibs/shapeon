@@ -7,6 +7,7 @@ import { startFramework, syncCodeGroups } from './framework'
 import HeroBackdrop from './hero/HeroBackdrop.vue'
 import KitThemes from './KitThemes.vue'
 import { setKitTheme, storedKitTheme } from './kit'
+import LiveConfigurator from './LiveConfigurator.vue'
 import LiveDemo from './LiveDemo.vue'
 import '@shapeon/kit/kit.css'
 import './brand.css'
@@ -25,6 +26,7 @@ export default {
   enhanceApp({ app, router }) {
     // Short names: pages use them often.
     app.component('Demo', LiveDemo)
+    app.component('Configurator', LiveConfigurator)
     app.component('Fw', FrameworkBlock)
     app.component('KitThemes', KitThemes)
     // The place at the end of the home page where its live background ends in the word Shapeon.

@@ -199,3 +199,53 @@ test('the kit page: a disabled control fades as a whole, once, also a box with a
     for (const fade of inside) expect(fade, part).toBe(1)
   }
 })
+
+test('the kit page: each way a skeleton moves, tuned by its variables, and still where motion is reduced', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(
+    !test.info().project.name.startsWith('vue') || browserName !== 'chromium',
+    'One page, one browser.',
+  )
+  await page.goto('/kit.html')
+  const look = (kind: string) =>
+    page.locator(`[data-skeleton="${kind}"] [data-shapeon~="skeleton"]`).evaluate((el) => {
+      const own = getComputedStyle(el)
+      const after = getComputedStyle(el, '::after')
+      return {
+        animation: own.animationName,
+        after: after.content === 'none' ? undefined : after.animationName,
+        attachment: own.backgroundAttachment,
+        image: own.backgroundImage === 'none' ? 'none' : 'gradient',
+        flow: own.getPropertyValue('--shapeon-skeleton-flow').trim(),
+      }
+    })
+  expect(await look('wave')).toMatchObject({ animation: 'none', after: 'shapeon-skeleton-wave' })
+  expect(await look('shimmer')).toMatchObject({
+    animation: 'shapeon-skeleton-shimmer',
+    attachment: 'fixed',
+    image: 'gradient',
+  })
+  expect(await look('breathe')).toMatchObject({ animation: 'shapeon-skeleton-breathe' })
+  expect(await look('none')).toMatchObject({ animation: 'none', after: undefined })
+  expect(await look('wave')).toMatchObject({ flow: '1' })
+  // The light goes the way of reading, and the app's angle and width are used.
+  const wave = page.locator('[data-skeleton="wave"]')
+  await wave.evaluate((el) => {
+    el.setAttribute('dir', 'rtl')
+    el.setAttribute('style', '--shapeon-skeleton-angle: 115deg; --shapeon-skeleton-band: 20%')
+  })
+  expect(await look('wave')).toMatchObject({ flow: '-1' })
+  expect(
+    await wave
+      .locator('[data-shapeon~="skeleton"]')
+      .evaluate((el) => getComputedStyle(el, '::after').backgroundImage),
+  ).toMatch(/^linear-gradient\(115deg, .* 40%, .* 50%, .* 60%\)$/)
+  // Less motion: every kind still, and no light left standing as a stripe.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const kind of ['wave', 'shimmer', 'breathe', 'none'])
+    expect(await look(kind), kind).toMatchObject({ animation: 'none' })
+  expect(await look('wave')).toMatchObject({ after: 'none' })
+  expect(await look('shimmer')).toMatchObject({ image: 'none' })
+})

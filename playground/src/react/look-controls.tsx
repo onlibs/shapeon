@@ -39,6 +39,9 @@ export function Looks() {
           ))}
         </div>
         <Skeleton style={{ inlineSize: '4rem' }} />
+        <Skeleton animation="wave" style={{ inlineSize: '4rem' }} />
+        {/* A word the kit does not know: it pulses. */}
+        <Skeleton animation={'zigzag' as never} style={{ inlineSize: '4rem' }} />
         <EmptyState icon="∅" description="Later">
           <Button>Add</Button>
         </EmptyState>

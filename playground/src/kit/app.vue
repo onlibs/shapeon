@@ -143,6 +143,8 @@ const questions = [
 ]
 
 const saving = ref(false)
+// Every way a skeleton moves, besides the pulse above.
+const skeletonKinds = ['wave', 'shimmer', 'breathe', 'none'] as const
 function save() {
   saving.value = true
   setTimeout(() => {
@@ -431,6 +433,10 @@ const slides = [
               <Skeleton style="inline-size: 60%" />
               <Skeleton style="inline-size: 90%" />
             </div>
+          </div>
+          <div v-for="kind in skeletonKinds" :key="kind" class="row" aria-hidden="true" :data-skeleton="kind">
+            <small style="inline-size: 4.5rem">{{ kind }}</small>
+            <Skeleton :animation="kind" style="flex: 1" />
           </div>
         </Card>
       </div>

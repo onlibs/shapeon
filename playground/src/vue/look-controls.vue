@@ -36,6 +36,9 @@ const dropLater = (city: string) =>
         </Tag>
       </div>
       <Skeleton style="inline-size: 4rem" />
+      <Skeleton animation="wave" style="inline-size: 4rem" />
+      <!-- A word the kit does not know: it pulses. -->
+      <Skeleton :animation="'zigzag' as never" style="inline-size: 4rem" />
       <EmptyState description="Later">
         <template #icon>∅</template>
         <Button>Add</Button>
