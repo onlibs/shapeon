@@ -1,4 +1,4 @@
-import type { ConfiguratorSchema } from '../.vitepress/theme/configurator'
+import { type ConfiguratorSchema, openTag } from '../.vitepress/theme/configurator'
 
 /** The configurator of the Carousel page: how many slides, how it goes round, and its look. */
 export const carousel = {
@@ -94,9 +94,17 @@ export const carousel = {
         '',
         'export function CarouselExample() {',
         '  return (',
-        `    <Carousel aria-label="Offers" items={slides}${attrs}`,
-        '      renderItem={(slide) => <div className="slide">{slide}</div>}',
-        '    />',
+        openTag(
+          'Carousel',
+          [
+            'aria-label="Offers"',
+            'items={slides}',
+            ...attrs,
+            'renderItem={(slide) => <div className="slide">{slide}</div>}',
+          ],
+          '    ',
+          ' />',
+        ),
         '  )',
         '}',
         '',
@@ -111,7 +119,7 @@ export const carousel = {
         '</script>',
         '',
         '<template>',
-        `  <Carousel aria-label="Offers" :items="slides"${attrs}>`,
+        openTag('Carousel', ['aria-label="Offers"', ':items="slides"', ...attrs], '  ', '>'),
         '    <template #item="{ item }"><div class="slide">{{ item }}</div></template>',
         '  </Carousel>',
         '</template>',

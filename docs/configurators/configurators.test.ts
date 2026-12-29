@@ -9,11 +9,13 @@ import {
   defaults,
   frameworkCode,
   htmlCode,
+  optionLabel,
   optionValue,
   previewAttrs,
   previewProps,
   previewStyle,
   stageAttrs,
+  WIDTH,
 } from '../.vitepress/theme/configurator'
 import { button } from './button'
 import { carousel } from './carousel'
@@ -108,11 +110,32 @@ describe('the code of a configurator', () => {
       ],
     }
     const values = { per: 3, drag: true, auto: false }
+    // Too wide for a line: each attribute on its own, as Prettier writes it.
     expect(frameworkCode('react', schema, values)).toContain(
-      '<Carousel aria-label="Photos" slidesPerPage={3} allowMouseDrag autoSize={false} />',
+      [
+        '  return (',
+        '    <Carousel',
+        '      aria-label="Photos"',
+        '      slidesPerPage={3}',
+        '      allowMouseDrag',
+        '      autoSize={false}',
+        '    />',
+        '  )',
+      ].join('\n'),
     )
     expect(frameworkCode('vue', schema, values)).toContain(
-      '<Carousel aria-label="Photos" :slides-per-page="3" allow-mouse-drag :auto-size="false" />',
+      [
+        '  <Carousel',
+        '    aria-label="Photos"',
+        '    :slides-per-page="3"',
+        '    allow-mouse-drag',
+        '    :auto-size="false"',
+        '  />',
+      ].join('\n'),
+    )
+    // One that fits stays on one line.
+    expect(frameworkCode('react', schema, { per: 3, drag: false, auto: true })).toContain(
+      '  return <Carousel aria-label="Photos" slidesPerPage={3} />',
     )
   })
 })
@@ -121,11 +144,25 @@ describe('attributes, words inside, and the page', () => {
   it('a look attribute goes on the component as it is, and its words between the tags', () => {
     const values = { ...defaults(button), variant: 'primary', size: 'lg', loading: true, radius: 1 }
     expect(previewAttrs(button, values)).toEqual({ 'data-variant': 'primary', 'data-size': 'lg' })
+    // The tag fits in a line, the words with it do not: they go on their own.
     expect(frameworkCode('react', button, values)).toContain(
-      '<Button className="save" data-variant="primary" data-size="lg" loading>Save</Button>',
+      [
+        '  return (',
+        '    <Button className="save" data-variant="primary" data-size="lg" loading>',
+        '      Save',
+        '    </Button>',
+        '  )',
+      ].join('\n'),
     )
     expect(frameworkCode('vue', button, values)).toContain(
-      '<Button class="save" data-variant="primary" data-size="lg" loading>Save</Button>',
+      [
+        '  <Button class="save" data-variant="primary" data-size="lg" loading>',
+        '    Save',
+        '  </Button>',
+      ].join('\n'),
+    )
+    expect(frameworkCode('vue', button, { ...values, size: 'md' })).toContain(
+      '  <Button class="save" data-variant="primary" loading>Save</Button>',
     )
     expect(cssCode(button, values)).toBe('.save {\n  --shapeon-radius-button: 1rem;\n}\n')
     // The defaults: no attribute at all, the kit's own look.
@@ -184,7 +221,7 @@ describe('templates', () => {
     expect([loop('none', false), loop('none', true)]).toEqual(['none', 'none'])
     expect(loop('rewind', true)).toBe('rewind')
     const stop = { ...defaults(carousel), loop: 'none', autoplay: true }
-    expect(frameworkCode('react', carousel, stop)).toContain('loop={false} autoplay')
+    expect(frameworkCode('react', carousel, stop)).toContain('      loop={false}\n      autoplay\n')
     expect(frameworkCode('vue', carousel, stop)).toContain(':loop="false" autoplay')
     expect(frameworkCode('react', carousel, { ...stop, loop: 'auto' })).not.toContain('loop')
   })
@@ -304,6 +341,39 @@ describe('every configurator of the docs', () => {
           expect(control.default).toBeLessThanOrEqual(control.max)
         }
       }
+    }
+  })
+})
+
+describe('how a configurator reads', () => {
+  const schemas: ConfiguratorSchema[] = [button, carousel, skeleton, theme, toast]
+
+  it('every choice of a list starts with a capital: a value alone reads as words', () => {
+    expect(optionLabel('bottom-end')).toBe('Bottom end')
+    expect(optionLabel({ value: 'md', label: 'Medium' })).toBe('Medium')
+    for (const schema of schemas)
+      for (const control of schema.controls)
+        if (control.kind === 'select')
+          for (const option of control.options)
+            expect(optionLabel(option), `${control.name}: ${optionValue(option)}`).toMatch(/^[A-Z]/)
+  })
+
+  it('no line of the code is wider than a line, with every control changed', () => {
+    for (const schema of schemas) {
+      const values = Object.fromEntries(
+        schema.controls.map((control) => {
+          if (control.kind === 'range') return [control.name, control.max]
+          if (control.kind === 'switch') return [control.name, !control.default]
+          // The longest choice that is not the default.
+          const others = control.options.map(optionValue).filter((v) => v !== control.default)
+          return [control.name, others.reduce((a, b) => (b.length > a.length ? b : a))]
+        }),
+      )
+      const code = ['react', 'vue'].map((framework) => frameworkCode(framework, schema, values))
+      for (const line of [...code, htmlCode(schema, values), cssCode(schema, values)]
+        .join('\n')
+        .split('\n'))
+        expect(line.length, line).toBeLessThanOrEqual(WIDTH)
     }
   })
 })

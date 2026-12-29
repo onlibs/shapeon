@@ -19,7 +19,11 @@ export const button = {
       kind: 'select',
       name: 'size',
       label: 'Size',
-      options: ['sm', { value: 'md', label: 'md (default)' }, 'lg'],
+      options: [
+        { value: 'sm', label: 'Small' },
+        { value: 'md', label: 'Medium' },
+        { value: 'lg', label: 'Large' },
+      ],
       default: 'md',
       target: { attr: 'data-size' },
     },
