@@ -6,7 +6,7 @@ description: Choose one item by typing a part of its label. Search that ignores 
 import { Combobox } from '@shapeon/vue/combobox'
 import { cities } from '../configurators/items'
 import { combobox } from '../configurators/combobox'
-import FreshPreview from '../configurators/FreshPreview.vue'
+import FreshPreview from '../.vitepress/theme/FreshPreview'
 </script>
 
 # Combobox

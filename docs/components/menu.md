@@ -7,7 +7,7 @@ import { Button } from '@shapeon/vue/button'
 import { Menu } from '@shapeon/vue/menu'
 import { actions } from '../configurators/items'
 import { menu } from '../configurators/menu'
-import FreshPreview from '../configurators/FreshPreview.vue'
+import FreshPreview from '../.vitepress/theme/FreshPreview'
 </script>
 
 # Menu

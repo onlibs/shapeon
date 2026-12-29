@@ -2,6 +2,13 @@
 description: Panels of one page, one at a time. Arrow keys move between tabs, only the open panel is drawn unless keepMounted, and a missing tab falls back to the first.
 ---
 
+<script setup>
+import { Tabs } from '@shapeon/vue/tabs'
+import { sections } from '../configurators/items'
+import { tabs } from '../configurators/tabs'
+import FreshPreview from '../.vitepress/theme/FreshPreview'
+</script>
+
 # Tabs
 
 Panels of one page, shown one at a time.
@@ -21,6 +28,14 @@ Panels of one page, shown one at a time.
 Use `Tabs` to split one page into parts that people do not need side by side: details, reviews, delivery. For steps that must be done in order, or for going to other pages, use links instead.
 
 ## Examples
+
+### Try the options
+
+Choose the tab at first, the direction and what the arrow keys do, and copy the code: only what differs from the defaults is written.
+
+<Configurator :schema="tabs" v-slot="{ props }">
+  <FreshPreview :of="Tabs" aria-label="Product" :items="sections" v-bind="props" />
+</Configurator>
 
 ### Which tab is open
 

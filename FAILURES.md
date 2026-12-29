@@ -44,6 +44,14 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2026-12-29: an empty Pagination in its configurator, in a browser check
+
+- **Where:** the browser check of the new Pagination configurator (the Tabs to Pagination branch).
+- **Seen:** the preview was a `<nav>` with nothing in it; the code under it was right.
+- **Status:** Fixed.
+- **Cause:** the configurators' preview (`FreshPreview`, since #125) always gave the component a default slot, an empty one when it held nothing. The Vue Pagination draws its own parts only when it gets no slot (`slots.default ?? …`), so it drew none. Eighteen Vue components have such a fallback; the others checked (NumberInput, RatingGroup, DatePicker, ToggleGroup, TimeInput) have it in an inner part and drew as they should.
+- **Fix:** the preview passes a slot only when it holds something. It is now a TypeScript component, `docs/.vitepress/theme/FreshPreview.ts`, so a test renders it: a Pagination given no children draws its pages, and a Button gets its words. The test fails with the slot always passed, and passes now.
+
 ### 2026-12-29: filled code boxes look grey and empty in a browser check
 
 - **Where:** a check of the PinInput configurator in Chrome, through the browser extension's screenshots; the page's first example did the same.

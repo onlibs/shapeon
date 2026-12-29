@@ -5,7 +5,7 @@ description: A code in boxes, such as one from an SMS. SMS autofill, paste of th
 <script setup>
 import { PinInput } from '@shapeon/vue/pin-input'
 import { pinInput } from '../configurators/pin-input'
-import FreshPreview from '../configurators/FreshPreview.vue'
+import FreshPreview from '../.vitepress/theme/FreshPreview'
 </script>
 
 # PinInput

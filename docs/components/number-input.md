@@ -5,7 +5,7 @@ description: A number, or null when empty. Limits, steps and Intl formatting suc
 <script setup>
 import { NumberInput } from '@shapeon/vue/number-input'
 import { numberInput } from '../configurators/number-input'
-import FreshPreview from '../configurators/FreshPreview.vue'
+import FreshPreview from '../.vitepress/theme/FreshPreview'
 </script>
 
 # NumberInput

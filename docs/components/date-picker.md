@@ -5,7 +5,7 @@ description: Choose a day, or a range of days, by typing it or from a calendar. 
 <script setup>
 import { DatePicker } from '@shapeon/vue/date-picker'
 import { datePicker } from '../configurators/date-picker'
-import FreshPreview from '../configurators/FreshPreview.vue'
+import FreshPreview from '../.vitepress/theme/FreshPreview'
 </script>
 
 # DatePicker

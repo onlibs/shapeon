@@ -5,7 +5,7 @@ description: A panel that slides in from an edge of the screen, for details or a
 <script setup>
 import { Drawer, DrawerClose } from '@shapeon/vue/drawer'
 import { drawer } from '../configurators/drawer'
-import FreshPreview from '../configurators/FreshPreview.vue'
+import FreshPreview from '../.vitepress/theme/FreshPreview'
 </script>
 
 # Drawer

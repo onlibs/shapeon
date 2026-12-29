@@ -21,23 +21,14 @@ import {
 } from '../.vitepress/theme/configurator'
 import { button } from './button'
 import { carousel } from './carousel'
-import { combobox } from './combobox'
-import { datePicker } from './date-picker'
-import { drawer } from './drawer'
 import { listCode } from './items'
 import { maskInput } from './mask-input'
-import { menu } from './menu'
 import { numberInput } from './number-input'
-import { pinInput } from './pin-input'
-import { popover } from './popover'
 import { ratingGroup } from './rating-group'
-import { select } from './select'
 import { skeleton } from './skeleton'
 import { slider } from './slider'
 import { theme } from './theme'
-import { timeInput } from './time-input'
 import { toast } from './toast'
-import { tooltip } from './tooltip'
 
 const root = join(import.meta.dirname, '..', '..')
 const read = (path: string) => readFileSync(join(root, path), 'utf8')
@@ -407,9 +398,15 @@ describe('every configurator of the docs', () => {
     if (seen.has(`props:${name}`)) return ''
     seen.add(`props:${name}`)
     const text = declarationOf(report, name) || declarationOf(source, name)
-    // Not the state a hook returns (`GivenApi<UseXReturn>`): that is no prop.
+    // The types it is made of, not those of a function's parameters (`(item, state: XState) =>`)
+    // nor the state a hook returns (`GivenApi<UseXReturn>`): those are no props.
+    let types = text
+    for (let last = ''; last !== types; ) {
+      last = types
+      types = types.replace(/\([^()]*\)\s*=>/g, '')
+    }
     const names = new Set(
-      (text.match(/\b[A-Z]\w*/g) ?? []).filter((part) => !/Return$|^GivenApi$/.test(part)),
+      (types.match(/\b[A-Z]\w*/g) ?? []).filter((part) => !/Return$|^GivenApi$/.test(part)),
     )
     names.delete(name)
     const parts = [...names].map(
@@ -527,26 +524,22 @@ describe('every configurator of the docs', () => {
 })
 
 describe('how a configurator reads', () => {
-  const schemas: ConfiguratorSchema[] = [
-    button,
-    carousel,
-    combobox,
-    datePicker,
-    drawer,
-    maskInput,
-    menu,
-    numberInput,
-    pinInput,
-    popover,
-    ratingGroup,
-    select,
-    skeleton,
-    slider,
-    theme,
-    timeInput,
-    toast,
-    tooltip,
-  ]
+  // Every schema of the folder, so a new one is read too: what a file exports that has controls.
+  const schemas = Object.values(
+    import.meta.glob<Record<string, unknown>>(['./*.ts', '!./*.test.ts'], { eager: true }),
+  )
+    .flatMap((module) => Object.values(module))
+    .filter(
+      (value): value is ConfiguratorSchema =>
+        typeof value === 'object' && value !== null && 'controls' in value,
+    )
+
+  it('reads a schema from every file of the folder', () => {
+    const files = readdirSync(import.meta.dirname).filter(
+      (file) => file.endsWith('.ts') && !file.endsWith('.test.ts') && file !== 'items.ts',
+    )
+    expect(schemas.length).toBe(files.length)
+  })
 
   it('no choice of a list starts with a small letter: a value alone reads as words', () => {
     expect(optionLabel('bottom-end')).toBe('Bottom end')

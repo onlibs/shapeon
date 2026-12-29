@@ -5,7 +5,7 @@ description: A number, or a range of numbers, chosen by dragging a thumb or with
 <script setup>
 import { Slider } from '@shapeon/vue/slider'
 import { slider } from '../configurators/slider'
-import FreshPreview from '../configurators/FreshPreview.vue'
+import FreshPreview from '../.vitepress/theme/FreshPreview'
 </script>
 
 # Slider
