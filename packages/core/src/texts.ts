@@ -171,6 +171,18 @@ export interface Texts {
     autoplayStart: string
     autoplayStop: string
   }
+  timeInput: {
+    /** The name of the list of times. */
+    list: string
+    /** The button that opens the list. */
+    openList: string
+    /** The button that empties the time. */
+    clear: string
+    /** Why a typed time is not taken: a part is missing, or it is no time. */
+    incomplete: string
+    /** Why a typed time is not taken: before `min` or after `max`. */
+    unavailable: string
+  }
   timer: {
     /** The time for screen readers. Days and hours only when there are some: "2 minutes 5 seconds". */
     label: (time: { days: number; hours: number; minutes: number; seconds: number }) => string
@@ -375,6 +387,13 @@ export const en: Texts = {
     autoplayStart: 'Start slide rotation',
     autoplayStop: 'Stop slide rotation',
   },
+  timeInput: {
+    list: 'Times',
+    openList: 'Show times',
+    clear: 'Clear',
+    incomplete: 'Enter the whole time',
+    unavailable: 'This time cannot be chosen',
+  },
   timer: {
     label: ({ days, hours, minutes, seconds }) => {
       const say = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`
@@ -517,6 +536,13 @@ export const uz: Texts = {
     item: (index, count) => `${count} tadan ${index + 1}-slayd`,
     autoplayStart: 'Slaydlarni aylantirish',
     autoplayStop: 'Aylantirishni to‘xtatish',
+  },
+  timeInput: {
+    list: 'Vaqtlar',
+    openList: 'Vaqtlarni ko‘rsatish',
+    clear: 'Tozalash',
+    incomplete: 'Vaqtni to‘liq kiriting',
+    unavailable: 'Bu vaqtni tanlab bo‘lmaydi',
   },
   timer: {
     label: ({ days, hours, minutes, seconds }) =>
@@ -685,6 +711,13 @@ export const ru: Texts = {
     item: (index, count) => `${index + 1} из ${count}`,
     autoplayStart: 'Запустить смену слайдов',
     autoplayStop: 'Остановить смену слайдов',
+  },
+  timeInput: {
+    list: 'Время',
+    openList: 'Показать время',
+    clear: 'Очистить',
+    incomplete: 'Введите время полностью',
+    unavailable: 'Это время нельзя выбрать',
   },
   timer: {
     label: ({ days, hours, minutes, seconds }) =>

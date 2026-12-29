@@ -191,6 +191,7 @@ test('the kit page: a disabled control fades as a whole, once, also a box with a
     'date-picker-control',
     'number-input-control',
     'password-input-root',
+    'time-input-control',
   ]) {
     const { box, cursor, inside } = await look(part)
     expect({ box, cursor }, part).toEqual({ box: 0.55, cursor: 'not-allowed' })

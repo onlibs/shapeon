@@ -22,6 +22,7 @@ test('the server sends the content', async ({ request, baseURL }) => {
     'value="Samarqand"',
     'Toshkent, Samarqand',
     'value="12/18/2026"',
+    'value="14:30"',
     'Drop a file here, or',
   ])
     expect(html).toContain(text)

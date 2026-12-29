@@ -2899,6 +2899,13 @@ interface Texts {
         autoplayStart: string;
         autoplayStop: string;
     };
+    timeInput: {
+        list: string;
+        openList: string;
+        clear: string;
+        incomplete: string;
+        unavailable: string;
+    };
     timer: {
         label: (time: {
             days: number;
@@ -2982,6 +2989,87 @@ interface TextareaOptions {
 }
 
 type TextareaProps = PartProps<"textarea", TextareaOptions>;
+
+// @shapeon/vue/time-input
+
+type IsoTime = string;
+
+const TimeInput: PartComponent<"input", TimeInputRootOptions>
+
+interface TimeInputApi<Props = Attrs> {
+    value: IsoTime | null;
+    text: string;
+    open: boolean;
+    invalid: boolean;
+    times: IsoTime[];
+    format(time: IsoTime): string;
+    setValue(value: IsoTime | null): void;
+    setOpen(open: boolean): void;
+    clear(): void;
+    focus(): void;
+    getRootProps(): Props;
+    getControlProps(): Props;
+    getInputProps(): Props;
+    getTriggerProps(): Props;
+    getClearTriggerProps(): Props;
+    getPositionerProps(): Props;
+    getContentProps(): Props;
+    getItemProps(time: IsoTime): Props;
+    getHiddenInputProps(): Props;
+}
+
+const TimeInputClearTrigger: PartComponent<"button">
+
+type TimeInputClearTriggerProps = PartProps<"button">;
+
+const TimeInputContent: PartComponent<"div", PopupContentOptions>
+
+type TimeInputContentProps = PartProps<"div", PopupContentOptions>;
+
+const TimeInputControl: PartComponent<"div">
+
+type TimeInputControlProps = PartProps<"div">;
+
+const TimeInputInput: PartComponent<"input">
+
+type TimeInputInputProps = PartProps<"input">;
+
+const TimeInputItem: PartComponent<"div", TimeInputItemOptions>
+
+interface TimeInputItemOptions {
+    time: IsoTime;
+}
+
+type TimeInputItemProps = PartProps<"div", TimeInputItemOptions>;
+
+interface TimeInputOptions extends Omit<TimeInputOptions, "readOnly"> {
+    readonly?: boolean | undefined;
+}
+
+type TimeInputProps = PartProps<"input", TimeInputRootOptions>;
+
+const TimeInputRoot: PartComponent<"div", TimeInputRootOptions>
+
+interface TimeInputRootOptions extends Omit<TimeInputOptions, "value">, GivenApi<UseTimeInputReturn> {
+    modelValue?: IsoTime | null | undefined;
+    "onUpdate:modelValue"?: ((value: IsoTime | null) => void) | undefined;
+    "onUpdate:open"?: ((open: boolean) => void) | undefined;
+}
+
+type TimeInputRootProps = PartProps<"div", TimeInputRootOptions>;
+
+const TimeInputTrigger: PartComponent<"button">
+
+type TimeInputTriggerProps = PartProps<"button">;
+
+function useTimeInput(options?: MaybeRefOrGetter<UseTimeInputOptions>): UseTimeInputReturn;
+
+interface UseTimeInputOptions extends TimeInputOptions {
+    onValueChange?: ((value: IsoTime | null) => void) | undefined;
+    onOpenChange?: ((open: boolean) => void) | undefined;
+}
+
+type UseTimeInputReturn = ComputedRef<TimeInputApi<HTMLAttributes>>;
 
 // @shapeon/vue/timer
 

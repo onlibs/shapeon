@@ -218,6 +218,11 @@
       "types": "./dist/textarea.d.ts",
       "import": "./dist/textarea.js"
     },
+    "./time-input": {
+      "@shapeon/source": "./src/time-input.tsx",
+      "types": "./dist/time-input.d.ts",
+      "import": "./dist/time-input.js"
+    },
     "./timer": {
       "@shapeon/source": "./src/timer.tsx",
       "types": "./dist/timer.d.ts",
@@ -419,6 +424,10 @@
       "./textarea": {
         "types": "./dist/textarea.d.ts",
         "import": "./dist/textarea.js"
+      },
+      "./time-input": {
+        "types": "./dist/time-input.d.ts",
+        "import": "./dist/time-input.js"
       },
       "./timer": {
         "types": "./dist/timer.d.ts",

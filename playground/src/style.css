@@ -108,7 +108,8 @@ output {
 }
 [data-shapeon~="multi-select-content"],
 [data-shapeon~="select-content"],
-[data-shapeon~="combobox-content"] {
+[data-shapeon~="combobox-content"],
+[data-shapeon~="time-input-content"] {
   box-sizing: border-box;
   min-width: var(--shapeon-anchor-width);
   max-height: min(260px, var(--shapeon-available-height));
@@ -122,19 +123,22 @@ output {
 }
 [data-shapeon~="multi-select-item"],
 [data-shapeon~="select-item"],
-[data-shapeon~="combobox-item"] {
+[data-shapeon~="combobox-item"],
+[data-shapeon~="time-input-item"] {
   padding: 6px 8px;
   border-radius: 6px;
   cursor: pointer;
 }
 [data-shapeon~="multi-select-item"][data-highlighted],
 [data-shapeon~="select-item"][data-highlighted],
-[data-shapeon~="combobox-item"][data-highlighted] {
+[data-shapeon~="combobox-item"][data-highlighted],
+[data-shapeon~="time-input-item"][data-highlighted] {
   background: #e6edff;
 }
 [data-shapeon~="multi-select-item"][data-state="checked"],
 [data-shapeon~="select-item"][data-state="checked"],
-[data-shapeon~="combobox-item"][data-state="checked"] {
+[data-shapeon~="combobox-item"][data-state="checked"],
+[data-shapeon~="time-input-item"][data-state="checked"] {
   font-weight: 600;
 }
 [data-shapeon~="multi-select-item"][data-disabled],
@@ -556,13 +560,15 @@ fieldset {
   gap: 4px;
   min-width: 220px;
 }
-[data-shapeon~="date-picker-control"] {
+[data-shapeon~="date-picker-control"],
+[data-shapeon~="time-input-control"] {
   display: flex;
   align-items: center;
   border: 1px solid var(--line);
   border-radius: 8px;
 }
-[data-shapeon~="date-picker-input"] {
+[data-shapeon~="date-picker-input"],
+[data-shapeon~="time-input-input"] {
   flex: 1;
   min-width: 0;
   padding: 6px 12px;
@@ -571,7 +577,9 @@ fieldset {
   background: none;
   font: inherit;
 }
-[data-shapeon~="date-picker-trigger"] {
+[data-shapeon~="date-picker-trigger"],
+[data-shapeon~="time-input-trigger"],
+[data-shapeon~="time-input-clear-trigger"] {
   padding: 0 10px;
   border: 0;
   background: none;
@@ -579,6 +587,12 @@ fieldset {
 }
 [data-shapeon~="date-picker-trigger"]::before {
   content: "📅" / "";
+}
+[data-shapeon~="time-input-trigger"]:empty::before {
+  content: "🕒" / "";
+}
+[data-shapeon~="time-input-clear-trigger"]:empty::before {
+  content: "×" / "";
 }
 [data-shapeon~="date-picker-content"] {
   padding: 8px;

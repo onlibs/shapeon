@@ -108,6 +108,7 @@ export default defineConfig({
             { text: 'Combobox', link: '/components/combobox' },
             { text: 'MultiSelect', link: '/components/multi-select' },
             { text: 'DatePicker', link: '/components/date-picker' },
+            { text: 'TimeInput', link: '/components/time-input' },
             { text: 'NumberInput', link: '/components/number-input' },
             { text: 'Slider', link: '/components/slider' },
             { text: 'RatingGroup', link: '/components/rating-group' },

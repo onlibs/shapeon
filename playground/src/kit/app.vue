@@ -45,6 +45,7 @@ import { Tabs } from '@shapeon/vue/tabs'
 import { Tag } from '@shapeon/vue/tag'
 import { Textarea } from '@shapeon/vue/textarea'
 import { ShapeonProvider, uz } from '@shapeon/vue/texts'
+import { TimeInput } from '@shapeon/vue/time-input'
 import { Timer } from '@shapeon/vue/timer'
 import { Toaster, toaster } from '@shapeon/vue/toast'
 import { ToggleGroup } from '@shapeon/vue/toggle-group'
@@ -200,6 +201,14 @@ const slides = [
             <DatePicker label="Yetkazish sanasi" default-value="2026-12-18" />
           </div>
           <div class="two">
+            <Field label="Yetkazish vaqti">
+              <TimeInput name="time" default-value="14:30" :step="15" list clearable />
+            </Field>
+            <Field label="Ish boshlanishi (12 soat)">
+              <TimeInput default-value="09:00" :hour-cycle="12" list />
+            </Field>
+          </div>
+          <div class="two">
             <NumberInput label="Soni" :default-value="2" :min="1" />
             <NumberInput
               label="Narxi"
@@ -236,9 +245,14 @@ const slides = [
             <DatePicker label="Kun" default-value="2026-12-18" disabled />
             <NumberInput label="Miqdor" :default-value="2" disabled />
           </div>
-          <Field label="Kirish kodi" disabled>
-            <PasswordInput name="locked-code" default-value="maxfiy-so‘z" />
-          </Field>
+          <div class="two">
+            <Field label="Vaqt" disabled>
+              <TimeInput default-value="14:30" list clearable />
+            </Field>
+            <Field label="Kirish kodi" disabled>
+              <PasswordInput name="locked-code" default-value="maxfiy-so‘z" />
+            </Field>
+          </div>
         </Card>
 
         <div class="stack">

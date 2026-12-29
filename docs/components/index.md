@@ -23,6 +23,7 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 | [Combobox](./combobox) | `combobox` | One choice from a long list, found by typing. |
 | [MultiSelect](./multi-select) | `multi-select` | Several choices from a list. |
 | [DatePicker](./date-picker) | `date-picker` | A day or a range of days, typed or from a calendar. |
+| [TimeInput](./time-input) | `time-input` | A time of day typed in its parts, or from a list. |
 | [NumberInput](./number-input) | `number-input` | A number, with limits and formatting. |
 | [Slider](./slider) | `slider` | A number or a range, dragged along a track. |
 | [RatingGroup](./rating-group) | `rating-group` | A rating with stars, in halves if you like. |

@@ -92,19 +92,25 @@
   {
     "name": "react/select",
     "path": "packages/react/dist/select.js",
-    "limit": "32.33 kB",
+    "limit": "32.43 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "react/multi-select",
     "path": "packages/react/dist/multi-select.js",
-    "limit": "32.24 kB",
+    "limit": "32.32 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "react/date-picker",
     "path": "packages/react/dist/date-picker.js",
     "limit": "43.78 kB",
+    "ignore": ["react", "react-dom"]
+  },
+  {
+    "name": "react/time-input",
+    "path": "packages/react/dist/time-input.js",
+    "limit": "32.00 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -122,7 +128,7 @@
   {
     "name": "react/combobox",
     "path": "packages/react/dist/combobox.js",
-    "limit": "35.30 kB",
+    "limit": "35.50 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -218,7 +224,7 @@
   {
     "name": "react: everything",
     "path": "packages/react/dist/*.js",
-    "limit": "171.15 kB",
+    "limit": "176.27 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -248,7 +254,7 @@
   {
     "name": "vue/select",
     "path": "packages/vue/dist/select.js",
-    "limit": "32.7 kB",
+    "limit": "32.80 kB",
     "ignore": ["vue"]
   },
   {
@@ -260,7 +266,13 @@
   {
     "name": "vue/date-picker",
     "path": "packages/vue/dist/date-picker.js",
-    "limit": "44.04 kB",
+    "limit": "44.12 kB",
+    "ignore": ["vue"]
+  },
+  {
+    "name": "vue/time-input",
+    "path": "packages/vue/dist/time-input.js",
+    "limit": "32.26 kB",
     "ignore": ["vue"]
   },
   {
@@ -272,7 +284,7 @@
   {
     "name": "vue/file-upload",
     "path": "packages/vue/dist/file-upload.js",
-    "limit": "15.67 kB",
+    "limit": "15.75 kB",
     "ignore": ["vue"]
   },
   {
@@ -338,13 +350,13 @@
   {
     "name": "vue: everything",
     "path": "packages/vue/dist/*.js",
-    "limit": "178.27 kB",
+    "limit": "183.56 kB",
     "ignore": ["vue"]
   },
   {
     "name": "kit/kit.css",
     "path": "packages/kit/dist/kit.css",
     "rolldown": false,
-    "limit": "11.31 kB"
+    "limit": "11.42 kB"
   }
 ]
