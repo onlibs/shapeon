@@ -36,6 +36,7 @@ import { Tooltip } from '@shapeon/vue/tooltip'
 import { ref } from 'vue'
 import { cities, langs, manyItems, photo, years } from '../data'
 import Carousels from './carousel-controls.vue'
+import Cascades from './cascade-controls.vue'
 import Choices from './choice-controls.vue'
 import Searches from './combobox-controls.vue'
 import Dates from './date-controls.vue'
@@ -138,6 +139,7 @@ const mount = () => {
     <Picks />
     <Dates />
     <Times />
+    <Cascades />
     <Files />
     <Passwords />
     <StepsSection />

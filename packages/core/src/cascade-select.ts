@@ -450,6 +450,8 @@ export interface CascadeSelectApi<Item extends CascadeItem = CascadeItem, Props 
   getContentProps(): Props
   getSearchProps(): Props
   getBackTriggerProps(): Props
+  /** Around the levels, which stand side by side in it. */
+  getLevelsProps(): Props
   getColumnProps(column: number): Props
   /** What a level that is not ready says: it loads, or failed. */
   getColumnStatusProps(column: number): Props
@@ -877,7 +879,6 @@ export function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Pro
         'aria-labelledby': state.labelId,
         tabIndex: -1,
         'data-searching': flag(searching),
-        'data-levels': columns.length,
       }),
     getSearchProps: () =>
       part('search', {
@@ -891,6 +892,7 @@ export function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Pro
         'aria-activedescendant': shown ? active.item : undefined,
         autoComplete: 'off',
         spellCheck: false,
+        placeholder: words.search,
         dir: options.dir,
         value: state.search,
         onInput: (event: { currentTarget: { value: string } }) => {
@@ -908,6 +910,11 @@ export function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Pro
           if (event.button === 0) event.preventDefault()
         },
         onClick: () => back(),
+      }),
+    getLevelsProps: () =>
+      part('levels', {
+        hidden: searching || undefined,
+        'data-levels': columns.length,
       }),
     getColumnProps: (column) => {
       const owner = columns[column]

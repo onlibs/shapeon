@@ -449,11 +449,7 @@ export const CascadeSelectClearTrigger: PartComponent<'button'> = /* @__PURE__ *
 const contentChildren = (api: CascadeSelectApi<CascadeItem, HTMLAttributes>): VNodeChild[] => [
   api.searchable ? h(CascadeSelectSearch) : null,
   h(CascadeSelectBackTrigger),
-  ...(api.searching
-    ? [h(CascadeSelectMatchList), h(CascadeSelectEmpty)]
-    : api.columns.map((column, index) =>
-        h(CascadeSelectColumn, { key: JSON.stringify(column.path), column: index }),
-      )),
+  ...(api.searching ? [h(CascadeSelectMatchList), h(CascadeSelectEmpty)] : [h(CascadeSelectLevels)]),
 ]
 
 export type CascadeSelectContentProps = PartProps<'div', PopupContentOptions>
@@ -509,6 +505,30 @@ export const CascadeSelectBackTrigger: PartComponent<'button'> = /* @__PURE__ */
         attrs,
         raw(api.value.getBackTriggerProps()),
         slots.default ?? (() => api.value.words.back),
+      )
+  },
+)
+
+export type CascadeSelectLevelsProps = PartProps<'div'>
+
+/** Around the levels, side by side. Without a slot, every level open. */
+export const CascadeSelectLevels: PartComponent<'div'> = /* @__PURE__ */ define(
+  'CascadeSelectLevels',
+  {},
+  [],
+  (props, { attrs, slots }) => {
+    const api = useCascadeSelectContext('CascadeSelectLevels')
+    return () =>
+      renderPart(
+        'div',
+        props.as,
+        attrs,
+        raw(api.value.getLevelsProps()),
+        slots.default ??
+          (() =>
+            api.value.columns.map((column, index) =>
+              h(CascadeSelectColumn, { key: JSON.stringify(column.path), column: index }),
+            )),
       )
   },
 )

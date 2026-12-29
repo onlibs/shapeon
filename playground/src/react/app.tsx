@@ -35,6 +35,7 @@ import { Tooltip } from '@shapeon/react/tooltip'
 import { useState } from 'react'
 import { cities, langs, manyItems, photo, years } from '../data'
 import { Carousels } from './carousel-controls'
+import { Cascades } from './cascade-controls'
 import { Choices } from './choice-controls'
 import { Searches } from './combobox-controls'
 import { Dates } from './date-controls'
@@ -287,6 +288,7 @@ export function App() {
       <Picks />
       <Dates />
       <Times />
+      <Cascades />
       <Files />
       <Passwords />
       <StepsSection />

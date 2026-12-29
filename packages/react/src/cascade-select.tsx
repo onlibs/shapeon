@@ -370,9 +370,7 @@ export const CascadeSelectContent: PartComponent<'div', PopupContentOptions> =
             <CascadeSelectEmpty />
           </>
         ) : (
-          api.columns.map((column, index) => (
-            <CascadeSelectColumn key={JSON.stringify(column.path)} column={index} />
-          ))
+          <CascadeSelectLevels />
         )}
       </>
     ))
@@ -402,6 +400,25 @@ export const CascadeSelectBackTrigger: PartComponent<'button'> =
     const api = useCascadeSelectContext('CascadeSelectBackTrigger')
     return renderPart('button', props, { ...api.getBackTriggerProps() }, ref, api.words.back)
   })
+
+export type CascadeSelectLevelsProps = PartProps<'div'>
+
+/** Around the levels, side by side. Without children, every level open. */
+export const CascadeSelectLevels: PartComponent<'div'> = /* @__PURE__ */ definePart<'div'>(
+  'CascadeSelectLevels',
+  (props, ref) => {
+    const api = useCascadeSelectContext('CascadeSelectLevels')
+    return renderPart(
+      'div',
+      props,
+      { ...api.getLevelsProps() },
+      ref,
+      api.columns.map((column, index) => (
+        <CascadeSelectColumn key={JSON.stringify(column.path)} column={index} />
+      )),
+    )
+  },
+)
 
 export interface CascadeSelectColumnOptions {
   /** Which level it is, by its place from the top: `0` for the top. */
