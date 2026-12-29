@@ -1,4 +1,4 @@
-import type { ConfiguratorSchema } from '../.vitepress/theme/configurator'
+import { type ConfiguratorSchema, openTag } from '../.vitepress/theme/configurator'
 
 const method = (type: unknown) => (type === 'plain' ? 'show' : String(type))
 
@@ -62,7 +62,7 @@ export const toast = {
         '  return (',
         '    <>',
         `      <Button onClick={() => toaster.${method(values.type)}('Saved')}>Show a toast</Button>`,
-        `      <Toaster${attrs} />`,
+        openTag('Toaster', attrs, '      ', ' />'),
         '    </>',
         '  )',
         '}',
@@ -77,7 +77,7 @@ export const toast = {
         '',
         '<template>',
         `  <Button @click="toaster.${method(values.type)}('Saved')">Show a toast</Button>`,
-        `  <Toaster${attrs} />`,
+        openTag('Toaster', attrs, '  ', ' />'),
         '</template>',
         '',
       ].join('\n'),

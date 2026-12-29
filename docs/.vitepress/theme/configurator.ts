@@ -50,9 +50,11 @@ export interface ComponentSchema {
   children?: string
   /**
    * The whole code of a framework, where the component needs more than its tag (items and how
-   * to draw them, a toaster): given the attributes as they are written, with a space before each.
+   * to draw them, a toaster): given the attributes as they are written, for `openTag`.
    */
-  template?: Readonly<Record<string, (parts: { attrs: string; values: Values }) => string>>
+  template?: Readonly<
+    Record<string, (parts: { attrs: readonly string[]; values: Values }) => string>
+  >
 }
 
 /** The whole page's theme: attributes on `<html>`, tokens under `:root`. */
@@ -68,11 +70,16 @@ export interface PageSchema {
 
 export type ConfiguratorSchema = ComponentSchema | PageSchema
 
-/** The value of an option, and the words of the control for it. */
+/**
+ * The value of an option, and the words of the control for it: a value alone reads as words,
+ * `bottom-end` as `Bottom end`, so every choice of a list starts the same way.
+ */
 export const optionValue = (option: Option): string =>
   typeof option === 'string' ? option : option.value
 export const optionLabel = (option: Option): string =>
-  typeof option === 'string' ? option : option.label
+  typeof option === 'string'
+    ? option.charAt(0).toUpperCase() + option.slice(1).replace(/-/g, ' ')
+    : option.label
 
 /** The values a configurator starts with. */
 export function defaults(schema: ConfiguratorSchema): Values {
@@ -164,6 +171,39 @@ function vueProp(name: string, value: Value): string {
   return typeof value === 'string' ? `${key}=${JSON.stringify(value)}` : `:${key}="${value}"`
 }
 
+/** The widest line of the code, as Prettier writes it. */
+export const WIDTH = 80
+
+/**
+ * A tag that opens, `<Carousel a b>`: on one line when it fits in `WIDTH`, else each attribute on
+ * a line of its own and the end on the last, as Prettier writes it. `indent` is where the tag
+ * starts; `end` closes it: `>`, or ` />` for a tag alone.
+ */
+export function openTag(
+  name: string,
+  attrs: readonly string[],
+  indent: string,
+  end: string,
+): string {
+  const line = `${indent}<${[name, ...attrs].join(' ')}${end}`
+  if (line.length <= WIDTH || attrs.length === 0) return line
+  return [
+    `${indent}<${name}`,
+    ...attrs.map((attr) => `${indent}  ${attr}`),
+    `${indent}${end.trim()}`,
+  ].join('\n')
+}
+
+/** A whole tag with its words inside: on one line when it fits, the words on their own if not. */
+function element(name: string, attrs: readonly string[], children: string, indent: string) {
+  if (!children) return openTag(name, attrs, indent, ' />')
+  const line = `${indent}<${[name, ...attrs].join(' ')}>${children}</${name}>`
+  if (line.length <= WIDTH) return line
+  return [openTag(name, attrs, indent, '>'), `${indent}  ${children}`, `${indent}</${name}>`].join(
+    '\n',
+  )
+}
+
 const packageOf = (framework: string) =>
   frameworks.find((item) => item.key === framework)?.package ?? `@shapeon/${framework}`
 
@@ -193,27 +233,32 @@ export function frameworkCode(
     ...props.map(([name, value]) => (vue ? vueProp(name, value) : jsxProp(name, value))),
   ]
   const own = schema.template?.[framework]
-  if (own) return own({ attrs: attrs.map((attr) => ` ${attr}`).join(''), values })
-  const open = [component, ...attrs].join(' ')
-  const tag = schema.children ? `<${open}>${schema.children}</${component}>` : `<${open} />`
+  if (own) return own({ attrs, values })
+  const children = schema.children ?? ''
   const from = `${packageOf(framework)}/${schema.from}`
   // A whole component in each framework: pasted into a file of its own, it draws the look.
-  if (!vue)
+  if (!vue) {
+    const tag = element(component, attrs, children, '')
+    const body =
+      !tag.includes('\n') && `  return ${tag}`.length <= WIDTH
+        ? [`  return ${tag}`]
+        : ['  return (', element(component, attrs, children, '    '), '  )']
     return [
       `import { ${component} } from '${from}'`,
       '',
       `export function ${component}Example() {`,
-      `  return ${tag}`,
+      ...body,
       '}',
       '',
     ].join('\n')
+  }
   return [
     '<script setup lang="ts">',
     `import { ${component} } from '${from}'`,
     '</script>',
     '',
     '<template>',
-    `  ${tag}`,
+    element(component, attrs, children, '  '),
     '</template>',
     '',
   ].join('\n')
