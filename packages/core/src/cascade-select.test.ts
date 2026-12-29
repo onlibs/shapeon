@@ -215,6 +215,7 @@ function harness(
 ) {
   const state: CascadeSelectState<CascadeItem<string>> = {
     id: 'c',
+    triggerId: 'c-trigger',
     value,
     open: false,
     trail: [],

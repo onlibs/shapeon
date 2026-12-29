@@ -222,6 +222,183 @@ interface CarouselWords {
     autoplayStop: string;
 }
 
+function cascadeActive<Item extends CascadeItem>(state: CascadeSelectState<Item>): {
+    list: string;
+    item: string | undefined;
+};
+
+interface CascadeColumn<Item extends CascadeItem = CascadeItem> {
+    path: Item["value"][];
+    level: CascadeLevel<Item>;
+}
+
+function cascadeColumns<Item extends CascadeItem>(items: readonly Item[], trail: readonly ItemValue[], loads: CascadeLoads<Item>): CascadeColumn<Item>[];
+
+function cascadeFirst<Item extends CascadeItem>(level: CascadeLevel<Item>, near?: ItemValue | null): Item["value"] | null;
+
+type CascadeFound<Item extends CascadeItem = CascadeItem> = {
+    status: "loading";
+} | {
+    status: "error";
+} | {
+    status: "ready";
+    paths: readonly (readonly Item[])[];
+};
+
+interface CascadeItem<Value extends ItemValue = ItemValue> {
+    value: Value;
+    label: string;
+    disabled?: boolean | undefined;
+    children?: readonly CascadeItem<Value>[] | undefined;
+    branch?: boolean | undefined;
+}
+
+interface CascadeItemProps<Item extends CascadeItem = CascadeItem> {
+    column: number;
+    item: Item;
+}
+
+function cascadeItems<Item extends CascadeItem>(items: readonly Item[], path: readonly ItemValue[], loads: CascadeLoads<Item>): Item[] | undefined;
+
+const cascadeKey: (path: readonly ItemValue[]) => string
+
+function cascadeLast<Item extends CascadeItem>(item: Item, path: readonly ItemValue[], loads: CascadeLoads<Item>): boolean;
+
+function cascadeLevel<Item extends CascadeItem>(items: readonly Item[], path: readonly ItemValue[], loads: CascadeLoads<Item>): CascadeLevel<Item> | undefined;
+
+type CascadeLevel<Item extends CascadeItem = CascadeItem> = {
+    status: "ready";
+    items: readonly Item[];
+} | {
+    status: "loading" | "error" | "unloaded";
+};
+
+type CascadeLoad<Item extends CascadeItem = CascadeItem> = {
+    status: "loading";
+} | {
+    status: "error";
+} | {
+    status: "ready";
+    items: readonly Item[];
+};
+
+interface CascadeLoader<Item extends CascadeItem = CascadeItem> {
+    readonly loads: CascadeLoads<Item>;
+    request(item: Item, path: readonly ItemValue[]): Promise<void>;
+    retry(item: Item, path: readonly ItemValue[]): Promise<void>;
+    reach(items: readonly Item[], path: readonly ItemValue[]): Promise<void>;
+    cancel(): void;
+}
+
+type CascadeLoads<Item extends CascadeItem = CascadeItem> = ReadonlyMap<string, CascadeLoad<Item>>;
+
+function cascadeMachineProps(id: string, triggerId: string, options: Pick<CascadeSelectOptions, "placement" | "offset">, open: boolean, onOpenChange: (open: boolean) => void, root: () => Element | null): Defined<Props>;
+
+interface CascadeMatch<Item extends CascadeItem = CascadeItem> {
+    path: Item["value"][];
+    items: Item[];
+    from: number;
+    to: number;
+}
+
+function cascadeSearch<Item extends CascadeItem>(items: readonly Item[], loads: CascadeLoads<Item>, text: string, anyLevel?: boolean, limit?: number): CascadeMatch<Item>[];
+
+function cascadeSelectable<Item extends CascadeItem>(items: readonly Item[], path: readonly ItemValue[], loads: CascadeLoads<Item>, anyLevel?: boolean): boolean;
+
+interface CascadeSelectActions<Item extends CascadeItem = CascadeItem> {
+    setValue(value: Item["value"][] | null, items: Item[]): void;
+    setOpen(open: boolean): void;
+    setTrail(trail: Item["value"][], highlighted: Item["value"] | null): void;
+    setHighlighted(value: Item["value"] | null): void;
+    setSearch(text: string): void;
+    setMatch(index: number): void;
+    load(item: Item, path: Item["value"][]): void;
+    retry(item: Item, path: Item["value"][]): void;
+}
+
+interface CascadeSelectApi<Item extends CascadeItem = CascadeItem, Props = Attrs> {
+    value: Item["value"][] | null;
+    items: Item[];
+    text: string;
+    formValue: string;
+    open: boolean;
+    columns: CascadeColumn<Item>[];
+    searching: boolean;
+    matches: CascadeMatch<Item>[];
+    matchesStatus: "ready" | "loading" | "error";
+    more: string;
+    searchable: boolean;
+    separator: string;
+    placeholder: string;
+    words: Texts["cascadeSelect"];
+    setValue(value: readonly Item["value"][] | null): void;
+    clear(): void;
+    setOpen(open: boolean): void;
+    focus(): void;
+    format(items: readonly Item[]): string;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getControlProps(): Props;
+    getTriggerProps(): Props;
+    getValueTextProps(): Props;
+    getClearTriggerProps(): Props;
+    getPositionerProps(): Props;
+    getContentProps(): Props;
+    getSearchProps(): Props;
+    getBackTriggerProps(): Props;
+    getColumnProps(column: number): Props;
+    getColumnStatusProps(column: number): Props;
+    getRetryTriggerProps(column: number): Props;
+    getItemProps(props: CascadeItemProps<Item>): Props;
+    getItemTextProps(props: CascadeItemProps<Item>): Props;
+    getItemIndicatorProps(props: CascadeItemProps<Item>): Props;
+    getItemMoreProps(props: CascadeItemProps<Item>): Props;
+    getMatchListProps(): Props;
+    getMatchProps(index: number): Props;
+    getEmptyProps(): Props;
+    getHiddenSelectProps(): Props;
+}
+
+const cascadeSelectOptionKeys: Record<keyof CascadeSelectOptions, true>
+
+interface CascadeSelectOptions<Item extends CascadeItem = CascadeItem> extends ControlOptions {
+    items: readonly Item[];
+    value?: readonly Item["value"][] | null | undefined;
+    defaultValue?: readonly Item["value"][] | null | undefined;
+    anyLevel?: boolean | undefined;
+    separator?: string | undefined;
+    placeholder?: string | undefined;
+    searchable?: boolean | undefined;
+    loadChildren?: ((item: Item, context: {
+        signal: AbortSignal;
+    }) => Promise<readonly Item[]>) | undefined;
+    searchItems?: ((text: string, context: {
+        signal: AbortSignal;
+    }) => Promise<readonly (readonly Item[])[]>) | undefined;
+    open?: boolean | undefined;
+    defaultOpen?: boolean | undefined;
+    placement?: Placement | undefined;
+    offset?: number | undefined;
+    clearable?: boolean | undefined;
+}
+
+interface CascadeSelectState<Item extends CascadeItem = CascadeItem> {
+    id: string;
+    triggerId: string;
+    value: Item["value"][] | null;
+    open: boolean;
+    trail: Item["value"][];
+    highlighted: Item["value"] | null;
+    search: string;
+    match: number;
+    loads: CascadeLoads<Item>;
+    found?: CascadeFound<Item> | undefined;
+    options: CascadeSelectOptions<Item>;
+    texts: Texts;
+    labelId?: string | undefined;
+    describedBy?: string | undefined;
+}
+
 interface CheckboxApi<Props = Attrs> {
     checked: boolean;
     indeterminate: boolean;
@@ -403,6 +580,8 @@ function connectBreadcrumbs<Props = Attrs>(options: BreadcrumbsOptions, normaliz
 
 function connectCarousel<Props = Attrs>(service: Service, options: CarouselOptions, memory: CarouselMemory, normalize: Normalize): CarouselApi<Props>;
 
+function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Props = Attrs>(state: CascadeSelectState<Item>, actions: CascadeSelectActions<Item>, popover: Service | undefined, normalize: Normalize): CascadeSelectApi<Item, Props>;
+
 function connectCheckbox<Props = Attrs>(service: Service, normalize: Normalize, field: FieldControl | undefined): CheckboxApi<Props>;
 
 function connectCheckboxGroup<Item extends ItemData, Props = Attrs>(id: string, options: CheckboxGroupOptions<Item>, current: readonly Item["value"][] | undefined, onValueChange: (value: Item["value"][]) => void, normalize: Normalize, field: FieldControl | undefined, resetting?: {
@@ -480,6 +659,10 @@ interface ControlOptions {
     form?: string | undefined;
     dir?: "ltr" | "rtl" | undefined;
 }
+
+function createCascadeLoader<Item extends CascadeItem>(load: ((item: Item, context: {
+    signal: AbortSignal;
+}) => Promise<readonly Item[]>) | undefined, onChange: (loads: CascadeLoads<Item>) => void): CascadeLoader<Item>;
 
 function createMoreLoader(): MoreLoader;
 
@@ -945,6 +1128,8 @@ function firstHighlighted(times: IsoTime[], value: IsoTime | null): IsoTime | nu
 const flag: (on: unknown) => "" | undefined
 
 function focusRatingStar(service: Service): void;
+
+const foldText: (text: string) => string
 
 function formatIsoDate(day: IsoDate, locale: string, format?: string): string;
 
@@ -1587,6 +1772,8 @@ function restoreMaskCaret(id: string, caret: {
 
 function restorePinCells(service: Service): void;
 
+function revealCascade(listId: string, itemId: string | undefined, frames?: number): void;
+
 function revealTime(id: string, time: IsoTime | null, frames?: number): void;
 
 function rowPitch(box: Element): number | undefined;
@@ -1951,6 +2138,17 @@ interface Texts {
         item: (index: number, count: number) => string;
         autoplayStart: string;
         autoplayStop: string;
+    };
+    cascadeSelect: {
+        placeholder: string;
+        back: string;
+        loading: string;
+        empty: string;
+        search: string;
+        clear: string;
+        error: string;
+        retry: string;
+        more: string;
     };
     timeInput: {
         list: string;

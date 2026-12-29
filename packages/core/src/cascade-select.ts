@@ -360,6 +360,8 @@ export type CascadeFound<Item extends CascadeItem = CascadeItem> =
 export interface CascadeSelectState<Item extends CascadeItem = CascadeItem> {
   /** A name for the ids of the parts. */
   id: string
+  /** The id that the trigger has on the page: the field's, so its label names it. */
+  triggerId: string
   value: Item['value'][] | null
   open: boolean
   /** The branches whose levels are open, from the top. */
@@ -420,8 +422,16 @@ export interface CascadeSelectApi<Item extends CascadeItem = CascadeItem, Props 
   matches: CascadeMatch<Item>[]
   /** Whether the matches of `searchItems` are on their way, or failed. */
   matchesStatus: 'ready' | 'loading' | 'error'
-  /** What a branch says after its label, for screen readers: `more inside`. */
+  /** What a branch says after its label, for screen readers: `, more inside`. */
   more: string
+  /** Whether a search field shows over the levels. */
+  searchable: boolean
+  /** Between the labels of a path. */
+  separator: string
+  /** What the trigger shows while nothing is chosen. */
+  placeholder: string
+  /** The words of its parts, in the language of the texts. */
+  words: Texts['cascadeSelect']
   /** Sets the path, `null` for none: one that cannot be chosen is not taken. */
   setValue(value: readonly Item['value'][] | null): void
   clear(): void
@@ -461,14 +471,15 @@ export interface CascadeSelectApi<Item extends CascadeItem = CascadeItem, Props 
 /** Engine props of the popup: it stands by the trigger, and the focus stays where it is. */
 export function cascadeMachineProps(
   id: string,
-  options: CascadeSelectOptions,
+  triggerId: string,
+  options: Pick<CascadeSelectOptions, 'placement' | 'offset'>,
   open: boolean,
   onOpenChange: (open: boolean) => void,
   root: () => Element | null,
 ): Defined<PopoverProps> {
   return {
     id: `${id}-popup`,
-    ids: { content: `${id}-content`, trigger: `${id}-trigger` },
+    ids: { content: `${id}-content`, trigger: triggerId },
     open,
     modal: false,
     autoFocus: false,
@@ -568,7 +579,7 @@ export function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Pro
       ? state.highlighted
       : cascadeFirst(lastLevel)
   const trigger = () =>
-    typeof document === 'undefined' ? null : document.getElementById(`${id}-trigger`)
+    typeof document === 'undefined' ? null : document.getElementById(state.triggerId)
   const searchField = () =>
     typeof document === 'undefined'
       ? null
@@ -771,6 +782,10 @@ export function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Pro
     matches,
     matchesStatus,
     more: `, ${words.more}`,
+    searchable: !!options.searchable,
+    separator,
+    placeholder: options.placeholder ?? words.placeholder,
+    words,
     format,
     setValue: (next) => {
       if (next === null) {
@@ -796,8 +811,8 @@ export function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Pro
       }),
     getLabelProps: () =>
       part('label', {
-        id: `${id}-label`,
-        htmlFor: `${id}-trigger`,
+        id: state.labelId ?? `${id}-label`,
+        htmlFor: state.triggerId,
         'data-disabled': flag(options.disabled),
         'data-invalid': flag(invalid),
       }),
@@ -809,7 +824,7 @@ export function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Pro
       }),
     getTriggerProps: () =>
       part('trigger', {
-        id: `${id}-trigger`,
+        id: state.triggerId,
         type: 'button',
         role: 'combobox',
         'aria-haspopup': 'listbox',

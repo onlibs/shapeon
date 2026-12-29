@@ -108,6 +108,12 @@
     "ignore": ["react", "react-dom"]
   },
   {
+    "name": "react/cascade-select",
+    "path": "packages/react/dist/cascade-select.js",
+    "limit": "32.57 kB",
+    "ignore": ["react", "react-dom"]
+  },
+  {
     "name": "react/time-input",
     "path": "packages/react/dist/time-input.js",
     "limit": "32.00 kB",
@@ -267,6 +273,12 @@
     "name": "vue/date-picker",
     "path": "packages/vue/dist/date-picker.js",
     "limit": "44.12 kB",
+    "ignore": ["vue"]
+  },
+  {
+    "name": "vue/cascade-select",
+    "path": "packages/vue/dist/cascade-select.js",
+    "limit": "32.87 kB",
     "ignore": ["vue"]
   },
   {

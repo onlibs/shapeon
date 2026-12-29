@@ -411,6 +411,181 @@ interface UseCarouselOptions extends CarouselOptions {
 
 type UseCarouselReturn = ComputedRef<CarouselApi<HTMLAttributes>>;
 
+// @shapeon/vue/cascade-select
+
+interface CascadeColumn<Item extends CascadeItem = CascadeItem> {
+    path: Item["value"][];
+    level: CascadeLevel<Item>;
+}
+
+interface CascadeItem<Value extends ItemValue = ItemValue> {
+    value: Value;
+    label: string;
+    disabled?: boolean | undefined;
+    children?: readonly CascadeItem<Value>[] | undefined;
+    branch?: boolean | undefined;
+}
+
+interface CascadeItemProps<Item extends CascadeItem = CascadeItem> {
+    column: number;
+    item: Item;
+}
+
+interface CascadeMatch<Item extends CascadeItem = CascadeItem> {
+    path: Item["value"][];
+    items: Item[];
+    from: number;
+    to: number;
+}
+
+const CascadeSelect: PartComponent<"div", CascadeSelectSimpleOptions>
+
+interface CascadeSelectApi<Item extends CascadeItem = CascadeItem, Props = Attrs> {
+    value: Item["value"][] | null;
+    items: Item[];
+    text: string;
+    formValue: string;
+    open: boolean;
+    columns: CascadeColumn<Item>[];
+    searching: boolean;
+    matches: CascadeMatch<Item>[];
+    matchesStatus: "ready" | "loading" | "error";
+    more: string;
+    searchable: boolean;
+    separator: string;
+    placeholder: string;
+    words: Texts["cascadeSelect"];
+    setValue(value: readonly Item["value"][] | null): void;
+    clear(): void;
+    setOpen(open: boolean): void;
+    focus(): void;
+    format(items: readonly Item[]): string;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getControlProps(): Props;
+    getTriggerProps(): Props;
+    getValueTextProps(): Props;
+    getClearTriggerProps(): Props;
+    getPositionerProps(): Props;
+    getContentProps(): Props;
+    getSearchProps(): Props;
+    getBackTriggerProps(): Props;
+    getColumnProps(column: number): Props;
+    getColumnStatusProps(column: number): Props;
+    getRetryTriggerProps(column: number): Props;
+    getItemProps(props: CascadeItemProps<Item>): Props;
+    getItemTextProps(props: CascadeItemProps<Item>): Props;
+    getItemIndicatorProps(props: CascadeItemProps<Item>): Props;
+    getItemMoreProps(props: CascadeItemProps<Item>): Props;
+    getMatchListProps(): Props;
+    getMatchProps(index: number): Props;
+    getEmptyProps(): Props;
+    getHiddenSelectProps(): Props;
+}
+
+const CascadeSelectBackTrigger: PartComponent<"button">
+
+type CascadeSelectBackTriggerProps = PartProps<"button">;
+
+const CascadeSelectClearTrigger: PartComponent<"button">
+
+type CascadeSelectClearTriggerProps = PartProps<"button">;
+
+const CascadeSelectColumn: PartComponent<"div", CascadeSelectColumnOptions>
+
+interface CascadeSelectColumnOptions {
+    column: number;
+}
+
+type CascadeSelectColumnProps = PartProps<"div", CascadeSelectColumnOptions>;
+
+const CascadeSelectColumnStatus: PartComponent<"div", CascadeSelectColumnOptions>
+
+type CascadeSelectColumnStatusProps = PartProps<"div", CascadeSelectColumnOptions>;
+
+const CascadeSelectContent: PartComponent<"div", PopupContentOptions>
+
+type CascadeSelectContentProps = PartProps<"div", PopupContentOptions>;
+
+const CascadeSelectControl: PartComponent<"div">
+
+type CascadeSelectControlProps = PartProps<"div">;
+
+const CascadeSelectEmpty: PartComponent<"div">
+
+type CascadeSelectEmptyProps = PartProps<"div">;
+
+const CascadeSelectItem: PartComponent<"div", CascadeSelectItemOptions>
+
+type CascadeSelectItemOptions = CascadeItemProps;
+
+type CascadeSelectItemProps = PartProps<"div", CascadeSelectItemOptions>;
+
+const CascadeSelectLabel: PartComponent<"label">
+
+type CascadeSelectLabelProps = PartProps<"label">;
+
+const CascadeSelectMatch: PartComponent<"div", CascadeSelectMatchOptions>
+
+const CascadeSelectMatchList: PartComponent<"div">
+
+type CascadeSelectMatchListProps = PartProps<"div">;
+
+interface CascadeSelectMatchOptions {
+    index: number;
+}
+
+type CascadeSelectMatchProps = PartProps<"div", CascadeSelectMatchOptions>;
+
+interface CascadeSelectOptions<Item extends CascadeItem = CascadeItem> extends Omit<CascadeSelectOptions<Item>, "readOnly"> {
+    readonly?: boolean | undefined;
+}
+
+type CascadeSelectProps<Item extends CascadeItem = CascadeItem> = PartProps<"div", CascadeSelectSimpleOptions<Item>>;
+
+const CascadeSelectRetryTrigger: PartComponent<"button", CascadeSelectColumnOptions>
+
+type CascadeSelectRetryTriggerProps = PartProps<"button", CascadeSelectColumnOptions>;
+
+const CascadeSelectRoot: PartComponent<"div", CascadeSelectRootOptions>
+
+interface CascadeSelectRootOptions<Item extends CascadeItem = CascadeItem> extends Omit<CascadeSelectOptions<Item>, "value">, GivenApi<UseCascadeSelectReturn<Item>> {
+    modelValue?: readonly Item["value"][] | null | undefined;
+    "onUpdate:modelValue"?: ((value: Item["value"][] | null, details: {
+        items: Item[];
+    }) => void) | undefined;
+    "onUpdate:open"?: ((open: boolean) => void) | undefined;
+}
+
+type CascadeSelectRootProps = PartProps<"div", CascadeSelectRootOptions>;
+
+const CascadeSelectSearch: PartComponent<"input">
+
+type CascadeSelectSearchProps = PartProps<"input">;
+
+interface CascadeSelectSimpleOptions<Item extends CascadeItem = CascadeItem> extends CascadeSelectRootOptions<Item> {
+    label?: string | undefined;
+}
+
+const CascadeSelectTrigger: PartComponent<"button">
+
+type CascadeSelectTriggerProps = PartProps<"button">;
+
+const CascadeSelectValueText: PartComponent<"span">
+
+type CascadeSelectValueTextProps = PartProps<"span">;
+
+function useCascadeSelect<Item extends CascadeItem = CascadeItem>(options: MaybeRefOrGetter<UseCascadeSelectOptions<Item>>): UseCascadeSelectReturn<Item>;
+
+interface UseCascadeSelectOptions<Item extends CascadeItem = CascadeItem> extends CascadeSelectOptions<Item> {
+    onValueChange?: ((value: Item["value"][] | null, details: {
+        items: Item[];
+    }) => void) | undefined;
+    onOpenChange?: ((open: boolean) => void) | undefined;
+}
+
+type UseCascadeSelectReturn<Item extends CascadeItem = CascadeItem> = ComputedRef<CascadeSelectApi<Item, HTMLAttributes>>;
+
 // @shapeon/vue/checkbox
 
 const Checkbox: PartComponent<"label", CheckboxRootOptions, CheckboxSlots>
@@ -2904,6 +3079,17 @@ interface Texts {
         item: (index: number, count: number) => string;
         autoplayStart: string;
         autoplayStop: string;
+    };
+    cascadeSelect: {
+        placeholder: string;
+        back: string;
+        loading: string;
+        empty: string;
+        search: string;
+        clear: string;
+        error: string;
+        retry: string;
+        more: string;
     };
     timeInput: {
         list: string;
