@@ -44,6 +44,14 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2026-12-30: a forced click on a disabled cascade item landed before its panel was placed
+
+- **Where:** `cascades.spec.ts:87` "with the pointer, a branch opens its level and a last item is chosen", `react-chromium`, in the full push run of the SEO branch. The run before it, on the same code, passed. Copies in `.shapeon-failures/2026-12-30-seo-push/`.
+- **Seen:** `locator.click: Element is outside of the viewport`, for the disabled "Xorazm" after the select was opened a second time, with `force: true`.
+- **Status:** Fixed (in the test).
+- **Cause:** until Zag has placed a popup, its positioner stands at `translate3d(0, -100vh, 0)`, out of the screen. A forced click does not wait for the element to be stable or visible, so a click right after opening can land in that moment. Logged in the page, on the second opening: right after it, the positioner was `matrix(1, 0, 0, 1, 0, -720)` and the item at -8860 px; 500 ms later it was placed and the item at 446 px. The Select's test of a disabled item already waits for it to be in view before its forced click; this test did not.
+- **Fix:** the test waits for the item to be in view before the forced click. The spec passed 240 of 240 runs (5 on every project). The other forced clicks in popups wait already: for the item to be in view, the menu to be next to its button, or a hover.
+
 ### 2026-12-29: GitHub refused the push of the SEO branch
 
 - **Where:** `git push` over HTTPS of `docs/seo`, after the full push tests passed (685 s).
