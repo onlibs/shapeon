@@ -2425,9 +2425,15 @@ type UseSelectReturn<Item extends ItemData = ItemData> = ComputedRef<SelectApi<I
 
 // @shapeon/vue/skeleton
 
-const Skeleton: PartComponent<"span">
+const Skeleton: PartComponent<"span", SkeletonOptions>
 
-type SkeletonProps = PartProps<"span">;
+type SkeletonAnimation = "pulse" | "wave" | "shimmer" | "breathe" | "none";
+
+interface SkeletonOptions {
+    animation?: SkeletonAnimation | undefined;
+}
+
+type SkeletonProps = PartProps<"span", SkeletonOptions>;
 
 // @shapeon/vue/slider
 

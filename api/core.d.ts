@@ -1678,6 +1678,10 @@ interface SelectOptions<Item extends ItemData = ItemData> extends ControlOptions
 
 type SelectPlacement = "top" | "top-start" | "top-end" | "bottom" | "bottom-start" | "bottom-end";
 
+function skeletonAnimation(animation: unknown): SkeletonAnimation | undefined;
+
+type SkeletonAnimation = "pulse" | "wave" | "shimmer" | "breathe" | "none";
+
 interface SliderApi<Props = Attrs> {
     value: SliderValue;
     values: number[];

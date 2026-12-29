@@ -29,7 +29,11 @@ function sourceAliases(): { find: string; replacement: string }[] {
 export default defineConfig({
   resolve: { alias: sourceAliases() },
   test: {
-    include: ['packages/*/src/**/*.test.{ts,tsx}', 'scripts/*.test.mjs'],
+    include: [
+      'packages/*/src/**/*.test.{ts,tsx}',
+      'scripts/*.test.mjs',
+      'docs/configurators/*.test.ts',
+    ],
     environment: 'jsdom',
   },
 })

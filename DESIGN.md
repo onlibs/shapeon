@@ -292,6 +292,7 @@ Docs yozish qoidalari:
 6. Sahifada faqat bor narsa yoziladi. Hali yo'q narsa faqat roadmap'da turadi.
 7. Yangi komponent o'z sahifasi bilan, o'sha PR'da keladi. API o'zgarsa, sahifa ham o'sha PR'da yangilanadi. Relizlar sahifasi har versiyada nima chiqqanini yozadi.
 8. Siniq havola yoki yo'q anchor bo'lsa, build yiqiladi. `llms.txt` va `llms-full.txt` har build'da sahifalardan qayta yig'iladi.
+9. Ko'rinishi yoki xatti-harakati prop'lar yoki kit o'zgaruvchilari bilan sozlanadigan komponent sahifasida `Configurator` bo'ladi: jonli ko'rinish, boshqaruvlar (Shapeon'ning o'z komponentlari) va kod: o'quvchi tanlagan framework uchun va CSS, faqat asl qiymatdan farq qilgani bilan. Sxemasi `docs/configurators/<nom>.ts` da; test uning har bir prop'i API hisobotida, har bir o'zgaruvchisi kit'da borligini tekshiradi, shunda configurator komponentdan uzilib qolmaydi. Yangi komponent o'z sxemasi bilan keladi, kerak bo'lmasa, PR'da nima uchun kerak emasligi yoziladi.
 
 MCP (`list_components`, `get_component`, `get_tokens`, `search_docs`) 1.0 dan oldin, `llms.txt`dan keyin.
 

@@ -224,7 +224,7 @@
   {
     "name": "react: everything",
     "path": "packages/react/dist/*.js",
-    "limit": "176.27 kB",
+    "limit": "176.41 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -357,6 +357,6 @@
     "name": "kit/kit.css",
     "path": "packages/kit/dist/kit.css",
     "rolldown": false,
-    "limit": "11.42 kB"
+    "limit": "12.18 kB"
   }
 ]

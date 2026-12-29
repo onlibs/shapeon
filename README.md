@@ -38,7 +38,7 @@ pnpm check     # lint, types, unit tests, build, API report, sizes
 pnpm e2e       # Chromium, Firefox, WebKit, and React 18
 pnpm e2e:ssr   # built Next.js and Nuxt apps
 pnpm pack:smoke   # after pnpm build: the packages as npm gets them, installed and loaded in Node
-pnpm --filter docs dev   # the docs at http://localhost:5184
+pnpm --filter docs dev   # the docs at http://localhost:5185
 ```
 
 Before each push, `git push` runs `pnpm check` and the docs build; a push of docs alone runs the docs build. `SHAPEON_PUSH_TESTS=full git push` also runs the browser tests and the server rendering tests here, `SHAPEON_PUSH_TESTS=quiet git push` the same gently (two browsers at a time, at the lowest priority) for a busy computer, and `git push --no-verify` nothing. With the browser tests, on a Mac the computer and its display stay awake while they run, and a push from a locked screen stops at once (WebKit cannot click then). CI runs `pnpm check` and the docs build on every pull request; the browser tests (Chromium, Firefox, WebKit, React 18, and the built Next.js and Nuxt apps) run before the push, and in CI only by hand (Actions, CI, Run workflow).

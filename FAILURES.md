@@ -8,6 +8,12 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Open
 
+### 2026-12-29: "ENOTDIR" in the log of the Nuxt build
+
+- **Where:** `examples/nuxt` build, in every full push run (seen in two runs that passed).
+- **Seen:** `Error: ENOTDIR: not a directory, open '…/unimport/dist/chunks/detect-oxc.mjs/package.json'`, with a stack through `mlly` and `local-pkg`. The build goes on and ends with "Build complete"; no test fails.
+- **Status:** Cause found, not ours to fix: Nuxt's `unimport` asks `local-pkg` whether `oxc` is installed, and `mlly` reads a file as if it were a folder; the error is caught and only logged.
+
 ### 2026-12-29: WebKit, a tooltip did not open in the axe test
 
 - **Where:** `playground/tests/quality.spec.ts:4` "axe finds nothing, closed and open", `react-webkit`. The run had `times`, `parity`, `quality` and `kit` specs on all projects, default workers, the first run after the TimeInput changes.
@@ -37,6 +43,14 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 - **Known:** it is older than the Carousel: with the Carousel section taken off the page it still came, at the table tests.
 
 ## Closed
+
+### 2026-12-29: the SSR tests could not start, in a push run
+
+- **Where:** the full push run of the Skeleton branch, after 1076 browser and 195 React 18 tests passed: `pnpm e2e:ssr`.
+- **Seen:** `Error: http://localhost:5184/ is already used, make sure that nothing is running on the port/url`.
+- **Status:** Fixed.
+- **Cause:** the docs dev server ran on 5184 (`docs/package.json`), the port of the Nuxt app in `playwright.ssr.config.ts`. Anyone who keeps the docs open while pushing hits it.
+- **Fix:** the docs serve on 5185, a port nothing else uses (the playground 5180, the e2e servers 5181 and 5182, Next 5183, Nuxt 5184).
 
 ### 2026-12-29: 26 timeouts in WebKit, in a push run
 
