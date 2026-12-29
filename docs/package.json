@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node scripts/props.mjs && vitepress dev --port 5184",
+    "dev": "node scripts/props.mjs && vitepress dev --port 5185",
     "build": "node scripts/props.mjs && vitepress build && node scripts/anchors.mjs && node scripts/llms.mjs",
-    "preview": "vitepress preview --port 5184",
+    "preview": "vitepress preview --port 5185",
     "typecheck": "vue-tsc --noEmit"
   },
   "dependencies": {
