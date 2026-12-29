@@ -1,10 +1,14 @@
-// What a configurator of a component page shows: controls for its props and the kit's CSS
-// variables, and the code that gives the look chosen, for each framework and for CSS. Only what
-// differs from the defaults is written, so the code is what an app has to add.
+// What a configurator of a docs page shows: controls for a component's props, its look
+// attributes and the kit's CSS variables, and the code that gives the look chosen, for each
+// framework and for CSS. Only what differs from the defaults is written, so the code is what an
+// app has to add. A schema with no component tunes the whole page: the kit's theme.
 import frameworks from '../../frameworks.json'
 
-/** Where a control's value goes: a prop of the component, or a CSS variable of the kit. */
-export type Target = { prop: string } | { cssVar: string; unit?: string }
+/**
+ * Where a control's value goes: a prop of the component, an attribute the kit reads (on the
+ * component, or on `<html>` for the page), or a CSS variable of the kit.
+ */
+export type Target = { prop: string } | { attr: string } | { cssVar: string; unit?: string }
 
 interface Base<Value> {
   /** A key of the values, unique in the schema. */
@@ -15,25 +19,49 @@ interface Base<Value> {
   target: Target
 }
 
+/** A choice: the value itself, or a value with the words that the control shows for it. */
+export type Option = string | { value: string; label: string }
+
 export type Control =
-  | (Base<string> & { kind: 'select'; options: readonly string[] })
+  | (Base<string> & { kind: 'select'; options: readonly Option[] })
   | (Base<number> & { kind: 'range'; min: number; max: number; step: number })
   | (Base<boolean> & { kind: 'switch' })
 
 export type Value = string | number | boolean
 export type Values = Record<string, Value>
 
-export interface ConfiguratorSchema {
+/** A component's look: its props and attributes, and its variables under a class of the app. */
+export interface ComponentSchema {
   /** The component, as it is imported: `Skeleton`. */
   component: string
   /** Its entry point: `skeleton` for `@shapeon/react/skeleton`. */
   from: string
   controls: readonly Control[]
-  /** The class that carries the CSS variables, without its dot: `loading`. */
+  /** The class that carries the CSS variables, without its dot. */
   className: string
   /** Attributes written as they are on the component in the code, such as a size. */
   fixed?: Readonly<Record<string, string>>
+  /** What the component holds in the code, such as a button's words. */
+  children?: string
 }
+
+/** The whole page's theme: attributes on `<html>`, tokens under `:root`. */
+export interface PageSchema {
+  component?: undefined
+  from?: undefined
+  controls: readonly Control[]
+  className?: undefined
+  fixed?: undefined
+  children?: undefined
+}
+
+export type ConfiguratorSchema = ComponentSchema | PageSchema
+
+/** The value of an option, and the words of the control for it. */
+export const optionValue = (option: Option): string =>
+  typeof option === 'string' ? option : option.value
+export const optionLabel = (option: Option): string =>
+  typeof option === 'string' ? option : option.label
 
 /** The values a configurator starts with. */
 export function defaults(schema: ConfiguratorSchema): Values {
@@ -48,6 +76,8 @@ export function changed(schema: ConfiguratorSchema, values: Values): Control[] {
 }
 
 const isProp = (target: Target): target is { prop: string } => 'prop' in target
+const isAttr = (target: Target): target is { attr: string } => 'attr' in target
+const isVar = (target: Target): target is { cssVar: string; unit?: string } => 'cssVar' in target
 
 /** The props of the preview: every prop control, defaults too. */
 export function previewProps(schema: ConfiguratorSchema, values: Values): Values {
@@ -57,14 +87,38 @@ export function previewProps(schema: ConfiguratorSchema, values: Values): Values
   return props
 }
 
+/** The attributes that differ from the defaults: the kit's default needs none. */
+export function previewAttrs(schema: ConfiguratorSchema, values: Values): Record<string, string> {
+  const attrs: Record<string, string> = {}
+  for (const control of changed(schema, values))
+    if (isAttr(control.target)) attrs[control.target.attr] = String(values[control.name])
+  return attrs
+}
+
 const cssValue = (value: Value, unit = '') => `${value}${unit}`
+
+/**
+ * The attributes of the element around a page's preview: every attribute control with its value,
+ * the default too, so the preview shows the kit's own look (not the docs' theme), and so the kit
+ * declares its derived tokens there again (`--shapeon-radius-control` from `--shapeon-radius-md`):
+ * a token set on the element then works as it does on `:root`. A value the kit has no rule for,
+ * such as the mode `page`, only does that.
+ */
+export function stageAttrs(schema: ConfiguratorSchema, values: Values): Record<string, string> {
+  if (schema.component) return {}
+  const attrs: Record<string, string> = {}
+  for (const control of schema.controls)
+    if (isAttr(control.target))
+      attrs[control.target.attr] = String(values[control.name] ?? control.default)
+  return attrs
+}
 
 /** The CSS variables that differ from the defaults, as a style for the preview. */
 export function previewStyle(schema: ConfiguratorSchema, values: Values): Record<string, string> {
   const style: Record<string, string> = {}
   for (const control of changed(schema, values)) {
     const { target } = control
-    if (!isProp(target)) style[target.cssVar] = cssValue(values[control.name] as Value, target.unit)
+    if (isVar(target)) style[target.cssVar] = cssValue(values[control.name] as Value, target.unit)
   }
   return style
 }
@@ -88,39 +142,45 @@ function vueProp(name: string, value: Value): string {
 const packageOf = (framework: string) =>
   frameworks.find((item) => item.key === framework)?.package ?? `@shapeon/${framework}`
 
-/** The code of one framework: the import and the component with the props that differ. */
+/** The code of one framework: the import and the component with what differs. */
 export function frameworkCode(
   framework: string,
   schema: ConfiguratorSchema,
   values: Values,
 ): string {
+  const { component } = schema
+  if (!component) return ''
   const vue = framework === 'vue'
   const props = changed(schema, values).flatMap((control) =>
     isProp(control.target) ? [[control.target.prop, values[control.name] as Value] as const] : [],
   )
-  const hasCss = changed(schema, values).some((control) => !isProp(control.target))
+  const hasCss = Object.keys(previewStyle(schema, values)).length > 0
   const attrs = [
     ...(hasCss ? [`${vue ? 'class' : 'className'}="${schema.className}"`] : []),
     ...Object.entries(schema.fixed ?? {}).map(
       ([name, value]) => `${name}=${JSON.stringify(value)}`,
     ),
+    ...Object.entries(previewAttrs(schema, values)).map(
+      ([name, value]) => `${name}=${JSON.stringify(value)}`,
+    ),
     ...props.map(([name, value]) => (vue ? vueProp(name, value) : jsxProp(name, value))),
   ]
-  const tag = `<${[schema.component, ...attrs].join(' ')} />`
+  const open = [component, ...attrs].join(' ')
+  const tag = schema.children ? `<${open}>${schema.children}</${component}>` : `<${open} />`
   const from = `${packageOf(framework)}/${schema.from}`
   // A whole component in each framework: pasted into a file of its own, it draws the look.
   if (!vue)
     return [
-      `import { ${schema.component} } from '${from}'`,
+      `import { ${component} } from '${from}'`,
       '',
-      `export function ${schema.component}Example() {`,
+      `export function ${component}Example() {`,
       `  return ${tag}`,
       '}',
       '',
     ].join('\n')
   return [
     '<script setup lang="ts">',
-    `import { ${schema.component} } from '${from}'`,
+    `import { ${component} } from '${from}'`,
     '</script>',
     '',
     '<template>',
@@ -130,10 +190,20 @@ export function frameworkCode(
   ].join('\n')
 }
 
+/** For the page's theme: the attributes on `<html>`, or an empty text when none differs. */
+export function htmlCode(schema: ConfiguratorSchema, values: Values): string {
+  if (schema.component) return ''
+  const attrs = Object.entries(previewAttrs(schema, values)).map(
+    ([name, value]) => ` ${name}=${JSON.stringify(value)}`,
+  )
+  return attrs.length ? `<html${attrs.join('')}>\n` : ''
+}
+
 /** The CSS for the variables that differ, or an empty text when none does. */
 export function cssCode(schema: ConfiguratorSchema, values: Values): string {
   const lines = Object.entries(previewStyle(schema, values)).map(
     ([name, value]) => `  ${name}: ${value};`,
   )
-  return lines.length ? `.${schema.className} {\n${lines.join('\n')}\n}\n` : ''
+  const selector = schema.component ? `.${schema.className}` : ':root'
+  return lines.length ? `${selector} {\n${lines.join('\n')}\n}\n` : ''
 }

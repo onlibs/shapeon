@@ -2,6 +2,11 @@
 description: A button that keeps focus while its work runs and cannot be pressed twice. Renders <button type="button">, or a link with as.
 ---
 
+<script setup>
+import { Button } from '@shapeon/vue/button'
+import { button } from '../configurators/button'
+</script>
+
 # Button
 
 A button that cannot be pressed twice while its work runs.
@@ -21,6 +26,14 @@ A button that cannot be pressed twice while its work runs.
 Use `Button` for an action: save, send, open. For going to another page, use a link; when it must look like a button, render the button as the link with `as` (see [Links](#links)).
 
 ## Examples
+
+### Kind, size and shape
+
+The kit draws a button's kind and size from attributes, `data-variant` and `data-size`, and its shape from CSS variables. Choose them here, and copy the code: only what differs from the defaults is written.
+
+<Configurator :schema="button" v-slot="{ props, attrs, style }">
+  <Button v-bind="{ ...props, ...attrs }" :style="style">Save</Button>
+</Configurator>
 
 ### Loading
 

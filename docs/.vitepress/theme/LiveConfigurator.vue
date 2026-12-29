@@ -1,7 +1,8 @@
 <script setup lang="ts">
-// A live look of a component with controls for its props and the kit's CSS variables, and the
-// code that gives that look: in the framework the reader chose, and the CSS. The controls are
-// Shapeon's own components.
+// A live look of a component with controls for its props, its look attributes and the kit's CSS
+// variables, and the code that gives that look: in the framework the reader chose, and the CSS.
+// With no component, it tunes the kit's theme: the code is the attributes of <html> and CSS. The
+// controls are Shapeon's own components.
 import { Button } from '@shapeon/vue/button'
 import { Field } from '@shapeon/vue/field'
 import { Select } from '@shapeon/vue/select'
@@ -14,8 +15,13 @@ import {
   cssCode,
   defaults,
   frameworkCode,
+  htmlCode,
+  optionLabel,
+  optionValue,
+  previewAttrs,
   previewProps,
   previewStyle,
+  stageAttrs,
   type Value,
 } from './configurator'
 import { FRAMEWORKS, framework, setFramework } from './framework'
@@ -36,7 +42,11 @@ const reset = () => Object.assign(values, defaults(schema))
 
 const props = computed(() => previewProps(schema, values))
 const style = computed(() => previewStyle(schema, values))
-const code = computed(() => frameworkCode(framework.value, schema, values))
+const attrs = computed(() => previewAttrs(schema, values))
+const page = computed(() => stageAttrs(schema, values))
+const code = computed(() =>
+  schema.component ? frameworkCode(framework.value, schema, values) : htmlCode(schema, values),
+)
 const css = computed(() => cssCode(schema, values))
 
 /** What the last press of a copy button did, for a moment: `code`, `css`, or that it failed. */
@@ -58,14 +68,18 @@ const label = (what: 'code' | 'css') =>
   copied.value === what ? 'Copied' : copied.value === `${what}-failed` ? 'Not copied' : 'Copy'
 const itemsOf = (control: Control) =>
   control.kind === 'select'
-    ? control.options.map((option) => ({ value: option, label: option }))
+    ? control.options.map((option) => ({ value: optionValue(option), label: optionLabel(option) }))
     : []
 </script>
 
 <template>
   <div class="configurator vp-raw" role="group" aria-label="Configurator">
     <div class="stage">
-      <slot :props="props" :style="style" />
+      <!-- The page's theme: the attributes and tokens on an element around the preview. -->
+      <div v-if="!schema.component" class="page" v-bind="page" :style="style">
+        <slot :props="props" :style="{}" :attrs="{}" />
+      </div>
+      <slot v-else :props="props" :style="style" :attrs="attrs" />
     </div>
     <div class="controls">
       <template v-for="control in schema.controls" :key="control.name">
@@ -97,8 +111,10 @@ const itemsOf = (control: Control) =>
       <Button data-size="sm" class="reset" @click="reset">Reset</Button>
     </div>
     <div class="code">
-      <div class="bar">
-        <div class="tabs" role="group" aria-label="Framework">
+      <p v-if="!code && !css" class="empty">The kit's own look: change a control, and its code shows here.</p>
+      <div v-if="schema.component || code" class="bar">
+        <span v-if="!schema.component" class="name">HTML</span>
+        <div v-else class="tabs" role="group" aria-label="Framework">
           <button
             v-for="item in FRAMEWORKS"
             :key="item.key"
@@ -113,7 +129,7 @@ const itemsOf = (control: Control) =>
           {{ label('code') }}<span class="sr-only"> the code</span>
         </Button>
       </div>
-      <pre><code>{{ code }}</code></pre>
+      <pre v-if="code"><code>{{ code }}</code></pre>
       <template v-if="css">
         <div class="bar">
           <span class="name">CSS</span>
@@ -141,8 +157,25 @@ const itemsOf = (control: Control) =>
   overflow: hidden;
 }
 .stage {
+  display: grid;
+  place-items: center;
   padding: 24px;
   min-width: 0;
+}
+.stage > :deep(*) {
+  inline-size: 100%;
+  max-inline-size: 420px;
+}
+.stage > :deep([data-shapeon~="button"]) {
+  inline-size: auto;
+}
+/* No box of its own: the preview inside lays out in the stage, and inherits from it. */
+.page {
+  display: contents;
+}
+.page > :deep(*) {
+  inline-size: 100%;
+  max-inline-size: 420px;
 }
 .controls {
   display: grid;
@@ -199,6 +232,12 @@ pre {
   font-family: var(--vp-font-family-mono);
   font-size: 13px;
   line-height: 1.6;
+}
+.empty {
+  margin: 0;
+  padding: 14px 20px;
+  font-size: 13px;
+  color: var(--vp-c-text-2);
 }
 .sr-only {
   position: absolute;
