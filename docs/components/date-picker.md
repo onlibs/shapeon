@@ -2,6 +2,12 @@
 description: Choose a day, or a range of days, by typing it or from a calendar. The value and the form get ISO dates, the same day in every time zone; the text on screen follows the locale.
 ---
 
+<script setup>
+import { DatePicker } from '@shapeon/vue/date-picker'
+import { datePicker } from '../configurators/date-picker'
+import FreshPreview from '../configurators/FreshPreview.vue'
+</script>
+
 # DatePicker
 
 Choose a day by typing it or from a calendar. `DateRangePicker` chooses a range of days.
@@ -21,6 +27,14 @@ Choose a day by typing it or from a calendar. `DateRangePicker` chooses a range 
 Use `DatePicker` for a day near today, or one that people pick by looking at a calendar: a delivery, a booking, a deadline. For a day that people know by heart, such as a birthday, the calendar is not needed, but typing still works: the input takes the whole date.
 
 ## Examples
+
+### Try the options
+
+Choose the shape of a date, the first day of a week and how the calendar opens, and copy the code: only what differs from the defaults is written. Uzbek and Russian come with the texts of the language, which carry their own months and days: see [Dates in every browser](../guide/texts#dates-in-every-browser).
+
+<Configurator :schema="datePicker" v-slot="{ props, style }">
+  <FreshPreview :of="DatePicker" label="Delivery" v-bind="props" :style="style" />
+</Configurator>
 
 ### The value
 

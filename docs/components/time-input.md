@@ -2,6 +2,12 @@
 description: A time typed in its parts, 14:30 or 02:30 PM, with a list of times to choose from. The value and the form get the time as 14:30; the text on screen follows the locale.
 ---
 
+<script setup>
+import { TimeInput } from '@shapeon/vue/time-input'
+import { timeInput } from '../configurators/time-input'
+import FreshPreview from '../configurators/FreshPreview.vue'
+</script>
+
 # TimeInput
 
 A time of day typed in its parts, with a list of times to choose from.
@@ -21,6 +27,14 @@ A time of day typed in its parts, with a list of times to choose from.
 Use `TimeInput` for a time of day: opening hours, a delivery slot, an alarm. For a day, use [DatePicker](./date-picker); for a day and a time, put the two [side by side](#a-day-and-a-time). For a number of minutes, use [NumberInput](./number-input).
 
 ## Examples
+
+### Try the options
+
+Choose the clock, the seconds, a list of times and its step, and copy the code: only what differs from the defaults is written.
+
+<Configurator :schema="timeInput" v-slot="{ props, style }">
+  <FreshPreview :of="TimeInput" aria-label="Start" v-bind="props" :style="style" />
+</Configurator>
 
 ### The value
 

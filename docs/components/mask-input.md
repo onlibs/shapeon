@@ -2,6 +2,12 @@
 description: Text in a fixed shape, such as a phone or a card number. The value and the form get only the typed characters; an unfinished mask stops the form.
 ---
 
+<script setup>
+import { MaskInput } from '@shapeon/vue/mask-input'
+import { maskInput } from '../configurators/mask-input'
+import FreshPreview from '../configurators/FreshPreview.vue'
+</script>
+
 # MaskInput
 
 Text in a fixed shape: a phone, a card number, a document number.
@@ -21,6 +27,14 @@ Text in a fixed shape: a phone, a card number, a document number.
 Use `MaskInput` when every value has the same shape and the signs between the characters are always the same. For an amount, use [NumberInput](./number-input). For a short code in boxes, use [PinInput](./pin-input).
 
 ## Examples
+
+### Try the options
+
+Choose a mask and type into it, and copy the code: the mask is always written, the rest only where it differs from the defaults.
+
+<Configurator :schema="maskInput" v-slot="{ props, style }">
+  <FreshPreview :of="MaskInput" aria-label="Number" v-bind="props" :style="style" />
+</Configurator>
 
 ### The mask
 
