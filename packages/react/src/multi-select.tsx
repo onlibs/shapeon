@@ -235,7 +235,7 @@ export const MultiSelectContent: PartComponent<'div', MultiSelectContentOptions>
   /* @__PURE__ */ definePart<'div', MultiSelectContentOptions>(
     'MultiSelectContent',
     (props, ref) => {
-      const { select, items } = useMultiSelectContext('MultiSelectContent')
+      const { select } = useMultiSelectContext('MultiSelectContent')
       return usePopup(
         select.open,
         props,

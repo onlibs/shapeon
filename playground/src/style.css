@@ -254,6 +254,7 @@ output {
 }
 @media (prefers-reduced-motion: reduce) {
   [data-shapeon] {
+    /* biome-ignore lint/complexity/noImportantStyles: no animation at all where motion is reduced, whatever set it */
     animation: none !important;
   }
 }

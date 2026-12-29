@@ -335,7 +335,7 @@ export type MultiSelectContentProps = PartProps<'div', MultiSelectContentOptions
 /** The list. On the page only while it is open. Without a slot it shows every item. */
 export const MultiSelectContent: PartComponent<'div', MultiSelectContentOptions> =
   /* @__PURE__ */ define('MultiSelectContent', popupContentProps, [], (props, { attrs, slots }) => {
-    const { select, items } = useMultiSelectContext('MultiSelectContent')
+    const { select } = useMultiSelectContext('MultiSelectContent')
     return usePopup(
       () => select.value.open,
       props,
