@@ -2,6 +2,11 @@
 description: Slides that scroll with the browser's own scroll snapping, such as banners, a row of cards or the photos of a product with thumbnails. Infinite or rewinding loops, autoplay that stops for the user, and a row out to the screen's edges with faded sides.
 ---
 
+<script setup>
+import { carousel } from '../configurators/carousel'
+import CarouselPreview from '../configurators/CarouselPreview.vue'
+</script>
+
 # Carousel
 
 Slides that scroll: banners, a row of cards, the photos of a product.
@@ -25,6 +30,14 @@ Use `Carousel` for things of one kind that do not all fit and are fine to see a 
 The slides are a row that the browser scrolls, with its own scroll snapping: a finger swipes it, a trackpad scrolls it, and it works before the scripts have loaded. The arrows, the indicators and the keys move it a page at a time.
 
 ## Examples
+
+### Try the options
+
+Choose how many slides, how it goes round and how it looks, and copy the code: only what differs from the defaults is written.
+
+<Configurator :schema="carousel" v-slot="{ props, attrs, style }">
+  <CarouselPreview v-bind="{ ...props, ...attrs }" :style="style" />
+</Configurator>
 
 ### A row of cards
 
