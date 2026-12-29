@@ -20,12 +20,15 @@ import {
 } from '../.vitepress/theme/configurator'
 import { button } from './button'
 import { carousel } from './carousel'
+import { datePicker } from './date-picker'
+import { maskInput } from './mask-input'
 import { numberInput } from './number-input'
 import { pinInput } from './pin-input'
 import { ratingGroup } from './rating-group'
 import { skeleton } from './skeleton'
 import { slider } from './slider'
 import { theme } from './theme'
+import { timeInput } from './time-input'
 import { toast } from './toast'
 
 const root = join(import.meta.dirname, '..', '..')
@@ -235,6 +238,18 @@ describe('lists and options', () => {
     )
   })
 
+  it('a prop the component needs is written at its default too', () => {
+    const values = defaults(maskInput)
+    expect(changed(maskInput, values)).toEqual([])
+    expect(previewProps(maskInput, values)).toEqual({ mask: '+998 (##) ###-##-##' })
+    expect(frameworkCode('react', maskInput, values)).toContain(
+      '<MaskInput aria-label="Number" mask="+998 (##) ###-##-##" />',
+    )
+    expect(frameworkCode('vue', maskInput, { ...values, mask: '## A ### AA' })).toContain(
+      '<MaskInput aria-label="Number" mask="## A ### AA" />',
+    )
+  })
+
   it('`readOnly` is `readonly` in Vue, in the code and in the preview', () => {
     const rating = { ...defaults(ratingGroup), readOnly: true }
     expect(previewProps(ratingGroup, rating)).toEqual({ readonly: true })
@@ -324,29 +339,103 @@ describe('every configurator of the docs', () => {
     })
     return [found[2], ...bodies].join('\n')
   }
+  /**
+   * A type or an interface as it is written, from its name at the start of a line (not an
+   * import) to its end. Comments and texts are skipped, so a brace in them counts for nothing.
+   */
+  const declarationOf = (report: string, name: string): string => {
+    const found = new RegExp(`^(?:export )?(?:declare )?(type|interface) ${name}\\b`, 'm').exec(
+      report,
+    )
+    if (!found) return ''
+    const start = found.index
+    const block = found[1] === 'interface'
+    let depth = 0
+    for (let at = start; at < report.length; at++) {
+      const char = report[at] as string
+      const two = report.slice(at, at + 2)
+      // To the end of a comment, or of the text if it has none.
+      const past = (end: string) => {
+        const found = report.indexOf(end, at + 2)
+        return found < 0 ? report.length : found + end.length - 1
+      }
+      if (two === '//') at = past('\n')
+      else if (two === '/*') at = past('*/')
+      else if ('\'"`'.includes(char)) {
+        let end = at + 1
+        while (end < report.length && report[end] !== char) end += report[end] === '\\' ? 2 : 1
+        at = end
+      } else if ('{<('.includes(char)) depth++
+      else if ('})'.includes(char) || (char === '>' && report[at - 1] !== '=')) {
+        depth--
+        if (block && char === '}' && depth === 0) return report.slice(start, at + 1)
+      } else if (!block && char === ';' && depth === 0) return report.slice(start, at + 1)
+    }
+    return ''
+  }
+  /**
+   * The props of a component's own type: what it writes, and the types it is made of. A type the
+   * report leaves out, as it lists exports only (the `SimpleOptions` of a DatePicker), is read
+   * from the adapter's source, that declaration alone.
+   */
+  const propsOf = (
+    report: string,
+    source: string,
+    name: string,
+    seen = new Set<string>(),
+  ): string => {
+    if (seen.has(`props:${name}`)) return ''
+    seen.add(`props:${name}`)
+    const text = declarationOf(report, name) || declarationOf(source, name)
+    // Not the state a hook returns (`GivenApi<UseXReturn>`): that is no prop.
+    const names = new Set(
+      (text.match(/\b[A-Z]\w*/g) ?? []).filter((part) => !/Return$|^GivenApi$/.test(part)),
+    )
+    names.delete(name)
+    const parts = [...names].map(
+      (part) => bodyOf(report, part, seen) || propsOf(report, source, part, seen),
+    )
+    return [text, ...parts].join('\n')
+  }
 
   it.each(schemas)('%s: its props are the component’s, its variables the kit’s', async (file) => {
     const module = (await import(`./${file}`)) as Record<string, ConfiguratorSchema>
     for (const schema of Object.values(module)) {
       const names = schema.controls.map((control) => control.name)
       expect(new Set(names).size, 'names').toBe(names.length)
+      // What the code writes as it is, such as a name: an `aria-` or `data-` attribute, or a
+      // prop of the component in each adapter. A `label` on a component without one is lost.
+      for (const name of Object.keys(schema.fixed ?? {}).filter(
+        (name) => !/^(aria|data)-/.test(name),
+      ))
+        for (const [report, source] of [
+          [reports[0], `packages/react/src/${schema.from}.tsx`],
+          [reports[1], `packages/vue/src/${schema.from}.ts`],
+        ] as const) {
+          const options = bodyOf(report as string, `${schema.component}Options`)
+          const own = propsOf(report as string, read(source), `${schema.component}Props`)
+          expect(`${options}\n${own}`, name).toMatch(new RegExp(`(?:^|[{;])\\s*${name}\\??:`, 'm'))
+        }
       for (const control of schema.controls) {
         const { target } = control
         if ('prop' in target) {
           // In each adapter's report, in the options of the component.
           // Vue under its own name: `readonly`. Or among the props the component adds to its
           // options, such as the marks of a slider.
-          for (const [report, prop] of [
-            [reports[0], target.prop],
-            [reports[1], vueName(target.prop)],
+          for (const [report, prop, source] of [
+            [reports[0], target.prop, `packages/react/src/${schema.from}.tsx`],
+            [reports[1], vueName(target.prop), `packages/vue/src/${schema.from}.ts`],
           ] as const) {
             const options = bodyOf(report as string, `${schema.component}Options`)
             expect(options, `${schema.component}Options`).not.toBe('')
-            const own =
-              (report as string).match(
-                new RegExp(`(?:type|interface) ${schema.component}Props\\b[\\s\\S]*?\\n\\}`),
-              )?.[0] ?? ''
-            expect(`${options}\n${own}`, prop).toMatch(new RegExp(`\\b${prop}\\?:`))
+            const own = propsOf(report as string, read(source), `${schema.component}Props`)
+            // A member, at the start of a line or after `{` or `;`: not a parameter.
+            const member = (optional: string) =>
+              new RegExp(`(?:^|[{;])\\s*${prop}${optional}:`, 'm')
+            expect(`${options}\n${own}`, prop).toMatch(member('\\??'))
+            // A prop the component needs is written at its default too, or the code is wrong.
+            if (member('').test(`${options}\n${own}`))
+              expect(target.always, `${prop}: always`).toBe(true)
           }
         } else if ('attr' in target) {
           // Every value but the default (which is no attribute) is one the kit draws; a switch
@@ -415,12 +504,15 @@ describe('how a configurator reads', () => {
   const schemas: ConfiguratorSchema[] = [
     button,
     carousel,
+    datePicker,
+    maskInput,
     numberInput,
     pinInput,
     ratingGroup,
     skeleton,
     slider,
     theme,
+    timeInput,
     toast,
   ]
 

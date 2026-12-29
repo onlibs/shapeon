@@ -5,12 +5,22 @@
 import frameworks from '../../frameworks.json'
 
 /**
+ * A prop of the component. `as`: a choice that stands for another value. `always`: written at its
+ * default too, for a prop the component cannot do without, such as a mask.
+ */
+export interface PropTarget {
+  prop: string
+  as?: Readonly<Record<string, Literal>>
+  always?: true
+}
+
+/**
  * Where a control's value goes: a prop of the component, an attribute the kit reads (on the
  * component, or on `<html>` for the page; a switch writes it bare), a CSS variable of the kit, or
  * a value only the schema's own code template uses, such as the type of a toast.
  */
 export type Target =
-  | { prop: string; as?: Readonly<Record<string, Literal>> }
+  | PropTarget
   | { attr: string }
   | { cssVar: string; unit?: string }
   | { code: string }
@@ -96,9 +106,7 @@ export function changed(schema: ConfiguratorSchema, values: Values): Control[] {
   )
 }
 
-const isProp = (
-  target: Target,
-): target is { prop: string; as?: Readonly<Record<string, Literal>> } => 'prop' in target
+const isProp = (target: Target): target is PropTarget => 'prop' in target
 
 /** A prop's value: a choice may stand for another value, such as `none` for `false`. */
 const propValue = (control: Control, value: Value): Literal => {
@@ -119,10 +127,19 @@ export const vueName = (prop: string): string => (prop === 'readOnly' ? 'readonl
  */
 export function previewProps(schema: ConfiguratorSchema, values: Values): Record<string, Literal> {
   const props: Record<string, Literal> = {}
-  for (const control of changed(schema, values))
-    if (isProp(control.target))
-      props[vueName(control.target.prop)] = propValue(control, values[control.name] as Value)
+  for (const [prop, value] of written(schema, values)) props[vueName(prop)] = value
   return props
+}
+
+/** The props the code writes, in the order of the controls: those that differ, and `always`. */
+function written(schema: ConfiguratorSchema, values: Values): (readonly [string, Literal])[] {
+  const differ = new Set(changed(schema, values))
+  return schema.controls.flatMap((control) => {
+    const { target } = control
+    return isProp(target) && (target.always || differ.has(control))
+      ? [[target.prop, propValue(control, values[control.name] ?? control.default)] as const]
+      : []
+  })
 }
 
 /** An attribute's value: a switch that is on writes it bare. */
@@ -242,11 +259,7 @@ export function frameworkCode(
   const { component } = schema
   if (!component) return ''
   const vue = framework === 'vue'
-  const props = changed(schema, values).flatMap((control) =>
-    isProp(control.target)
-      ? [[control.target.prop, propValue(control, values[control.name] as Value)] as const]
-      : [],
-  )
+  const props = written(schema, values)
   const hasCss = Object.keys(previewStyle(schema, values)).length > 0
   const attrs = [
     ...(hasCss ? [`${vue ? 'class' : 'className'}="${schema.className}"`] : []),
