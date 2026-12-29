@@ -1512,6 +1512,28 @@
   :where([data-shapeon~="slider-marker"][dir="rtl"]) {
     translate: 50% 0;
   }
+  /*
+   * Upright: the marks stand beside the track, as long as it, each beside its value; the label
+   * and the written value take the whole width, above and below. The engine places the marks
+   * out of the flow, so their column keeps room for four digits: give it more for longer ones.
+   */
+  :where([data-shapeon~="slider-root"][data-orientation="vertical"]) {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: start;
+  }
+  :where([data-shapeon~="slider-root"][data-orientation="vertical"])
+    > :where(:not([data-shapeon~="slider-control"], [data-shapeon~="slider-marker-group"])) {
+    grid-column: 1 / -1;
+  }
+  :where([data-shapeon~="slider-marker-group"][data-orientation="vertical"]) {
+    min-inline-size: 4ch;
+    block-size: 10rem;
+    margin: calc(var(--shapeon-slider-thumb) / 2) 0;
+  }
+  :where([data-shapeon~="slider-marker"][data-orientation="vertical"]) {
+    translate: 0 50%;
+  }
   :where([data-shapeon~="slider-value-text"]) {
     color: var(--shapeon-color-fg-muted);
     font-size: var(--shapeon-text-sm);

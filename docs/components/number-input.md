@@ -2,6 +2,12 @@
 description: A number, or null when empty. Limits, steps and Intl formatting such as currency; the form gets the plain number, whatever the screen shows.
 ---
 
+<script setup>
+import { NumberInput } from '@shapeon/vue/number-input'
+import { numberInput } from '../configurators/number-input'
+import FreshPreview from '../configurators/FreshPreview.vue'
+</script>
+
 # NumberInput
 
 A number, with limits, steps and the formatting of your choice.
@@ -21,6 +27,14 @@ A number, with limits, steps and the formatting of your choice.
 Use `NumberInput` for an amount that people type or step: a quantity, a price, a percent. For digits that are not an amount (a phone, a card, a code), use [MaskInput](./mask-input) or [PinInput](./pin-input): leading zeros matter there, and no one steps a phone number up.
 
 ## Examples
+
+### Try the options
+
+Choose how the number is written, the step of the buttons and the state, and copy the code: only what differs from the defaults is written.
+
+<Configurator :schema="numberInput" v-slot="{ props, style }">
+  <FreshPreview :of="NumberInput" label="Amount" v-bind="props" :style="style" />
+</Configurator>
 
 ### The value
 

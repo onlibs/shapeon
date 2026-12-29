@@ -2,6 +2,12 @@
 description: A rating with stars, chosen with the pointer or the arrow keys, in halves if you like. Works in a Field and in a form, asks for a rating when required, and names its stars in the language of the texts.
 ---
 
+<script setup>
+import { RatingGroup } from '@shapeon/vue/rating-group'
+import { ratingGroup } from '../configurators/rating-group'
+import FreshPreview from '../configurators/FreshPreview.vue'
+</script>
+
 # RatingGroup
 
 A rating with stars, chosen with the pointer or the arrow keys.
@@ -21,6 +27,14 @@ A rating with stars, chosen with the pointer or the arrow keys.
 Use `RatingGroup` for a score on a short scale: a review of a product, of a courier, of a call. For a choice between named options, use [RadioGroup](./radio-group); for a number on a long scale, [Slider](./slider).
 
 ## Examples
+
+### Try the options
+
+Choose how many stars, a rating at first, halves and the look of a star, and copy the code: only what differs from the defaults is written.
+
+<Configurator :schema="ratingGroup" v-slot="{ props, style }">
+  <FreshPreview :of="RatingGroup" label="Your rating" v-bind="props" :style="style" />
+</Configurator>
 
 ### The rating
 

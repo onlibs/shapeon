@@ -2,6 +2,12 @@
 description: A code in boxes, such as one from an SMS. SMS autofill, paste of the whole code, auto submit, and the form gets the whole code.
 ---
 
+<script setup>
+import { PinInput } from '@shapeon/vue/pin-input'
+import { pinInput } from '../configurators/pin-input'
+import FreshPreview from '../configurators/FreshPreview.vue'
+</script>
+
 # PinInput
 
 A code in boxes, such as the one from an SMS.
@@ -21,6 +27,14 @@ A code in boxes, such as the one from an SMS.
 Use `PinInput` for a short code of a fixed length: a confirmation code, a PIN. For longer text in a fixed shape, use [MaskInput](./mask-input).
 
 ## Examples
+
+### Try the options
+
+Choose how many boxes, what a box takes and what an empty one shows, and copy the code: only what differs from the defaults is written.
+
+<Configurator :schema="pinInput" v-slot="{ props, style }">
+  <FreshPreview :of="PinInput" label="Code" v-bind="props" :style="style" />
+</Configurator>
 
 ### The value
 
