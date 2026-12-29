@@ -2,6 +2,13 @@
 description: A panel next to a button, with things to read or to use. Focus goes into it and comes back, Tab keeps the order of the page, and it closes on Escape or a click outside.
 ---
 
+<script setup>
+import { Checkbox } from '@shapeon/vue/checkbox'
+import { Popover, PopoverClose } from '@shapeon/vue/popover'
+import { popover } from '../configurators/popover'
+import FreshPreview from '../configurators/FreshPreview.vue'
+</script>
+
 # Popover
 
 A panel next to a button, with things to read or to use.
@@ -21,6 +28,18 @@ A panel next to a button, with things to read or to use.
 Use `Popover` for a few controls or a short text that belong to one button: filters, a share link, the details of a row. The page stays usable around it. For plain text on hover, use a [Tooltip](./tooltip); for a list of actions, a [Menu](./menu); for a task that needs the whole attention, a [Dialog](./dialog).
 
 ## Examples
+
+### Try the options
+
+Choose where it opens and what closes it, and copy the code: only what differs from the defaults is written. The button inside closes it also when nothing else does.
+
+<Configurator :schema="popover" v-slot="{ props }">
+  <FreshPreview :of="Popover" trigger="Filters" title="Filters" description="Show only these orders." v-bind="props">
+    <Checkbox default-checked>Paid</Checkbox>
+    <Checkbox>Shipped</Checkbox>
+    <PopoverClose>Apply</PopoverClose>
+  </FreshPreview>
+</Configurator>
 
 ### Opening from code
 

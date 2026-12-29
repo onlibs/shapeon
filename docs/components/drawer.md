@@ -2,6 +2,12 @@
 description: A panel that slides in from an edge of the screen, for details or a form next to a list. Keeps focus inside and gives it back, and closes on Escape, a click outside or a swipe back to its edge.
 ---
 
+<script setup>
+import { Drawer, DrawerClose } from '@shapeon/vue/drawer'
+import { drawer } from '../configurators/drawer'
+import FreshPreview from '../configurators/FreshPreview.vue'
+</script>
+
 # Drawer
 
 A panel that slides in from an edge of the screen.
@@ -21,6 +27,17 @@ A panel that slides in from an edge of the screen.
 Use `Drawer` for details or a form that belong next to the page: the record of a row in a table, filters, a menu on a small screen. It leaves the page in sight at its side. For a short task in the middle of the screen, use a [Dialog](./dialog); for a few controls next to a button, a [Popover](./popover).
 
 ## Examples
+
+### Try the options
+
+Choose the edge it comes from and what closes it, and copy the code: only what differs from the defaults is written. The button inside closes it also when nothing else does.
+
+<Configurator :schema="drawer" v-slot="{ props }">
+  <FreshPreview :of="Drawer" trigger="Order 1024" title="Order 1024" description="Paid, not shipped yet." v-bind="props">
+    <p>Two items, to be delivered in Tashkent.</p>
+    <DrawerClose>Close</DrawerClose>
+  </FreshPreview>
+</Configurator>
 
 ### Side
 

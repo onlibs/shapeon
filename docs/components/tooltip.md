@@ -2,6 +2,13 @@
 description: A short hint in plain text on hover and focus. The simple form is the element itself, so it works in server components.
 ---
 
+<script setup>
+import { Button } from '@shapeon/vue/button'
+import { Tooltip } from '@shapeon/vue/tooltip'
+import { tooltip } from '../configurators/tooltip'
+import FreshPreview from '../configurators/FreshPreview.vue'
+</script>
+
 # Tooltip
 
 A short hint on hover and focus.
@@ -21,6 +28,14 @@ A short hint on hover and focus.
 Use `Tooltip` for a short, plain-text hint about a control that people can live without. It is not shown on touch screens, so never put anything there that the user needs. For a longer text, or links and buttons, use a [Dialog](./dialog).
 
 ## Examples
+
+### Try the options
+
+Choose where the hint stands and how soon it comes and goes, and copy the code: only what differs from the defaults is written. On keyboard focus it opens at once, whatever the delay.
+
+<Configurator :schema="tooltip" v-slot="{ props }">
+  <FreshPreview :of="Tooltip" :as="Button" content="Copies the address of this page" v-bind="props">Copy link</FreshPreview>
+</Configurator>
 
 ### The simple form
 
