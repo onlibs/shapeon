@@ -44,6 +44,14 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2026-12-29: the axe test of an open CascadeSelect counted 2 matches, not 3
+
+- **Where:** `quality.spec.ts`, the new scan of a CascadeSelect search, every project run.
+- **Seen:** `toHaveCount(3)` for the matches of "mavze" got 2.
+- **Status:** Fixed.
+- **Cause:** the test was wrong: of the three "mavze" items one is disabled, and a search leaves disabled items out (DESIGN rule 99, a core test for it).
+- **Fix:** the test expects the two, and says why.
+
 ### 2026-12-29: CascadeSelect, a form that did not go in Vue on WebKit
 
 - **Where:** `cascades.spec.ts`, the first test, `vue-webkit` only; it failed 3 runs of 3. Copies in `.shapeon-failures/2026-12-29-cascade-vue-webkit-form/`.
