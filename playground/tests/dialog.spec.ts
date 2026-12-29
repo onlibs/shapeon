@@ -68,20 +68,28 @@ test('can be controlled from code', async ({ page }) => {
 test('stays on the page until its closing animation ends', async ({ page }) => {
   await page.getByRole('button', { name: 'Simple' }).click()
   await expect(page.getByRole('dialog').getByLabel('Name')).toBeFocused()
-  // How long the closed dialog stays; its animation in style.css takes 150 ms.
-  const stayed = page.evaluate(
-    () =>
-      new Promise<number>((resolve) => {
-        let closedAt = 0
-        new MutationObserver(() => {
-          const state = document.querySelector('[role=dialog]')?.getAttribute('data-state')
-          if (state === 'closed' && !closedAt) closedAt = performance.now()
-          if (state === undefined) resolve(performance.now() - closedAt)
-        }).observe(document.body, { subtree: true, childList: true, attributes: true })
-      }),
-  )
+  // How long the closed dialog stays; its animation in style.css takes 150 ms. The watch is on
+  // before Escape, and the time starts when the dialog itself turns closed: a change elsewhere on
+  // the page, as a select whose levels load, is no start.
+  await page.evaluate(() => {
+    const stayed = new Promise<number>((resolve) => {
+      let closedAt = 0
+      new MutationObserver((records) => {
+        const dialog = document.querySelector('[role=dialog]')
+        const turned = records.some(
+          (record) => record.target === dialog && record.attributeName === 'data-state',
+        )
+        if (turned && dialog?.getAttribute('data-state') === 'closed' && !closedAt)
+          closedAt = performance.now()
+        if (!dialog && closedAt) resolve(performance.now() - closedAt)
+      }).observe(document.body, { subtree: true, childList: true, attributes: true })
+    })
+    Object.assign(window, { stayed })
+  })
   await page.keyboard.press('Escape')
-  expect(await stayed).toBeGreaterThan(120)
+  expect(
+    await page.evaluate(() => (window as unknown as { stayed: Promise<number> }).stayed),
+  ).toBeGreaterThan(120)
   await expect(page.locator('[data-shapeon="dialog-backdrop"]')).toHaveCount(0)
 })
 

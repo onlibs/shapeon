@@ -44,6 +44,22 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2026-12-29: the dialog's closing time measured short, in the CascadeSelect push run
+
+- **Where:** `dialog.spec.ts` "stays on the page until its closing animation ends", `react-chromium`, in the full push run of the CascadeSelect branch (108 ms) and alone after it, every time (78, 66, 53 ms). Copies in `.shapeon-failures/2026-12-29-cascade-push/`.
+- **Seen:** the closed dialog was measured to stay less than the 120 ms asked for; its animation is 150 ms.
+- **Status:** Fixed (in the test).
+- **Cause:** the test did not wait for its watch to be on before pressing Escape. Escape could close the dialog first, and the watch then took the next change on the page as the moment it closed. Until now the next change was the dialog going, with no start set, which gave a huge time that passed. The playground's CascadeSelect "Saved place" now loads its value's levels about 300 ms after the page opens, during the closing animation; its change set the start late. Logged in the page: the first change the watch saw came 123 ms in, from the select's value text, and the dialog's own turn to closed never came; with the "Saved place" taken out, the test passed.
+- **Fix:** the watch is on before Escape, and the time starts at the dialog's own `data-state` turning to closed.
+
+### 2026-12-29: React and Vue drew a different DOM, in the CascadeSelect push run
+
+- **Where:** `parity.spec.ts`, 7 states, `react-chromium`, in the full push run of the CascadeSelect branch.
+- **Seen:** in one framework the "Saved place" named "Namangan / Chust", in the other it still said "Choose".
+- **Status:** Fixed (in the test).
+- **Cause:** that select's value at first loads its levels from the playground's pretend server after 300 ms, and the two pages were read at different moments of it.
+- **Fix:** before it reads a page, the test waits for the value to be named. It waits on the native select's option, as a modal open hides the rest of the page from roles.
+
 ### 2026-12-29: opening a CascadeSelect with a search moved the page to its top
 
 - **Where:** found by hand on the docs page (the configurator, with the search on); no test looked at the scroll.
