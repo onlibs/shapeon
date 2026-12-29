@@ -25,6 +25,7 @@ import { SelectContent, SelectLabel, SelectRoot, SelectTrigger } from '@shapeon/
 import { Switch } from '@shapeon/vue/switch'
 import { Tabs } from '@shapeon/vue/tabs'
 import { Textarea } from '@shapeon/vue/textarea'
+import { TimeInput } from '@shapeon/vue/time-input'
 import { Toaster } from '@shapeon/vue/toast'
 import { Tooltip } from '@shapeon/vue/tooltip'
 import { h } from 'vue'
@@ -63,6 +64,7 @@ const cities = [
     <Combobox label="Server town" name="town" :items="cities" :default-value="2" />
     <MultiSelect label="Server places" name="towns" :items="cities" :default-value="[2, 1]" />
     <DatePicker label="Server day" name="day" default-value="2026-12-18" />
+    <Field label="Server time"><TimeInput name="time" default-value="14:30" list /></Field>
     <FileUpload label="Server file" name="file" accept=".pdf" />
     <Field label="Note"><Textarea default-value="From the server" auto-resize /></Field>
     <Menu :items="cities">Actions</Menu>

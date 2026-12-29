@@ -2697,6 +2697,13 @@ interface Texts {
         autoplayStart: string;
         autoplayStop: string;
     };
+    timeInput: {
+        list: string;
+        openList: string;
+        clear: string;
+        incomplete: string;
+        unavailable: string;
+    };
     timer: {
         label: (time: {
             days: number;
@@ -2772,6 +2779,96 @@ interface TextareaOptions {
 }
 
 type TextareaProps = PartProps<"textarea", TextareaOptions>;
+
+// @shapeon/react/time-input
+
+type IsoTime = string;
+
+const TimeInput: PartComponent<"input", UseTimeInputOptions & GivenApi<UseTimeInputReturn>>
+
+interface TimeInputApi<Props = Attrs> {
+    value: IsoTime | null;
+    text: string;
+    open: boolean;
+    invalid: boolean;
+    times: IsoTime[];
+    format(time: IsoTime): string;
+    setValue(value: IsoTime | null): void;
+    setOpen(open: boolean): void;
+    clear(): void;
+    focus(): void;
+    getRootProps(): Props;
+    getControlProps(): Props;
+    getInputProps(): Props;
+    getTriggerProps(): Props;
+    getClearTriggerProps(): Props;
+    getPositionerProps(): Props;
+    getContentProps(): Props;
+    getItemProps(time: IsoTime): Props;
+    getHiddenInputProps(): Props;
+}
+
+const TimeInputClearTrigger: PartComponent<"button">
+
+type TimeInputClearTriggerProps = PartProps<"button">;
+
+const TimeInputContent: PartComponent<"div", PopupContentOptions>
+
+type TimeInputContentProps = PartProps<"div", PopupContentOptions>;
+
+const TimeInputControl: PartComponent<"div">
+
+type TimeInputControlProps = PartProps<"div">;
+
+const TimeInputInput: PartComponent<"input">
+
+type TimeInputInputProps = PartProps<"input">;
+
+const TimeInputItem: PartComponent<"div", TimeInputItemOptions>
+
+interface TimeInputItemOptions {
+    time: IsoTime;
+}
+
+type TimeInputItemProps = PartProps<"div", TimeInputItemOptions>;
+
+interface TimeInputOptions extends ControlOptions {
+    value?: IsoTime | null | undefined;
+    defaultValue?: IsoTime | null | undefined;
+    min?: IsoTime | undefined;
+    max?: IsoTime | undefined;
+    step?: number | undefined;
+    seconds?: boolean | undefined;
+    hourCycle?: 12 | 24 | undefined;
+    locale?: string | undefined;
+    placeholder?: string | undefined;
+    list?: boolean | undefined;
+    times?: readonly IsoTime[] | undefined;
+    open?: boolean | undefined;
+    defaultOpen?: boolean | undefined;
+    placement?: Placement | undefined;
+    offset?: number | undefined;
+    clearable?: boolean | undefined;
+}
+
+type TimeInputProps = PartProps<"input", UseTimeInputOptions & GivenApi<UseTimeInputReturn>>;
+
+const TimeInputRoot: PartComponent<"div", UseTimeInputOptions & GivenApi<UseTimeInputReturn>>
+
+type TimeInputRootProps = PartProps<"div", UseTimeInputOptions & GivenApi<UseTimeInputReturn>>;
+
+const TimeInputTrigger: PartComponent<"button">
+
+type TimeInputTriggerProps = PartProps<"button">;
+
+function useTimeInput(options?: UseTimeInputOptions): UseTimeInputReturn;
+
+interface UseTimeInputOptions extends TimeInputOptions {
+    onValueChange?: ((value: IsoTime | null) => void) | undefined;
+    onOpenChange?: ((open: boolean) => void) | undefined;
+}
+
+type UseTimeInputReturn = TimeInputApi<HTMLAttributes<HTMLElement>>;
 
 // @shapeon/react/timer
 

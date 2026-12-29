@@ -458,6 +458,8 @@ function connectSwitch<Props = Attrs>(service: Service, normalize: Normalize, fi
 
 function connectTabs<Props = Attrs>(service: Service, options: TabsOptions, memory: TabsMemory, normalize: Normalize): TabsApi<Props>;
 
+function connectTimeInput<Props = Attrs>(state: TimeInputState, actions: TimeInputActions, popover: Service | undefined, normalize: Normalize): TimeInputApi<Props>;
+
 function connectTimer<Props = Attrs>(service: Service, options: TimerOptions, normalize: Normalize): TimerApi<Props>;
 
 function connectToaster<Content, Props = Attrs>(store: ToastStore<Content>, id: string, state: ToasterState<Content>, options: ToasterOptions, normalize: Normalize, texts?: Texts["toast"]): ToasterApi<Content, Props>;
@@ -835,6 +837,11 @@ function editDateText(locale: string, format: string | undefined, after: string,
 
 function editMask(mask: Mask, before: string, after: string, inputType?: string): MaskEdit;
 
+function editTimeText(shape: TimeShape, after: string, caretAt?: number, whole?: boolean, deleting?: boolean): {
+    text: string;
+    caret: number;
+};
+
 const en: Texts
 
 interface FieldApi {
@@ -933,6 +940,8 @@ function findItem<Item extends {
     value: ItemValue;
 }>(items: readonly Item[], key: string | null | undefined): Item | null;
 
+function firstHighlighted(times: IsoTime[], value: IsoTime | null): IsoTime | null;
+
 const flag: (on: unknown) => "" | undefined
 
 function focusRatingStar(service: Service): void;
@@ -942,6 +951,8 @@ function formatIsoDate(day: IsoDate, locale: string, format?: string): string;
 function formatMask(mask: Mask, value: string): string;
 
 function formatNumber(value: number | null, options: Pick<NumberInputOptions, "locale" | "formatOptions">, words?: NumberWords): string;
+
+function formatTime(time: IsoTime, shape: TimeShape): string;
 
 function goToPage(query: DataTableQuery, page: number, cursor?: string | null): DataTableQuery;
 
@@ -978,6 +989,8 @@ const isComplete: (mask: Mask, value: string) => boolean
 function isHotkey(hotkey: string, event: KeyboardEvent): boolean;
 
 type IsoDate = string;
+
+type IsoTime = string;
 
 const isRange: (options: Pick<SliderOptions, "value" | "defaultValue">) => boolean
 
@@ -1340,6 +1353,8 @@ interface PaginationOptions {
     pageLabel?: string | undefined;
 }
 
+function parseTime(text: string, shape: TimeShape): IsoTime | undefined;
+
 function parseTypedDate(text: string, locale: string, format?: string): IsoDate | undefined;
 
 function partName(own: string, other?: unknown): string;
@@ -1572,6 +1587,8 @@ function restoreMaskCaret(id: string, caret: {
 
 function restorePinCells(service: Service): void;
 
+function revealTime(id: string, time: IsoTime | null, frames?: number): void;
+
 function rowPitch(box: Element): number | undefined;
 
 const ru: Texts
@@ -1784,6 +1801,13 @@ interface StepState {
 
 type StepStatus = "complete" | "current" | "upcoming";
 
+function stepTime(time: IsoTime | undefined, part: TimePart, delta: 1 | -1, options: {
+    step?: number | undefined;
+    seconds?: boolean | undefined;
+    hour12?: boolean | undefined;
+    min?: IsoTime | undefined;
+}): IsoTime;
+
 function submitWhenTyped(service: Service): void;
 
 interface SwitchApi<Props = Attrs> {
@@ -1924,6 +1948,13 @@ interface Texts {
         autoplayStart: string;
         autoplayStop: string;
     };
+    timeInput: {
+        list: string;
+        openList: string;
+        clear: string;
+        incomplete: string;
+        unavailable: string;
+    };
     timer: {
         label: (time: {
             days: number;
@@ -1968,6 +1999,93 @@ type TextsOverride = {
 } & {
     [Group in Exclude<keyof Texts, "locale" | "number">]?: Partial<Texts[Group]>;
 };
+
+interface TimeInputActions {
+    setValue(value: IsoTime | null): void;
+    setText(text: string): void;
+    setWrong(wrong: boolean): void;
+    setOpen(open: boolean): void;
+    setHighlighted(time: IsoTime | null): void;
+}
+
+interface TimeInputApi<Props = Attrs> {
+    value: IsoTime | null;
+    text: string;
+    open: boolean;
+    invalid: boolean;
+    times: IsoTime[];
+    format(time: IsoTime): string;
+    setValue(value: IsoTime | null): void;
+    setOpen(open: boolean): void;
+    clear(): void;
+    focus(): void;
+    getRootProps(): Props;
+    getControlProps(): Props;
+    getInputProps(): Props;
+    getTriggerProps(): Props;
+    getClearTriggerProps(): Props;
+    getPositionerProps(): Props;
+    getContentProps(): Props;
+    getItemProps(time: IsoTime): Props;
+    getHiddenInputProps(): Props;
+}
+
+function timeInputBounds(options: TimeInputOptions, locale: string): TimeInputBounds;
+
+interface TimeInputBounds {
+    shape: TimeShape;
+    step: number;
+    min: IsoTime | undefined;
+    max: IsoTime | undefined;
+    listStep: number;
+}
+
+const timeInputOptionKeys: Record<keyof TimeInputOptions, true>
+
+interface TimeInputOptions extends ControlOptions {
+    value?: IsoTime | null | undefined;
+    defaultValue?: IsoTime | null | undefined;
+    min?: IsoTime | undefined;
+    max?: IsoTime | undefined;
+    step?: number | undefined;
+    seconds?: boolean | undefined;
+    hourCycle?: 12 | 24 | undefined;
+    locale?: string | undefined;
+    placeholder?: string | undefined;
+    list?: boolean | undefined;
+    times?: readonly IsoTime[] | undefined;
+    open?: boolean | undefined;
+    defaultOpen?: boolean | undefined;
+    placement?: Placement | undefined;
+    offset?: number | undefined;
+    clearable?: boolean | undefined;
+}
+
+interface TimeInputState {
+    id: string;
+    inputId: string;
+    value: IsoTime | null;
+    text?: string | undefined;
+    wrong: boolean;
+    open: boolean;
+    highlighted: IsoTime | null;
+    options: TimeInputOptions;
+    locale: string;
+    texts: Texts;
+    describedBy?: string | undefined;
+}
+
+function timeListMachineProps(id: string, options: TimeInputOptions, open: boolean, onOpenChange: (open: boolean) => void, root: () => Element | null): Defined<Props>;
+
+function timeOfSeconds(total: number, seconds?: boolean): IsoTime;
+
+function timeOptions(step: number, min?: IsoTime, max?: IsoTime, seconds?: boolean): IsoTime[];
+
+type TimePart = "hour" | "minute" | "second" | "period";
+
+function timePartAt(text: string, caret: number, shape: TimeShape): TimePart;
+
+const timePlaceholder: (shape: TimeShape) => string
 
 type TimerAction = "start" | "pause" | "resume" | "reset" | "restart";
 
@@ -2034,6 +2152,20 @@ type TimerUnit = "days" | "hours" | "minutes" | "seconds";
 interface TimerWords {
     label: (time: TimerTime) => string;
 }
+
+const timeSeconds: (time: IsoTime) => number
+
+interface TimeShape {
+    hour12: boolean;
+    seconds: boolean;
+    sign: string;
+    periods: [
+        string,
+        string
+    ];
+}
+
+function timeShapeOf(locale: string, hourCycle?: 12 | 24, seconds?: boolean): TimeShape;
 
 interface ToastAction<Content = unknown> {
     label: Content;
@@ -2166,6 +2298,8 @@ interface ToggleGroupOptions<Item extends ItemData = ItemData, Multiple extends 
 type ToggleGroupValue<Item extends ItemData = ItemData, Multiple extends boolean = false> = Multiple extends true ? Item["value"][] : Item["value"] | null;
 
 const toIsoDate: (date: DateValue) => IsoDate
+
+function toIsoTime(value: unknown, seconds?: boolean): IsoTime | undefined;
 
 const toKey: (value: ItemValue | null | undefined) => string | null | undefined
 

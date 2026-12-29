@@ -32,6 +32,7 @@ import { SelectContent, SelectLabel, SelectRoot, SelectTrigger } from '@shapeon/
 import { Switch } from '@shapeon/react/switch'
 import { Tabs } from '@shapeon/react/tabs'
 import { Textarea } from '@shapeon/react/textarea'
+import { TimeInput } from '@shapeon/react/time-input'
 import { Toaster } from '@shapeon/react/toast'
 import { Tooltip } from '@shapeon/react/tooltip'
 
@@ -68,6 +69,9 @@ export default function Page() {
       <Combobox label="Server town" name="town" items={cities} defaultValue={2} />
       <MultiSelect label="Server places" name="towns" items={cities} defaultValue={[2, 1]} />
       <DatePicker label="Server day" name="day" defaultValue="2026-12-18" />
+      <Field label="Server time">
+        <TimeInput name="time" defaultValue="14:30" list />
+      </Field>
       <FileUpload label="Server file" name="file" accept=".pdf" />
       <Field label="Note">
         <Textarea defaultValue="From the server" autoResize />
