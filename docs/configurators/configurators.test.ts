@@ -15,21 +15,26 @@ import {
   previewProps,
   previewStyle,
   stageAttrs,
+  type Value,
+  type Values,
   vueName,
   WIDTH,
 } from '../.vitepress/theme/configurator'
 import { button } from './button'
 import { carousel } from './carousel'
 import { datePicker } from './date-picker'
+import { drawer } from './drawer'
 import { maskInput } from './mask-input'
 import { numberInput } from './number-input'
 import { pinInput } from './pin-input'
+import { popover } from './popover'
 import { ratingGroup } from './rating-group'
 import { skeleton } from './skeleton'
 import { slider } from './slider'
 import { theme } from './theme'
 import { timeInput } from './time-input'
 import { toast } from './toast'
+import { tooltip } from './tooltip'
 
 const root = join(import.meta.dirname, '..', '..')
 const read = (path: string) => readFileSync(join(root, path), 'utf8')
@@ -505,15 +510,18 @@ describe('how a configurator reads', () => {
     button,
     carousel,
     datePicker,
+    drawer,
     maskInput,
     numberInput,
     pinInput,
+    popover,
     ratingGroup,
     skeleton,
     slider,
     theme,
     timeInput,
     toast,
+    tooltip,
   ]
 
   it('no choice of a list starts with a small letter: a value alone reads as words', () => {
@@ -526,6 +534,49 @@ describe('how a configurator reads', () => {
             expect(optionLabel(option), `${control.name}: ${optionValue(option)}`).toMatch(
               /^[^\s\p{Ll}]/u,
             )
+  })
+
+  it('every control writes itself into the code: none is lost, by a template either', () => {
+    for (const schema of schemas)
+      for (const control of schema.controls) {
+        const other =
+          control.kind === 'switch'
+            ? !control.default
+            : control.kind === 'range'
+              ? control.default === control.max
+                ? control.min
+                : control.max
+              : control.options.map(optionValue).find((value) => value !== control.default)
+        const values = { ...defaults(schema), [control.name]: other as Value }
+        const { target } = control
+        if ('cssVar' in target) {
+          expect(cssCode(schema, values), control.name).toContain(target.cssVar)
+          continue
+        }
+        if (!schema.component) {
+          // The page: its attributes on `<html>`.
+          expect(htmlCode(schema, values), control.name).not.toBe(
+            htmlCode(schema, defaults(schema)),
+          )
+          continue
+        }
+        // Each framework by itself: the other one's code does not make up for it.
+        for (const framework of ['react', 'vue']) {
+          const code = frameworkCode(framework, schema, values)
+          expect(code, `${framework}: ${control.name}`).not.toBe(
+            frameworkCode(framework, schema, defaults(schema)),
+          )
+          const name =
+            'prop' in target
+              ? framework === 'vue'
+                ? vueName(target.prop).replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+                : target.prop
+              : 'attr' in target
+                ? target.attr
+                : undefined
+          if (name) expect(code, `${framework}: ${control.name}`).toContain(name)
+        }
+      }
   })
 
   it('no line of the code is wider than a line, with every control changed', () => {

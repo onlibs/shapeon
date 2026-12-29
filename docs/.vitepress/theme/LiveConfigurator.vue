@@ -166,7 +166,8 @@ const itemsOf = (control: Control) =>
   inline-size: 100%;
   max-inline-size: 420px;
 }
-.stage > :deep([data-shapeon~="button"]) {
+/* A button keeps its own width: a Button, and the trigger of a popover or a drawer. */
+.stage > :deep(:is(button, [data-shapeon~="button"])) {
   inline-size: auto;
 }
 /* No box of its own: the preview inside lays out in the stage, and inherits from it. */
