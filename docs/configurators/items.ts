@@ -1,6 +1,6 @@
 // The items of the configurators that take a list (Menu, Select, Combobox, Tabs, Accordion, Steps,
-// ToggleGroup): given to the preview, and written by the code as they are, so the code a reader
-// copies has them.
+// ToggleGroup, DataTable): given to the preview, and written by the code as they are, so the code
+// a reader copies has them.
 import {
   type Literal,
   literal,
@@ -60,6 +60,22 @@ export const alignments = [
   { value: 'left', label: 'Left' },
   { value: 'center', label: 'Center' },
   { value: 'right', label: 'Right' },
+]
+
+export const orders = [
+  { id: 1, customer: 'Ali Valiyev', city: 'Tashkent', total: 120 },
+  { id: 2, customer: 'Dilnoza Rahimova', city: 'Samarkand', total: 310 },
+  { id: 3, customer: 'Jasur Tursunov', city: 'Tashkent', total: 80 },
+  { id: 4, customer: 'Nigora Aliyeva', city: 'Khiva', total: 15 },
+  { id: 5, customer: 'Bekzod Qodirov', city: 'Nukus', total: 260 },
+  { id: 6, customer: 'Malika Usmonova', city: 'Tashkent', total: 95 },
+  { id: 7, customer: 'Sardor Ergashev', city: 'Bukhara', total: 175 },
+]
+
+export const orderColumns = [
+  { key: 'customer', label: 'Customer', sortable: true },
+  { key: 'city', label: 'City', sortable: true },
+  { key: 'total', label: 'Total', sortable: true, align: 'end' },
 ]
 
 /**

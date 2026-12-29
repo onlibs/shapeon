@@ -2,6 +2,12 @@
 description: Take files dropped on a zone or picked with the browser's file picker. Limits by kind, number and size with a reason for each refused file, and the files go with the form.
 ---
 
+<script setup>
+import { FileUpload } from '@shapeon/vue/file-upload'
+import { fileUpload } from '../configurators/file-upload'
+import FreshPreview from '../.vitepress/theme/FreshPreview'
+</script>
+
 # FileUpload
 
 Take files: dropped on a zone, or picked with the browser's file picker.
@@ -21,6 +27,14 @@ Take files: dropped on a zone, or picked with the browser's file picker.
 Use `FileUpload` for documents and pictures that a form sends: a passport scan, an invoice, photos of a product. It only takes the files; sending them to a server is up to your form or your code.
 
 ## Examples
+
+### Try the options
+
+Choose which files it takes, how many and how big, and the state, and copy the code: only what differs from the defaults is written.
+
+<Configurator :schema="fileUpload" v-slot="{ props }">
+  <FreshPreview :of="FileUpload" label="Documents" v-bind="props" />
+</Configurator>
 
 ### The value
 

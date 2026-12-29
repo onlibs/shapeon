@@ -2,6 +2,12 @@
 description: A message that stays in the page. Screen readers say it when it appears; errors and warnings at once.
 ---
 
+<script setup>
+import { Alert } from '@shapeon/vue/alert'
+import { alert } from '../configurators/alert'
+import FreshPreview from '../.vitepress/theme/FreshPreview'
+</script>
+
 # Alert
 
 A message that stays in the page.
@@ -21,6 +27,14 @@ A message that stays in the page.
 Use `Alert` for a message about the page or the form that stays until the problem is gone: a full storage, a failed save, a note before a form. For a short note about something that just happened, use a [Toast](./toast).
 
 ## Examples
+
+### Try the options
+
+Choose what the message is about, and copy the code: the kit gives each its colour, and an error or a warning is said at once.
+
+<Configurator :schema="alert" v-slot="{ props }">
+  <FreshPreview :of="Alert" title="Your storage is almost full" description="Delete old files or move to a bigger plan." v-bind="props" />
+</Configurator>
 
 ### Types
 
