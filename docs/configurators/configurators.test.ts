@@ -16,19 +16,22 @@ import {
   previewStyle,
   stageAttrs,
   type Value,
-  type Values,
   vueName,
   WIDTH,
 } from '../.vitepress/theme/configurator'
 import { button } from './button'
 import { carousel } from './carousel'
+import { combobox } from './combobox'
 import { datePicker } from './date-picker'
 import { drawer } from './drawer'
+import { listCode } from './items'
 import { maskInput } from './mask-input'
+import { menu } from './menu'
 import { numberInput } from './number-input'
 import { pinInput } from './pin-input'
 import { popover } from './popover'
 import { ratingGroup } from './rating-group'
+import { select } from './select'
 import { skeleton } from './skeleton'
 import { slider } from './slider'
 import { theme } from './theme'
@@ -263,6 +266,18 @@ describe('lists and options', () => {
   })
 })
 
+describe('items in the code', () => {
+  it('a list is JavaScript that gives the items back, its texts escaped', () => {
+    const items = [
+      { value: 1, label: "O'zbekiston" },
+      { value: 'a\\b', label: 'Xiva', disabled: true },
+    ]
+    const code = listCode('places', items)
+    expect(code[1]).toBe("  { value: 1, label: 'O\\'zbekiston' },")
+    expect(new Function(`${code.join('\n')}; return places`)()).toEqual(items)
+  })
+})
+
 describe('templates', () => {
   it("the carousel's loop says what the engine does, also with autoplay", () => {
     const loop = (choice: string, autoplay: boolean) => {
@@ -404,8 +419,14 @@ describe('every configurator of the docs', () => {
   }
 
   it.each(schemas)('%s: its props are the component’s, its variables the kit’s', async (file) => {
-    const module = (await import(`./${file}`)) as Record<string, ConfiguratorSchema>
-    for (const schema of Object.values(module)) {
+    const module = (await import(`./${file}`)) as Record<string, unknown>
+    // A schema has controls; a file may also hold what schemas share, such as items.
+    const found = Object.values(module).filter(
+      (value): value is ConfiguratorSchema =>
+        typeof value === 'object' && value !== null && 'controls' in value,
+    )
+    expect(found.length > 0 || file === 'items.ts', file).toBe(true)
+    for (const schema of found) {
       const names = schema.controls.map((control) => control.name)
       expect(new Set(names).size, 'names').toBe(names.length)
       // What the code writes as it is, such as a name: an `aria-` or `data-` attribute, or a
@@ -509,13 +530,16 @@ describe('how a configurator reads', () => {
   const schemas: ConfiguratorSchema[] = [
     button,
     carousel,
+    combobox,
     datePicker,
     drawer,
     maskInput,
+    menu,
     numberInput,
     pinInput,
     popover,
     ratingGroup,
+    select,
     skeleton,
     slider,
     theme,

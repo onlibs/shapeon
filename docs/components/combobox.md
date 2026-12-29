@@ -2,6 +2,13 @@
 description: Choose one item by typing a part of its label. Search that ignores case, marks and the kind of apostrophe, results from a server, and the item's value in the form.
 ---
 
+<script setup>
+import { Combobox } from '@shapeon/vue/combobox'
+import { cities } from '../configurators/items'
+import { combobox } from '../configurators/combobox'
+import FreshPreview from '../configurators/FreshPreview.vue'
+</script>
+
 # Combobox
 
 Choose one item by typing a part of its label.
@@ -21,6 +28,14 @@ Choose one item by typing a part of its label.
 Use `Combobox` when the list is long, or comes from a server, and people know what they look for: a city, a customer, a product. For a short list to look through, use [Select](./select).
 
 ## Examples
+
+### Try the options
+
+Choose one city or several, how the list opens and the state, and copy the code: only what differs from the defaults is written.
+
+<Configurator :schema="combobox" v-slot="{ props }">
+  <FreshPreview :of="Combobox" label="City" placeholder="Type a city" :items="cities" v-bind="props" />
+</Configurator>
 
 ### The value
 

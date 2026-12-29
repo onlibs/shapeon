@@ -186,7 +186,7 @@ export function previewStyle(schema: ConfiguratorSchema, values: Values): Record
 const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
 
 /** A value as JavaScript: `[0, 25]`, `{ style: 'currency' }`, its texts in single quotes. */
-function literal(value: Literal): string {
+export function literal(value: Literal): string {
   if (Array.isArray(value)) return `[${value.map(literal).join(', ')}]`
   if (typeof value === 'object') {
     const entries = Object.entries(value).map(([key, item]) => `${key}: ${literal(item)}`)
