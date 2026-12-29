@@ -2,6 +2,14 @@
 description: A list of actions behind a button, with groups, checkbox and radio items, and menus inside menus. The simple form is the button itself, so it works in server components.
 ---
 
+<script setup>
+import { Button } from '@shapeon/vue/button'
+import { Menu } from '@shapeon/vue/menu'
+import { actions } from '../configurators/items'
+import { menu } from '../configurators/menu'
+import FreshPreview from '../configurators/FreshPreview.vue'
+</script>
+
 # Menu
 
 A list of actions behind a button.
@@ -21,6 +29,14 @@ A list of actions behind a button.
 Use `Menu` for actions on something: rename, copy, delete. To choose a value for a form, use [Select](./select). For a short hint, use [Tooltip](./tooltip).
 
 ## Examples
+
+### Try the options
+
+Choose where the list opens, and copy the code: only what differs from the defaults is written.
+
+<Configurator :schema="menu" v-slot="{ props }">
+  <FreshPreview :of="Menu" :as="Button" :items="actions" v-bind="props">Actions</FreshPreview>
+</Configurator>
 
 ### The simple form
 

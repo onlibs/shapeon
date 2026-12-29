@@ -2,6 +2,13 @@
 description: Choose one item from a list. Sends the item's value with a form, works with the keyboard and screen readers, and comes as one element, as parts or as a hook.
 ---
 
+<script setup>
+import { Select } from '@shapeon/vue/select'
+import { cities } from '../configurators/items'
+import { select } from '../configurators/select'
+import FreshPreview from '../configurators/FreshPreview.vue'
+</script>
+
 # Select
 
 Choose one item from a short list.
@@ -21,6 +28,14 @@ Choose one item from a short list.
 Use `Select` when there are a few to a few dozen choices and only one is picked. With many choices, or when people know what they look for, a list they can type into is faster: [Combobox](./combobox). With two to five choices that should all be visible, use [RadioGroup](./radio-group).
 
 ## Examples
+
+### Try the options
+
+Choose a city at first, a button that empties it, where the list opens and the state, and copy the code: only what differs from the defaults is written.
+
+<Configurator :schema="select" v-slot="{ props }">
+  <FreshPreview :of="Select" label="City" placeholder="Choose a city" :items="cities" v-bind="props" />
+</Configurator>
 
 ### Items
 
