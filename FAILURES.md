@@ -44,6 +44,22 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2026-12-29: CascadeSelect, a form that did not go in Vue on WebKit
+
+- **Where:** `cascades.spec.ts`, the first test, `vue-webkit` only; it failed 3 runs of 3. Copies in `.shapeon-failures/2026-12-29-cascade-vue-webkit-form/`.
+- **Seen:** after a send stopped for the empty required select, a path was chosen, and the next send did not go: the form fired `invalid` for `address` again.
+- **Status:** Fixed.
+- **Cause:** WebKit kept the native select invalid after the value of its only option changed in place. Read in the page after the choice: `validity.valid` was `true` while `checkValidity()` was `false`, and only after a failed send; without one the same change was valid. Vue changes the option where it is; React, on the same steps in WebKit, sent the form.
+- **Fix:** the option is a new one for each value (keyed by it) in both adapters. The test passes in `vue-webkit` and `react-webkit` now.
+
+### 2026-12-29: CascadeSelect, the first run of its browser tests
+
+- **Where:** `cascades.spec.ts`, Chromium, 8 tests of 14 in both frameworks. Copies in `.shapeon-failures/2026-12-29-cascade-first-e2e/`.
+- **Seen:** the items were not found by their names ("Samarqand, more inside"), and a last item's text had the words of a branch too ("Navoiy, more inside").
+- **Status:** Fixed.
+- **Cause:** two. The words of a branch were a hidden span after the label even on a last item (`hidden`, but its text was still in `textContent`). And they stand out of the flow, so the browser puts a space before them in the name: "Samarqand , more inside".
+- **Fix:** the words are drawn only on a branch, inside the item's text; the tests find a branch by its name with that space, as screen readers read it the same.
+
 ### 2026-12-29: an empty Pagination in its configurator, in a browser check
 
 - **Where:** the browser check of the new Pagination configurator (the Tabs to Pagination branch).

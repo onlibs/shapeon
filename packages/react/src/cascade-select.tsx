@@ -266,8 +266,12 @@ export const CascadeSelectRoot: PartComponent<
           ref,
           <>
             {children as ReactNode}
+            {/* A new option for each value: WebKit keeps a select it found empty invalid when the
+                value of its option changes in place. */}
             <select {...(api.getHiddenSelectProps() as object)}>
-              <option value={api.formValue}>{api.text}</option>
+              <option key={api.formValue} value={api.formValue}>
+                {api.text}
+              </option>
             </select>
           </>,
         )}
@@ -501,14 +505,19 @@ export const CascadeSelectItem: PartComponent<'div', CascadeSelectItemOptions> =
     ({ column, item, ...props }, ref) => {
       const api = useCascadeSelectContext('CascadeSelectItem')
       const at = { column, item } as CascadeItemProps
+      // Only a branch has the words: a last item's text is its label alone.
+      const more = api.getItemMoreProps(at) as { hidden?: boolean }
       return renderPart(
         'div',
         props,
         { ...api.getItemProps(at) },
         ref,
         <>
-          <span {...(api.getItemTextProps(at) as object)}>{at.item.label}</span>
-          <span {...(api.getItemMoreProps(at) as object)}>{api.more}</span>
+          {/* The words of a branch in its text: its name reads "Tashkent, more inside". */}
+          <span {...(api.getItemTextProps(at) as object)}>
+            {at.item.label}
+            {!more.hidden && <span {...more}>{api.more}</span>}
+          </span>
           <span {...(api.getItemIndicatorProps(at) as object)} />
         </>,
       )

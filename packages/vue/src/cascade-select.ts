@@ -339,9 +339,15 @@ const optionsOf = (
   }
 }
 
-/** The native select of a form: the last value of the path, and asked for when required. */
+/**
+ * The native select of a form: the last value of the path, and asked for when required. Its
+ * option is a new one for each value: WebKit keeps a select it found empty invalid when the value
+ * of its option changes in place.
+ */
 const hiddenSelect = (api: CascadeSelectApi<CascadeItem, HTMLAttributes>) =>
-  h('select', raw(api.getHiddenSelectProps()), [h('option', { value: api.formValue }, api.text)])
+  h('select', raw(api.getHiddenSelectProps()), [
+    h('option', { key: api.formValue, value: api.formValue }, api.text),
+  ])
 
 /** Holds the state. Renders a `<div>` around the parts, and the native select of a form. */
 export const CascadeSelectRoot: PartComponent<'div', CascadeSelectRootOptions> =
@@ -449,7 +455,9 @@ export const CascadeSelectClearTrigger: PartComponent<'button'> = /* @__PURE__ *
 const contentChildren = (api: CascadeSelectApi<CascadeItem, HTMLAttributes>): VNodeChild[] => [
   api.searchable ? h(CascadeSelectSearch) : null,
   h(CascadeSelectBackTrigger),
-  ...(api.searching ? [h(CascadeSelectMatchList), h(CascadeSelectEmpty)] : [h(CascadeSelectLevels)]),
+  ...(api.searching
+    ? [h(CascadeSelectMatchList), h(CascadeSelectEmpty)]
+    : [h(CascadeSelectLevels)]),
 ]
 
 export type CascadeSelectContentProps = PartProps<'div', PopupContentOptions>
@@ -630,6 +638,8 @@ export const CascadeSelectItem: PartComponent<'div', CascadeSelectItemOptions> =
       const api = useCascadeSelectContext('CascadeSelectItem')
       return () => {
         const at = { column: props.column, item: props.item } as CascadeItemProps
+        // Only a branch has the words: a last item's text is its label alone.
+        const more = api.value.getItemMoreProps(at) as { hidden?: boolean }
         return renderPart(
           'div',
           props.as,
@@ -637,8 +647,11 @@ export const CascadeSelectItem: PartComponent<'div', CascadeSelectItemOptions> =
           raw(api.value.getItemProps(at)),
           slots.default ??
             (() => [
-              h('span', raw(api.value.getItemTextProps(at)), at.item.label),
-              h('span', raw(api.value.getItemMoreProps(at)), api.value.more),
+              // The words of a branch in its text: its name reads "Tashkent, more inside".
+              h('span', raw(api.value.getItemTextProps(at)), [
+                at.item.label,
+                more.hidden ? null : h('span', raw(more as HTMLAttributes), api.value.more),
+              ]),
               h('span', raw(api.value.getItemIndicatorProps(at))),
             ]),
         )
