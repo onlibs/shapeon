@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vitepress'
 import frameworks from '../frameworks.json'
+import { adapterNames, headOf, isComponentPage, site } from './seo'
 
 /** The version on npm: every @shapeon package has the same one. */
 const version: string = JSON.parse(
   readFileSync(new URL('../../packages/core/package.json', import.meta.url), 'utf8'),
 ).version
 
-const site = 'https://shapeon.onlibs.dev'
 const keys = frameworks.map((item) => item.key)
 // Keys go into a <script> and CSS selectors as they are.
 for (const key of keys) {
@@ -29,13 +29,29 @@ const frameworkStyle = keys
 /** The organization behind the library, by its logo: the same in light and dark (`currentColor`). */
 const onlibs = `<a href="https://github.com/onlibs" title="Onlibs: developer libraries" style="color:var(--vp-c-text-1)"><svg viewBox="0 0 30.821 8.135" width="53" height="14" style="display:inline-block;vertical-align:-2px" role="img" aria-label="Onlibs"><path d="M6.5 0.8775A4 4 0 0 1 13 4V8H10.5V4A1.5 1.5 0 0 0 7.875 3.0078A4 4 0 0 0 6.5 0.8775Z" fill="#9CA3AF"/><path d="M0 4A4 4 0 1 1 8 4A4 4 0 1 1 0 4ZM2.5 4A1.5 1.5 0 1 0 5.5 4A1.5 1.5 0 1 0 2.5 4Z" fill="currentColor" fill-rule="evenodd"/><path d="M13.707 8L13.707 1.953L15.505 1.953L15.505 8M16.330 8L16.330 3.414L17.233 3.602L18.128 3.414L18.128 8L16.330 8M17.233 3.115Q16.777 3.115 16.495 2.887Q16.212 2.660 16.212 2.275Q16.212 1.882 16.495 1.654Q16.777 1.427 17.233 1.427Q17.704 1.427 17.983 1.654Q18.262 1.882 18.262 2.275Q18.262 2.660 17.983 2.887Q17.704 3.115 17.233 3.115M18.953 8L18.953 1.953L20.751 1.953L20.751 4.277Q21.034 3.885 21.435 3.657Q21.937 3.366 22.565 3.366Q23.233 3.366 23.728 3.661Q24.223 3.955 24.505 4.493Q24.788 5.031 24.788 5.754Q24.788 6.461 24.505 6.999Q24.223 7.537 23.728 7.835Q23.233 8.134 22.565 8.134Q21.929 8.134 21.435 7.835Q21.034 7.607 20.751 7.215L20.751 8L18.953 8M22.966 5.754Q22.966 5.455 22.844 5.224Q22.723 4.992 22.507 4.859Q22.291 4.725 22.008 4.725Q21.717 4.725 21.446 4.859Q21.175 4.992 20.979 5.224Q20.783 5.455 20.681 5.754Q20.783 6.052 20.979 6.280Q21.175 6.508 21.446 6.641Q21.717 6.775 22.008 6.775Q22.291 6.775 22.507 6.641Q22.723 6.508 22.844 6.280Q22.966 6.052 22.966 5.754M30.819 6.500Q30.819 7.042 30.486 7.407Q30.152 7.772 29.543 7.953Q28.935 8.134 28.102 8.134Q27.246 8.134 26.602 7.929Q25.958 7.725 25.589 7.352Q25.220 6.979 25.196 6.484L27.026 6.484Q27.073 6.641 27.223 6.755Q27.372 6.869 27.615 6.924Q27.859 6.979 28.196 6.979Q28.620 6.979 28.844 6.904Q29.068 6.830 29.068 6.681Q29.068 6.547 28.891 6.484Q28.715 6.421 28.298 6.390L27.537 6.335Q26.712 6.280 26.225 6.099Q25.738 5.919 25.526 5.620Q25.314 5.322 25.314 4.914Q25.314 4.395 25.644 4.050Q25.974 3.704 26.567 3.535Q27.160 3.366 27.945 3.366Q28.723 3.366 29.327 3.563Q29.932 3.759 30.297 4.113Q30.662 4.466 30.725 4.937L28.895 4.937Q28.856 4.796 28.730 4.690Q28.605 4.584 28.393 4.521Q28.181 4.458 27.866 4.458Q27.466 4.458 27.270 4.533Q27.073 4.607 27.073 4.749Q27.073 4.874 27.195 4.937Q27.317 5 27.654 5.024L28.675 5.094Q29.484 5.141 29.955 5.318Q30.427 5.495 30.623 5.789Q30.819 6.084 30.819 6.500" fill="currentColor"/></svg></a>`
 
+const title = 'Shapeon'
+const description =
+  'Headless, accessible UI components on one framework-free core. Adapters for React and Vue today.'
+
 export default defineConfig({
-  title: 'Shapeon',
-  description:
-    'Headless, accessible UI components on one framework-free core. Adapters for React and Vue today.',
+  title,
+  description,
   lang: 'en-US',
   cleanUrls: true,
+  // The date a page last changed, from git: on the page, in the sitemap and its structured data.
+  lastUpdated: true,
   sitemap: { hostname: site },
+  // A title says what the page is, for search: a component's "Select: headless React and Vue
+  // component", the home page's what the library is.
+  transformPageData(pageData) {
+    if (pageData.relativePath === 'index.md') {
+      pageData.title = `Shapeon: headless, accessible UI components for ${adapterNames}`
+      pageData.titleTemplate = false
+    }
+    if (isComponentPage(pageData.relativePath))
+      pageData.titleTemplate = `:title: headless ${adapterNames} component | Shapeon`
+  },
+  transformHead: ({ pageData }) => headOf(pageData, { title, description, version }),
   head: [
     ['script', {}, frameworkScript],
     ['style', {}, frameworkStyle],
@@ -151,6 +167,8 @@ export default defineConfig({
       ],
     },
     outline: { level: [2, 3] },
+    // The day only: "Dec 29, 2026". The time of a change says nothing to a reader.
+    lastUpdated: { formatOptions: { dateStyle: 'medium' } },
     search: { provider: 'local' },
     footer: {
       message: 'MIT License. In 0.x: the API may change before 1.0.',

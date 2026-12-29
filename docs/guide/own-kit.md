@@ -1,5 +1,5 @@
 ---
-description: Make a kit of your own for Shapeon, step by step. The package, the tokens, one component written from the start, dark mode and themes, using it in React, Vue and Tailwind, publishing it privately, and keeping it up with Shapeon.
+description: Make your own kit for Shapeon, step by step. Tokens, one component from scratch, dark mode and themes, in React, Vue and Tailwind, published privately.
 ---
 
 # Build your own kit

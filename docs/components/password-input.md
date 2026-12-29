@@ -1,5 +1,5 @@
 ---
-description: A password input with a button that shows it as text. Works in a Field and a form like an Input, names its button in the language of the texts, and hides the password again when the form is sent or reset.
+description: Accessible password input for React and Vue, with a button that shows it. Works in a Field and a form, and hides it again when sent or reset.
 ---
 
 # PasswordInput

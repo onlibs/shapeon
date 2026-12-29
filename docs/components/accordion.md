@@ -1,5 +1,5 @@
 ---
-description: Sections that open and close under their headings, one at a time or several. Each trigger stands in a heading, arrow keys move between them, and only open content is drawn unless keepMounted.
+description: Accessible accordion for React and Vue. Sections that open under their headings, one at a time or several, with arrow keys between the triggers.
 ---
 
 <script setup>

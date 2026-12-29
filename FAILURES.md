@@ -44,6 +44,22 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2026-12-29: the new SEO check found two pages whose description was cut short
+
+- **Where:** `docs/scripts/seo.mjs`, its first run on the built docs, on the SEO branch.
+- **Seen:** `/components/button` and `/components/timer`: "og:description is not the description", and for the timer "a description of 57 characters, not 70–160".
+- **Status:** Fixed.
+- **Cause:** VitePress 1.6.4 writes a page's description into `<meta name="description" content="…">` as it is, without escaping. The Button's description had `<button type="button">` and the Timer's a quoted `"send the code again in 0:30"`: the first `"` ended the value, so a browser and a search engine read the description only up to it. The OG tags, which the docs write themselves, are escaped, and that is how the two differ. The tags in the built pages showed it: `content="… Renders <button type="button">`.
+- **Fix:** the two descriptions are written without `"` and `<`. The check reads each tag as a browser does and fails the build when the description and its OG copy differ; with a cut description put back into a built page by hand, it failed as it should.
+
+### 2026-12-29: the docs build stopped on a description's YAML, on the SEO branch
+
+- **Where:** `pnpm --filter ./docs build`, after the long descriptions were made shorter.
+- **Seen:** `incomplete explicit mapping pair; a key node is missed` at `docs/components/accordion.md` line 2.
+- **Status:** Fixed.
+- **Cause:** the new descriptions had ": " in them ("…for React and Vue: sections that…"), which YAML reads as the start of a mapping in an unquoted value.
+- **Fix:** the colons became the end of a sentence; no description has ": " now.
+
 ### 2026-12-29: the dialog's closing time measured short, in the CascadeSelect push run
 
 - **Where:** `dialog.spec.ts` "stays on the page until its closing animation ends", `react-chromium`, in the full push run of the CascadeSelect branch (108 ms) and alone after it, every time (78, 66, 53 ms). Copies in `.shapeon-failures/2026-12-29-cascade-push/`.

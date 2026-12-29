@@ -1,5 +1,5 @@
 ---
-description: A time that runs, a countdown such as "send the code again in 0:30" or a stopwatch, with buttons to start, pause, resume and reset it. Completes as it shows its end, and names the time in the language of the texts.
+description: Accessible timer for React and Vue. A countdown, such as “send the code again in 0:30”, or a stopwatch, with buttons to start, pause and reset it.
 ---
 
 <script setup>

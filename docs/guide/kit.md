@@ -1,5 +1,5 @@
 ---
-description: The ready look for Shapeon, @shapeon/kit. One CSS file for any framework, with light and dark modes, colour themes, your own accent, and how to make a kit of your own.
+description: The ready look for Shapeon, @shapeon/kit. One CSS file for any framework, with light and dark modes, colour themes and your own accent.
 ---
 
 <script setup>

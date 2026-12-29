@@ -2,6 +2,7 @@
 //
 //   /llms.txt         every page with its one-line summary (llmstxt.org)
 //   /llms-full.txt    every page as plain Markdown, with its examples and props tables
+//   /<page>.md        each page alone, the same Markdown: what its <link rel="alternate"> names
 //
 // Plain means: example files (`<<< @/snippets/…`) and generated tables (`<!--@include: …-->`)
 // put in, VitePress containers and Vue components taken out, links made absolute. The build
@@ -11,7 +12,7 @@
 //   node scripts/llms.mjs --out <dir>  the same two files into <dir>, without the site: for the
 //                                      docs that @shapeon/mcp carries
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { extname, join, posix, resolve } from 'node:path'
+import { dirname, extname, join, posix, relative, resolve } from 'node:path'
 
 const docs = resolve(import.meta.dirname, '..')
 const at = process.argv.indexOf('--out')
@@ -65,7 +66,32 @@ function absolute(link, text) {
 function plain(link) {
   const { body } = frontmatter(readFileSync(fileOf(link), 'utf8'))
   const out = []
+  // Inside a code fence of the page itself, lines are code; outside, the page's own script and
+  // its configurators are Vue for the site only, and an assistant gets nothing from them.
+  let fence // the open fence, such as ``` or ````: only as many of the same or more close it
+  let skipped // the tag being skipped, its opening tag on more lines (`opening`) or its body
   for (const line of body.split('\n')) {
+    if (skipped?.opening) {
+      if (/>\s*$/.test(line)) skipped = /\/>\s*$/.test(line) ? undefined : { name: skipped.name }
+      continue
+    }
+    if (skipped) {
+      if (line.trim() === `</${skipped.name}>`) skipped = undefined
+      continue
+    }
+    const marker = line.match(/^\s*(`{3,}|~{3,})/)?.[1]
+    if (fence) {
+      const closes = marker?.[0] === fence[0] && marker.length >= fence.length
+      if (closes && line.trim() === marker) fence = undefined
+    } else if (marker) fence = marker
+    else {
+      const name = line.match(/^<(script|Configurator)\b/)?.[1]
+      if (name === 'Configurator' || (name === 'script' && /^<script setup\b/.test(line))) {
+        if (/\/>\s*$/.test(line) || line.includes(`</${name}>`)) skipped = undefined
+        else skipped = { name, opening: !/>\s*$/.test(line) }
+        continue
+      }
+    }
     const example = line.match(/^<<< @\/(\S+?)(?:\s+\[(.+)\])?\s*$/)
     if (example) {
       const [, file, label] = example
@@ -89,6 +115,7 @@ function plain(link) {
     if (/^<Demo\b[^>]*\/>\s*$/.test(line)) continue
     out.push(line.replace(/<kbd>(.*?)<\/kbd>/g, '$1'))
   }
+  if (skipped) throw new Error(`${link}: a <${skipped.name}> that does not close`)
   return absolute(link, out.join('\n'))
     .replace(/\n{3,}/g, '\n\n')
     .trim()
@@ -114,13 +141,20 @@ for (const group of groups) {
   for (const page of group.pages) {
     const { description } = frontmatter(readFileSync(fileOf(page.link), 'utf8'))
     index.push(`- [${page.title}](${site}${page.link}): ${description}`)
-    full.push('---', '', `Source: ${site}${page.link}`, '', plain(page.link), '')
+    const body = plain(page.link)
+    full.push('---', '', `Source: ${site}${page.link}`, '', body, '')
+    if (out) continue
+    const file = join(dist, relative(docs, fileOf(page.link)))
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, `${body}\n`)
   }
   index.push('')
 }
 
 const text = full.join('\n')
-const left = text.match(/^(<<<|:::).*|<!--@include|<Demo\b|<Fw\b|<Badge\b/m)
+const left = text.match(
+  /^(<<<|:::).*|<!--@include|<Demo\b|<Fw\b|<Badge\b|<Configurator\b|<FreshPreview\b/m,
+)
 if (left) {
   console.error(`llms-full.txt still has VitePress syntax: ${left[0]}`)
   process.exit(1)

@@ -1,5 +1,5 @@
 ---
-description: The steps of a longer task, such as a checkout. Says to screen readers which step is open and which are done, keeps what was typed in every step, and names its buttons in the language of the texts.
+description: Accessible steps for React and Vue, for a longer task such as a checkout. Tells screen readers which step is open and done, and keeps what was typed.
 ---
 
 <script setup>

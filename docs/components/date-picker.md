@@ -1,5 +1,5 @@
 ---
-description: Choose a day, or a range of days, by typing it or from a calendar. The value and the form get ISO dates, the same day in every time zone; the text on screen follows the locale.
+description: Accessible date picker for React and Vue. A day or a range, typed or from a calendar. ISO dates in the value and the form, the text in the user's locale.
 ---
 
 <script setup>

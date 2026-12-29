@@ -1,5 +1,5 @@
 ---
-description: A button that keeps focus while its work runs and cannot be pressed twice. Renders <button type="button">, or a link with as.
+description: A button that keeps focus while its work runs and cannot be pressed twice. Renders a button of type button, or a link with as.
 ---
 
 <script setup>
