@@ -44,6 +44,13 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2026-12-29: GitHub refused the push of the SEO branch
+
+- **Where:** `git push` over HTTPS of `docs/seo`, after the full push tests passed (685 s).
+- **Seen:** `! [remote rejected] docs/seo -> docs/seo (refusing to allow an OAuth App to create or update workflow `.github/workflows/docs.yml` without `workflow` scope)`.
+- **Status:** Environment, fixed: the GitHub CLI's token, which the HTTPS push uses, has the scopes `repo`, `read:org`, `gist` and `admin:public_key`, and no `workflow`. GitHub lets only a token with that scope change a file in `.github/workflows/`; this branch changes `docs.yml`. The earlier workflow changes went over SSH, which has no such scope, and SSH is not used now because it drops during the long push tests.
+- **Fix:** the owner added the scope (`gh auth refresh -h github.com -s workflow`); `gh auth status` lists `workflow` now, and the push ran again.
+
 ### 2026-12-29: the new SEO check found two pages whose description was cut short
 
 - **Where:** `docs/scripts/seo.mjs`, its first run on the built docs, on the SEO branch.
