@@ -6,9 +6,14 @@ import frameworks from '../../frameworks.json'
 
 /**
  * Where a control's value goes: a prop of the component, an attribute the kit reads (on the
- * component, or on `<html>` for the page), or a CSS variable of the kit.
+ * component, or on `<html>` for the page; a switch writes it bare), a CSS variable of the kit, or
+ * a value only the schema's own code template uses, such as the type of a toast.
  */
-export type Target = { prop: string } | { attr: string } | { cssVar: string; unit?: string }
+export type Target =
+  | { prop: string; as?: Readonly<Record<string, Value>> }
+  | { attr: string }
+  | { cssVar: string; unit?: string }
+  | { code: string }
 
 interface Base<Value> {
   /** A key of the values, unique in the schema. */
@@ -43,6 +48,11 @@ export interface ComponentSchema {
   fixed?: Readonly<Record<string, string>>
   /** What the component holds in the code, such as a button's words. */
   children?: string
+  /**
+   * The whole code of a framework, where the component needs more than its tag (items and how
+   * to draw them, a toaster): given the attributes as they are written, with a space before each.
+   */
+  template?: Readonly<Record<string, (parts: { attrs: string; values: Values }) => string>>
 }
 
 /** The whole page's theme: attributes on `<html>`, tokens under `:root`. */
@@ -53,6 +63,7 @@ export interface PageSchema {
   className?: undefined
   fixed?: undefined
   children?: undefined
+  template?: undefined
 }
 
 export type ConfiguratorSchema = ComponentSchema | PageSchema
@@ -75,23 +86,37 @@ export function changed(schema: ConfiguratorSchema, values: Values): Control[] {
   )
 }
 
-const isProp = (target: Target): target is { prop: string } => 'prop' in target
+const isProp = (target: Target): target is { prop: string; as?: Readonly<Record<string, Value>> } =>
+  'prop' in target
+
+/** A prop's value: a choice may stand for another value, such as `none` for `false`. */
+const propValue = (control: Control, value: Value): Value => {
+  const { target } = control
+  return isProp(target) && target.as && typeof value === 'string' && value in target.as
+    ? (target.as[value] as Value)
+    : value
+}
 const isAttr = (target: Target): target is { attr: string } => 'attr' in target
 const isVar = (target: Target): target is { cssVar: string; unit?: string } => 'cssVar' in target
 
-/** The props of the preview: every prop control, defaults too. */
+/** The props of the preview: those that differ, as the code writes them; the rest stay unset. */
 export function previewProps(schema: ConfiguratorSchema, values: Values): Values {
   const props: Values = {}
-  for (const control of schema.controls)
-    if (isProp(control.target)) props[control.target.prop] = values[control.name] ?? control.default
+  for (const control of changed(schema, values))
+    if (isProp(control.target))
+      props[control.target.prop] = propValue(control, values[control.name] as Value)
   return props
 }
+
+/** An attribute's value: a switch that is on writes it bare. */
+const attrValue = (value: Value) => (value === true ? '' : String(value))
 
 /** The attributes that differ from the defaults: the kit's default needs none. */
 export function previewAttrs(schema: ConfiguratorSchema, values: Values): Record<string, string> {
   const attrs: Record<string, string> = {}
   for (const control of changed(schema, values))
-    if (isAttr(control.target)) attrs[control.target.attr] = String(values[control.name])
+    if (isAttr(control.target))
+      attrs[control.target.attr] = attrValue(values[control.name] as Value)
   return attrs
 }
 
@@ -109,7 +134,7 @@ export function stageAttrs(schema: ConfiguratorSchema, values: Values): Record<s
   const attrs: Record<string, string> = {}
   for (const control of schema.controls)
     if (isAttr(control.target))
-      attrs[control.target.attr] = String(values[control.name] ?? control.default)
+      attrs[control.target.attr] = attrValue(values[control.name] ?? control.default)
   return attrs
 }
 
@@ -152,7 +177,9 @@ export function frameworkCode(
   if (!component) return ''
   const vue = framework === 'vue'
   const props = changed(schema, values).flatMap((control) =>
-    isProp(control.target) ? [[control.target.prop, values[control.name] as Value] as const] : [],
+    isProp(control.target)
+      ? [[control.target.prop, propValue(control, values[control.name] as Value)] as const]
+      : [],
   )
   const hasCss = Object.keys(previewStyle(schema, values)).length > 0
   const attrs = [
@@ -160,11 +187,13 @@ export function frameworkCode(
     ...Object.entries(schema.fixed ?? {}).map(
       ([name, value]) => `${name}=${JSON.stringify(value)}`,
     ),
-    ...Object.entries(previewAttrs(schema, values)).map(
-      ([name, value]) => `${name}=${JSON.stringify(value)}`,
+    ...Object.entries(previewAttrs(schema, values)).map(([name, value]) =>
+      value === '' ? name : `${name}=${JSON.stringify(value)}`,
     ),
     ...props.map(([name, value]) => (vue ? vueProp(name, value) : jsxProp(name, value))),
   ]
+  const own = schema.template?.[framework]
+  if (own) return own({ attrs: attrs.map((attr) => ` ${attr}`).join(''), values })
   const open = [component, ...attrs].join(' ')
   const tag = schema.children ? `<${open}>${schema.children}</${component}>` : `<${open} />`
   const from = `${packageOf(framework)}/${schema.from}`

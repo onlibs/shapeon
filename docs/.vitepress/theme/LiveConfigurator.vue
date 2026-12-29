@@ -79,7 +79,7 @@ const itemsOf = (control: Control) =>
       <div v-if="!schema.component" class="page" v-bind="page" :style="style">
         <slot :props="props" :style="{}" :attrs="{}" />
       </div>
-      <slot v-else :props="props" :style="style" :attrs="attrs" />
+      <slot v-else :props="props" :style="style" :attrs="attrs" :values="values" />
     </div>
     <div class="controls">
       <template v-for="control in schema.controls" :key="control.name">

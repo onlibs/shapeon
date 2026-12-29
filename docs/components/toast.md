@@ -2,6 +2,11 @@
 description: A short message from anywhere in the app, in one line. Waits while hovered or focused, queues past five, and reaches keyboard users with Alt+T.
 ---
 
+<script setup>
+import { toast } from '../configurators/toast'
+import ToastPreview from '../configurators/ToastPreview.vue'
+</script>
+
 # Toast
 
 A short message from anywhere in the app.
@@ -21,6 +26,14 @@ A short message from anywhere in the app.
 Use a toast to tell what just happened: "Saved", "Sent", "No connection". It goes away by itself, and not everyone sees it in time, so never put the only way to do something in it. For a message that must stay, use an [Alert](./alert). For a question, use a [ConfirmDialog](./confirm-dialog).
 
 ## Examples
+
+### Try the options
+
+Choose the kind of toast, where toasts come, how long they stay and how many show at once. Press the button a few times: the toasts come at that place of the screen, as in an app. Copy the code: only what differs from the defaults is written.
+
+<Configurator :schema="toast" v-slot="{ props, values }">
+  <ToastPreview :type="String(values.type)" :options="props" />
+</Configurator>
 
 ### One line from anywhere
 
