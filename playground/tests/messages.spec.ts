@@ -90,7 +90,9 @@ test('one toast tells how some work goes', async ({ page }) => {
 })
 
 test('another place has its own toasts, look and limit', async ({ page }) => {
-  await button(page, 'Toast chat').click()
+  // With the keys: a click can leave the pointer where these toasts come, at the top, and a toast
+  // under the pointer waits (when a click is tried again, Playwright scrolls its button to the top).
+  await button(page, 'Toast chat').press('Enter')
   const chat = page.getByRole('region', { name: 'Chat (Alt+C)' })
   await expect(chat).toHaveClass('chat')
   await expect(chat.getByRole('status')).toHaveText([/New: Two/, /New: One/])

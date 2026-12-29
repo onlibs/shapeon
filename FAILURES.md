@@ -38,6 +38,25 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2026-12-29: 26 timeouts in WebKit, in a push run
+
+- **Where:** the second full push run of the TimeInput branch: 26 tests of `vue-webkit` in a row (`button`, `carousels`, `choices`, `codes` specs), 1049 passed.
+- **Seen:** mostly `locator.click: Test timeout of 30000ms exceeded`; the run took 12.1 min instead of about 9.
+- **Status:** Environment.
+- **Cause:** the lid was closed during the run. The `pmset` log: "Entering DarkWake state due to 'Clamshell Sleep'" and "Display is turned off" 6 minutes into the run, then on battery "Entering Sleep state due to 'Clamshell Sleep'", and a wake with the lid open 6 minutes later. WebKit does not work with the display off; the failing tests are those that ran in that window.
+- **Fix:** the lid stays open during a full run.
+
+### 2026-12-29: chat toasts that never went, in a push run
+
+- **Where:** `playground/tests/messages.spec.ts:92` "another place has its own toasts, look and limit", `react-webkit`, the full push run of the TimeInput branch (1074 passed, 1 failed).
+- **Seen:** `expect(locator).toBeVisible() failed` for "Three" in the chat region, `element(s) not found`. The page snapshot, 5 s on, still had "New: Two" and "New: One".
+- **Status:** Fixed (in the test).
+- **Cause:** the pointer was over the toasts, and a toast under the pointer waits, by design (`hovered` in `packages/core/src/toast.ts`). The chat toaster sits at the top and shows 2 toasts at most, for 600 ms each, so "Three" waits for a free place, and a paused "One" and "Two" never leave. When a click has to be tried again, Playwright scrolls its target by turns to `end`, `center` and `start` (`scrollOptions` in `playwright-core` 1.65). At `start` the button "Toast chat" is at the top of the page (x 483 to 580), and the pointer stays where the first toast comes (x 525 to 755, y 8 to 69).
+- **Proof:** with the button scrolled to the top and clicked, the toasts are paused and "Two" and "One" are still there 2.5 s on, in all six projects; scrolled to the middle, they go. Pressed with Enter, they go in both places, in all six projects.
+- **Ruled out on the way:** that the assertion missed a "Three" that was shown. "Three" is on screen from about 810 ms to about 1590 ms after the click, and an assertion checks again at most 500 ms later (`retryWithProgressAndBackoff`), so it cannot miss it; moving the assertion's start against the click by 0, 100, 200 and 400 ms, it saw "Three" 24 times in 24.
+- **Not seen:** why the click was tried again in that run: the log of a step that passed is not kept. 24 runs under CPU load did not bring it back.
+- **Fix:** the test presses Enter on the button, so the pointer takes no part.
+
 ### 2026-12-29: macOS, Home and End do not move the caret
 
 - **Where:** the new `playground/tests/times.spec.ts`, all projects.
