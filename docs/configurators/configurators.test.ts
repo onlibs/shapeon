@@ -15,11 +15,16 @@ import {
   previewProps,
   previewStyle,
   stageAttrs,
+  vueName,
   WIDTH,
 } from '../.vitepress/theme/configurator'
 import { button } from './button'
 import { carousel } from './carousel'
+import { numberInput } from './number-input'
+import { pinInput } from './pin-input'
+import { ratingGroup } from './rating-group'
 import { skeleton } from './skeleton'
+import { slider } from './slider'
 import { theme } from './theme'
 import { toast } from './toast'
 
@@ -208,6 +213,36 @@ describe('attributes, words inside, and the page', () => {
   })
 })
 
+describe('lists and options', () => {
+  it('a choice may stand for a list or for options: written as JavaScript, given as they are', () => {
+    const values = { ...defaults(slider), thumbs: 'two', marks: 'quarters' }
+    expect(previewProps(slider, values)).toEqual({
+      defaultValue: [20, 80],
+      marks: [0, 25, 50, 75, 100],
+    })
+    expect(frameworkCode('react', slider, values)).toContain(
+      '      defaultValue={[20, 80]}\n      marks={[0, 25, 50, 75, 100]}\n',
+    )
+    expect(frameworkCode('vue', slider, values)).toContain(
+      '    :default-value="[20, 80]"\n    :marks="[0, 25, 50, 75, 100]"\n',
+    )
+    const sum = { ...defaults(numberInput), format: 'sum' }
+    expect(frameworkCode('react', numberInput, sum)).toContain(
+      "formatOptions={{ style: 'currency', currency: 'UZS' }}",
+    )
+    expect(frameworkCode('vue', numberInput, sum)).toContain(
+      `:format-options="{ style: 'currency', currency: 'UZS' }"`,
+    )
+  })
+
+  it('`readOnly` is `readonly` in Vue, in the code and in the preview', () => {
+    const rating = { ...defaults(ratingGroup), readOnly: true }
+    expect(previewProps(ratingGroup, rating)).toEqual({ readonly: true })
+    expect(frameworkCode('react', ratingGroup, rating)).toContain(' readOnly />')
+    expect(frameworkCode('vue', ratingGroup, rating)).toContain(' readonly />')
+  })
+})
+
 describe('templates', () => {
   it("the carousel's loop says what the engine does, also with autoplay", () => {
     const loop = (choice: string, autoplay: boolean) => {
@@ -251,21 +286,43 @@ describe('every configurator of the docs', () => {
   const kitAll = [kit, tokens, read('packages/kit/src/themes.css')].join('\n')
   const core = read('api/core.d.ts')
   const reports = ['api/react.d.ts', 'api/vue.d.ts'].map(read)
-  /** An interface of a report with those it extends, which may come from the core. */
+  const pattern = (name: string) =>
+    new RegExp(`interface ${name}(?:<[^{]*?>)?(\\s+extends [^{]*)?\\s*\\{([\\s\\S]*?)\\n\\}`)
+  /** `A, Omit<B, "x">`: the parents, split at the commas outside the brackets. */
+  const parentsOf = (text: string) => {
+    const parts = ['']
+    let depth = 0
+    for (const char of text) {
+      if (char === '<') depth++
+      if (char === '>') depth--
+      if (char === ',' && depth === 0) parts.push('')
+      else parts[parts.length - 1] += char
+    }
+    return parts.map((part) => part.trim()).filter(Boolean)
+  }
+  /**
+   * An interface of a report with those it extends, which may come from the core: `Omit` takes
+   * its keys away, and an interface that extends its own name extends the core's.
+   */
   const bodyOf = (report: string, name: string, seen = new Set<string>()): string => {
-    if (seen.has(name)) return ''
-    seen.add(name)
+    const key = `${report === core ? 'core' : 'report'}:${name}`
+    if (seen.has(key)) return ''
+    seen.add(key)
     const found =
-      report.match(
-        new RegExp(`interface ${name}(?:<[^{]*?>)?(\\s+extends [^{]*)?\\s*\\{([\\s\\S]*?)\\n\\}`),
-      ) ??
-      core.match(
-        new RegExp(`interface ${name}(?:<[^{]*?>)?(\\s+extends [^{]*)?\\s*\\{([\\s\\S]*?)\\n\\}`),
-      )
+      report.match(pattern(name)) ?? (report === core ? null : core.match(pattern(name)))
     if (!found) return ''
-    const parents = (found[1] ?? '').replace(/^\s*extends\s+/, '').split(',')
-    const names = parents.map((parent) => parent.trim().match(/^\w+/)?.[0]).filter(Boolean)
-    return [found[2], ...names.map((parent) => bodyOf(report, parent as string, seen))].join('\n')
+    const parents = parentsOf((found[1] ?? '').replace(/^\s*extends\s+/, ''))
+    const bodies = parents.map((parent) => {
+      const omit = parent.match(/^Omit<(\w+)(?:<[^>]*>)?,(.*)>$/)
+      const inner = omit?.[1] ?? parent.match(/^\w+/)?.[0] ?? ''
+      const body = bodyOf(inner === name ? core : report, inner, seen)
+      const gone = [...(omit?.[2] ?? '').matchAll(/"(\w+)"/g)].map((match) => match[1])
+      return body
+        .split('\n')
+        .filter((line) => !gone.some((prop) => new RegExp(`^\\s*${prop}\\?:`).test(line)))
+        .join('\n')
+    })
+    return [found[2], ...bodies].join('\n')
   }
 
   it.each(schemas)('%s: its props are the component’s, its variables the kit’s', async (file) => {
@@ -277,10 +334,19 @@ describe('every configurator of the docs', () => {
         const { target } = control
         if ('prop' in target) {
           // In each adapter's report, in the options of the component.
-          for (const report of reports) {
-            const options = bodyOf(report, `${schema.component}Options`)
+          // Vue under its own name: `readonly`. Or among the props the component adds to its
+          // options, such as the marks of a slider.
+          for (const [report, prop] of [
+            [reports[0], target.prop],
+            [reports[1], vueName(target.prop)],
+          ] as const) {
+            const options = bodyOf(report as string, `${schema.component}Options`)
             expect(options, `${schema.component}Options`).not.toBe('')
-            expect(options, target.prop).toMatch(new RegExp(`\\b${target.prop}\\?:`))
+            const own =
+              (report as string).match(
+                new RegExp(`(?:type|interface) ${schema.component}Props\\b[\\s\\S]*?\\n\\}`),
+              )?.[0] ?? ''
+            expect(`${options}\n${own}`, prop).toMatch(new RegExp(`\\b${prop}\\?:`))
           }
         } else if ('attr' in target) {
           // Every value but the default (which is no attribute) is one the kit draws; a switch
@@ -346,16 +412,28 @@ describe('every configurator of the docs', () => {
 })
 
 describe('how a configurator reads', () => {
-  const schemas: ConfiguratorSchema[] = [button, carousel, skeleton, theme, toast]
+  const schemas: ConfiguratorSchema[] = [
+    button,
+    carousel,
+    numberInput,
+    pinInput,
+    ratingGroup,
+    skeleton,
+    slider,
+    theme,
+    toast,
+  ]
 
-  it('every choice of a list starts with a capital: a value alone reads as words', () => {
+  it('no choice of a list starts with a small letter: a value alone reads as words', () => {
     expect(optionLabel('bottom-end')).toBe('Bottom end')
     expect(optionLabel({ value: 'md', label: 'Medium' })).toBe('Medium')
     for (const schema of schemas)
       for (const control of schema.controls)
         if (control.kind === 'select')
           for (const option of control.options)
-            expect(optionLabel(option), `${control.name}: ${optionValue(option)}`).toMatch(/^[A-Z]/)
+            expect(optionLabel(option), `${control.name}: ${optionValue(option)}`).toMatch(
+              /^[^\s\p{Ll}]/u,
+            )
   })
 
   it('no line of the code is wider than a line, with every control changed', () => {

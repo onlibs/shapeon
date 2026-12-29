@@ -2,6 +2,12 @@
 description: A number, or a range of numbers, chosen by dragging a thumb or with the keys. Works in a Field and in a form, writes numbers in the language of the texts, and draws on the server where its thumbs belong.
 ---
 
+<script setup>
+import { Slider } from '@shapeon/vue/slider'
+import { slider } from '../configurators/slider'
+import FreshPreview from '../configurators/FreshPreview.vue'
+</script>
+
 # Slider
 
 A number, or a range of two, chosen by dragging a thumb along a track or with the keys.
@@ -21,6 +27,14 @@ A number, or a range of two, chosen by dragging a thumb along a track or with th
 Use `Slider` when the exact number matters less than where it stands between two ends: a price range in a filter, a volume, a radius on a map. When people know the number they want, use [NumberInput](./number-input), which they can type into.
 
 ## Examples
+
+### Try the options
+
+Choose one number or a range, the step, the marks and the thumb, and copy the code: only what differs from the defaults is written.
+
+<Configurator :schema="slider" v-slot="{ props, style }">
+  <FreshPreview :of="Slider" aria-label="Volume" style="inline-size: min(100%, 18rem)" v-bind="props" :style="style" />
+</Configurator>
 
 ### One number or a range
 
@@ -75,6 +89,8 @@ Each thumb is a `slider` with `aria-valuemin`, `aria-valuemax`, `aria-valuenow` 
 | `slider-marker` | `<span>` | `data-state="under-value"` / `"over-value"` / `"at-value"` |
 
 A thumb's centre stands on its value: leave half a thumb of room at each end of the control, as the kit does with `--shapeon-slider-thumb`.
+
+The marks stand out of the flow, each where its value is. Beside an upright slider the kit keeps room for four digits; for longer marks, such as prices, give `slider-marker-group` a wider `min-inline-size`.
 
 ## API
 

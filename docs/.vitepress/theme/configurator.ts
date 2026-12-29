@@ -10,7 +10,7 @@ import frameworks from '../../frameworks.json'
  * a value only the schema's own code template uses, such as the type of a toast.
  */
 export type Target =
-  | { prop: string; as?: Readonly<Record<string, Value>> }
+  | { prop: string; as?: Readonly<Record<string, Literal>> }
   | { attr: string }
   | { cssVar: string; unit?: string }
   | { code: string }
@@ -34,6 +34,9 @@ export type Control =
 
 export type Value = string | number | boolean
 export type Values = Record<string, Value>
+
+/** A prop's value as the code writes it: a value, or a list or options such as a format. */
+export type Literal = Value | readonly Literal[] | { readonly [key: string]: Literal }
 
 /** A component's look: its props and attributes, and its variables under a class of the app. */
 export interface ComponentSchema {
@@ -93,25 +96,32 @@ export function changed(schema: ConfiguratorSchema, values: Values): Control[] {
   )
 }
 
-const isProp = (target: Target): target is { prop: string; as?: Readonly<Record<string, Value>> } =>
-  'prop' in target
+const isProp = (
+  target: Target,
+): target is { prop: string; as?: Readonly<Record<string, Literal>> } => 'prop' in target
 
 /** A prop's value: a choice may stand for another value, such as `none` for `false`. */
-const propValue = (control: Control, value: Value): Value => {
+const propValue = (control: Control, value: Value): Literal => {
   const { target } = control
   return isProp(target) && target.as && typeof value === 'string' && value in target.as
-    ? (target.as[value] as Value)
+    ? (target.as[value] as Literal)
     : value
 }
 const isAttr = (target: Target): target is { attr: string } => 'attr' in target
 const isVar = (target: Target): target is { cssVar: string; unit?: string } => 'cssVar' in target
 
-/** The props of the preview: those that differ, as the code writes them; the rest stay unset. */
-export function previewProps(schema: ConfiguratorSchema, values: Values): Values {
-  const props: Values = {}
+/** A prop's name in Vue: the adapters write `readOnly` as HTML does, `readonly`. */
+export const vueName = (prop: string): string => (prop === 'readOnly' ? 'readonly' : prop)
+
+/**
+ * The props of the preview, a Vue component: those that differ, as the code writes them, under
+ * their Vue names; the rest stay unset.
+ */
+export function previewProps(schema: ConfiguratorSchema, values: Values): Record<string, Literal> {
+  const props: Record<string, Literal> = {}
   for (const control of changed(schema, values))
     if (isProp(control.target))
-      props[control.target.prop] = propValue(control, values[control.name] as Value)
+      props[vueName(control.target.prop)] = propValue(control, values[control.name] as Value)
   return props
 }
 
@@ -158,17 +168,33 @@ export function previewStyle(schema: ConfiguratorSchema, values: Values): Record
 /** `slidesPerPage` → `slides-per-page`: how Vue templates write props. */
 const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
 
+/** A value as JavaScript: `[0, 25]`, `{ style: 'currency' }`, its texts in single quotes. */
+function literal(value: Literal): string {
+  if (Array.isArray(value)) return `[${value.map(literal).join(', ')}]`
+  if (typeof value === 'object') {
+    const entries = Object.entries(value).map(([key, item]) => `${key}: ${literal(item)}`)
+    return `{ ${entries.join(', ')} }`
+  }
+  return typeof value === 'string'
+    ? `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`
+    : String(value)
+}
+
 /** A prop in JSX: a string as text, the rest in braces; `true` alone. */
-function jsxProp(name: string, value: Value): string {
+function jsxProp(name: string, value: Literal): string {
   if (value === true) return name
-  return typeof value === 'string' ? `${name}=${JSON.stringify(value)}` : `${name}={${value}}`
+  return typeof value === 'string'
+    ? `${name}=${JSON.stringify(value)}`
+    : `${name}={${literal(value)}}`
 }
 
 /** A prop in a Vue template: a string as text, the rest bound; `true` alone. */
-function vueProp(name: string, value: Value): string {
-  const key = kebab(name)
+function vueProp(name: string, value: Literal): string {
+  const key = kebab(vueName(name))
   if (value === true) return key
-  return typeof value === 'string' ? `${key}=${JSON.stringify(value)}` : `:${key}="${value}"`
+  return typeof value === 'string'
+    ? `${key}=${JSON.stringify(value)}`
+    : `:${key}="${literal(value)}"`
 }
 
 /** The widest line of the code, as Prettier writes it. */

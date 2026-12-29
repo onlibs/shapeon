@@ -44,6 +44,14 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2026-12-29: filled code boxes look grey and empty in a browser check
+
+- **Where:** a check of the PinInput configurator in Chrome, through the browser extension's screenshots; the page's first example did the same.
+- **Seen:** a box with a digit in it showed as a grey square over the whole box, its border and corners too, with no digit.
+- **Status:** Environment.
+- **Cause:** the screenshots of the extension do not show these fields as the page draws them; the page is not the cause. Proof: the input's computed colours were the kit's; setting its background blue and its text red by hand changed nothing in the extension's screenshot; a Playwright screenshot of the same page shows the digits "1" and "2" in their boxes. Why the extension draws them so (a mask of its own, by all signs) is its business, not shown here.
+- **Fix:** none in the code. A look at code boxes with something in them is made with a Playwright screenshot.
+
 ### 2026-12-29: the SSR tests could not start, in a push run
 
 - **Where:** the full push run of the Skeleton branch, after 1076 browser and 195 React 18 tests passed: `pnpm e2e:ssr`.
