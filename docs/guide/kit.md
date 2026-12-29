@@ -2,6 +2,11 @@
 description: The ready look for Shapeon, @shapeon/kit. One CSS file for any framework, with light and dark modes, colour themes, your own accent, and how to make a kit of your own.
 ---
 
+<script setup>
+import { theme } from '../configurators/theme'
+import ThemePreview from '../configurators/ThemePreview.vue'
+</script>
+
 # The kit
 
 Shapeon's components come with no look. The kit, `@shapeon/kit`, is a ready one: one CSS file that draws every component in React, Vue or plain HTML. It is neutral, black on white and white on black, with colour themes. Every example on this site wears it.
@@ -31,6 +36,16 @@ import '@shapeon/kit/kit.css'
 ```
 
 The components draw themselves from then on: there is nothing to add to them.
+
+## Make it yours
+
+The look is made of tokens, CSS variables such as `--shapeon-radius-md`. Choose a theme and a mode, change the tokens, and copy what to add: the attributes go on `<html>`, the CSS anywhere after the kit. Only what differs from the kit is written.
+
+<Configurator :schema="theme">
+  <ThemePreview />
+</Configurator>
+
+A token set on any element instead of `:root` changes only what is inside it, as the example above does.
 
 ## Dark mode
 
