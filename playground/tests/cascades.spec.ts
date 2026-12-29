@@ -73,6 +73,17 @@ test('the keys go in and out of levels, past what is disabled, and choose a last
   )
 })
 
+test('opening with a search does not move the page', async ({ page }) => {
+  const address = trigger(page, 'Address')
+  await address.scrollIntoViewIfNeeded()
+  const before = await page.evaluate(() => window.scrollY)
+  expect(before).toBeGreaterThan(0)
+  await address.click()
+  await expect(page.getByRole('combobox', { name: 'Search' })).toBeFocused()
+  // The search takes the focus before the levels are in their place: the page stays.
+  expect(await page.evaluate(() => window.scrollY)).toBe(before)
+})
+
 test('with the pointer, a branch opens its level and a last item is chosen', async ({ page }) => {
   const address = trigger(page, 'Address')
   await address.click()

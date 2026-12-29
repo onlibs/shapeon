@@ -44,6 +44,14 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2026-12-29: opening a CascadeSelect with a search moved the page to its top
+
+- **Where:** found by hand on the docs page (the configurator, with the search on); no test looked at the scroll.
+- **Seen:** a press on the trigger opened the levels and the page jumped to its top. Measured in the page: `scrollY` 1281 before, 0 after.
+- **Status:** Fixed.
+- **Cause:** the adapters move the focus into the search as the levels open, before the popover places them; focus scrolls to the element, which still stood at the top of the page.
+- **Fix:** the focus goes in with `preventScroll`. A new browser test checks that the page stays: it failed without the fix (8208 before, 0 after, React and Vue) and passes with it in Chromium, WebKit and Firefox.
+
 ### 2026-12-29: the narrow-screen kit test of CascadeSelect found a back button on a wide screen
 
 - **Where:** `kit.spec.ts`, the new CascadeSelect test, `vue-chromium`, `vue-webkit` and `vue-firefox`. Copies in `.shapeon-failures/2026-12-29-cascade-kit-narrow/`.

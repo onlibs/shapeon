@@ -95,6 +95,8 @@ export function useCascadeSelect<Item extends CascadeItem = CascadeItem>(
   const [match, setMatch] = useState(0)
   const [loads, setLoads] = useState<CascadeLoads<Item>>(() => new Map())
   const [found, setFound] = useState<CascadeFound<Item> | undefined>(undefined)
+  // The items of the value as last chosen: they name a path from a server's search.
+  const [chosen, setChosen] = useState<Item[] | undefined>(undefined)
   // The app's loader as it is now: one given anew at every render is not a new loader.
   const latestLoad = useRef(rest.loadChildren)
   latestLoad.current = rest.loadChildren
@@ -138,6 +140,7 @@ export function useCascadeSelect<Item extends CascadeItem = CascadeItem>(
     match,
     loads,
     found,
+    chosen,
     options: rest,
     texts,
     labelId,
@@ -148,6 +151,7 @@ export function useCascadeSelect<Item extends CascadeItem = CascadeItem>(
     {
       setValue: (next, items) => {
         setOwn(next)
+        setChosen(items)
         onValueChange?.(next, { items })
       },
       setOpen,
@@ -206,7 +210,9 @@ export function useCascadeSelect<Item extends CascadeItem = CascadeItem>(
     if (open) revealCascade(active.list, active.item)
   }, [open, active.list, active.item])
   useEffect(() => {
-    if (open && rest.searchable) document.getElementById(`${id}-search`)?.focus()
+    // Without a scroll: the levels are not in their place yet, and the page would jump to them.
+    if (open && rest.searchable)
+      document.getElementById(`${id}-search`)?.focus({ preventScroll: true })
   }, [open, rest.searchable, id])
   // What is on its way is called off when the select goes.
   useEffect(() => () => loader.current?.cancel(), [])
@@ -443,7 +449,7 @@ export const CascadeSelectColumn: PartComponent<'div', CascadeSelectColumnOption
         props,
         { ...api.getColumnProps(column as number) },
         ref,
-        level?.status === 'ready' ? (
+        level?.status === 'ready' && level.items.length ? (
           level.items.map((item) => (
             <CascadeSelectItem key={String(item.value)} column={column as number} item={item} />
           ))
@@ -465,14 +471,14 @@ export const CascadeSelectColumnStatus: PartComponent<'div', CascadeSelectColumn
     'CascadeSelectColumnStatus',
     ({ column, ...props }, ref) => {
       const api = useCascadeSelectContext('CascadeSelectColumnStatus')
-      const failed = api.columns[column as number]?.level.status === 'error'
-      return renderPart(
-        'div',
-        props,
-        { ...api.getColumnStatusProps(column as number) },
-        ref,
-        failed ? api.words.error : api.words.loading,
-      )
+      const level = api.columns[column as number]?.level
+      const words =
+        level?.status === 'error'
+          ? api.words.error
+          : level?.status === 'ready'
+            ? api.words.empty
+            : api.words.loading
+      return renderPart('div', props, { ...api.getColumnStatusProps(column as number) }, ref, words)
     },
   )
 

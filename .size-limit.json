@@ -110,7 +110,7 @@
   {
     "name": "react/cascade-select",
     "path": "packages/react/dist/cascade-select.js",
-    "limit": "32.57 kB",
+    "limit": "32.89 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -230,7 +230,7 @@
   {
     "name": "react: everything",
     "path": "packages/react/dist/*.js",
-    "limit": "182.14 kB",
+    "limit": "182.35 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -278,7 +278,7 @@
   {
     "name": "vue/cascade-select",
     "path": "packages/vue/dist/cascade-select.js",
-    "limit": "32.94 kB",
+    "limit": "33.26 kB",
     "ignore": ["vue"]
   },
   {
@@ -362,7 +362,7 @@
   {
     "name": "vue: everything",
     "path": "packages/vue/dist/*.js",
-    "limit": "189.51 kB",
+    "limit": "189.88 kB",
     "ignore": ["vue"]
   },
   {

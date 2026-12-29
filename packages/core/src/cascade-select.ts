@@ -238,7 +238,10 @@ export function createCascadeLoader<Item extends CascadeItem>(
   onChange: (loads: CascadeLoads<Item>) => void,
 ): CascadeLoader<Item> {
   let loads: CascadeLoads<Item> = new Map()
+  // The level the user opened last: one at a time, the one left is called off.
   let current: { key: string; controller: AbortController } | undefined
+  // The levels of a value at first: they go on whatever the user opens meanwhile.
+  const reaching = new Set<AbortController>()
   const set = (key: string, entry: CascadeLoad<Item> | undefined) => {
     const next = new Map(loads)
     if (entry) next.set(key, entry)
@@ -246,16 +249,17 @@ export function createCascadeLoader<Item extends CascadeItem>(
     loads = next
     onChange(loads)
   }
-  const fetchLevel = async (item: Item, path: readonly ItemValue[]) => {
+  const fetchLevel = async (item: Item, path: readonly ItemValue[], own: boolean) => {
     if (!load || item.children || !item.branch) return
     const key = cascadeKey(path)
-    if (current && current.key !== key) {
+    if (own && current && current.key !== key) {
       // The one left is not loading any more: opened again, it asks again.
       current.controller.abort()
       if (loads.get(current.key)?.status === 'loading') set(current.key, undefined)
     }
     const controller = new AbortController()
-    current = { key, controller }
+    if (own) current = { key, controller }
+    else reaching.add(controller)
     set(key, { status: 'loading' })
     try {
       const found = await load(item, { signal: controller.signal })
@@ -266,32 +270,37 @@ export function createCascadeLoader<Item extends CascadeItem>(
       set(key, { status: 'error' })
     } finally {
       if (current?.controller === controller) current = undefined
+      reaching.delete(controller)
     }
   }
   return {
     get loads() {
       return loads
     },
-    // A level that failed waits for `retry`: it is not asked again by itself.
+    // A level that failed waits for `retry`, and one on its way is not asked for twice.
     request: async (item, path) => {
-      if (!loads.has(cascadeKey(path))) await fetchLevel(item, path)
+      if (!loads.has(cascadeKey(path))) await fetchLevel(item, path, true)
     },
-    retry: (item, path) => fetchLevel(item, path),
+    retry: (item, path) => fetchLevel(item, path, true),
     reach: async (items, path) => {
       for (let at = 1; at < path.length; at++) {
         const prefix = path.slice(0, at)
         const item = cascadeItems(items, prefix, loads)?.[at - 1]
         if (!item) return
         if (item.branch && !item.children && !loads.has(cascadeKey(prefix)))
-          await fetchLevel(item, prefix)
-        if (loads.get(cascadeKey(prefix))?.status === 'error') return
+          await fetchLevel(item, prefix, false)
+        if (loads.get(cascadeKey(prefix))?.status !== 'ready' && item.branch && !item.children)
+          return
       }
     },
     cancel: () => {
-      if (!current) return
-      current.controller.abort()
-      if (loads.get(current.key)?.status === 'loading') set(current.key, undefined)
+      const stopped = [...reaching]
+      if (current) stopped.push(current.controller)
+      for (const controller of stopped) controller.abort()
+      reaching.clear()
       current = undefined
+      // What was on its way is not loading any more: asked for again, it loads.
+      for (const [key, entry] of loads) if (entry.status === 'loading') set(key, undefined)
     },
   }
 }
@@ -375,6 +384,8 @@ export interface CascadeSelectState<Item extends CascadeItem = CascadeItem> {
   loads: CascadeLoads<Item>
   /** The matches of `searchItems` for the text; none while the search is local. */
   found?: CascadeFound<Item> | undefined
+  /** The items of the value as it was last chosen: they name a path that is not in the tree, from a server's search. */
+  chosen?: Item[] | undefined
   options: CascadeSelectOptions<Item>
   texts: Texts
   /** The id of the label that names it: the field's, or its own. */
@@ -504,8 +515,20 @@ export function cascadeMachineProps(
 }
 
 const columnId = (id: string, column: number) => `${id}-level-${column}`
-/** What was typed on a trigger for the typeahead, and when: kept between renders, by its id. */
-const typeaheads = new Map<string, { text: string; at: number }>()
+/** What was typed on a trigger for the typeahead, and when: kept between renders, by the trigger. */
+const typeaheads = new WeakMap<object, { text: string; at: number }>()
+/** Letters typed closer than this apart make one text. */
+const typeaheadPause = 700
+
+/** Whether the items of a server's match can be the value: all enabled, and the last a last one. */
+const usableMatch = (path: readonly CascadeItem[], anyLevel: boolean) => {
+  const end = path[path.length - 1]
+  return (
+    !!end &&
+    !path.some((item) => item.disabled) &&
+    (anyLevel || (!end.branch && !end.children?.length))
+  )
+}
 const optionId = (id: string, column: number, index: number) => `${id}-${column}-${index}`
 const matchId = (id: string, index: number) => `${id}-match-${index}`
 
@@ -557,11 +580,27 @@ export function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Pro
   const anyLevel = !!options.anyLevel
   const locked = !!options.disabled || !!options.readOnly
   const pop = popover ? connectPopoverEngine(popover, plain) : undefined
-  const along = state.value ? (cascadeItems(items, state.value, state.loads) ?? []) : []
+  const value = state.value
+  /** The items chosen last, while they are the value's: for a path a server's search gave. */
+  const kept =
+    value &&
+    state.chosen?.length === value.length &&
+    state.chosen.every((item, at) => same(item.value, value[at] as ItemValue))
+      ? state.chosen
+      : undefined
+  // The value counts while it is a path that can be chosen: the tree's, or a server's match.
+  // Another one, from the app, is shown and sent as none.
+  const valid =
+    !!value &&
+    (cascadeSelectable(items, value, state.loads, anyLevel) ||
+      (!!kept && usableMatch(kept, anyLevel)))
+  const along = valid && value ? (cascadeItems(items, value, state.loads) ?? kept ?? []) : []
   const format = (path: readonly Item[]) => path.map((item) => item.label).join(separator)
   const columns = cascadeColumns(items, state.trail, state.loads)
   const last = columns.length - 1
   const lastLevel = columns[last]?.level ?? { status: 'unloaded' as const }
+  // The branches whose levels are open: a trail the items no longer have ends where they do.
+  const trail = columns[last]?.path ?? []
   const searching = !!options.searchable && !!state.search.trim()
   const matches: CascadeMatch<Item>[] = !searching
     ? []
@@ -569,12 +608,14 @@ export function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Pro
       ? state.found?.status === 'ready'
         ? state.found.paths
             .map((path) => [...path])
-            .filter((path) => path.length && !path.some((item) => item.disabled))
+            .filter((path) => usableMatch(path, anyLevel))
             .map((path) => ({ path: path.map((item) => item.value), items: path, from: 0, to: 0 }))
         : []
       : cascadeSearch(items, state.loads, state.search, anyLevel)
   const matchesStatus =
     !searching || !options.searchItems ? 'ready' : (state.found?.status ?? 'loading')
+  // The match the keys are on, while there is one.
+  const match = Math.min(state.match, matches.length - 1)
   const shown = state.open && !locked
   // The item the keys are on: the one kept, while it is in the last level open, else the first.
   const highlighted =
@@ -592,9 +633,13 @@ export function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Pro
       ? null
       : (document.getElementById(`${id}-search`) as HTMLInputElement | null)
 
-  const take = (path: Item['value'][], close: boolean) => {
-    const found = cascadeItems(items, path, state.loads)
-    if (!found || !cascadeSelectable(items, path, state.loads, anyLevel)) return
+  /** Takes a path of the tree, or the items of a server's match, which the tree may not have. */
+  const take = (path: Item['value'][], close: boolean, given?: Item[]) => {
+    const found = given ?? cascadeItems(items, path, state.loads)
+    const usable = given
+      ? usableMatch(given, anyLevel)
+      : cascadeSelectable(items, path, state.loads, anyLevel)
+    if (!found || !usable) return
     actions.setValue(path, found)
     if (close) {
       actions.setOpen(false)
@@ -623,8 +668,8 @@ export function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Pro
     openBranch(path)
   }
   const back = () => {
-    if (!state.trail.length) return false
-    actions.setTrail(state.trail.slice(0, -1), state.trail[state.trail.length - 1] ?? null)
+    if (!trail.length) return false
+    actions.setTrail(trail.slice(0, -1), trail[trail.length - 1] ?? null)
     return true
   }
   const move = (delta: number | 'first' | 'last') => {
@@ -649,7 +694,7 @@ export function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Pro
         ? 0
         : delta === 'last'
           ? matches.length - 1
-          : Math.min(Math.max(state.match + delta, 0), matches.length - 1)
+          : Math.min(Math.max(match + delta, 0), matches.length - 1)
     actions.setMatch(next)
   }
   /** Opens the levels where the value is, with the keys on its last item. */
@@ -666,12 +711,12 @@ export function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Pro
     actions.setOpen(true)
   }
   /** A letter typed on the trigger: the next item of the level whose label starts with what is typed. */
-  const typeahead = (key: string) => {
+  const typeahead = (key: string, on: object) => {
     if (lastLevel.status !== 'ready') return
     const now = Date.now()
-    const before = typeaheads.get(id)
-    const typed = before && now - before.at <= 700 ? before.text + key : key
-    typeaheads.set(id, { text: typed, at: now })
+    const before = typeaheads.get(on)
+    const typed = before && now - before.at <= typeaheadPause ? before.text + key : key
+    typeaheads.set(on, { text: typed, at: now })
     const needle = foldText(typed)
     const enabled = lastLevel.items.filter((item) => !item.disabled)
     const at = enabled.findIndex((item) => highlighted != null && same(item.value, highlighted))
@@ -708,8 +753,9 @@ export function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Pro
         ArrowDown: () => moveMatch(1),
         ArrowUp: () => moveMatch(-1),
         Enter: () => {
-          const found = matches[state.match]
-          if (found) take(found.path, true)
+          const found = matches[match]
+          // A server's match is taken with its own items: the tree may not have them.
+          if (found) take(found.path, true, options.searchItems ? found.items : undefined)
         },
       }
       const run = keys[event.key]
@@ -721,7 +767,7 @@ export function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Pro
     }
     const forward = rtl ? 'ArrowLeft' : 'ArrowRight'
     const backward = rtl ? 'ArrowRight' : 'ArrowLeft'
-    const path = highlighted == null ? undefined : [...state.trail, highlighted]
+    const path = highlighted == null ? undefined : [...trail, highlighted]
     const keys: Record<string, () => void> = {
       ArrowDown: () => move(1),
       ArrowUp: () => move(-1),
@@ -743,7 +789,10 @@ export function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Pro
       delete keys.Home
       delete keys.End
     }
-    const run = keys[event.key]
+    // A space in the middle of a typed label types on: "Yangi Hayot".
+    const typing = typeaheads.get(event.currentTarget)
+    const typingOn = !!typing && Date.now() - typing.at <= typeaheadPause
+    const run = event.key === ' ' && typingOn ? undefined : keys[event.key]
     if (run) {
       event.preventDefault()
       run()
@@ -752,16 +801,18 @@ export function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Pro
     if (
       !inSearch &&
       event.key.length === 1 &&
-      event.key !== ' ' &&
+      (event.key !== ' ' || typingOn) &&
       !event.ctrlKey &&
       !event.metaKey &&
       !event.altKey
     ) {
       event.preventDefault()
-      typeahead(event.key)
+      typeahead(event.key, event.currentTarget)
     }
   }
-  const active = cascadeActive({ ...state, highlighted })
+  const active = cascadeActive({ ...state, trail, highlighted })
+  // In a search, the match the keys are on, while there is one.
+  const activeItem = searching ? (match >= 0 ? matchId(id, match) : undefined) : active.item
   const itemAt = ({ column, item }: CascadeItemProps<Item>) => {
     const owner = columns[column]
     const level = owner?.level
@@ -774,15 +825,21 @@ export function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Pro
     !!state.value &&
     path.length <= state.value.length &&
     path.every((value, at) => same(value, state.value?.[at] as ItemValue))
-  const status = (column: number) => columns[column]?.level.status ?? 'ready'
-  const value = state.value
+  /** What a level is: ready, loading, failed, not asked for yet, or loaded with nothing in it. */
+  const status = (column: number) => {
+    const level = columns[column]?.level
+    if (!level) return 'ready'
+    return level.status === 'ready' && !level.items.length ? 'empty' : level.status
+  }
   const invalid = !!options.invalid
 
   return {
     value,
     items: along,
     text: format(along),
-    formValue: value?.length ? String(value[value.length - 1]) : '',
+    // A value that is no path the select knows sends nothing, and leaves `required` asking.
+    formValue:
+      value?.length && along.length === value.length ? String(value[value.length - 1]) : '',
     open: shown,
     columns,
     searching,
@@ -837,7 +894,7 @@ export function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Pro
         'aria-haspopup': 'listbox',
         'aria-expanded': shown,
         'aria-controls': shown ? active.list : undefined,
-        'aria-activedescendant': shown && !options.searchable ? active.item : undefined,
+        'aria-activedescendant': shown && !options.searchable ? activeItem : undefined,
         'aria-labelledby': state.labelId,
         'aria-describedby': state.describedBy,
         'aria-invalid': invalid || undefined,
@@ -894,7 +951,7 @@ export function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Pro
         'aria-autocomplete': 'list',
         'aria-expanded': shown,
         'aria-controls': active.list,
-        'aria-activedescendant': shown ? active.item : undefined,
+        'aria-activedescendant': shown ? activeItem : undefined,
         autoComplete: 'off',
         spellCheck: false,
         placeholder: words.search,
@@ -909,7 +966,7 @@ export function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Pro
     getBackTriggerProps: () =>
       part('back-trigger', {
         type: 'button',
-        hidden: !state.trail.length || searching || undefined,
+        hidden: !trail.length || searching || undefined,
         // With the pointer the focus stays where the keys are.
         onPointerDown: (event: { button: number; preventDefault(): void }) => {
           if (event.button === 0) event.preventDefault()
@@ -927,9 +984,12 @@ export function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Pro
         ? cascadeItems(items, owner.path, state.loads)?.[owner.path.length - 1]
         : undefined
       const level = owner?.level.status
+      // A list of options while it has some; a level that loads, failed, or is empty is a group
+      // that says so.
+      const listed = owner?.level.status === 'ready' && owner.level.items.length > 0
       return part('column', {
         id: columnId(id, column),
-        role: 'listbox',
+        role: listed ? 'listbox' : 'group',
         'aria-labelledby': parent ? undefined : state.labelId,
         'aria-label': parent?.label,
         'aria-busy': level === 'loading' || undefined,
@@ -942,7 +1002,7 @@ export function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Pro
     getColumnStatusProps: (column) =>
       part('column-status', {
         role: status(column) === 'error' ? 'alert' : 'status',
-        hidden: !['loading', 'error'].includes(status(column)) || undefined,
+        hidden: !['loading', 'error', 'empty'].includes(status(column)) || undefined,
         'data-state': status(column),
       }),
     getRetryTriggerProps: (column) => {
@@ -965,7 +1025,7 @@ export function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Pro
       const { column, item } = props
       const isLast = cascadeLast(item, path, state.loads)
       const onTrail =
-        column < last && owner !== undefined && same(state.trail[column] as ItemValue, item.value)
+        column < last && owner !== undefined && same(trail[column] as ItemValue, item.value)
       const isHighlighted = column === last && highlighted != null && same(item.value, highlighted)
       return part('item', {
         id: index >= 0 ? optionId(id, column, index) : undefined,
@@ -1029,14 +1089,14 @@ export function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Pro
         role: 'option',
         'aria-selected': !!found && chosen(found.path) && found.path.length === value?.length,
         'data-match': '',
-        'data-highlighted': flag(index === state.match),
+        'data-highlighted': flag(index === match),
         'data-state': found && chosen(found.path) ? 'checked' : 'unchecked',
         onPointerDown: (event: { preventDefault(): void }) => event.preventDefault(),
         onPointerMove: () => {
-          if (index !== state.match) actions.setMatch(index)
+          if (index !== match) actions.setMatch(index)
         },
         onClick: () => {
-          if (found) take(found.path, true)
+          if (found) take(found.path, true, options.searchItems ? found.items : undefined)
         },
       })
     },

@@ -41,7 +41,7 @@ Choose a search, any level, the separator and the state, and copy the code: only
 
 `items` is the top level; each item has a `value`, a `label`, and `children` for the level under it, or none for a last item. `disabled` items cannot be chosen, nor anything under them.
 
-The value is the path from the top: `['tashkent', 'chilanzar', 'ch-1']`, or `null` for none. `value` with `onValueChange` (React) or `v-model` (Vue) controls it; the change handler gets the items of the path too. A path that is not in the tree, or that ends on a branch, is not taken.
+The value is the path from the top: `['tashkent', 'chilanzar', 'ch-1']`, or `null` for none. `value` with `onValueChange` (React) or `v-model` (Vue) controls it; the change handler gets the items of the path too. A path that is not in the tree, goes through a disabled item, or ends on a branch, is not taken: given by the app, it shows as none and the form gets none.
 
 The trigger names the path by its labels, `Toshkent / Chilonzor / 1-mavze`; `separator` puts other words between them.
 
@@ -64,7 +64,7 @@ An item with `branch: true` has its items on a server: `loadChildren(item, { sig
 :::
 
 - While a level loads, it says so, in the language of the texts.
-- A level that loaded is kept, and is not asked for again.
+- A level that loaded is kept for as long as the select is there, and is not asked for again.
 - Moving to another branch calls off the one before it with `signal`. An answer that comes late is not taken.
 - A level that failed says so, with a button that asks again.
 - A value at first in a part that has not loaded loads its levels one after the other. The trigger names it once they come.
@@ -73,11 +73,11 @@ An item with `branch: true` has its items on a server: `loadChildren(item, { sig
 
 With `searchable`, a search field stands over the levels, and the focus goes to it when they open. A typed text shows the items that can be chosen, at every level, each with its path: `Toshkent / Chilonzor / Oʻzbekiston`, the text found in a `<mark>`. Case does not count, nor the shape of the Uzbek apostrophe: `oʻ`, `o'`, `o‘`, `o’` and `` o` `` find the same.
 
-The search looks among the items it has: those of `items`, and the levels that loaded. For items on a server, `searchItems(text, { signal })` gives the paths of the matches instead, each a list of items from the top; it is asked once typing stops, and the one before is called off.
+The search looks among the items it has, those of `items` and the levels that loaded, and shows the first 50 matches in the order of the tree: type more to find others. For items on a server, `searchItems(text, { signal })` gives the paths of the matches instead, each a list of items from the top; it is asked once typing stops, and the one before is called off. A match is chosen with its own items, so the trigger names it even when its levels never loaded; one that ends on a branch is left out, unless `anyLevel`.
 
 ### In a form
 
-With `name`, a native select sends the last value of the path: the form gets `ch-1`, the id a server keeps for a mahalla. So the values of the last items should not repeat anywhere in the tree. `required` stops a form without a value, and the browser points at the trigger; a reset brings back `defaultValue`.
+With `name`, a native select sends the last value of the path: the form gets `ch-1`, the id a server keeps for a mahalla. So the values of the last items should not repeat anywhere in the tree, and should not be empty texts: an empty one is what the form gets for none. `required` stops a form without a value, and the browser points at the trigger; a reset brings back `defaultValue`.
 
 ### On a narrow screen
 

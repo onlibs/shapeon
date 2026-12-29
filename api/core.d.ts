@@ -394,6 +394,7 @@ interface CascadeSelectState<Item extends CascadeItem = CascadeItem> {
     match: number;
     loads: CascadeLoads<Item>;
     found?: CascadeFound<Item> | undefined;
+    chosen?: Item[] | undefined;
     options: CascadeSelectOptions<Item>;
     texts: Texts;
     labelId?: string | undefined;

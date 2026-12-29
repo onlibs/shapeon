@@ -232,8 +232,9 @@ function harness(
     connectCascadeSelect(
       state,
       {
-        setValue: (next) => {
+        setValue: (next, items) => {
           state.value = next
+          state.chosen = items
         },
         setOpen: (open) => {
           state.open = open
@@ -451,5 +452,107 @@ describe('a search', () => {
       ],
     }
     expect(api().matches.map((match) => match.path)).toEqual([['samarkand', 'urgut']])
+  })
+})
+
+describe('the review', () => {
+  it("takes a server's match with its own items, and names it: the tree need not have them", () => {
+    const { state, api } = harness({ searchable: true, searchItems: async () => [] })
+    state.open = true
+    state.search = 'chust'
+    const namangan = { value: 'namangan', label: 'Namangan', branch: true }
+    const chust = { value: 'chust', label: 'Chust' }
+    state.found = { status: 'ready', paths: [[namangan, chust], [namangan]] }
+    // A match that ends on a branch cannot be the value: it is left out.
+    expect(api().matches.map((match) => match.path)).toEqual([['namangan', 'chust']])
+    ;(api().getMatchProps(0) as { onClick(): void }).onClick()
+    expect(state.value).toEqual(['namangan', 'chust'])
+    expect(api().text).toBe('Namangan / Chust')
+    expect(api().formValue).toBe('chust')
+  })
+
+  it('points at no match when there is none', () => {
+    const { state, api } = harness({ searchable: true })
+    state.open = true
+    state.search = 'zzz'
+    state.match = 3
+    expect(api().getSearchProps()).toMatchObject({ 'aria-activedescendant': undefined })
+  })
+
+  it('a trail whose branch the items lost goes on from the levels that are still there', () => {
+    const { state, api, press } = harness({}, ['tashkent', 'chilanzar', 'c12'])
+    press('Enter')
+    // The app's items change while the levels are open: Chilonzor is gone.
+    state.options = {
+      ...state.options,
+      items: [
+        { value: 'tashkent', label: 'Toshkent', children: [{ value: 'mirzo', label: 'Mirzo' }] },
+      ],
+    }
+    expect(api().columns).toHaveLength(2)
+    press('Enter')
+    expect(state.value).toEqual(['tashkent', 'mirzo'])
+  })
+
+  it('a value that is no path of the tree sends nothing with a form', () => {
+    expect(harness({}, ['tashkent', 'nowhere']).api().formValue).toBe('')
+    expect(harness({}, ['khiva']).api().formValue).toBe('')
+  })
+
+  it('a level that loads, failed, or is empty is a group that says so; one with items, a listbox', () => {
+    const { state, api } = harness()
+    state.open = true
+    state.trail = ['samarkand']
+    state.loads = new Map([['["samarkand"]', { status: 'loading' }]])
+    expect(api().getColumnProps(1)).toMatchObject({ role: 'group', 'aria-busy': true })
+    state.loads = new Map([['["samarkand"]', { status: 'ready', items: [] }]])
+    expect(api().getColumnProps(1)).toMatchObject({ role: 'group' })
+    expect(api().getColumnStatusProps(1)).toMatchObject({
+      hidden: undefined,
+      'data-state': 'empty',
+    })
+    expect(api().getColumnProps(0)).toMatchObject({ role: 'listbox' })
+  })
+
+  it('a space in the middle of a typed label types on; alone, it chooses', () => {
+    const items: CascadeItem<string>[] = [
+      { value: 'y1', label: 'Yangi Yer' },
+      { value: 'y2', label: 'Yangi Hayot' },
+    ]
+    const { state, api } = harness({ items })
+    api().setOpen(true)
+    const trigger = {}
+    const key = (value: string) =>
+      (api().getTriggerProps() as { onKeyDown(event: object): void }).onKeyDown({
+        key: value,
+        currentTarget: trigger,
+        preventDefault() {},
+      })
+    for (const letter of 'yangi h') key(letter)
+    expect(state.highlighted).toBe('y2')
+    expect(state.value).toBeNull()
+  })
+})
+
+describe('the loader, as the review asked', () => {
+  it('a value being reached is not called off by a level the user opens', async () => {
+    const answers = new Map<string, (items: CascadeItem[]) => void>()
+    const load = (item: CascadeItem) =>
+      new Promise<CascadeItem[]>((resolve) => answers.set(String(item.value), resolve))
+    const loader = createCascadeLoader(load, () => {})
+    const items: CascadeItem<string>[] = [
+      { value: 'r', label: 'R', branch: true },
+      { value: 'other', label: 'Other', branch: true },
+    ]
+    const reaching = loader.reach(items, ['r', 'm'])
+    void loader.request(items[1] as CascadeItem, ['other'])
+    answers.get('r')?.([{ value: 'm', label: 'M' }])
+    await reaching
+    expect(cascadeItems(items, ['r', 'm'], loader.loads)?.map((item) => item.label)).toEqual([
+      'R',
+      'M',
+    ])
+    loader.cancel()
+    expect(loader.loads.has('["other"]')).toBe(false)
   })
 })

@@ -107,6 +107,8 @@ export function useCascadeSelect<Item extends CascadeItem = CascadeItem>(
   const match = shallowRef(0)
   const loads = shallowRef<CascadeLoads<Item>>(new Map()) as Ref<CascadeLoads<Item>>
   const found = shallowRef<CascadeFound<Item> | undefined>(undefined)
+  // The items of the value as last chosen: they name a path from a server's search.
+  const chosen = shallowRef<Item[] | undefined>(undefined)
   const labelled = shallowRef(false)
   const loader = createCascadeLoader<Item>(
     (item, context) => {
@@ -159,6 +161,7 @@ export function useCascadeSelect<Item extends CascadeItem = CascadeItem>(
       match: match.value,
       loads: loads.value,
       found: found.value,
+      chosen: chosen.value,
       options: rest,
       texts: texts.value,
       // A label of its own names it once it is on the page; inside a field, the field's does.
@@ -172,6 +175,7 @@ export function useCascadeSelect<Item extends CascadeItem = CascadeItem>(
       {
         setValue: (next, items) => {
           own.value = next
+          chosen.value = items
           toValue(options).onValueChange?.(next, { items })
         },
         setOpen,
@@ -196,16 +200,18 @@ export function useCascadeSelect<Item extends CascadeItem = CascadeItem>(
     ),
   )
   // A value at first in a part that has not loaded: its levels load one after the other, and the
-  // trigger names it once they are there.
-  watch(
-    [() => JSON.stringify(value.value), () => toValue(options).items],
-    () => {
-      const given = toValue(options)
-      const path = value.value
-      if (path && given.loadChildren && !cascadeItems(given.items, path, loads.value))
-        void loader.reach(given.items, path)
-    },
-    { immediate: true },
+  // trigger names it once they are there. In the browser only: a server asks no levels.
+  onMounted(() =>
+    watch(
+      [() => JSON.stringify(value.value), () => toValue(options).items],
+      () => {
+        const given = toValue(options)
+        const path = value.value
+        if (path && given.loadChildren && !cascadeItems(given.items, path, loads.value))
+          void loader.reach(given.items, path)
+      },
+      { immediate: true },
+    ),
   )
   // A search on a server: asked once typing stops, the one before called off.
   let stopSearch = () => {}
@@ -250,7 +256,8 @@ export function useCascadeSelect<Item extends CascadeItem = CascadeItem>(
     async (isOpen) => {
       if (!isOpen || !toValue(options).searchable) return
       await nextTick()
-      document.getElementById(`${id}-search`)?.focus()
+      // Without a scroll: the levels are not in their place yet, and the page would jump to them.
+      document.getElementById(`${id}-search`)?.focus({ preventScroll: true })
     },
     { flush: 'post' },
   )
@@ -567,7 +574,7 @@ export const CascadeSelectColumn: PartComponent<'div', CascadeSelectColumnOption
           raw(api.value.getColumnProps(column)),
           slots.default ??
             (() =>
-              level?.status === 'ready'
+              level?.status === 'ready' && level.items.length
                 ? level.items.map((item) =>
                     h(CascadeSelectItem, { key: String(item.value), column, item }),
                   )
@@ -592,13 +599,20 @@ export const CascadeSelectColumnStatus: PartComponent<'div', CascadeSelectColumn
       const api = useCascadeSelectContext('CascadeSelectColumnStatus')
       return () => {
         const column = props.column as number
-        const failed = api.value.columns[column]?.level.status === 'error'
+        const level = api.value.columns[column]?.level
+        const { words } = api.value
         return renderPart(
           'div',
           props.as,
           attrs,
           raw(api.value.getColumnStatusProps(column)),
-          slots.default ?? (() => (failed ? api.value.words.error : api.value.words.loading)),
+          slots.default ??
+            (() =>
+              level?.status === 'error'
+                ? words.error
+                : level?.status === 'ready'
+                  ? words.empty
+                  : words.loading),
         )
       }
     },
