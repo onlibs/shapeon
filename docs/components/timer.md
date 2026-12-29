@@ -2,6 +2,12 @@
 description: A time that runs, a countdown such as "send the code again in 0:30" or a stopwatch, with buttons to start, pause, resume and reset it. Completes as it shows its end, and names the time in the language of the texts.
 ---
 
+<script setup>
+import { Timer } from '@shapeon/vue/timer'
+import { timer } from '../configurators/timer'
+import FreshPreview from '../.vitepress/theme/FreshPreview'
+</script>
+
 # Timer
 
 A time that runs: a countdown, or a stopwatch.
@@ -21,6 +27,14 @@ A time that runs: a countdown, or a stopwatch.
 Use `Timer` for a time the user waits for or measures: when a code can be sent again, how long a test has left, a stopwatch. To show how much of a task is done, use [Progress](./progress).
 
 ## Examples
+
+### Try the options
+
+Choose up or down, the time at first, and how it runs, and copy the code: only what differs from the defaults is written. A countdown counts from the time at first to 0: from 0 it is done at once.
+
+<Configurator :schema="timer" v-slot="{ props }">
+  <FreshPreview :of="Timer" v-bind="props" />
+</Configurator>
 
 ### A countdown
 

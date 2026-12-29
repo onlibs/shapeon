@@ -2,6 +2,13 @@
 description: A table of rows, ordered by a column, found by a search, filtered by your own fields and on pages, with the query in the address of the page.
 ---
 
+<script setup>
+import { DataTable } from '@shapeon/vue/data-table'
+import { orderColumns, orders } from '../configurators/items'
+import { dataTable } from '../configurators/data-table'
+import FreshPreview from '../.vitepress/theme/FreshPreview'
+</script>
+
 # DataTable
 
 A table of rows: ordered by a column, found by a search, filtered, on pages.
@@ -21,6 +28,14 @@ A table of rows: ordered by a column, found by a search, filtered, on pages.
 Use `DataTable` for rows of the same kind that people compare, order and look through: orders, customers, payments. For a short list of choices, use a [Select](./select); for a few facts about one thing, a [Card](./card).
 
 ## Examples
+
+### Try the options
+
+Choose a search field, a selection, the rows on a page and how close they stand, and copy the code: only what differs from the defaults is written.
+
+<Configurator :schema="dataTable" v-slot="{ props, attrs }">
+  <FreshPreview :of="DataTable" label="Orders" :rows="orders" :columns="orderColumns" v-bind="{ ...props, ...attrs }" />
+</Configurator>
 
 ### Columns
 

@@ -2,6 +2,12 @@
 description: A short label next to something, such as a status or a category, in one of six colours. Only a look, drawn by the kit.
 ---
 
+<script setup>
+import { Tag } from '@shapeon/vue/tag'
+import { tag } from '../configurators/tag'
+import FreshPreview from '../.vitepress/theme/FreshPreview'
+</script>
+
 # Tag
 
 A short label next to something: a status, a category.
@@ -21,6 +27,14 @@ A short label next to something: a status, a category.
 Use `Tag` for a word or two that describe something next to them, such as a status, or a filter that is on. With `onRemove` it gets a button that takes it out; to add tags while typing, a tags input will come after 1.0.
 
 ## Examples
+
+### Try the options
+
+Choose what it says, and copy the code: the kit gives each its colour.
+
+<Configurator :schema="tag" v-slot="{ props }">
+  <FreshPreview :of="Tag" v-bind="props">Paid</FreshPreview>
+</Configurator>
 
 ### Colours
 
