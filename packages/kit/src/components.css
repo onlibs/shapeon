@@ -15,6 +15,7 @@
   /* A popup takes focus to move inside it: its items show where you are, not a ring. */
   :where(
     [data-shapeon~="select-content"],
+    [data-shapeon~="cascade-select-content"],
     [data-shapeon~="time-input-content"],
     [data-shapeon~="multi-select-content"],
     [data-shapeon~="menu-content"],
@@ -258,9 +259,11 @@
 
   :where(
     [data-shapeon~="input"],
+    [data-shapeon~="cascade-select-search"],
     [data-shapeon~="mask-input"],
     [data-shapeon~="textarea"],
     [data-shapeon~="select-trigger"],
+    [data-shapeon~="cascade-select-trigger"],
     [data-shapeon~="multi-select-trigger"],
     [data-shapeon~="combobox-control"],
     [data-shapeon~="date-picker-control"],
@@ -290,6 +293,7 @@
   }
   :where(
     [data-shapeon~="input"],
+    [data-shapeon~="cascade-select-search"],
     [data-shapeon~="mask-input"],
     [data-shapeon~="textarea"],
     [data-shapeon~="pin-input-input"],
@@ -302,9 +306,11 @@
   }
   :where(
     [data-shapeon~="input"],
+    [data-shapeon~="cascade-select-search"],
     [data-shapeon~="mask-input"],
     [data-shapeon~="textarea"],
     [data-shapeon~="select-trigger"],
+    [data-shapeon~="cascade-select-trigger"],
     [data-shapeon~="multi-select-trigger"],
     [data-shapeon~="pin-input-input"]
   ):focus-visible,
@@ -321,9 +327,11 @@
   }
   :where(
     [data-shapeon~="input"],
+    [data-shapeon~="cascade-select-search"],
     [data-shapeon~="mask-input"],
     [data-shapeon~="textarea"],
     [data-shapeon~="select-trigger"],
+    [data-shapeon~="cascade-select-trigger"],
     [data-shapeon~="multi-select-trigger"],
     [data-shapeon~="combobox-control"],
     [data-shapeon~="date-picker-control"],
@@ -345,9 +353,11 @@
   }
   :where(
     [data-shapeon~="input"],
+    [data-shapeon~="cascade-select-search"],
     [data-shapeon~="mask-input"],
     [data-shapeon~="textarea"],
     [data-shapeon~="select-trigger"],
+    [data-shapeon~="cascade-select-trigger"],
     [data-shapeon~="multi-select-trigger"],
     [data-shapeon~="combobox-control"],
     [data-shapeon~="date-picker-control"],
@@ -430,6 +440,7 @@
   /* Small square buttons inside a control: open, clear, step. */
   :where(
     [data-shapeon~="select-clear-trigger"],
+    [data-shapeon~="cascade-select-clear-trigger"],
     [data-shapeon~="combobox-clear-trigger"],
     [data-shapeon~="date-picker-clear-trigger"],
     [data-shapeon~="time-input-clear-trigger"],
@@ -455,6 +466,7 @@
   }
   :where(
     [data-shapeon~="select-clear-trigger"],
+    [data-shapeon~="cascade-select-clear-trigger"],
     [data-shapeon~="combobox-clear-trigger"],
     [data-shapeon~="date-picker-clear-trigger"],
     [data-shapeon~="time-input-clear-trigger"],
@@ -470,7 +482,11 @@
   }
 
   /* Icons drawn with a mask in the text colour, so they follow every theme. */
-  :where([data-shapeon~="select-trigger"], [data-shapeon~="multi-select-trigger"])::after,
+  :where(
+    [data-shapeon~="select-trigger"],
+    [data-shapeon~="multi-select-trigger"],
+    [data-shapeon~="cascade-select-trigger"]
+  )::after,
   :where([data-shapeon~="combobox-trigger"]:empty)::before,
   :where([data-shapeon~="date-picker-trigger"]:empty)::before,
   :where([data-shapeon~="time-input-trigger"]:empty)::before {
@@ -497,6 +513,7 @@
   }
   :where(
     [data-shapeon~="select-clear-trigger"]:empty,
+    [data-shapeon~="cascade-select-clear-trigger"]:empty,
     [data-shapeon~="combobox-clear-trigger"]:empty,
     [data-shapeon~="date-picker-clear-trigger"]:empty,
     [data-shapeon~="time-input-clear-trigger"]:empty
@@ -538,7 +555,11 @@
     --shapeon-icon-star-outline: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.95z'/%3E%3C/svg%3E");
   }
 
-  :where([data-shapeon~="select-trigger"], [data-shapeon~="multi-select-trigger"]) {
+  :where(
+    [data-shapeon~="select-trigger"],
+    [data-shapeon~="multi-select-trigger"],
+    [data-shapeon~="cascade-select-trigger"]
+  ) {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -548,11 +569,16 @@
   }
   :where(
     [data-shapeon~="select-trigger"],
+    [data-shapeon~="cascade-select-trigger"],
     [data-shapeon~="multi-select-trigger"]
   )[data-placeholder-shown] {
     color: var(--shapeon-color-fg-subtle);
   }
-  :where([data-shapeon~="select-value"], [data-shapeon~="multi-select-value"]) {
+  :where(
+    [data-shapeon~="select-value"],
+    [data-shapeon~="multi-select-value"],
+    [data-shapeon~="cascade-select-value-text"]
+  ) {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -575,6 +601,7 @@
   }
   :where(
     [data-shapeon~="select-clear-trigger"][hidden],
+    [data-shapeon~="cascade-select-clear-trigger"][hidden],
     [data-shapeon~="combobox-clear-trigger"][hidden],
     [data-shapeon~="date-picker-clear-trigger"][hidden],
     [data-shapeon~="time-input-clear-trigger"][hidden]
@@ -586,6 +613,163 @@
       [data-shapeon~="select-value"]
   ) {
     margin-inline-end: calc(var(--shapeon-control-md) - 0.75rem);
+  }
+
+  /* ---- Cascade select: levels side by side, one at a time on a narrow screen ---- */
+
+  /* The native select of a form stands in the root: the browser shows there what is missing. */
+  :where([data-shapeon~="cascade-select-root"]) {
+    position: relative;
+  }
+  :where([data-shapeon~="cascade-select-control"]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+  }
+  :where([data-shapeon~="cascade-select-control"] > *) {
+    grid-area: 1 / 1;
+  }
+  :where([data-shapeon~="cascade-select-clear-trigger"]) {
+    justify-self: end;
+    margin-inline-end: calc(var(--shapeon-control-padding) + 1rem + var(--shapeon-space));
+  }
+  :where(
+    [data-shapeon~="cascade-select-control"]:has(
+        > [data-shapeon~="cascade-select-clear-trigger"]:not([hidden])
+      )
+      [data-shapeon~="cascade-select-value-text"]
+  ) {
+    margin-inline-end: calc(var(--shapeon-control-md) - 0.75rem);
+  }
+  /* The search and the back button above the levels, which stand in a row, each scrolling. */
+  :where([data-shapeon~="cascade-select-content"]) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--shapeon-space);
+    max-inline-size: min(48rem, calc(100vw - 1rem));
+    max-block-size: none;
+    overflow: visible;
+  }
+  :where([data-shapeon~="cascade-select-levels"]) {
+    display: flex;
+    align-items: flex-start;
+    max-inline-size: 100%;
+    overflow-x: auto;
+  }
+  :where([data-shapeon~="cascade-select-levels"][hidden]) {
+    display: none;
+  }
+  :where([data-shapeon~="cascade-select-column"], [data-shapeon~="cascade-select-match-list"]) {
+    max-block-size: min(18rem, var(--shapeon-available-height, 18rem));
+    overflow: auto;
+  }
+  :where([data-shapeon~="cascade-select-column"]) {
+    flex: 0 0 12rem;
+    min-inline-size: 0;
+  }
+  :where([data-shapeon~="cascade-select-column"] + [data-shapeon~="cascade-select-column"]) {
+    padding-inline-start: var(--shapeon-space);
+    border-inline-start: 1px solid var(--shapeon-color-border);
+  }
+  :where([data-shapeon~="cascade-select-back-trigger"]) {
+    display: none;
+  }
+  @media (max-width: 36rem) {
+    :where([data-shapeon~="cascade-select-column"]:not([data-active])) {
+      display: none;
+    }
+    :where([data-shapeon~="cascade-select-column"][data-active]) {
+      flex: 1 1 100%;
+      padding-inline-start: 0;
+      border-inline-start: 0;
+    }
+    :where([data-shapeon~="cascade-select-back-trigger"]:not([hidden])) {
+      display: flex;
+      align-items: center;
+      gap: var(--shapeon-space);
+      min-block-size: calc(var(--shapeon-control-md) - 0.25rem);
+      padding-inline: calc(var(--shapeon-space) * 2.5);
+      border: 0;
+      border-radius: calc(var(--shapeon-radius-lg) - var(--shapeon-space));
+      background: none;
+      color: var(--shapeon-color-fg-muted);
+      font: inherit;
+      cursor: pointer;
+    }
+    :where([data-shapeon~="cascade-select-back-trigger"])::before {
+      content: "";
+      inline-size: 1rem;
+      block-size: 1rem;
+      background-color: currentColor;
+      mask: var(--shapeon-icon-chevron) center / contain no-repeat;
+      rotate: 90deg;
+    }
+    :where([data-shapeon~="cascade-select-back-trigger"]:dir(rtl))::before {
+      rotate: -90deg;
+    }
+  }
+  /* A branch shows it has more; the last item of the value, that it is chosen. */
+  :where([data-shapeon~="cascade-select-item-text"]) {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  :where([data-shapeon~="cascade-select-item"][data-open]) {
+    background-color: var(--shapeon-color-hover);
+    font-weight: var(--shapeon-weight-medium);
+  }
+  :where([data-shapeon~="cascade-select-item"][data-state="checked"]) {
+    color: var(--shapeon-color-accent-text);
+    font-weight: var(--shapeon-weight-medium);
+  }
+  :where([data-shapeon~="cascade-select-item-indicator"]) {
+    flex: none;
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
+  :where([data-shapeon~="cascade-select-item-indicator"][data-has-children]) {
+    background-color: currentColor;
+    mask: var(--shapeon-icon-chevron) center / contain no-repeat;
+    rotate: -90deg;
+  }
+  :where([data-shapeon~="cascade-select-item-indicator"][data-has-children]:dir(rtl)) {
+    rotate: 90deg;
+  }
+  :where(
+    [data-shapeon~="cascade-select-item-indicator"][data-state="checked"]:not([data-has-children])
+  ) {
+    background-color: currentColor;
+    mask: var(--shapeon-icon-check) center / contain no-repeat;
+  }
+  :where([data-shapeon~="cascade-select-column-status"], [data-shapeon~="cascade-select-empty"]) {
+    padding: calc(var(--shapeon-space) * 2) calc(var(--shapeon-space) * 2.5);
+    color: var(--shapeon-color-fg-muted);
+    font-size: var(--shapeon-text-sm);
+  }
+  :where(
+    [data-shapeon~="cascade-select-column-status"][hidden],
+    [data-shapeon~="cascade-select-retry-trigger"][hidden],
+    [data-shapeon~="cascade-select-empty"][hidden],
+    [data-shapeon~="cascade-select-match-list"][hidden]
+  ) {
+    display: none;
+  }
+  :where([data-shapeon~="cascade-select-retry-trigger"]) {
+    margin-inline: calc(var(--shapeon-space) * 2.5);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--shapeon-color-accent-text);
+    font: inherit;
+    font-size: var(--shapeon-text-sm);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  :where([data-shapeon~="cascade-select-item"][data-match] mark) {
+    border-radius: 2px;
+    background-color: var(--shapeon-color-accent-soft);
+    color: inherit;
   }
 
   /* ---- Number input ---- */
@@ -617,6 +801,7 @@
 
   :where(
     [data-shapeon~="select-content"],
+    [data-shapeon~="cascade-select-content"],
     [data-shapeon~="time-input-content"],
     [data-shapeon~="multi-select-content"],
     [data-shapeon~="combobox-content"],
@@ -638,6 +823,7 @@
   }
   :where(
     [data-shapeon~="select-content"],
+    [data-shapeon~="cascade-select-content"],
     [data-shapeon~="time-input-content"],
     [data-shapeon~="multi-select-content"],
     [data-shapeon~="combobox-content"],
@@ -648,6 +834,7 @@
   }
   :where(
     [data-shapeon~="select-item"],
+    [data-shapeon~="cascade-select-item"],
     [data-shapeon~="time-input-item"],
     [data-shapeon~="multi-select-item"],
     [data-shapeon~="combobox-item"],
@@ -667,6 +854,7 @@
   }
   :where(
     [data-shapeon~="select-item"],
+    [data-shapeon~="cascade-select-item"],
     [data-shapeon~="time-input-item"],
     [data-shapeon~="multi-select-item"],
     [data-shapeon~="combobox-item"],
@@ -677,6 +865,7 @@
   }
   :where(
     [data-shapeon~="select-item"],
+    [data-shapeon~="cascade-select-item"],
     [data-shapeon~="time-input-item"],
     [data-shapeon~="multi-select-item"],
     [data-shapeon~="combobox-item"]
@@ -699,6 +888,7 @@
   }
   :where(
     [data-shapeon~="select-item"],
+    [data-shapeon~="cascade-select-item"],
     [data-shapeon~="time-input-item"],
     [data-shapeon~="multi-select-item"],
     [data-shapeon~="combobox-item"],
@@ -833,6 +1023,7 @@
    */
   :where(
     [data-shapeon~="select-content"],
+    [data-shapeon~="cascade-select-content"],
     [data-shapeon~="time-input-content"],
     [data-shapeon~="multi-select-content"],
     [data-shapeon~="combobox-content"],

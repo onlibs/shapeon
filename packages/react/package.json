@@ -58,6 +58,11 @@
       "types": "./dist/carousel.d.ts",
       "import": "./dist/carousel.js"
     },
+    "./cascade-select": {
+      "@shapeon/source": "./src/cascade-select.tsx",
+      "types": "./dist/cascade-select.d.ts",
+      "import": "./dist/cascade-select.js"
+    },
     "./checkbox": {
       "@shapeon/source": "./src/checkbox.tsx",
       "types": "./dist/checkbox.d.ts",
@@ -296,6 +301,10 @@
       "./carousel": {
         "types": "./dist/carousel.d.ts",
         "import": "./dist/carousel.js"
+      },
+      "./cascade-select": {
+        "types": "./dist/cascade-select.d.ts",
+        "import": "./dist/cascade-select.js"
       },
       "./checkbox": {
         "types": "./dist/checkbox.d.ts",

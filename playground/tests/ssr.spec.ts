@@ -23,6 +23,9 @@ test('the server sends the content', async ({ request, baseURL }) => {
     'Toshkent, Samarqand',
     'value="12/18/2026"',
     'value="14:30"',
+    // The path chosen, named by its labels, and its last value for the form.
+    'Toshkent / Chilonzor',
+    '<option value="chilanzar">',
     'Drop a file here, or',
   ])
     expect(html).toContain(text)

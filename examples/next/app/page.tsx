@@ -11,6 +11,7 @@ import {
   CarouselPrevTrigger,
   CarouselRoot,
 } from '@shapeon/react/carousel'
+import { CascadeSelect } from '@shapeon/react/cascade-select'
 import { Checkbox } from '@shapeon/react/checkbox'
 import { CheckboxGroup } from '@shapeon/react/checkbox-group'
 import { Combobox } from '@shapeon/react/combobox'
@@ -35,6 +36,15 @@ import { Textarea } from '@shapeon/react/textarea'
 import { TimeInput } from '@shapeon/react/time-input'
 import { Toaster } from '@shapeon/react/toast'
 import { Tooltip } from '@shapeon/react/tooltip'
+
+/** A region with its districts: drawn by the server as it is chosen. */
+const places = [
+  {
+    value: 'tashkent',
+    label: 'Toshkent',
+    children: [{ value: 'chilanzar', label: 'Chilonzor' }],
+  },
+]
 
 const cities = [
   { value: 1, label: 'Toshkent' },
@@ -71,6 +81,9 @@ export default function Page() {
       <DatePicker label="Server day" name="day" defaultValue="2026-12-18" />
       <Field label="Server time">
         <TimeInput name="time" defaultValue="14:30" list />
+      </Field>
+      <Field label="Server place">
+        <CascadeSelect name="place" items={places} defaultValue={['tashkent', 'chilanzar']} />
       </Field>
       <FileUpload label="Server file" name="file" accept=".pdf" />
       <Field label="Note">

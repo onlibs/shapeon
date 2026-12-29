@@ -140,3 +140,72 @@ export function manyOrders(): Order[] {
   })
   return many
 }
+
+/** A region, a district or a mahalla. */
+export interface Address {
+  value: string
+  label: string
+  disabled?: boolean
+  children?: Address[]
+  /** Its districts come from the server when it opens. */
+  branch?: boolean
+}
+
+/** Regions, their districts and mahallas, as a tree the app has whole. */
+export const addresses: Address[] = [
+  {
+    value: 'tashkent',
+    label: 'Toshkent',
+    children: [
+      {
+        value: 'chilanzar',
+        label: 'Chilonzor',
+        children: [
+          { value: 'ch-1', label: '1-mavze' },
+          { value: 'ch-oz', label: 'Oʻzbekiston' },
+        ],
+      },
+      { value: 'yunusabad', label: 'Yunusobod' },
+    ],
+  },
+  {
+    value: 'samarkand',
+    label: 'Samarqand',
+    children: [
+      { value: 'urgut', label: 'Urgut' },
+      { value: 'pastdargom', label: 'Pastdargʻom' },
+    ],
+  },
+  { value: 'khorezm', label: 'Xorazm', disabled: true, children: [] },
+]
+
+/** Regions whose districts come from a server. */
+export const lazyRegions: Address[] = [
+  { value: 'fergana', label: 'Fargʻona', branch: true },
+  { value: 'namangan', label: 'Namangan', branch: true },
+]
+
+const districts: Record<string, Address[]> = {
+  fergana: [
+    { value: 'kokand', label: 'Qoʻqon' },
+    { value: 'margilan', label: 'Margʻilon' },
+  ],
+  namangan: [
+    { value: 'chust', label: 'Chust' },
+    { value: 'pop', label: 'Pop' },
+  ],
+}
+
+/** The districts of a region, from a pretend server after a moment; ends early when `signal` does. */
+export function loadDistricts(
+  item: Address,
+  { signal }: { signal: AbortSignal },
+): Promise<Address[]> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => resolve(districts[item.value] ?? []), 400)
+    signal.addEventListener('abort', () => {
+      clearTimeout(timer)
+      reject(new DOMException('Aborted', 'AbortError'))
+    })
+  })
+}

@@ -24,6 +24,17 @@ test('axe finds nothing, closed and open', async ({ page, browserName }) => {
   await expect(page.getByText('Nothing found')).toBeVisible()
   expect(await scan()).toEqual([])
   await page.keyboard.press('Escape')
+  // A cascade select with three levels open, then with the matches of a search.
+  await page.getByRole('combobox', { name: 'Address', exact: true }).press('ArrowDown')
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('listbox', { name: 'Chilonzor' })).toBeVisible()
+  expect(await scan()).toEqual([])
+  // 1-mavze and 4-mavze: 2-mavze is disabled, and a search leaves it out.
+  await page.getByRole('combobox', { name: 'Search' }).fill('mavze')
+  await expect(page.getByRole('listbox', { name: 'Search' }).getByRole('option')).toHaveCount(2)
+  expect(await scan()).toEqual([])
+  await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Simple' }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.waitForTimeout(250)

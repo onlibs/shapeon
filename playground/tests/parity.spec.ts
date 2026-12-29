@@ -2,11 +2,13 @@ import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 
 /**
- * Rows from the pretend server are in, then two frames: the engines set some attributes a frame
- * after a render (a tab panel's tabindex).
+ * Rows from the pretend server are in, and the levels of the cascade select's value at first, then
+ * two frames: the engines set some attributes a frame after a render (a tab panel's tabindex).
  */
 const settle = async (page: Page) => {
   await expect(page.locator('[data-loading]')).toHaveCount(0)
+  // By its native select: a modal open hides the rest of the page from roles.
+  await expect(page.locator('select[name="saved"] option')).toHaveText('Namangan / Chust')
   await page.evaluate(
     () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
   )

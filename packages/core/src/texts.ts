@@ -171,6 +171,26 @@ export interface Texts {
     autoplayStart: string
     autoplayStop: string
   }
+  cascadeSelect: {
+    /** Shown while nothing is chosen. */
+    placeholder: string
+    /** The button that goes back up a level, where one level shows at a time. */
+    back: string
+    /** Shown and said while a level loads. */
+    loading: string
+    /** Shown when a search finds nothing. */
+    empty: string
+    /** The name of the search field. */
+    search: string
+    /** The button that empties the choice. */
+    clear: string
+    /** Shown when a level could not load. */
+    error: string
+    /** The button that loads it again. */
+    retry: string
+    /** Said after an item that has more inside: "Tashkent, more inside". */
+    more: string
+  }
   timeInput: {
     /** The name of the list of times. */
     list: string
@@ -387,6 +407,17 @@ export const en: Texts = {
     autoplayStart: 'Start slide rotation',
     autoplayStop: 'Stop slide rotation',
   },
+  cascadeSelect: {
+    placeholder: 'Choose',
+    back: 'Back',
+    loading: 'Loading',
+    empty: 'Nothing found',
+    search: 'Search',
+    clear: 'Clear',
+    error: 'Could not load',
+    retry: 'Try again',
+    more: 'more inside',
+  },
   timeInput: {
     list: 'Times',
     openList: 'Show times',
@@ -536,6 +567,17 @@ export const uz: Texts = {
     item: (index, count) => `${count} tadan ${index + 1}-slayd`,
     autoplayStart: 'Slaydlarni aylantirish',
     autoplayStop: 'Aylantirishni to‘xtatish',
+  },
+  cascadeSelect: {
+    placeholder: 'Tanlang',
+    back: 'Orqaga',
+    loading: 'Yuklanmoqda',
+    empty: 'Hech narsa topilmadi',
+    search: 'Qidirish',
+    clear: 'Tozalash',
+    error: 'Yuklab bo‘lmadi',
+    retry: 'Qayta urinish',
+    more: 'ichida yana bor',
   },
   timeInput: {
     list: 'Vaqtlar',
@@ -711,6 +753,17 @@ export const ru: Texts = {
     item: (index, count) => `${index + 1} из ${count}`,
     autoplayStart: 'Запустить смену слайдов',
     autoplayStop: 'Остановить смену слайдов',
+  },
+  cascadeSelect: {
+    placeholder: 'Выберите',
+    back: 'Назад',
+    loading: 'Загрузка',
+    empty: 'Ничего не найдено',
+    search: 'Поиск',
+    clear: 'Очистить',
+    error: 'Не удалось загрузить',
+    retry: 'Повторить',
+    more: 'есть вложенные',
   },
   timeInput: {
     list: 'Время',

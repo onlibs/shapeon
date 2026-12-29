@@ -44,6 +44,62 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2026-12-29: the dialog's closing time measured short, in the CascadeSelect push run
+
+- **Where:** `dialog.spec.ts` "stays on the page until its closing animation ends", `react-chromium`, in the full push run of the CascadeSelect branch (108 ms) and alone after it, every time (78, 66, 53 ms). Copies in `.shapeon-failures/2026-12-29-cascade-push/`.
+- **Seen:** the closed dialog was measured to stay less than the 120 ms asked for; its animation is 150 ms.
+- **Status:** Fixed (in the test).
+- **Cause:** the test did not wait for its watch to be on before pressing Escape. Escape could close the dialog first, and the watch then took the next change on the page as the moment it closed. Until now the next change was the dialog going, with no start set, which gave a huge time that passed. The playground's CascadeSelect "Saved place" now loads its value's levels about 300 ms after the page opens, during the closing animation; its change set the start late. Logged in the page: the first change the watch saw came 123 ms in, from the select's value text, and the dialog's own turn to closed never came; with the "Saved place" taken out, the test passed.
+- **Fix:** the watch is on before Escape, and the time starts at the dialog's own `data-state` turning to closed.
+
+### 2026-12-29: React and Vue drew a different DOM, in the CascadeSelect push run
+
+- **Where:** `parity.spec.ts`, 7 states, `react-chromium`, in the full push run of the CascadeSelect branch.
+- **Seen:** in one framework the "Saved place" named "Namangan / Chust", in the other it still said "Choose".
+- **Status:** Fixed (in the test).
+- **Cause:** that select's value at first loads its levels from the playground's pretend server after 300 ms, and the two pages were read at different moments of it.
+- **Fix:** before it reads a page, the test waits for the value to be named. It waits on the native select's option, as a modal open hides the rest of the page from roles.
+
+### 2026-12-29: opening a CascadeSelect with a search moved the page to its top
+
+- **Where:** found by hand on the docs page (the configurator, with the search on); no test looked at the scroll.
+- **Seen:** a press on the trigger opened the levels and the page jumped to its top. Measured in the page: `scrollY` 1281 before, 0 after.
+- **Status:** Fixed.
+- **Cause:** the adapters move the focus into the search as the levels open, before the popover places them; focus scrolls to the element, which still stood at the top of the page.
+- **Fix:** the focus goes in with `preventScroll`. A new browser test checks that the page stays: it failed without the fix (8208 before, 0 after, React and Vue) and passes with it in Chromium, WebKit and Firefox.
+
+### 2026-12-29: the narrow-screen kit test of CascadeSelect found a back button on a wide screen
+
+- **Where:** `kit.spec.ts`, the new CascadeSelect test, `vue-chromium`, `vue-webkit` and `vue-firefox`. Copies in `.shapeon-failures/2026-12-29-cascade-kit-narrow/`.
+- **Seen:** `toBeHidden()` of the button "Orqaga" got a visible one.
+- **Status:** Fixed.
+- **Cause:** the test was wrong. The button it found was the "Orqaga" of the Steps on the same page (`data-shapeon="steps-prev"`), as the call log says; the select's own was hidden.
+- **Fix:** the test looks for the back button inside the levels.
+
+### 2026-12-29: the axe test of an open CascadeSelect counted 2 matches, not 3
+
+- **Where:** `quality.spec.ts`, the new scan of a CascadeSelect search, every project run.
+- **Seen:** `toHaveCount(3)` for the matches of "mavze" got 2.
+- **Status:** Fixed.
+- **Cause:** the test was wrong: of the three "mavze" items one is disabled, and a search leaves disabled items out (DESIGN rule 99, a core test for it).
+- **Fix:** the test expects the two, and says why.
+
+### 2026-12-29: CascadeSelect, a form that did not go in Vue on WebKit
+
+- **Where:** `cascades.spec.ts`, the first test, `vue-webkit` only; it failed 3 runs of 3. Copies in `.shapeon-failures/2026-12-29-cascade-vue-webkit-form/`.
+- **Seen:** after a send stopped for the empty required select, a path was chosen, and the next send did not go: the form fired `invalid` for `address` again.
+- **Status:** Fixed.
+- **Cause:** WebKit kept the native select invalid after the value of its only option changed in place. Read in the page after the choice: `validity.valid` was `true` while `checkValidity()` was `false`, and only after a failed send; without one the same change was valid. Vue changes the option where it is; React, on the same steps in WebKit, sent the form.
+- **Fix:** the option is a new one for each value (keyed by it) in both adapters. The test passes in `vue-webkit` and `react-webkit` now.
+
+### 2026-12-29: CascadeSelect, the first run of its browser tests
+
+- **Where:** `cascades.spec.ts`, Chromium, 8 tests of 14 in both frameworks. Copies in `.shapeon-failures/2026-12-29-cascade-first-e2e/`.
+- **Seen:** the items were not found by their names ("Samarqand, more inside"), and a last item's text had the words of a branch too ("Navoiy, more inside").
+- **Status:** Fixed.
+- **Cause:** two. The words of a branch were a hidden span after the label even on a last item (`hidden`, but its text was still in `textContent`). And they stand out of the flow, so the browser puts a space before them in the name: "Samarqand , more inside".
+- **Fix:** the words are drawn only on a branch, inside the item's text; the tests find a branch by its name with that space, as screen readers read it the same.
+
 ### 2026-12-29: an empty Pagination in its configurator, in a browser check
 
 - **Where:** the browser check of the new Pagination configurator (the Tabs to Pagination branch).

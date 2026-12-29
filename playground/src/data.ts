@@ -178,3 +178,86 @@ export function manyOrders(): Order[] {
   })
   return many
 }
+
+/** An item of an address: a region, a district or a mahalla. */
+export interface Place {
+  value: string
+  label: string
+  disabled?: boolean
+  children?: Place[]
+  branch?: boolean
+}
+
+/** Regions, their districts and mahallas, as a tree the app has whole. */
+export const addresses: Place[] = [
+  {
+    value: 'tashkent',
+    label: 'Toshkent',
+    children: [
+      {
+        value: 'chilanzar',
+        label: 'Chilonzor',
+        children: [
+          { value: 'ch-1', label: '1-mavze' },
+          { value: 'ch-2', label: '2-mavze', disabled: true },
+          { value: 'ch-oz', label: 'Oʻzbekiston' },
+        ],
+      },
+      { value: 'yunusabad', label: 'Yunusobod', children: [{ value: 'yu-4', label: '4-mavze' }] },
+      { value: 'mirzo', label: 'Mirzo Ulugʻbek' },
+    ],
+  },
+  {
+    value: 'samarkand',
+    label: 'Samarqand',
+    children: [
+      { value: 'urgut', label: 'Urgut' },
+      { value: 'pastdargom', label: 'Pastdargʻom' },
+    ],
+  },
+  {
+    value: 'khorezm',
+    label: 'Xorazm',
+    disabled: true,
+    children: [{ value: 'khiva', label: 'Xiva' }],
+  },
+  { value: 'navoi', label: 'Navoiy', children: [] },
+]
+
+/** Regions whose districts come from a pretend server. */
+export const lazyRegions: Place[] = [
+  { value: 'fergana', label: 'Fargʻona', branch: true },
+  { value: 'namangan', label: 'Namangan', branch: true },
+  { value: 'syrdarya', label: 'Sirdaryo', branch: true },
+]
+
+const districts: Record<string, Place[]> = {
+  fergana: [
+    { value: 'kokand', label: 'Qoʻqon' },
+    { value: 'margilan', label: 'Margʻilon' },
+  ],
+  namangan: [
+    { value: 'chust', label: 'Chust' },
+    { value: 'pop', label: 'Pop' },
+  ],
+  syrdarya: [{ value: 'gulistan', label: 'Guliston' }],
+}
+
+let syrdaryaAsked = 0
+
+/**
+ * The districts of a region, from a pretend server after a moment; ends early when `signal` does.
+ * Sirdaryo fails the first time it is asked, and loads the next.
+ */
+export function loadPlaces(item: Place, { signal }: { signal: AbortSignal }): Promise<Place[]> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      if (item.value === 'syrdarya' && syrdaryaAsked++ === 0) reject(new Error('down'))
+      else resolve(districts[item.value] ?? [])
+    }, 300)
+    signal.addEventListener('abort', () => {
+      clearTimeout(timer)
+      reject(new DOMException('Aborted', 'AbortError'))
+    })
+  })
+}

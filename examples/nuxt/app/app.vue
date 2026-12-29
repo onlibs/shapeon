@@ -4,6 +4,7 @@ import { Avatar } from '@shapeon/vue/avatar'
 import { Breadcrumbs } from '@shapeon/vue/breadcrumbs'
 import { Button } from '@shapeon/vue/button'
 import { Carousel } from '@shapeon/vue/carousel'
+import { CascadeSelect } from '@shapeon/vue/cascade-select'
 import { Checkbox } from '@shapeon/vue/checkbox'
 import { CheckboxGroup } from '@shapeon/vue/checkbox-group'
 import { Combobox } from '@shapeon/vue/combobox'
@@ -29,6 +30,15 @@ import { TimeInput } from '@shapeon/vue/time-input'
 import { Toaster } from '@shapeon/vue/toast'
 import { Tooltip } from '@shapeon/vue/tooltip'
 import { h } from 'vue'
+
+/** A region with its districts: drawn by the server as it is chosen. */
+const places = [
+  {
+    value: 'tashkent',
+    label: 'Toshkent',
+    children: [{ value: 'chilanzar', label: 'Chilonzor' }],
+  },
+]
 
 useHead({ title: 'Shapeon with Nuxt', htmlAttrs: { lang: 'en' } })
 
@@ -65,6 +75,9 @@ const cities = [
     <MultiSelect label="Server places" name="towns" :items="cities" :default-value="[2, 1]" />
     <DatePicker label="Server day" name="day" default-value="2026-12-18" />
     <Field label="Server time"><TimeInput name="time" default-value="14:30" list /></Field>
+    <Field label="Server place">
+      <CascadeSelect name="place" :items="places" :default-value="['tashkent', 'chilanzar']" />
+    </Field>
     <FileUpload label="Server file" name="file" accept=".pdf" />
     <Field label="Note"><Textarea default-value="From the server" auto-resize /></Field>
     <Menu :items="cities">Actions</Menu>

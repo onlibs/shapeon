@@ -6,6 +6,7 @@ import { Breadcrumbs } from '@shapeon/vue/breadcrumbs'
 import { Button } from '@shapeon/vue/button'
 import { Card } from '@shapeon/vue/card'
 import { Carousel } from '@shapeon/vue/carousel'
+import { CascadeSelect } from '@shapeon/vue/cascade-select'
 import { Checkbox } from '@shapeon/vue/checkbox'
 import { CheckboxGroup } from '@shapeon/vue/checkbox-group'
 import { Combobox } from '@shapeon/vue/combobox'
@@ -51,7 +52,7 @@ import { Toaster, toaster } from '@shapeon/vue/toast'
 import { ToggleGroup } from '@shapeon/vue/toggle-group'
 import { Tooltip } from '@shapeon/vue/tooltip'
 import { ref, watchEffect } from 'vue'
-import { orders } from '../data'
+import { addresses, lazyRegions, loadPlaces, orders } from '../data'
 
 const filters = ref(['Toshkent', 'Arzon', 'Yetkazish bepul'])
 const modes = [
@@ -208,6 +209,20 @@ const slides = [
             </Field>
             <Field label="Ish boshlanishi (12 soat)">
               <TimeInput default-value="09:00" :hour-cycle="12" list />
+            </Field>
+          </div>
+          <div class="two">
+            <Field label="Manzil">
+              <CascadeSelect
+                name="address"
+                :items="addresses"
+                :default-value="['tashkent', 'chilanzar', 'ch-1']"
+                searchable
+                clearable
+              />
+            </Field>
+            <Field label="Yetkazish hududi">
+              <CascadeSelect :items="lazyRegions" :load-children="loadPlaces" />
             </Field>
           </div>
           <div class="two">

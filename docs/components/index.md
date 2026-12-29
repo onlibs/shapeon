@@ -22,6 +22,7 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 | [Select](./select) | `select` | One choice from a list. |
 | [Combobox](./combobox) | `combobox` | One choice from a long list, found by typing. |
 | [MultiSelect](./multi-select) | `multi-select` | Several choices from a list. |
+| [CascadeSelect](./cascade-select) | `cascade-select` | A choice in a tree, level by level: a region, its district, its mahalla. |
 | [DatePicker](./date-picker) | `date-picker` | A day or a range of days, typed or from a calendar. |
 | [TimeInput](./time-input) | `time-input` | A time of day typed in its parts, or from a list. |
 | [NumberInput](./number-input) | `number-input` | A number, with limits and formatting. |

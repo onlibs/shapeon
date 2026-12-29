@@ -1,6 +1,6 @@
 // The items of the configurators that take a list (Menu, Select, Combobox, Tabs, Accordion, Steps,
-// ToggleGroup, DataTable): given to the preview, and written by the code as they are, so the code
-// a reader copies has them.
+// ToggleGroup, DataTable, CascadeSelect): given to the preview, and written by the code as they
+// are, so the code a reader copies has them.
 import {
   type Literal,
   literal,
@@ -25,17 +25,29 @@ export const cities = [
 ]
 
 /**
- * `const cities = [ … ]`: a list of items as the code writes it, its texts escaped. An item too
- * wide for a line has each of its keys on a line of its own, as Prettier writes it.
+ * A value as JavaScript: on one line when it fits from where it starts, else each part on a line
+ * of its own, deeper and deeper, as Prettier writes it. Texts are escaped.
  */
+function pretty(value: Literal, indent: string, lead: number): string {
+  const one = literal(value)
+  if (indent.length + lead + one.length <= WIDTH || typeof value !== 'object') return one
+  const inner = `${indent}  `
+  if (Array.isArray(value))
+    return ['[', ...value.map((item) => `${inner}${pretty(item, inner, 1)},`), `${indent}]`].join(
+      '\n',
+    )
+  const entries = Object.entries(value as Record<string, Literal>)
+  return [
+    '{',
+    ...entries.map(([key, item]) => `${inner}${key}: ${pretty(item, inner, key.length + 3)},`),
+    `${indent}}`,
+  ].join('\n')
+}
+
+/** `const cities = [ … ]`: a list of items as the code writes it, as wide as a line allows. */
 export function listCode(name: string, items: readonly Literal[]): string[] {
-  const line = (item: Literal) => {
-    const one = `  ${literal(item)},`
-    if (one.length <= WIDTH || typeof item !== 'object' || Array.isArray(item)) return [one]
-    const entries = Object.entries(item as Record<string, Literal>)
-    return ['  {', ...entries.map(([key, value]) => `    ${key}: ${literal(value)},`), '  },']
-  }
-  return [`const ${name} = [`, ...items.flatMap(line), ']']
+  const head = `const ${name} = `
+  return `${head}${pretty(items, '', head.length)}`.split('\n')
 }
 
 export const sections = [
@@ -60,6 +72,29 @@ export const alignments = [
   { value: 'left', label: 'Left' },
   { value: 'center', label: 'Center' },
   { value: 'right', label: 'Right' },
+]
+
+export const addressTree = [
+  {
+    value: 'tashkent',
+    label: 'Toshkent',
+    children: [
+      {
+        value: 'chilanzar',
+        label: 'Chilonzor',
+        children: [
+          { value: 'ch-1', label: '1-mavze' },
+          { value: 'ch-oz', label: 'Oʻzbekiston' },
+        ],
+      },
+      { value: 'yunusabad', label: 'Yunusobod' },
+    ],
+  },
+  {
+    value: 'samarkand',
+    label: 'Samarqand',
+    children: [{ value: 'urgut', label: 'Urgut' }],
+  },
 ]
 
 export const orders = [

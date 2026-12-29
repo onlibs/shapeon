@@ -1,0 +1,8 @@
+---
+"@shapeon/core": minor
+"@shapeon/react": minor
+"@shapeon/vue": minor
+"@shapeon/kit": minor
+---
+
+New: CascadeSelect, a choice in a tree level by level, such as a region, its district and its mahalla. Its own engine, with the popup of the popover. The value is the path from the top (`['tashkent', 'chilanzar', 'ch-1']`), the trigger names it by its labels (`Toshkent / Chilonzor / 1-mavze`, another `separator` if you like), and a form gets its last value through a native select that asks for one when `required`; a reset brings back `defaultValue`. Only a last item can be chosen, unless `anyLevel`. Items with `branch: true` get their items from `loadChildren(item, { signal })` when they open: a level that loads says so, one that loaded is kept, one left is called off and its late answer is not taken, one that failed has a button that asks again, and a value at first in a part that has not loaded loads its levels one after the other. `searchable` puts a search over the levels that finds an item at every level with its path, the text found in a `<mark>`, whatever the case and the shape of the Uzbek apostrophe (`oʻ`, `o'`, `o‘`, `o’`); `searchItems(text, { signal })` asks a server instead. The trigger is a `combobox` whose focus stays put while `aria-activedescendant` follows the keys (↑ ↓ within a level, → and ← in and out of levels, the other way in right-to-left text, Home, End, Enter, a letter, Escape); each level is a `listbox` named by its item, and a branch says it has more. Texts in English, Uzbek and Russian. With the kit the levels stand side by side, and on a screen narrower than 36rem only the last shows, with a back button.
