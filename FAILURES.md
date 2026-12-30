@@ -61,6 +61,22 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2026-12-30: WebKit, the pointer took the highlight from the keys in the list of times
+
+- **Where:** `times.spec.ts:92` (its line before this fix) "the list: by the pointer or the keys, the focus stays in the input", `vue-webkit`, in the full push run of the trace branch. Copies in `.shapeon-failures/2026-12-30-keep-traces-push/`.
+- **Seen:** `Expected: "18:00"`, `Received: "17:15"`. In the trace, `aria-activedescendant` was the 18:00 item before Enter, and the value was 17:15 after it.
+- **Status:** Fixed (in the code).
+- **Cause:** the pointer had chosen 16:45 and stayed there, over the list. End scrolled the list under it. WebKit then sent `pointerover`, `pointermove` and `mousemove` at the same place (184,515), to 17:15, the item now under it. The item's `onPointerMove` took that as a move and highlighted 17:15, so Enter chose it. Logged in the page, in 12 of 12 runs of the first probe on WebKit; later runs showed WebKit sometimes leaves that move out (the next entry). Chromium and Firefox send only `pointerover` there (logged in the same probes), and the item does not listen to it.
+- **Fix:** in the items of TimeInput and of CascadeSelect's levels and matches, a mouse move counts only when it has movement (`pointerMoved` in `packages/core/src/pointer.ts`); touch and pen are not checked. Logged in the page on every engine: WebKit's move after the scroll, and a move the test sends at the same place, have `movementX` and `movementY` 0; a real move, even by one pixel, does not. A first version kept the last place in the module instead; the review found it misses a pointer that rested beside the items, and that lists shared it, so it was replaced. A new test sends the same-place move itself after the scroll, then a move by one pixel: without the fix it failed 36 of 36 runs (6 on every project, `Received: 17:15`), with the fix it passed 36 of 36.
+
+### 2026-12-30: the new list test passed without its fix, on WebKit
+
+- **Where:** the new test "the list: the keys win over a pointer that rests on it while it scrolls", `times.spec.ts`, run with the fix taken out.
+- **Seen:** the first version failed 5 of 6 WebKit runs, not 6. The second failed 17 of 18 runs, not 18.
+- **Status:** Fixed (in the test).
+- **Cause:** the first version waited 600 ms for WebKit's own move. In the runs that passed, the page log shows WebKit sent only `pointerover` after the scroll, no `pointermove`. Why WebKit leaves the move out in some runs is not known, so the test no longer waits for it. The second version sent the move itself, right after End. In the run that passed, the log shows the move came 18 ms before the list scrolled: at that moment the list had `scrollTop` 0 and no item was under the pointer.
+- **Fix:** the test waits until the item under the pointer is 17:15, then sends the move itself. Without the fix it then failed 36 of 36 runs.
+
 ### 2026-12-30: a forced click on a disabled cascade item landed before its panel was placed
 
 - **Where:** `cascades.spec.ts:87` "with the pointer, a branch opens its level and a last item is chosen", `react-chromium`, in the full push run of the SEO branch. The run before it, on the same code, passed. Copies in `.shapeon-failures/2026-12-30-seo-push/`.

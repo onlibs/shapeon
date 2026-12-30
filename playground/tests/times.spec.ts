@@ -89,6 +89,47 @@ test('a time typed in its parts; the form gets ISO times, never the text', async
   await expect(state(page)).toContainText('"start":null')
 })
 
+test('the list: the keys win over a pointer that rests on it while it scrolls', async ({
+  page,
+}) => {
+  const start = field(page, 'Start')
+  await control(page, 'Start').getByRole('button', { name: 'Show times' }).click()
+  // Chosen with the pointer, which then stays where it was, over the list.
+  const option = list(page).getByRole('option', { name: '16:45' })
+  await option.scrollIntoViewIfNeeded()
+  const box = await option.boundingBox()
+  if (!box) throw new Error('the option 16:45 has no box')
+  const x = Math.round(box.x + box.width / 2)
+  const y = Math.round(box.y + box.height / 2)
+  const under = (dy = 0) =>
+    page.evaluate(
+      (at) =>
+        document.elementFromPoint(at.x, at.y)?.closest('[role="option"]')?.textContent?.trim(),
+      { x, y: y + dy },
+    )
+  const id = async (name: string) =>
+    (await list(page).getByRole('option', { name }).getAttribute('id')) ?? ''
+  await page.mouse.click(x, y)
+  await expect(start).toHaveValue('16:45')
+  await start.press('Alt+ArrowDown')
+  await start.press('End')
+  // End scrolls the list under the resting pointer: another item is under it now.
+  await expect.poll(() => under()).toBe('17:15')
+  // WebKit then mostly sends a move at the same place, to that item, with no movement; the test
+  // sends that move itself, so every browser gets it, every time. It is no move, and the highlight
+  // stays where the keys put it.
+  await page.mouse.move(x, y)
+  await expect(start).toHaveAttribute('aria-activedescendant', await id('18:00'))
+  await start.press('Enter')
+  await expect(start).toHaveValue('18:00')
+  // A move by one pixel is a move: the item under the pointer takes the highlight.
+  await start.press('Alt+ArrowDown')
+  await expect.poll(() => under()).toBe('17:15')
+  expect(await under(1)).toBe('17:15')
+  await page.mouse.move(x, y + 1)
+  await expect(start).toHaveAttribute('aria-activedescendant', await id('17:15'))
+})
+
 test('the list: by the pointer or the keys, the focus stays in the input', async ({ page }) => {
   const start = field(page, 'Start')
   const open = control(page, 'Start').getByRole('button', { name: 'Show times' })
