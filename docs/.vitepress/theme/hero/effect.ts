@@ -49,8 +49,8 @@ export interface EffectOptions extends Stage {
 
 export type StartEffect = (canvas: HTMLCanvasElement, options: EffectOptions) => HeroEffect | null
 
-/** The light theme's effect, picked once a page load: moving between pages keeps it. */
-export const pick: { light: string | null } = { light: null }
+/** Each theme's effect, picked once a page load: moving between pages keeps it. */
+export const pick: { light: string | null; dark: string | null } = { light: null, dark: null }
 
 /** The two shapes of the mark, in its own units: about 149 wide and 142 high, around (68.5, 25). */
 export const DARK =

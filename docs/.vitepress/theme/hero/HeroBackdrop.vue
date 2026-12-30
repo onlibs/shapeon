@@ -1,14 +1,16 @@
 <script setup lang="ts">
 // The live background of the home page, under all of it, and the story it tells down the page.
-// The dark theme has the wall of pins (H); the light one has the tiles on springs (E), the mark made
-// of tiles (F) or the liquid (J), a new one each time the site is opened, never the same twice in a
-// row; `?hero=springs`, `mark` or `ferro` in the address shows that one. Scrolling down, each ends in its own way in
-// the word Shapeon, in its place at the end of the page (HeroFinale). The mark sits in the hero's
-// image column, and the effect fades over the hero's words.
+// The light theme has the tiles on springs (E), the mark made of tiles (F) or the liquid (J); the
+// dark one has the mark in points of light (P) or the aurora of the mark (A). Each theme shows a new
+// one each time the site is opened, never the same twice in a row; `?hero=` and its name in the
+// address shows that one. Scrolling down, each ends in its own way in the word Shapeon, in its place
+// at the end of the page (HeroFinale). The mark sits in the hero's image column, and the effect
+// fades over the hero's words; the dark ones fade behind the sections of the page too.
 //
 // Only the picked effect is loaded. It runs while the page shows it and someone is there: it rests
 // a few seconds after the pointer and the page last moved. With Reduce Motion it stands still. An
-// effect that cannot run (no WebGL, its context lost, its file not loaded) gives way to the tiles.
+// effect that cannot run (no WebGL, its context lost, its file not loaded) gives way to the tiles,
+// or in the dark theme to the points of light.
 import { useData } from 'vitepress'
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { type Box, type HeroEffect, pick, type Stage, type StartEffect } from './effect'
@@ -17,11 +19,15 @@ const effects: Record<string, () => Promise<{ start: StartEffect }>> = {
   springs: () => import('./springs'),
   mark: () => import('./mark'),
   ferro: () => import('./ferro'),
-  pins: () => import('./pins'),
+  particles: () => import('./particles'),
+  aurora: () => import('./aurora'),
 }
-const LIGHT = ['springs', 'mark', 'ferro']
-const FALLBACK = 'springs'
-const KEY = 'shapeon-hero'
+/** Each theme's effects, the one that takes the place of one that cannot run, and its memory. */
+const themes = {
+  light: { names: ['springs', 'mark', 'ferro'], fallback: 'springs', key: 'shapeon-hero' },
+  dark: { names: ['particles', 'aurora'], fallback: 'particles', key: 'shapeon-hero-dark' },
+} as const
+const theme = () => themes[isDark.value ? 'dark' : 'light']
 /** How long it goes on after the last movement of the pointer or the page. */
 const REST = 6000
 
@@ -42,28 +48,32 @@ let watcher: ResizeObserver | null = null
 let shown: IntersectionObserver | null = null
 let relayoutTimer = 0
 
-/** The light theme's effect: the one the address asks for, else a new one, not the last shown. */
-function lightPick() {
+/** The theme's effect: the one the address asks for, else a new one, not the last shown. */
+function themePick() {
+  const mode = isDark.value ? 'dark' : 'light'
+  const { names, fallback, key } = themes[mode]
   const asked = new URLSearchParams(window.location.search).get('hero')
-  if (asked && LIGHT.includes(asked)) {
-    pick.light = asked
+  if (asked && (names as readonly string[]).includes(asked)) {
+    pick[mode] = asked
     return asked
   }
-  if (pick.light) return pick.light
+  const kept = pick[mode]
+  if (kept) return kept
   let last: string | null = null
   try {
-    last = localStorage.getItem(KEY)
+    last = localStorage.getItem(key)
   } catch {
     // Storage may be off: then any of them.
   }
-  const choices = LIGHT.filter((name) => name !== last)
-  pick.light = choices[Math.floor(Math.random() * choices.length)] ?? FALLBACK
+  const choices = names.filter((name) => name !== last)
+  const chosen = choices[Math.floor(Math.random() * choices.length)] ?? fallback
+  pick[mode] = chosen
   try {
-    localStorage.setItem(KEY, pick.light)
+    localStorage.setItem(key, chosen)
   } catch {
     // Not kept: the next visit may show the same one.
   }
-  return pick.light
+  return chosen
 }
 
 function home() {
@@ -107,7 +117,15 @@ function stage(): Stage | null {
       ? box(anchor)
       : { x: base.width * 0.55, y: 96, width: base.width * 0.4, height: 400 },
     word: finale ? box(finale) : { x: 0, y: base.height - 360, width: base.width, height: 280 },
-    calm: words ? [box(words, 16)] : [],
+    // The dark effects step back behind the sections of the page too.
+    calm: [
+      ...(words ? [box(words, 16)] : []),
+      ...(isDark.value
+        ? [...page.querySelectorAll('.showcase > section')].map((section) =>
+            box(section.getBoundingClientRect(), 24),
+          )
+        : []),
+    ],
   }
 }
 
@@ -157,7 +175,7 @@ async function begin(name: string) {
     if (!load) throw new Error(name)
     module = await load()
   } catch {
-    if (name !== FALLBACK && ticket === run.value) begin(FALLBACK)
+    if (name !== theme().fallback && ticket === run.value) begin(theme().fallback)
     return
   }
   measure()
@@ -171,14 +189,14 @@ async function begin(name: string) {
       ...place,
       still: still(),
       lost: () => {
-        if (ticket === run.value) begin(FALLBACK)
+        if (ticket === run.value) begin(theme().fallback)
       },
     })
   } catch {
     effect = null
   }
   if (!effect) {
-    if (name !== FALLBACK) begin(FALLBACK)
+    if (name !== theme().fallback) begin(theme().fallback)
     return
   }
   story()
@@ -186,7 +204,7 @@ async function begin(name: string) {
 }
 
 function restart() {
-  begin(isDark.value ? 'pins' : lightPick())
+  begin(themePick())
 }
 
 async function relayout() {
