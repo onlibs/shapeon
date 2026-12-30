@@ -211,7 +211,12 @@ const looks = ['kit', 'own'] as const
           @pointermove="move"
           @keydown="key"
         >
-          <span aria-hidden="true">⟷</span>
+          <span aria-hidden="true">
+            <!-- Two chevrons, outwards: the line moves either way. -->
+            <svg viewBox="0 0 24 24" width="18" height="18">
+              <path d="M9 7l-5 5 5 5M15 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </span>
         </div>
       </div>
       <pre class="css"><code>{{ css }}</code></pre>
@@ -358,7 +363,12 @@ const looks = ['kit', 'own'] as const
   border-radius: 50%;
   background: var(--vp-c-bg);
   color: var(--vp-c-text-1);
-  font-size: 16px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+  transition: scale 0.15s;
+}
+.handle:hover span,
+.handle:active span {
+  scale: 1.08;
 }
 .handle:focus-visible span {
   outline: 3px solid var(--shapeon-color-focus);
