@@ -1,0 +1,436 @@
+// The theme builder's model: a few choices, the kit's tokens made from them, and the CSS of what
+// differs from the kit. The defaults are the kit's own values (model.test.ts reads them from
+// packages/kit/src/tokens.css), so a theme with nothing changed writes nothing.
+//
+// A theme also travels in the page's address, so it may come from anyone: `read` keeps only what
+// passes its checks (a colour is #rrggbb, a name is one of the list, a number is in its range, a
+// font has no character that could end a CSS value), and the CSS is written from that alone.
+
+/** A colour for the light mode and one for the dark. */
+export interface Pair {
+  light: string
+  dark: string
+}
+
+export const NEUTRALS = ['kit', 'slate', 'gray', 'stone', 'neutral'] as const
+export type Neutral = (typeof NEUTRALS)[number]
+export const SHADOWS = ['soft', 'hard', 'none'] as const
+export type Shadow = (typeof SHADOWS)[number]
+export const TONES = ['danger', 'success', 'warning', 'info'] as const
+export type Tone = (typeof TONES)[number]
+
+export interface Font {
+  value: string
+  label: string
+}
+export const FONTS: Font[] = [
+  { value: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif', label: 'System' },
+  { value: 'ui-rounded, "SF Pro Rounded", system-ui, sans-serif', label: 'Rounded' },
+  { value: 'Georgia, "Times New Roman", serif', label: 'Serif' },
+  { value: 'ui-monospace, "SF Mono", Menlo, monospace', label: 'Monospace' },
+]
+
+export interface Theme {
+  /** The accent, the same in both modes; null is the kit's own, black in light and white in dark. */
+  accent: string | null
+  neutral: Neutral
+  /** A tone's colour; null is the kit's own. */
+  tones: Record<Tone, string | null>
+  font: string
+  /** Sizes in px, as the controls show them; the CSS gets rem. */
+  text: number
+  weightMedium: number
+  weightStrong: number
+  radiusSm: number
+  radiusMd: number
+  radiusLg: number
+  control: number
+  padding: number
+  space: number
+  shadow: Shadow
+  /** How strong the shadows are, 1 as the kit. */
+  depth: number
+  duration: number
+}
+
+export const DEFAULT: Theme = {
+  accent: null,
+  neutral: 'kit',
+  tones: { danger: null, success: null, warning: null, info: null },
+  font: FONTS[0]?.value ?? 'system-ui, sans-serif',
+  text: 14,
+  weightMedium: 500,
+  weightStrong: 600,
+  radiusSm: 4,
+  radiusMd: 8,
+  radiusLg: 12,
+  control: 36,
+  padding: 12,
+  space: 4,
+  shadow: 'soft',
+  depth: 1,
+  duration: 140,
+}
+
+/** The range of each number, as the controls offer it and as `read` holds it. */
+export const RANGES = {
+  text: [12, 18],
+  weightMedium: [400, 700],
+  weightStrong: [500, 800],
+  radiusSm: [0, 16],
+  radiusMd: [0, 24],
+  radiusLg: [0, 32],
+  control: [28, 48],
+  padding: [6, 20],
+  space: [2, 8],
+  depth: [0, 2],
+  duration: [0, 400],
+} as const satisfies Partial<Record<keyof Theme, readonly [number, number]>>
+
+/** The neutral colours of each palette: the ground, the text and the lines, in both modes. */
+type NeutralTokens = Record<
+  | 'color-bg'
+  | 'color-surface'
+  | 'color-muted'
+  | 'color-fg'
+  | 'color-fg-muted'
+  | 'color-fg-subtle'
+  | 'color-border'
+  | 'color-border-strong',
+  Pair
+>
+
+const scale = (s: Record<number, string>): NeutralTokens => ({
+  'color-bg': { light: '#fff', dark: s[950] ?? '#000' },
+  'color-surface': { light: '#fff', dark: s[900] ?? '#000' },
+  'color-muted': { light: s[100] ?? '#fff', dark: s[800] ?? '#000' },
+  'color-fg': { light: s[900] ?? '#000', dark: s[100] ?? '#fff' },
+  'color-fg-muted': { light: s[600] ?? '#000', dark: s[300] ?? '#fff' },
+  'color-fg-subtle': { light: s[500] ?? '#000', dark: s[400] ?? '#fff' },
+  'color-border': { light: s[200] ?? '#fff', dark: s[800] ?? '#000' },
+  'color-border-strong': { light: s[500] ?? '#000', dark: s[500] ?? '#fff' },
+})
+
+export const PALETTES: Record<Neutral, NeutralTokens> = {
+  kit: {
+    'color-bg': { light: '#fff', dark: '#0b0c0f' },
+    'color-surface': { light: '#fff', dark: '#16171b' },
+    'color-muted': { light: '#f4f4f5', dark: '#23242a' },
+    'color-fg': { light: '#18181b', dark: '#f4f4f5' },
+    'color-fg-muted': { light: '#52525b', dark: '#a8a8b3' },
+    'color-fg-subtle': { light: '#71717a', dark: '#8b8b96' },
+    'color-border': { light: '#e4e4e7', dark: '#2c2d34' },
+    'color-border-strong': { light: '#8b8b94', dark: '#6b6c76' },
+  },
+  slate: scale({
+    100: '#f1f5f9',
+    200: '#e2e8f0',
+    300: '#cbd5e1',
+    400: '#94a3b8',
+    500: '#64748b',
+    600: '#475569',
+    800: '#1e293b',
+    900: '#0f172a',
+    950: '#020617',
+  }),
+  gray: scale({
+    100: '#f3f4f6',
+    200: '#e5e7eb',
+    300: '#d1d5db',
+    400: '#9ca3af',
+    500: '#6b7280',
+    600: '#4b5563',
+    800: '#1f2937',
+    900: '#111827',
+    950: '#030712',
+  }),
+  stone: scale({
+    100: '#f5f5f4',
+    200: '#e7e5e4',
+    300: '#d6d3d1',
+    400: '#a8a29e',
+    500: '#78716c',
+    600: '#57534e',
+    800: '#292524',
+    900: '#1c1917',
+    950: '#0c0a09',
+  }),
+  neutral: scale({
+    100: '#f5f5f5',
+    200: '#e5e5e5',
+    300: '#d4d4d4',
+    400: '#a3a3a3',
+    500: '#737373',
+    600: '#525252',
+    800: '#262626',
+    900: '#171717',
+    950: '#0a0a0a',
+  }),
+}
+
+/** The kit's own tone colours: the tone itself and its text, in both modes. */
+const KIT_TONES: Record<Tone, { tone: Pair; text: Pair }> = {
+  danger: {
+    tone: { light: '#dc2626', dark: '#dc2626' },
+    text: { light: '#b91c1c', dark: '#fca5a5' },
+  },
+  success: {
+    tone: { light: '#16a34a', dark: '#22c55e' },
+    text: { light: '#166534', dark: '#86efac' },
+  },
+  warning: {
+    tone: { light: '#d97706', dark: '#f59e0b' },
+    text: { light: '#92400e', dark: '#fcd34d' },
+  },
+  info: {
+    tone: { light: '#0284c7', dark: '#0ea5e9' },
+    text: { light: '#0369a1', dark: '#7dd3fc' },
+  },
+}
+
+// Colours ---------------------------------------------------------------------------------------
+
+export type Rgb = [number, number, number]
+
+export function rgb(hex: string): Rgb {
+  const digits = hex.slice(1)
+  const full = digits.length === 3 ? [...digits].map((digit) => digit + digit).join('') : digits
+  return [0, 2, 4].map((at) => Number.parseInt(full.slice(at, at + 2), 16)) as Rgb
+}
+
+export function hex([r, g, b]: Rgb): string {
+  return `#${[r, g, b].map((channel) => Math.round(channel).toString(16).padStart(2, '0')).join('')}`
+}
+
+const luminance = (color: Rgb) => {
+  const [r, g, b] = color.map((channel) => {
+    const c = channel / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (b ?? 0)
+}
+
+/** WCAG contrast of two colours, 1 to 21. */
+export function contrast(a: Rgb, b: Rgb): number {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x)
+  return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05)
+}
+
+/** `amount` of `tone` over `background`. */
+export const mix = (tone: Rgb, background: Rgb, amount: number) =>
+  tone.map((channel, i) => channel * amount + (background[i] ?? 0) * (1 - amount)) as Rgb
+
+/**
+ * The colour closest to `color` that reads on `background` at `least`: mixed step by step towards
+ * black or white, whichever the background is not.
+ */
+export function readable(color: string, background: string, least = 4.5): string {
+  return readableOn(color, [rgb(background)], least)
+}
+
+/**
+ * The colour closest to `color` that reads on every one of `backgrounds` at `least`, all light
+ * or all dark. It is judged as the hex it will be written as, so rounding cannot take it under.
+ */
+export function readableOn(color: string, grounds: Rgb[], least = 4.5): string {
+  const light = grounds.reduce((sum, ground) => sum + luminance(ground), 0) / grounds.length > 0.5
+  const towards: Rgb = light ? [0, 0, 0] : [255, 255, 255]
+  for (let step = 0; step <= 40; step++) {
+    const tried = hex(mix(towards, rgb(color), step / 40))
+    if (grounds.every((ground) => contrast(rgb(tried), ground) >= least)) return tried
+  }
+  return hex(towards)
+}
+
+/** White or near-black text on a colour: whichever reads better. */
+export const onColor = (color: string) =>
+  contrast([255, 255, 255], rgb(color)) >= contrast(rgb('#18181b'), rgb(color)) ? '#fff' : '#18181b'
+
+// Tokens ----------------------------------------------------------------------------------------
+
+/** A token's value: one for both modes, or one for each. */
+export type Value = string | Pair
+
+const rem = (px: number) => `${Math.round((px / 16) * 10000) / 10000}rem`
+const pair = (light: string, dark: string): Value => (light === dark ? light : { light, dark })
+
+/** The kit's tokens as this theme makes them, by name without `--shapeon-`. */
+export function tokensOf(theme: Theme): Record<string, Value> {
+  const neutral = PALETTES[theme.neutral]
+  /**
+   * The text of a colour reads on the page and on a card, and on the colour's own tints over them,
+   * as the kit uses them: 9% for an alert, 13% for the soft accent, 14% for a tag.
+   */
+  const textOf = (color: string, mode: keyof Pair) => {
+    // The tints as they are drawn, not rounded to a hex: the check below sees the same.
+    const grounds = [rgb(neutral['color-bg'][mode]), rgb(neutral['color-surface'][mode])]
+    const tints = [0.09, 0.13, 0.14].flatMap((tint) =>
+      grounds.map((ground) => mix(rgb(color), ground, tint)),
+    )
+    return readableOn(color, [...grounds, ...tints])
+  }
+  const tokens: Record<string, Value> = { font: theme.font }
+
+  if (theme.accent === null) {
+    tokens.accent = { light: '#18181b', dark: '#f4f4f5' }
+    tokens['accent-fg'] = { light: '#fff', dark: '#18181b' }
+    tokens['accent-text'] = { light: '#18181b', dark: '#f4f4f5' }
+  } else {
+    tokens.accent = theme.accent
+    tokens['accent-fg'] = onColor(theme.accent)
+    tokens['accent-text'] = pair(textOf(theme.accent, 'light'), textOf(theme.accent, 'dark'))
+  }
+  for (const [name, value] of Object.entries(neutral)) tokens[name] = pair(value.light, value.dark)
+  tokens['color-overlay'] = { light: 'rgb(9 9 11 / 45%)', dark: 'rgb(0 0 0 / 65%)' }
+
+  for (const tone of TONES) {
+    const chosen = theme.tones[tone]
+    const kit = KIT_TONES[tone]
+    if (chosen === null) {
+      tokens[`color-${tone}`] = pair(kit.tone.light, kit.tone.dark)
+      tokens[`color-${tone}-text`] = pair(kit.text.light, kit.text.dark)
+    } else {
+      // A danger button has white text in the kit: its colour is darkened until that reads.
+      // Its text is worked out on the colour as it is written, after that.
+      const written = tone === 'danger' ? readable(chosen, '#ffffff') : chosen
+      tokens[`color-${tone}`] = written
+      tokens[`color-${tone}-text`] = pair(textOf(written, 'light'), textOf(written, 'dark'))
+    }
+  }
+
+  const size = theme.text / 14
+  tokens['text-xs'] = rem(12 * size)
+  tokens['text-sm'] = rem(13 * size)
+  tokens['text-md'] = rem(14 * size)
+  tokens['text-lg'] = rem(16 * size)
+  tokens['text-xl'] = rem(20 * size)
+  tokens['weight-medium'] = String(theme.weightMedium)
+  tokens['weight-strong'] = String(theme.weightStrong)
+
+  tokens.space = rem(theme.space)
+  const height = theme.control / 36
+  tokens['control-sm'] = rem(32 * height)
+  tokens['control-md'] = rem(theme.control)
+  tokens['control-lg'] = rem(44 * height)
+  tokens['control-padding'] = rem(theme.padding)
+
+  tokens['radius-sm'] = rem(theme.radiusSm)
+  tokens['radius-md'] = rem(theme.radiusMd)
+  tokens['radius-lg'] = rem(theme.radiusLg)
+
+  const d = theme.depth
+  const alpha = (percent: number) => `${Math.round(percent * d * 100) / 100}%`
+  const px = (n: number) => `${Math.round(n * d * 100) / 100}px`
+  if (theme.shadow === 'none' || d === 0) {
+    tokens['shadow-sm'] = 'none'
+    tokens['shadow-md'] = 'none'
+    tokens['shadow-lg'] = 'none'
+  } else if (theme.shadow === 'hard') {
+    tokens['shadow-sm'] = `${px(2)} ${px(2)} 0 var(--shapeon-color-fg)`
+    tokens['shadow-md'] = `${px(3)} ${px(3)} 0 var(--shapeon-color-fg)`
+    tokens['shadow-lg'] = `${px(6)} ${px(6)} 0 var(--shapeon-color-fg)`
+  } else {
+    tokens['shadow-sm'] = `0 1px 2px rgb(0 0 0 / ${alpha(6)})`
+    tokens['shadow-md'] = `0 4px 12px rgb(0 0 0 / ${alpha(8)}), 0 1px 3px rgb(0 0 0 / ${alpha(6)})`
+    tokens['shadow-lg'] =
+      `0 12px 32px rgb(0 0 0 / ${alpha(14)}), 0 2px 6px rgb(0 0 0 / ${alpha(8)})`
+  }
+
+  tokens.duration = `${Math.round(theme.duration)}ms`
+  return tokens
+}
+
+/** A token's value as CSS: two colours become `light-dark()`. */
+export const css = (value: Value) =>
+  typeof value === 'string' ? value : `light-dark(${value.light}, ${value.dark})`
+
+/** The tokens that differ from the kit's, by name. */
+export function changed(theme: Theme): [string, string][] {
+  const kit = tokensOf(DEFAULT)
+  return Object.entries(tokensOf(theme))
+    .map(([name, value]) => [name, css(value)] as [string, string])
+    .filter(([name, value]) => css(kit[name] ?? '') !== value)
+}
+
+/** The CSS of a theme: what to put after the kit's CSS. Empty when nothing differs. */
+export function themeCss(theme: Theme): string {
+  const lines = changed(theme).map(([name, value]) => `  --shapeon-${name}: ${value};`)
+  if (lines.length === 0) return ''
+  return `/* A Shapeon theme: put it after @shapeon/kit/kit.css. */\n:root {\n${lines.join('\n')}\n}\n`
+}
+
+// The address -----------------------------------------------------------------------------------
+
+/**
+ * A font name of letters, digits, plain spaces, commas, quotes, dots and dashes, with at least one
+ * letter or digit: nothing that ends a value, no line break, and never empty.
+ */
+export const SAFE_FONT = /^(?=.*[A-Za-z0-9])[\w ,"'.-]{1,160}$/
+
+const number = (value: unknown, [least, most]: readonly [number, number], fallback: number) =>
+  typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(most, Math.max(least, value))
+    : fallback
+/** A colour as the controls give it, #rrggbb, and nothing else. */
+const color = (value: unknown) =>
+  typeof value === 'string' && /^#[\da-f]{6}$/i.test(value) ? value.toLowerCase() : null
+const oneOf = <T extends string>(value: unknown, list: readonly T[], fallback: T): T =>
+  typeof value === 'string' && (list as readonly string[]).includes(value) ? (value as T) : fallback
+
+/** A theme from anything: what passes its checks is kept, the rest is the kit's. */
+export function read(input: unknown): Theme {
+  const given = (typeof input === 'object' && input !== null ? input : {}) as Record<
+    string,
+    unknown
+  >
+  const tones = (
+    typeof given.tones === 'object' && given.tones !== null ? given.tones : {}
+  ) as Record<string, unknown>
+  const numbers = Object.fromEntries(
+    Object.entries(RANGES).map(([key, range]) => [
+      key,
+      number(given[key], range, DEFAULT[key as keyof typeof RANGES]),
+    ]),
+  ) as Pick<Theme, keyof typeof RANGES>
+  return {
+    ...DEFAULT,
+    ...numbers,
+    accent: color(given.accent),
+    neutral: oneOf(given.neutral, NEUTRALS, DEFAULT.neutral),
+    tones: {
+      danger: color(tones.danger),
+      success: color(tones.success),
+      warning: color(tones.warning),
+      info: color(tones.info),
+    },
+    font: typeof given.font === 'string' && SAFE_FONT.test(given.font) ? given.font : DEFAULT.font,
+    shadow: oneOf(given.shadow, SHADOWS, DEFAULT.shadow),
+  }
+}
+
+/** A theme as a short text for the address: only what differs from the kit. */
+export function encode(theme: Theme): string {
+  const changes: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(theme)) {
+    const kit = DEFAULT[key as keyof Theme]
+    if (JSON.stringify(value) !== JSON.stringify(kit)) changes[key] = value
+  }
+  if (Object.keys(changes).length === 0) return ''
+  const bytes = new TextEncoder().encode(JSON.stringify(changes))
+  return btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '')
+}
+
+/** A theme from the address's text; the kit's for anything that does not read. */
+export function decode(text: string): Theme {
+  if (!text || text.length > 2000) return read({})
+  try {
+    const binary = atob(text.replace(/-/g, '+').replace(/_/g, '/'))
+    const json = new TextDecoder().decode(Uint8Array.from(binary, (char) => char.charCodeAt(0)))
+    return read(JSON.parse(json))
+  } catch {
+    return read({})
+  }
+}

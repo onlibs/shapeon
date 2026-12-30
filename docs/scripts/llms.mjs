@@ -85,8 +85,12 @@ function plain(link) {
       if (closes && line.trim() === marker) fence = undefined
     } else if (marker) fence = marker
     else {
-      const name = line.match(/^<(script|Configurator)\b/)?.[1]
-      if (name === 'Configurator' || (name === 'script' && /^<script setup\b/.test(line))) {
+      const name = line.match(/^<(script|Configurator|ThemeBuilder)\b/)?.[1]
+      if (
+        name === 'Configurator' ||
+        name === 'ThemeBuilder' ||
+        (name === 'script' && /^<script setup\b/.test(line))
+      ) {
         if (/\/>\s*$/.test(line) || line.includes(`</${name}>`)) skipped = undefined
         else skipped = { name, opening: !/>\s*$/.test(line) }
         continue
@@ -153,7 +157,7 @@ for (const group of groups) {
 
 const text = full.join('\n')
 const left = text.match(
-  /^(<<<|:::).*|<!--@include|<Demo\b|<Fw\b|<Badge\b|<Configurator\b|<FreshPreview\b/m,
+  /^(<<<|:::).*|<!--@include|<Demo\b|<Fw\b|<Badge\b|<Configurator\b|<FreshPreview\b|<ThemeBuilder\b/m,
 )
 if (left) {
   console.error(`llms-full.txt still has VitePress syntax: ${left[0]}`)

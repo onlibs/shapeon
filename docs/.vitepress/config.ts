@@ -76,6 +76,7 @@ export default defineConfig({
     nav: [
       { text: 'Guide', link: '/guide/getting-started', activeMatch: '^/guide/' },
       { text: 'Components', link: '/components/', activeMatch: '^/components/' },
+      { text: 'Theme builder', link: '/theme' },
       { text: 'Roadmap', link: '/roadmap' },
       { text: 'Releases', link: '/releases' },
       {
@@ -99,6 +100,7 @@ export default defineConfig({
             { text: 'Styling', link: '/guide/styling' },
             { text: 'The kit', link: '/guide/kit' },
             { text: 'Build your own kit', link: '/guide/own-kit' },
+            { text: 'Theme builder', link: '/theme' },
             { text: 'Texts and languages', link: '/guide/texts' },
             { text: 'Server rendering', link: '/guide/ssr' },
             { text: 'Write an adapter', link: '/guide/adapters' },
