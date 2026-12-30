@@ -6,6 +6,25 @@ description: What each Shapeon version brings, and how to update from the one be
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. The same notes are on [GitHub](https://github.com/onlibs/shapeon/releases), one release for each version. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
 
+## 0.8.0
+
+Three components that the apps asked for, Skeleton in more ways to move, and docs that show and shape the kit.
+
+- **[TimeInput](/components/time-input)**: a time of day typed in its parts, with a list of times to choose from. The value and the form get the time as `14:30` (`14:30:05` with `seconds`), with no day and no time zone; the text follows the clock of the locale, `02:30 PM` in English and `14:30` in Uzbek and Russian, or `hourCycle` 12 or 24. While typed it keeps the shape of a time, a pasted time is read loosely (`9:5`, `0930`, `2:30 pm`), and a time out of `min` and `max` keeps its text, marked, with the reason. `list` adds a list of times every `step` minutes, or your own `times`.
+- **[Carousel](/components/carousel)**: slides that scroll with the browser's own scroll snapping, such as banners, a row of cards or the photos of a product. `loop` rewinds, and `loop="infinite"` goes round. `autoplay` does not start where motion is reduced, holds under the pointer and stops for good once the focus comes in. Every slide stays readable to screen readers, named "3 of 5" in the language of the texts. In the kit: arrows under the slides or over them, dots or thumbnails, and a row out to the screen's edges with faded sides.
+- **[CascadeSelect](/components/cascade-select)**: a choice in a tree, level by level, such as a region, its district and its mahalla, on an engine of its own. The value is the path from the top, and a form gets its last value. Levels can load from a server when they open, with a state for loading and a button that asks again after a failure. `searchable` finds an item at every level with its path, whatever the shape of the Uzbek apostrophe. In the kit the levels stand side by side, and one at a time on a narrow screen.
+- **[Skeleton](/components/skeleton) moves in more ways**: `animation` is `pulse` (the default, as before), `wave`, `shimmer`, `breathe` or `none`, tuned by the kit's `--shapeon-skeleton-*` variables, and still where less motion is asked for.
+- **Fixed in the kit**: the marks of an upright Slider stand beside its track, each beside its value (they were under it, one on top of the other); the check of a done step in Steps stands in the middle of its circle (it stood up to 7px above).
+
+The docs:
+
+- **A configurator on the pages of components**: change the props and the kit's variables of a component live and copy the code, for React or Vue, with only what differs from the defaults.
+- **A [theme builder](/theme)**: the kit's colours, corners, type, density, shadows and motion set by eye, in light and dark, with a contrast check for every pair the kit checks, and the CSS of what differs from the kit to copy or download. A link shares the theme.
+- **A new home page**: Shapeon's components at a glance, what it gives, one behaviour in two looks, and an assistant writing it.
+- **For search engines and assistants**: every page says what it is in its title, its own description, address and preview, and structured data. Its text is at its address with `.md`, and a **Copy page** button beside its title copies it for an assistant, or opens it in one.
+
+Nothing to change in your code: update when you like.
+
 ## 0.7.0
 
 Three small controls, and a Combobox that keeps what the user did right after opening it.
