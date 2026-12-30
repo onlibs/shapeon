@@ -1,6 +1,7 @@
 import type { Theme } from 'vitepress'
 import DefaultTheme from 'vitepress/theme'
 import { defineAsyncComponent, h, nextTick } from 'vue'
+import CopyPage from './CopyPage.vue'
 import FrameworkBlock from './FrameworkBlock.vue'
 import FrameworkMemory from './FrameworkMemory.vue'
 import { startFramework, syncCodeGroups } from './framework'
@@ -22,6 +23,8 @@ export default {
   Layout: () =>
     h(DefaultTheme.Layout, null, {
       'layout-bottom': () => h(FrameworkMemory),
+      // Beside every page's title: the page as Markdown, for an assistant.
+      'doc-before': () => h(CopyPage),
       // The live background of the home page; the mark sits where a hero image would.
       'home-hero-before': () => h(HeroBackdrop),
       'home-hero-image': () => h('div', { class: 'hero-anchor' }),
