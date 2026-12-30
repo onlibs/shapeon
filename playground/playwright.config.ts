@@ -26,6 +26,10 @@ export default defineConfig({
   ...(process.env.SHAPEON_WORKERS && { workers: Number(process.env.SHAPEON_WORKERS) }),
   forbidOnly: Boolean(process.env.CI),
   reporter: 'list',
+  // Every test is traced, and a failed one keeps its trace in test-results: a failure that comes
+  // once, under load, is read from where things stood at the moment, not guessed at. It costs about
+  // a third more time (measured on two specs, every project: 55 s against 76 s).
+  use: { trace: 'retain-on-failure' },
   projects: adapters.flatMap((framework) =>
     Object.entries(browsers).map(([browser, device]) => ({
       name: `${framework}-${browser}`,

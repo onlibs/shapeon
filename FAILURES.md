@@ -4,7 +4,7 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 - **Status** is one of: **Fixed** (cause proven, fix in, proof given), **Cause found** (proven, not fixed yet), **Cause not found** (open: what was tried, what is known), **Environment** (the machine, not the code, with proof).
 - An open entry is closed only with a proven cause, never because the failure stopped coming.
-- Before running a failed run again, copy `playground/test-results` out of the way: the next run deletes it, and with it the page snapshot (`error-context.md`) and any trace.
+- Before running a failed run again, copy `playground/test-results` out of the way: the next run deletes it, and with it the page snapshot (`error-context.md`) and the trace (`trace.zip`, kept for every failed test; open it with `npx playwright show-trace`).
 
 ## Open
 
@@ -23,7 +23,7 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
   - content loading later and pushing the page down: the File button's place was logged every frame for 3 s after the page opened, in React and Vue, Chromium and WebKit, and it never moved;
   - the menu staying behind in a scroll: popups are placed `absolute` (Zag's default), so they move with the page;
   - a kit rule that takes the pointer from a menu or its disabled items: there is none (the only `pointer-events: none` is a carousel's hidden arrows).
-- **Next time:** the e2e run keeps no traces (`trace` is off), so only the snapshot was there. A trace of a failed test would show where the menu stood at the click.
+- **Next time:** the e2e run kept no traces then, so only the snapshot was there. Since `test/keep-traces`, every failed test keeps its trace in `test-results`: copy it with the rest, and read where the menu stood at the click.
 
 ### 2026-12-29: "ENOTDIR" in the log of the Nuxt build
 
