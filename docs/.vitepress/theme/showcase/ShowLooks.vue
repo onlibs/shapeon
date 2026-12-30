@@ -19,7 +19,7 @@ type Font = 'sans' | 'mono' | 'serif'
 
 // The look on the right at first: square, hard shadows, monospace, violet.
 const theme = ref('violet')
-const radius = ref([0])
+const radius = ref(0)
 const shadow = ref<Shadow>('hard')
 const mode = ref<Mode>('light')
 const font = ref<Font>('mono')
@@ -29,7 +29,7 @@ const fonts: Record<Font, string> = {
   mono: "ui-monospace, 'SF Mono', Menlo, monospace",
   serif: "ui-serif, Georgia, 'Times New Roman', serif",
 }
-const px = computed(() => radius.value[0] ?? 0)
+const px = computed(() => radius.value)
 const hard = (size: number) => `${size}px ${size}px 0 var(--shapeon-color-fg)`
 
 /** The variables of the right side, from the controls. */
@@ -189,7 +189,7 @@ const looks = ['kit', 'own'] as const
               <Tag type="accent">Save 20%</Tag>
             </div>
             <RadioGroup :items="plans" default-value="pro" orientation="horizontal" aria-label="Plan" />
-            <Slider aria-label="Seats" :default-value="[8]" :max="20" show-value />
+            <Slider aria-label="Seats" :default-value="8" :max="20" show-value />
             <Switch :default-checked="true">Yearly billing</Switch>
             <Progress aria-label="Used" :value="62" />
             <div class="line end">

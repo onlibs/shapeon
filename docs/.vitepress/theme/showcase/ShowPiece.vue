@@ -39,7 +39,7 @@ const sizes = [
       <Tag type="warning">On the way</Tag>
       <Tag type="accent">New</Tag>
     </template>
-    <Slider v-else-if="name === 'slider'" aria-label="Volume" :default-value="[60]" />
+    <Slider v-else-if="name === 'slider'" aria-label="Volume" :default-value="60" />
     <template v-else-if="name === 'avatars'">
       <Avatar name="Dilnoza Karimova" />
       <Avatar name="Jasur Tursunov" />
