@@ -8,6 +8,23 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Open
 
+### 2026-12-30: a double click on a menu item landed outside the menu
+
+- **Where:** `popups.spec.ts:17` "a menu from data, with the pointer", `react-webkit`, in the full push run of `docs/copy-page` after `dev` was merged into it. The branch changes only the docs; the playground and the components are as on `dev`. Copies in `.shapeon-failures/2026-12-30-copy-page-merge/`.
+- **Seen:** `locator.dblclick` on "Rename" timed out after 30 s. Playwright found the item visible, enabled and stable, but at its middle the topmost element was "Inner area", the area of the context menu that lies under the open File menu. The events went there, outside the menu, and the menu closed with nothing chosen. The page snapshot shows the log empty and no menu open. The next two tries hit `<html>`, then the item was gone from the DOM.
+- **Status:** Cause not found.
+- **Known:** the menu was on screen but did not take the pointer at the point Playwright measured, a moment after measuring it.
+- **Tried:**
+  - the test alone, 20 times on `react-webkit`: passed;
+  - the popups spec 5 times on `react-webkit`: 105 of 105 passed;
+  - the test 40 times with 8 workers: passed;
+  - the popups spec on every project, 8 times with 12 workers: 76 of 1008 failed in 22 min. Those were other tests timing out (tooltips, right clicks, menus in menus, mostly in Firefox) under a load far beyond a push run, and none of them failed this way; the same test failed once at its last step (`toBeFocused`, 5 s).
+- **Ruled out:**
+  - content loading later and pushing the page down: the File button's place was logged every frame for 3 s after the page opened, in React and Vue, Chromium and WebKit, and it never moved;
+  - the menu staying behind in a scroll: popups are placed `absolute` (Zag's default), so they move with the page;
+  - a kit rule that takes the pointer from a menu or its disabled items: there is none (the only `pointer-events: none` is a carousel's hidden arrows).
+- **Next time:** the e2e run keeps no traces (`trace` is off), so only the snapshot was there. A trace of a failed test would show where the menu stood at the click.
+
 ### 2026-12-29: "ENOTDIR" in the log of the Nuxt build
 
 - **Where:** `examples/nuxt` build, in every full push run (seen in two runs that passed).
