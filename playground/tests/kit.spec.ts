@@ -279,3 +279,58 @@ test('a cascade select: levels side by side, one at a time on a narrow screen', 
   const box = await page.locator('[data-shapeon~="cascade-select-content"]').boundingBox()
   expect(box && box.x >= 0 && box.x + box.width <= 390).toBe(true)
 })
+
+test('the kit page: the check of a step that is done stands in the middle of its circle', async ({
+  page,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('vue'), 'the kit page is a Vue page')
+  await page.goto('/kit.html')
+  const indicator = page.locator('[data-shapeon~="steps-indicator"][data-state="complete"]').first()
+  await expect(indicator).toBeVisible()
+  const box = await indicator.boundingBox()
+  if (!box) throw new Error('the indicator has no box')
+  // The check is a mask, not an element: it is found in a picture of the circle, as its light
+  // pixels on the dark accent, and their middle is compared with the circle's.
+  const picture = (await indicator.screenshot()).toString('base64')
+  const offset = await page.evaluate(
+    async ({ data, width }) => {
+      const image = new Image()
+      image.src = `data:image/png;base64,${data}`
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.width
+      canvas.height = image.height
+      const context = canvas.getContext('2d')
+      if (!context) return null
+      context.drawImage(image, 0, 0)
+      const pixels = context.getImageData(0, 0, image.width, image.height).data
+      const middle = { x: image.width / 2, y: image.height / 2 }
+      let top = Number.POSITIVE_INFINITY
+      let bottom = Number.NEGATIVE_INFINITY
+      let left = Number.POSITIVE_INFINITY
+      let right = Number.NEGATIVE_INFINITY
+      for (let y = 0; y < image.height; y++) {
+        for (let x = 0; x < image.width; x++) {
+          // Inside the circle only: the page around it is light too.
+          if (Math.hypot(x + 0.5 - middle.x, y + 0.5 - middle.y) > middle.x * 0.8) continue
+          const at = (y * image.width + x) * 4
+          if ((pixels[at] ?? 0) + (pixels[at + 1] ?? 0) + (pixels[at + 2] ?? 0) < 600) continue
+          top = Math.min(top, y)
+          bottom = Math.max(bottom, y)
+          left = Math.min(left, x)
+          right = Math.max(right, x)
+        }
+      }
+      if (top > bottom) return null
+      const scale = image.width / width
+      return {
+        x: ((left + right + 1) / 2 - middle.x) / scale,
+        y: ((top + bottom + 1) / 2 - middle.y) / scale,
+      }
+    },
+    { data: picture, width: box.width },
+  )
+  expect(offset).not.toBeNull()
+  expect(Math.abs(offset?.x ?? 99)).toBeLessThanOrEqual(1.5)
+  expect(Math.abs(offset?.y ?? 99)).toBeLessThanOrEqual(1.5)
+})

@@ -1254,12 +1254,19 @@
     background-color: var(--shapeon-color-accent);
     color: var(--shapeon-color-accent-fg);
   }
-  /* A step that is done shows a check instead of its number. */
+  /* A step that is done shows a check instead of its number. The number stays in the circle as
+     text, with no size, but still a row of the grid with the height of a line: in the grid the
+     check would share the circle with it and stand above the middle. Out of the flow, it is in
+     the middle whatever the line height. */
   :where([data-shapeon~="steps-indicator"][data-state="complete"]) {
+    position: relative;
     font-size: 0;
   }
   :where([data-shapeon~="steps-indicator"][data-state="complete"])::before {
     content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
     inline-size: 0.875rem;
     block-size: 0.875rem;
     background-color: currentColor;
