@@ -33,6 +33,7 @@ export default defineConfig({
       'packages/*/src/**/*.test.{ts,tsx}',
       'scripts/*.test.mjs',
       'docs/configurators/*.test.ts',
+      'docs/builder/*.test.ts',
     ],
     environment: 'jsdom',
   },
