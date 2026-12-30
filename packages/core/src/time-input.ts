@@ -12,6 +12,7 @@ import {
 import { type Attrs, type Defined, flag, type Normalize, partsOf, plain } from './attrs'
 import { type ControlOptions, controlOptionKeys } from './control'
 import { keepOpenForToasts } from './outside'
+import { pointerMoved } from './pointer'
 import { type Placement, placed, positionerStyle } from './popup'
 import type { Texts } from './texts'
 
@@ -968,7 +969,13 @@ export function connectTimeInput<Props = Attrs>(
         'data-disabled': flag(!usable),
         // The focus stays in the input, where typing goes on.
         onPointerDown: (event: { preventDefault(): void }) => event.preventDefault(),
-        onPointerMove: () => {
+        // Only a pointer that moves takes the highlight: not the list scrolling under one at rest.
+        onPointerMove: (event: {
+          pointerType?: string
+          movementX?: number
+          movementY?: number
+        }) => {
+          if (!pointerMoved(event)) return
           if (usable && state.highlighted !== time) actions.setHighlighted(time)
         },
         onClick: () => {

@@ -230,7 +230,7 @@
   {
     "name": "react: everything",
     "path": "packages/react/dist/*.js",
-    "limit": "182.35 kB",
+    "limit": "182.44 kB",
     "ignore": ["react", "react-dom"]
   },
   {

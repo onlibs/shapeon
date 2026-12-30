@@ -21,6 +21,7 @@ import {
 import { type ControlOptions, controlOptionKeys } from './control'
 import type { ItemValue } from './items'
 import { keepOpenForToasts } from './outside'
+import { pointerMoved } from './pointer'
 import { type Placement, placed, positionerStyle } from './popup'
 import type { Texts } from './texts'
 
@@ -1041,7 +1042,13 @@ export function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Pro
         'data-disabled': flag(item.disabled),
         // The focus stays on the trigger, or in the search.
         onPointerDown: (event: { preventDefault(): void }) => event.preventDefault(),
-        onPointerMove: () => {
+        // Only a pointer that moves takes the highlight: not a level scrolling under one at rest.
+        onPointerMove: (event: {
+          pointerType?: string
+          movementX?: number
+          movementY?: number
+        }) => {
+          if (!pointerMoved(event)) return
           if (column === last && !item.disabled && !isHighlighted)
             actions.setHighlighted(item.value)
         },
@@ -1092,7 +1099,12 @@ export function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Pro
         'data-highlighted': flag(index === match),
         'data-state': found && chosen(found.path) ? 'checked' : 'unchecked',
         onPointerDown: (event: { preventDefault(): void }) => event.preventDefault(),
-        onPointerMove: () => {
+        onPointerMove: (event: {
+          pointerType?: string
+          movementX?: number
+          movementY?: number
+        }) => {
+          if (!pointerMoved(event)) return
           if (index !== match) actions.setMatch(index)
         },
         onClick: () => {
