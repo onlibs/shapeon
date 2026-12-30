@@ -1,0 +1,17 @@
+// The names of the small pieces that the moving showcases are made of (ShowPiece.vue).
+export type PieceName =
+  | 'switch'
+  | 'rating'
+  | 'tags'
+  | 'slider'
+  | 'avatars'
+  | 'checkbox'
+  | 'buttons'
+  | 'pagination'
+  | 'pin'
+  | 'progress'
+  | 'toggle'
+  | 'timer'
+  | 'danger'
+  | 'radio'
+  | 'number'

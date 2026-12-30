@@ -1,6 +1,6 @@
 import type { Theme } from 'vitepress'
 import DefaultTheme from 'vitepress/theme'
-import { h, nextTick } from 'vue'
+import { defineAsyncComponent, h, nextTick } from 'vue'
 import FrameworkBlock from './FrameworkBlock.vue'
 import FrameworkMemory from './FrameworkMemory.vue'
 import { startFramework, syncCodeGroups } from './framework'
@@ -13,6 +13,9 @@ import '@shapeon/kit/kit.css'
 import './brand.css'
 import './demo.css'
 
+/** Its own chunk: the components the home page shows load on the home page only. */
+const HomeShowcase = defineAsyncComponent(() => import('./showcase/HomeShowcase.vue'))
+
 export default {
   extends: DefaultTheme,
   // Shapeon is for any framework: no switch in the bar. The code tabs choose, for every page.
@@ -22,6 +25,8 @@ export default {
       // The live background of the home page; the mark sits where a hero image would.
       'home-hero-before': () => h(HeroBackdrop),
       'home-hero-image': () => h('div', { class: 'hero-anchor' }),
+      // Shapeon's components as pieces of real apps, between the hero and the features.
+      'home-features-before': () => h(HomeShowcase),
     }),
   enhanceApp({ app, router }) {
     // Short names: pages use them often.
