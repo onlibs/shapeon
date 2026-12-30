@@ -1,5 +1,5 @@
 ---
-description: Take files dropped on a zone or picked with the browser's file picker. Limits by kind, number and size with a reason for each refused file, and the files go with the form.
+description: Accessible file upload for React and Vue. Drop or pick files, limits by kind, number and size with a reason for each refused one, sent with the form.
 ---
 
 <script setup>

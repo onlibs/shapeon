@@ -95,8 +95,10 @@ test('with the pointer, a branch opens its level and a last item is chosen', asy
   await option(page, 'Mirzo Ulugʻbek').click()
   await expect(address).toHaveText('Toshkent / Mirzo Ulugʻbek')
   await expect(state(page)).toContainText('"address":["tashkent","mirzo"]')
-  // A disabled item does nothing.
+  // A disabled item does nothing. A forced click does not wait for the panel to be placed, and
+  // until then the panel stands out of the screen: so the test waits, as for a Select's.
   await address.click()
+  await expect(option(page, 'Xorazm', true)).toBeInViewport()
   await option(page, 'Xorazm', true).click({ force: true })
   await expect(level(page, 'Xorazm')).toHaveCount(0)
 })

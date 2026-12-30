@@ -1,5 +1,5 @@
 ---
-description: Put every component in Uzbek, Russian or your own words from one place. Dates, numbers and sizes follow the language, the same in every browser and on the server.
+description: Put every component in Uzbek, Russian or your own words from one place. Dates, numbers and sizes follow the language in every browser and on the server.
 ---
 
 # Texts and languages

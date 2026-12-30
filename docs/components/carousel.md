@@ -1,5 +1,5 @@
 ---
-description: Slides that scroll with the browser's own scroll snapping, such as banners, a row of cards or the photos of a product with thumbnails. Infinite or rewinding loops, autoplay that stops for the user, and a row out to the screen's edges with faded sides.
+description: Accessible carousel for React and Vue on native scroll snapping. Banners, rows of cards, product photos with thumbnails, loops, autoplay that stops.
 ---
 
 <script setup>

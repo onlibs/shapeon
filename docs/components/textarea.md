@@ -1,5 +1,5 @@
 ---
-description: Several lines of text, as a plain textarea, that can grow with its text. A value and change handler that give the text, v-model in Vue, and the state of a Field.
+description: Accessible textarea for React and Vue that can grow with its text. A value and change handler, v-model in Vue, and the state of a Field.
 ---
 
 # Textarea

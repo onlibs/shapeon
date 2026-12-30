@@ -1,5 +1,5 @@
 ---
-description: A choice in a tree, level by level, such as a region, its district and its mahalla. Levels that load from a server, a search at every level that takes any Uzbek apostrophe, one level at a time on a phone. The form gets the last value of the path.
+description: Accessible cascade select for React and Vue. Region, district, mahalla. Levels loaded from a server, search at every level, one level at a time on phones.
 ---
 
 <script setup>

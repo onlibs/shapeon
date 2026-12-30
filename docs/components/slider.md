@@ -1,5 +1,5 @@
 ---
-description: A number, or a range of numbers, chosen by dragging a thumb or with the keys. Works in a Field and in a form, writes numbers in the language of the texts, and draws on the server where its thumbs belong.
+description: Accessible slider for React and Vue. A number or a range, by dragging or with keys. Works in a Field and a form, and writes numbers in the user's language.
 ---
 
 <script setup>

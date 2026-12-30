@@ -1,0 +1,6 @@
+# Every page is open to search engines and AI assistants. For assistants, the whole docs are
+# also in one file: /llms.txt (an index) and /llms-full.txt.
+User-agent: *
+Allow: /
+
+Sitemap: https://shapeon.onlibs.dev/sitemap.xml

@@ -44,6 +44,37 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2026-12-30: a forced click on a disabled cascade item landed before its panel was placed
+
+- **Where:** `cascades.spec.ts:87` "with the pointer, a branch opens its level and a last item is chosen", `react-chromium`, in the full push run of the SEO branch. The run before it, on the same code, passed. Copies in `.shapeon-failures/2026-12-30-seo-push/`.
+- **Seen:** `locator.click: Element is outside of the viewport`, for the disabled "Xorazm" after the select was opened a second time, with `force: true`.
+- **Status:** Fixed (in the test).
+- **Cause:** until Zag has placed a popup, its positioner stands at `translate3d(0, -100vh, 0)`, out of the screen. A forced click does not wait for the element to be stable or visible, so a click right after opening can land in that moment. Logged in the page, on the second opening: right after it, the positioner was `matrix(1, 0, 0, 1, 0, -720)` and the item at -8860 px; 500 ms later it was placed and the item at 446 px. The Select's test of a disabled item already waits for it to be in view before its forced click; this test did not.
+- **Fix:** the test waits for the item to be in view before the forced click. The spec passed 240 of 240 runs (5 on every project). The other forced clicks in popups wait already: for the item to be in view, the menu to be next to its button, or a hover.
+
+### 2026-12-29: GitHub refused the push of the SEO branch
+
+- **Where:** `git push` over HTTPS of `docs/seo`, after the full push tests passed (685 s).
+- **Seen:** `! [remote rejected] docs/seo -> docs/seo (refusing to allow an OAuth App to create or update workflow `.github/workflows/docs.yml` without `workflow` scope)`.
+- **Status:** Environment, fixed: the GitHub CLI's token, which the HTTPS push uses, has the scopes `repo`, `read:org`, `gist` and `admin:public_key`, and no `workflow`. GitHub lets only a token with that scope change a file in `.github/workflows/`; this branch changes `docs.yml`. The earlier workflow changes went over SSH, which has no such scope, and SSH is not used now because it drops during the long push tests.
+- **Fix:** the owner added the scope (`gh auth refresh -h github.com -s workflow`); `gh auth status` lists `workflow` now, and the push ran again.
+
+### 2026-12-29: the new SEO check found two pages whose description was cut short
+
+- **Where:** `docs/scripts/seo.mjs`, its first run on the built docs, on the SEO branch.
+- **Seen:** `/components/button` and `/components/timer`: "og:description is not the description", and for the timer "a description of 57 characters, not 70–160".
+- **Status:** Fixed.
+- **Cause:** VitePress 1.6.4 writes a page's description into `<meta name="description" content="…">` as it is, without escaping. The Button's description had `<button type="button">` and the Timer's a quoted `"send the code again in 0:30"`: the first `"` ended the value, so a browser and a search engine read the description only up to it. The OG tags, which the docs write themselves, are escaped, and that is how the two differ. The tags in the built pages showed it: `content="… Renders <button type="button">`.
+- **Fix:** the two descriptions are written without `"` and `<`. The check reads each tag as a browser does and fails the build when the description and its OG copy differ; with a cut description put back into a built page by hand, it failed as it should.
+
+### 2026-12-29: the docs build stopped on a description's YAML, on the SEO branch
+
+- **Where:** `pnpm --filter ./docs build`, after the long descriptions were made shorter.
+- **Seen:** `incomplete explicit mapping pair; a key node is missed` at `docs/components/accordion.md` line 2.
+- **Status:** Fixed.
+- **Cause:** the new descriptions had ": " in them ("…for React and Vue: sections that…"), which YAML reads as the start of a mapping in an unquoted value.
+- **Fix:** the colons became the end of a sentence; no description has ": " now.
+
 ### 2026-12-29: the dialog's closing time measured short, in the CascadeSelect push run
 
 - **Where:** `dialog.spec.ts` "stays on the page until its closing animation ends", `react-chromium`, in the full push run of the CascadeSelect branch (108 ms) and alone after it, every time (78, 66, 53 ms). Copies in `.shapeon-failures/2026-12-29-cascade-push/`.

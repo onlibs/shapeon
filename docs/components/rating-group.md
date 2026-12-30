@@ -1,5 +1,5 @@
 ---
-description: A rating with stars, chosen with the pointer or the arrow keys, in halves if you like. Works in a Field and in a form, asks for a rating when required, and names its stars in the language of the texts.
+description: Accessible star rating for React and Vue, by pointer or arrow keys, in halves if you like. Works in a Field and a form, and asks for a rating if required.
 ---
 
 <script setup>

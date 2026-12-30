@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/props.mjs && vitepress dev --port 5185",
-    "build": "node scripts/props.mjs && vitepress build && node scripts/anchors.mjs && node scripts/llms.mjs",
+    "build": "node scripts/props.mjs && vitepress build && node scripts/anchors.mjs && node scripts/llms.mjs && node scripts/seo.mjs",
     "preview": "vitepress preview --port 5185",
     "typecheck": "vue-tsc --noEmit"
   },

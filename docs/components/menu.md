@@ -1,5 +1,5 @@
 ---
-description: A list of actions behind a button, with groups, checkbox and radio items, and menus inside menus. The simple form is the button itself, so it works in server components.
+description: Accessible menu for React and Vue. Actions behind a button, with groups, checkbox and radio items, and menus inside menus. Works in server components.
 ---
 
 <script setup>

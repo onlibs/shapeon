@@ -1,5 +1,5 @@
 ---
-description: A panel next to a button, with things to read or to use. Focus goes into it and comes back, Tab keeps the order of the page, and it closes on Escape or a click outside.
+description: Accessible popover for React and Vue. A panel next to a button. Focus goes in and back, Tab keeps the page order, Escape or an outside click closes it.
 ---
 
 <script setup>

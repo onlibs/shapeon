@@ -1,5 +1,5 @@
 ---
-description: Choose one item by typing a part of its label. Search that ignores case, marks and the kind of apostrophe, results from a server, and the item's value in the form.
+description: Accessible combobox for React and Vue. Choose by typing part of a label. Search that ignores case, marks and apostrophes, and results from a server.
 ---
 
 <script setup>

@@ -1,5 +1,5 @@
 ---
-description: A panel that slides in from an edge of the screen, for details or a form next to a list. Keeps focus inside and gives it back, and closes on Escape, a click outside or a swipe back to its edge.
+description: Accessible drawer for React and Vue. A panel from an edge of the screen. Keeps focus inside, gives it back, closes on Escape, an outside click or a swipe.
 ---
 
 <script setup>

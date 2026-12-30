@@ -57,6 +57,7 @@ In this order. Each step comes from a real need of the apps that use Shapeon.
 - The whole public API has been read through once more: names, defaults, extra exports.
 - The keyboard, axe, server rendering, memory and size tests pass, and VoiceOver and NVDA have been checked by hand.
 - These docs and a guide for moving from 0.x are ready.
+- Search engines and AI assistants find what each page is, and comparison pages set Shapeon next to the libraries people weigh it against (Ark UI, Radix UI and shadcn/ui, Reka UI, Headless UI, React Aria, Naive UI, PrimeVue), with facts that are measured or sourced and the date they were checked.
 - The security review is done, its findings are fixed, and the fuzz tests run with the others.
 - The adapter contract is documented, and the shared adapter tests pass for React and Vue.
 
