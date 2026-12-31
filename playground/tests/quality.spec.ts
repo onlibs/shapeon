@@ -4,8 +4,10 @@ import { expect, test } from './fixtures'
 test('axe finds nothing, closed and open', async ({ page, browserName }) => {
   // Playwright's Firefox crashes on a role query after a scan, on static HTML too.
   test.skip(browserName === 'firefox', 'The rules do not depend on the browser.')
-  // Several scans of the whole playground: WebKit in CI needs more than the usual 30 s.
-  test.slow()
+  // Twelve scans of the whole playground, which grows with every component: in a full push run
+  // WebKit took 46 s in December 2026, 66 to 72 s after 0.8, and once ran past the 90 s of
+  // `test.slow()` while still scanning. Room for a busy computer too.
+  test.setTimeout(180_000)
   const scan = async () =>
     // `region`: a popup at the end of <body> is outside of the landmarks by design.
     (await new AxeBuilder({ page }).disableRules('region').analyze()).violations.map(
