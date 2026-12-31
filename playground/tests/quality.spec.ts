@@ -142,3 +142,36 @@ test('memory does not grow', async ({ page, browserName }) => {
   expect(after.nodes - before.nodes).toBeLessThan(25)
   expect(after.listeners - before.listeners).toBeLessThan(25)
 })
+
+type Held = { deref(): Element | undefined }
+// The browser has `WeakRef`; the ES2019 types of the repository do not.
+type Watched = { WeakRef: new (target: Element) => Held; closedPopup?: Held }
+
+test('a closed popup is not kept in memory', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Only Chromium can be asked to collect garbage.')
+  // The test above counts growth: a popup that keeps only its last closed content does not grow.
+  const devtools = await page.context().newCDPSession(page)
+  // In development Vue keeps component events for DevTools until its 3 s wait for them ends,
+  // which empties this list (React has none).
+  await page.waitForFunction(
+    () =>
+      (window as { __VUE_DEVTOOLS_HOOK_REPLAY__?: unknown }).__VUE_DEVTOOLS_HOOK_REPLAY__ == null,
+  )
+  await page.getByRole('combobox', { name: 'Year' }).click()
+  const list = page.getByRole('listbox')
+  await expect(list).toBeVisible()
+  await list.evaluate((element) => {
+    const watched = window as unknown as Watched
+    watched.closedPopup = new watched.WeakRef(element)
+  })
+  await page.keyboard.press('Escape')
+  await expect(list).toHaveCount(0)
+  // A collection right after the close sometimes still finds it held, and the next one frees it.
+  // Something that keeps it stays: no collection frees it.
+  await expect
+    .poll(async () => {
+      await devtools.send('HeapProfiler.collectGarbage')
+      return page.evaluate(() => (window as unknown as Watched).closedPopup?.deref() === undefined)
+    })
+    .toBe(true)
+})
