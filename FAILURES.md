@@ -61,6 +61,14 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2026-12-31: the server table's busy state was over before the test looked
+
+- **Where:** `tables.spec.ts:107` "a data table on a server…", `react-chromium`, in the second full push run of `release/0.8.1`. Copies, with the trace, in `.shapeon-failures/2026-12-31-release-081-push2/`.
+- **Seen:** at line 119, after the click on the Total header: `expect(locator).toHaveAttribute(expected) failed`, `Expected: "true"`, the attribute absent at all 13 looks.
+- **Status:** Fixed (in the test).
+- **Cause:** the playground's server answers 150 ms after the ask, so the table is busy for about 150 ms, and the test looked for that state with a retrying assertion. In the trace the click was performed at 2228 ms and done at 2347 ms, and the first look came at 2473 ms. The screencast frame of 2323 ms still shows the rows unsorted and "Answers from the server: 1"; the frame of 2475 ms shows them sorted by Total and "Answers from the server: 2". The answer had come before the first look, so the busy state was over before the test looked at it.
+- **Fix:** before the click, a `MutationObserver` in the page writes down what `aria-busy` was before each change. After the answer, the test reads that list and expects exactly one busy period: `[null, 'true']`. It no longer depends on when it looks.
+
 ### 2026-12-31: WebKit, the axe test ran out of time
 
 - **Where:** `quality.spec.ts:4` "axe finds nothing, closed and open", `react-webkit`, in the full push run of `release/0.8.1`. The branch changes only versions, changelogs and release notes. Copies, with the trace, in `.shapeon-failures/2026-12-31-release-081-push/`.

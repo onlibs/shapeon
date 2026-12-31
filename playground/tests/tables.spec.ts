@@ -6,6 +6,8 @@ const table = (page: Page, name: string) => section(page).getByRole('table', { n
 /** The first cell of each row of the body. */
 const firstCells = (page: Page, name: string) =>
   table(page, name).locator('tbody tr td:first-child')
+/** What `aria-busy` was before each change of it, written down in the page as it changes. */
+type BusyWatch = { busyWas: (string | null)[]; busyWatch: MutationObserver }
 
 test('a data table: pages, a sort by click and by keyboard, a search', async ({ page }) => {
   const orders = table(page, 'Orders')
@@ -115,10 +117,27 @@ test('a data table on a server: rows come, a sort and a page ask again, a search
   await expect(asked).toHaveText('Answers from the server: 1')
 
   const total = server.getByRole('columnheader', { name: 'Total' })
+  // The answer comes 150 ms after the ask, and a busy computer can look later than that: the
+  // table's busy state is written down as it changes and read once the answer is in.
+  await server.evaluate((element) => {
+    const watched = window as unknown as BusyWatch
+    watched.busyWas = []
+    watched.busyWatch = new MutationObserver((changes) => {
+      for (const change of changes) watched.busyWas.push(change.oldValue)
+    })
+    watched.busyWatch.observe(element, { attributeFilter: ['aria-busy'], attributeOldValue: true })
+  })
   await total.getByRole('button').click()
-  await expect(server).toHaveAttribute('aria-busy', 'true')
-  await expect(server).not.toHaveAttribute('aria-busy')
   await expect(firstCells(page, 'Server orders').first()).toHaveText('Nigora Aliyeva')
+  await expect(server).not.toHaveAttribute('aria-busy')
+  const busyWas = await page.evaluate(() => {
+    const watched = window as unknown as BusyWatch
+    for (const change of watched.busyWatch.takeRecords()) watched.busyWas.push(change.oldValue)
+    watched.busyWatch.disconnect()
+    return watched.busyWas
+  })
+  // Not busy, then busy while it asked, then not busy again.
+  expect(busyWas).toEqual([null, 'true'])
 
   const pages = section(page).getByRole('navigation', { name: 'Pages of Server orders' })
   await pages.getByRole('button', { name: 'Page 3' }).click()
