@@ -1,0 +1,78 @@
+name: Docs dev
+
+# Builds the docs from `dev`, what is merged and not released yet, and publishes them at
+# https://dev.shapeon.onlibs.dev, to see them before a release. The badge in a corner of every
+# page links to what changed since the release. Kept out of search: see docs/scripts/dev-site.mjs.
+#
+# The built site goes to the public repository onlibs/shapeon-docs-dev, whose Pages serve the
+# host, as the Docs workflow does for the real site.
+#
+# DOCS_DEV_DEPLOY_KEY: the private half of a deploy key with write access on
+# onlibs/shapeon-docs-dev.
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+concurrency:
+  group: docs-dev
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    # Only what is merged goes out, also when the workflow is started by hand.
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The whole history: each page's last change date comes from git.
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm --filter docs build
+
+      - name: Make it the dev site
+        run: node docs/scripts/dev-site.mjs docs/.vitepress/dist "$GITHUB_SHA"
+
+      - name: Publish to onlibs/shapeon-docs-dev
+        env:
+          DEPLOY_KEY: ${{ secrets.DOCS_DEV_DEPLOY_KEY }}
+          SOURCE: ${{ github.sha }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/docs_key
+          chmod 600 ~/.ssh/docs_key
+          # GitHub's published host key (api.github.com/meta), not whatever answers a scan.
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" >> ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/docs_key -o IdentitiesOnly=yes"
+          # A build without its home page would empty the dev site.
+          test -f docs/.vitepress/dist/index.html
+          git clone --depth 1 git@github.com:onlibs/shapeon-docs-dev.git site
+          # Everything is replaced, so pages that were removed go too.
+          find site -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -R docs/.vitepress/dist/. site/
+          cd site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The site has not changed."
+            exit 0
+          fi
+          git commit -q -m "Docs from onlibs/shapeon@${SOURCE::7} (dev)"
+          git push -q origin HEAD:main
