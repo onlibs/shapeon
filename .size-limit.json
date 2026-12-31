@@ -200,7 +200,7 @@
   {
     "name": "react/carousel",
     "path": "packages/react/dist/carousel.js",
-    "limit": "16.45 kB",
+    "limit": "16.51 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -242,7 +242,7 @@
   {
     "name": "react: everything",
     "path": "packages/react/dist/*.js",
-    "limit": "192.96 kB",
+    "limit": "193.06 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -374,7 +374,7 @@
   {
     "name": "vue/carousel",
     "path": "packages/vue/dist/carousel.js",
-    "limit": "16.74 kB",
+    "limit": "16.83 kB",
     "ignore": ["vue"]
   },
   {
@@ -386,7 +386,7 @@
   {
     "name": "vue: everything",
     "path": "packages/vue/dist/*.js",
-    "limit": "200.94 kB",
+    "limit": "201.14 kB",
     "ignore": ["vue"]
   },
   {

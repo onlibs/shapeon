@@ -97,7 +97,11 @@ export function slowWork(): () => Promise<number> {
   return () =>
     new Promise((resolve, reject) => {
       const call = ++calls
-      setTimeout(() => (call === 1 ? resolve(call) : reject(new Error('No connection'))), 400)
+      const done = () => (call === 1 ? resolve(call) : reject(new Error('No connection')))
+      // Held as `slowAnswers` are: the test lets the work end with a `playground:answer` event.
+      if ((window as { holdAnswers?: boolean }).holdAnswers)
+        window.addEventListener('playground:answer', done, { once: true })
+      else setTimeout(done, 400)
     })
 }
 
