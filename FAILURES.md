@@ -61,6 +61,14 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2026-12-31: Firefox, the infinite carousel read as moving after it had landed
+
+- **Where:** `carousels.spec.ts:89` "carousel: infinite › next goes round from the same side…", `vue-firefox`, in the third full push run of `release/0.8.1`. Copies, with the trace, in `.shapeon-failures/2026-12-31-release-081-push3/`.
+- **Seen:** the slides it landed on were `['Slide 3', 'Slide 5', 'moving', 'Slide 4', 'Slide 1', 'Slide 3']`, against `'Slide 2'` third.
+- **Status:** Fixed (in the test). Why the last pixel came late: not proven.
+- **Cause:** after each press the test waited until `landed()` gave anything but `'moving'`, then threw that answer away and called `landed()` again for the value it wrote down. In the trace of the third press (round from Slide 5 to Slide 2), the row glided until 9413 ms, the waiting read from 9643 to 9871 ms found it still with snapping on, and the second read, from 9872 to 10134 ms, found it moving. The screencast frames show one change in that time: at about 10 124 ms the row moved by 1 px, measured, into line. Every press ends with that last pixel, 40 to 80 ms after the glide in the other five presses; in the third it came about 700 ms after. The row did land on Slide 2: the next presses landed on 4, 1 and 3.
+- **Fix:** the slide written down for a press is the very reading that ended the wait, so the test still checks where the row first stands after each press, and reads it once. The same double read in "previous goes round back" goes too.
+
 ### 2026-12-31: the server table's busy state was over before the test looked
 
 - **Where:** `tables.spec.ts:107` "a data table on a server…", `react-chromium`, in the second full push run of `release/0.8.1`. Copies, with the trace, in `.shapeon-failures/2026-12-31-release-081-push2/`.

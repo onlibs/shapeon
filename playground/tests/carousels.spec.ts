@@ -42,6 +42,16 @@ const landed = (region: Locator) =>
 const landsOn = (region: Locator, slide: string) =>
   expect.poll(() => landed(region), { timeout: 8000 }).toBe(slide)
 
+/**
+ * Where the row first stands after a press, the very reading that ended the wait: read again,
+ * Firefox can be moving the row its last pixel into the snap well after it looked still.
+ */
+const settled = async (region: Locator) => {
+  let at = 'moving'
+  await expect.poll(async () => (at = await landed(region)), { timeout: 8000 }).not.toBe('moving')
+  return at
+}
+
 /** Starts writing down where the row stands at every frame, along the way the carousel reads. */
 const record = (region: Locator) =>
   region.locator(ROW).evaluate((row) => {
@@ -95,8 +105,7 @@ test.describe('carousel: infinite', () => {
     const seen: string[] = []
     for (let press = 0; press < 6; press++) {
       await next(region).click()
-      await expect.poll(() => landed(region), { timeout: 8000 }).not.toBe('moving')
-      seen.push(await landed(region))
+      seen.push(await settled(region))
     }
     expect(seen).toEqual(['Slide 3', 'Slide 5', 'Slide 2', 'Slide 4', 'Slide 1', 'Slide 3'])
     expect(await against(region, true)).toBe(0)
@@ -109,8 +118,7 @@ test.describe('carousel: infinite', () => {
     const seen: string[] = []
     for (let press = 0; press < 5; press++) {
       await prev(region).click()
-      await expect.poll(() => landed(region), { timeout: 8000 }).not.toBe('moving')
-      seen.push(await landed(region))
+      seen.push(await settled(region))
     }
     expect(seen).toEqual(['Slide 4', 'Slide 2', 'Slide 5', 'Slide 3', 'Slide 1'])
     expect(await against(region, false)).toBe(0)
