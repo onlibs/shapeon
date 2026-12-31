@@ -182,6 +182,31 @@ export interface Texts {
     dropped: (label: string, index: number, count: number) => string
     canceled: (label: string, index: number, count: number) => string
   }
+  kanban: {
+    /** The name of a card's handle: "Move card Write the report". */
+    cardHandle: (label: string) => string
+    /** The name of a column's handle: "Move column To do". */
+    columnHandle: (label: string) => string
+    /** The name of the button that shows or hides the cards of a column: "Cards in To do". */
+    columnCards: (label: string) => string
+    /** Said on a handle: how to move a card or a column with the keys. */
+    instructions: string
+    /**
+     * Said when a card is picked up, moved, put down, when the move is called off, and when the
+     * app turned the move down and the card went back; the place is from 0.
+     */
+    cardPicked: (label: string, column: string, index: number, count: number) => string
+    cardMoved: (label: string, column: string, index: number, count: number) => string
+    cardDropped: (label: string, column: string, index: number, count: number) => string
+    cardCanceled: (label: string, column: string, index: number, count: number) => string
+    cardFailed: (label: string, column: string, index: number, count: number) => string
+    /** The same for a column; the place is from 0. */
+    columnPicked: (label: string, index: number, count: number) => string
+    columnMoved: (label: string, index: number, count: number) => string
+    columnDropped: (label: string, index: number, count: number) => string
+    columnCanceled: (label: string, index: number, count: number) => string
+    columnFailed: (label: string, index: number, count: number) => string
+  }
   cascadeSelect: {
     /** Shown while nothing is chosen. */
     placeholder: string
@@ -428,6 +453,32 @@ export const en: Texts = {
     canceled: (label, index, count) =>
       `Move cancelled. ${label} is back at position ${index + 1} of ${count}.`,
   },
+  kanban: {
+    cardHandle: (label) => `Move card ${label}`,
+    columnHandle: (label) => `Move column ${label}`,
+    columnCards: (label) => `Cards in ${label}`,
+    instructions:
+      'To pick up a card or a column, press Space or Enter. Move a card with the arrow keys: up and down in its column, left and right to the next column. Move a column with the left and right arrow keys. Press Space or Enter to put it down, or Escape to cancel.',
+    cardPicked: (label, column, index, count) =>
+      `Picked up ${label}. ${column}, position ${index + 1} of ${count}.`,
+    cardMoved: (label, column, index, count) =>
+      `${label}: ${column}, position ${index + 1} of ${count}.`,
+    cardDropped: (label, column, index, count) =>
+      `Dropped ${label} in ${column} at position ${index + 1} of ${count}.`,
+    cardCanceled: (label, column, index, count) =>
+      `Move cancelled. ${label} is back in ${column} at position ${index + 1} of ${count}.`,
+    cardFailed: (label, column, index, count) =>
+      `The move did not go through. ${label} is back in ${column} at position ${index + 1} of ${count}.`,
+    columnPicked: (label, index, count) =>
+      `Picked up column ${label}. Position ${index + 1} of ${count}.`,
+    columnMoved: (label, index, count) => `Column ${label}: position ${index + 1} of ${count}.`,
+    columnDropped: (label, index, count) =>
+      `Dropped column ${label} at position ${index + 1} of ${count}.`,
+    columnCanceled: (label, index, count) =>
+      `Move cancelled. Column ${label} is back at position ${index + 1} of ${count}.`,
+    columnFailed: (label, index, count) =>
+      `The move did not go through. Column ${label} is back at position ${index + 1} of ${count}.`,
+  },
   cascadeSelect: {
     placeholder: 'Choose',
     back: 'Back',
@@ -598,6 +649,32 @@ export const uz: Texts = {
     dropped: (label, index, count) => `${label} qo‘yildi: ${count} tadan ${index + 1}-o‘rin.`,
     canceled: (label, index, count) =>
       `Bekor qilindi. ${label} yana ${count} tadan ${index + 1}-o‘rinda.`,
+  },
+  kanban: {
+    cardHandle: (label) => `Kartani ko‘chirish: ${label}`,
+    columnHandle: (label) => `Ustunni ko‘chirish: ${label}`,
+    columnCards: (label) => `${label} kartalari`,
+    instructions:
+      'Karta yoki ustunni olish uchun Space yoki Enter tugmasini bosing. Kartani strelkalar bilan ko‘chiring: yuqoriga va pastga o‘z ustunida, chapga va o‘ngga qo‘shni ustunga. Ustunni chap va o‘ng strelkalar bilan ko‘chiring. Qo‘yish uchun yana Space yoki Enter, bekor qilish uchun Escape tugmasini bosing.',
+    cardPicked: (label, column, index, count) =>
+      `${label} olindi. ${column} ustuni, ${count} tadan ${index + 1}-o‘rin.`,
+    cardMoved: (label, column, index, count) =>
+      `${label}: ${column} ustuni, ${count} tadan ${index + 1}-o‘rin.`,
+    cardDropped: (label, column, index, count) =>
+      `${label} qo‘yildi: ${column} ustuni, ${count} tadan ${index + 1}-o‘rin.`,
+    cardCanceled: (label, column, index, count) =>
+      `Bekor qilindi. ${label} yana ${column} ustunida, ${count} tadan ${index + 1}-o‘rinda.`,
+    cardFailed: (label, column, index, count) =>
+      `Ko‘chirib bo‘lmadi. ${label} yana ${column} ustunida, ${count} tadan ${index + 1}-o‘rinda.`,
+    columnPicked: (label, index, count) =>
+      `${label} ustuni olindi. ${count} tadan ${index + 1}-o‘rin.`,
+    columnMoved: (label, index, count) => `${label} ustuni: ${count} tadan ${index + 1}-o‘rin.`,
+    columnDropped: (label, index, count) =>
+      `${label} ustuni qo‘yildi: ${count} tadan ${index + 1}-o‘rin.`,
+    columnCanceled: (label, index, count) =>
+      `Bekor qilindi. ${label} ustuni yana ${count} tadan ${index + 1}-o‘rinda.`,
+    columnFailed: (label, index, count) =>
+      `Ko‘chirib bo‘lmadi. ${label} ustuni yana ${count} tadan ${index + 1}-o‘rinda.`,
   },
   cascadeSelect: {
     placeholder: 'Tanlang',
@@ -795,6 +872,32 @@ export const ru: Texts = {
       `Элемент «${label}» перемещён на позицию ${index + 1} из ${count}.`,
     canceled: (label, index, count) =>
       `Перемещение отменено. Элемент «${label}» снова на позиции ${index + 1} из ${count}.`,
+  },
+  kanban: {
+    cardHandle: (label) => `Переместить карточку: ${label}`,
+    columnHandle: (label) => `Переместить колонку: ${label}`,
+    columnCards: (label) => `Карточки колонки «${label}»`,
+    instructions:
+      'Чтобы взять карточку или колонку, нажмите пробел или Enter. Карточку перемещайте стрелками: вверх и вниз в её колонке, влево и вправо в соседнюю колонку. Колонку перемещайте стрелками влево и вправо. Нажмите пробел или Enter, чтобы отпустить, или Escape, чтобы отменить.',
+    cardPicked: (label, column, index, count) =>
+      `Карточка «${label}» взята. Колонка «${column}», позиция ${index + 1} из ${count}.`,
+    cardMoved: (label, column, index, count) =>
+      `«${label}»: колонка «${column}», позиция ${index + 1} из ${count}.`,
+    cardDropped: (label, column, index, count) =>
+      `Карточка «${label}» перемещена в колонку «${column}» на позицию ${index + 1} из ${count}.`,
+    cardCanceled: (label, column, index, count) =>
+      `Перемещение отменено. Карточка «${label}» снова в колонке «${column}» на позиции ${index + 1} из ${count}.`,
+    cardFailed: (label, column, index, count) =>
+      `Не удалось переместить. Карточка «${label}» снова в колонке «${column}» на позиции ${index + 1} из ${count}.`,
+    columnPicked: (label, index, count) =>
+      `Колонка «${label}» взята. Позиция ${index + 1} из ${count}.`,
+    columnMoved: (label, index, count) => `Колонка «${label}»: позиция ${index + 1} из ${count}.`,
+    columnDropped: (label, index, count) =>
+      `Колонка «${label}» перемещена на позицию ${index + 1} из ${count}.`,
+    columnCanceled: (label, index, count) =>
+      `Перемещение отменено. Колонка «${label}» снова на позиции ${index + 1} из ${count}.`,
+    columnFailed: (label, index, count) =>
+      `Не удалось переместить. Колонка «${label}» снова на позиции ${index + 1} из ${count}.`,
   },
   cascadeSelect: {
     placeholder: 'Выберите',

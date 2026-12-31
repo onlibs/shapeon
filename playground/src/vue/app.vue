@@ -41,6 +41,7 @@ import Choices from './choice-controls.vue'
 import Searches from './combobox-controls.vue'
 import Dates from './date-controls.vue'
 import Files from './file-controls.vue'
+import Boards from './kanban-controls.vue'
 import Looks from './look-controls.vue'
 import Masks from './mask-controls.vue'
 import Messages from './message-controls.vue'
@@ -133,6 +134,7 @@ const mount = () => {
     <Ratings />
     <Toggles />
     <Sortables />
+    <Boards />
     <Timers />
     <Carousels />
     <Masks />

@@ -19,6 +19,7 @@ import { EmptyState } from '@shapeon/vue/empty-state'
 import { Field } from '@shapeon/vue/field'
 import { FileUpload } from '@shapeon/vue/file-upload'
 import { Input } from '@shapeon/vue/input'
+import { Kanban } from '@shapeon/vue/kanban'
 import { MaskInput } from '@shapeon/vue/mask-input'
 import { Menu } from '@shapeon/vue/menu'
 import { MultiSelect } from '@shapeon/vue/multi-select'
@@ -362,6 +363,23 @@ const slides = [
               <div class="slide" :style="{ background: item.color }">{{ item.title }}</div>
             </template>
           </Carousel>
+        </Card>
+        <Card as="section" title="Vazifalar doskasi" class="wide">
+          <Kanban
+            label="Sprint"
+            :columns="[
+              { value: 'new', label: 'Yangi' },
+              { value: 'work', label: 'Jarayonda', limit: 2 },
+              { value: 'done', label: 'Tayyor' },
+            ]"
+            :cards="[
+              { value: 'call', label: 'Mijozga qoʻngʻiroq', column: 'new' },
+              { value: 'report', label: 'Oylik hisobot', column: 'new' },
+              { value: 'site', label: 'Sayt menyusi', column: 'work' },
+              { value: 'mail', label: 'Xatlarga javob', column: 'work' },
+              { value: 'meet', label: 'Uchrashuv', column: 'done', disabled: true },
+            ]"
+          />
         </Card>
         <Card as="section" title="Buyurtmalar" class="wide">
           <DataTable

@@ -66,6 +66,7 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 | [Carousel](./carousel) | `carousel` | Slides that scroll: banners, cards, the photos of a product. |
 | [DataTable](./data-table) | `data-table` | Rows ordered, searched, filtered and on pages. |
 | [SortableList](./sortable-list) | `sortable-list` | A list put in order by hand: dragged, or moved with the keys. |
+| [Kanban](./kanban) | `kanban` | A board of columns with cards, moved by hand or with the keys. |
 
 ## Looks
 

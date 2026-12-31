@@ -1475,6 +1475,162 @@ interface InputOptions {
 
 type InputProps = PartProps<"input", InputOptions>;
 
+// @shapeon/react/kanban
+
+type ItemValue = string | number;
+
+function Kanban<Column extends KanbanColumnData, Card extends KanbanCardData>({ label, renderCard, ...root }: KanbanProps<Column, Card>): ReactNode;
+
+interface KanbanApi<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData, Props = Attrs> {
+    columns: KanbanColumnView<Column, Card>[];
+    value: KanbanColumnValue[];
+    dragging: KanbanDragging<Column, Card> | null;
+    collapsed: Column["value"][];
+    instructions: string;
+    announcement: string;
+    isCollapsed(column: Column): boolean;
+    isFull(column: Column): boolean;
+    countOf(column: Column): string;
+    setValue(value: KanbanColumnValue[]): void;
+    setCollapsed(column: Column, collapsed: boolean): void;
+    settle(): void;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getContentProps(): Props;
+    getColumnProps(props: KanbanColumnProps<Column>): Props;
+    getColumnHeaderProps(props: KanbanColumnProps<Column>): Props;
+    getColumnTitleProps(props: KanbanColumnProps<Column>): Props;
+    getColumnCountProps(props: KanbanColumnProps<Column>): Props;
+    getColumnHandleProps(props: KanbanColumnProps<Column>): Props;
+    getColumnToggleProps(props: KanbanColumnProps<Column>): Props;
+    getColumnContentProps(props: KanbanColumnProps<Column>): Props;
+    getCardProps(props: KanbanCardProps<Card>): Props;
+    getCardHandleProps(props: KanbanCardProps<Card>): Props;
+    getInstructionsProps(): Props;
+    getStatusProps(): Props;
+    getOverlayProps(): Props;
+}
+
+const KanbanCard: PartComponent<"li", KanbanCardProps>
+
+interface KanbanCardData<Value extends ItemValue = ItemValue> extends ItemData<Value> {
+    column: ItemValue;
+}
+
+const KanbanCardHandle: PartComponent<"button">
+
+type KanbanCardHandleProps = PartProps<"button">;
+
+interface KanbanCardMove<Card extends KanbanCardData = KanbanCardData> {
+    type: "card";
+    value: Card["value"];
+    item: Card;
+    from: KanbanPlace;
+    to: KanbanPlace;
+}
+
+type KanbanCardProps = PartProps<"li", KanbanCardProps>;
+
+interface KanbanChange<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> {
+    columns: KanbanColumnView<Column, Card>[];
+    move: KanbanMove<Column, Card> | null;
+}
+
+const KanbanColumn: PartComponent<"section", KanbanColumnProps>
+
+const KanbanColumnContent: PartComponent<"ul">
+
+type KanbanColumnContentProps = PartProps<"ul">;
+
+const KanbanColumnCount: PartComponent<"span">
+
+type KanbanColumnCountProps = PartProps<"span">;
+
+interface KanbanColumnData<Value extends ItemValue = ItemValue> extends ItemData<Value> {
+    limit?: number | undefined;
+}
+
+const KanbanColumnHandle: PartComponent<"button">
+
+type KanbanColumnHandleProps = PartProps<"button">;
+
+const KanbanColumnHeader: PartComponent<"div">
+
+type KanbanColumnHeaderProps = PartProps<"div">;
+
+interface KanbanColumnMove<Column extends KanbanColumnData = KanbanColumnData> {
+    type: "column";
+    value: Column["value"];
+    item: Column;
+    from: number;
+    to: number;
+}
+
+type KanbanColumnProps = PartProps<"section", KanbanColumnProps>;
+
+const KanbanColumnTitle: PartComponent<"h3">
+
+type KanbanColumnTitleProps = PartProps<"h3">;
+
+const KanbanColumnToggle: PartComponent<"button">
+
+type KanbanColumnToggleProps = PartProps<"button">;
+
+interface KanbanColumnValue {
+    column: ItemValue;
+    cards: ItemValue[];
+}
+
+interface KanbanColumnView<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> {
+    column: Column;
+    cards: Card[];
+}
+
+const KanbanContent: PartComponent<"div">
+
+type KanbanContentProps = PartProps<"div">;
+
+const KanbanLabel: PartComponent<"div">
+
+type KanbanLabelProps = PartProps<"div">;
+
+type KanbanMove<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> = KanbanCardMove<Card> | KanbanColumnMove<Column>;
+
+interface KanbanOptions<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> {
+    columns: readonly Column[];
+    cards: readonly Card[];
+    value?: KanbanColumnValue[] | undefined;
+    defaultValue?: KanbanColumnValue[] | undefined;
+    disabled?: boolean | undefined;
+    canMove?: ((move: KanbanMove<Column, Card>) => boolean) | undefined;
+    onMove?: ((move: KanbanMove<Column, Card>) => unknown) | undefined;
+    collapsed?: Column["value"][] | undefined;
+    defaultCollapsed?: Column["value"][] | undefined;
+}
+
+interface KanbanPlace {
+    column: ItemValue;
+    index: number;
+}
+
+type KanbanProps<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> = KanbanRootProps<Column, Card> & {
+    label?: ReactNode;
+    renderCard?: ((card: Card) => ReactNode) | undefined;
+};
+
+const KanbanRoot: <Column extends KanbanColumnData, Card extends KanbanCardData>(props: KanbanRootProps<Column, Card>) => ReactNode
+
+type KanbanRootProps<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> = OptionsOrApi<UseKanbanOptions<Column, Card>, UseKanbanReturn<Column, Card>> & Omit<ComponentPropsWithRef<"div">, keyof UseKanbanOptions | "api">;
+
+function useKanban<Column extends KanbanColumnData, Card extends KanbanCardData>(options: UseKanbanOptions<Column, Card>): UseKanbanReturn<Column, Card>;
+
+interface UseKanbanOptions<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> extends KanbanOptions<Column, Card> {
+    onValueChange?: ((value: KanbanColumnValue[], details: KanbanChange<Column, Card>) => void) | undefined;
+    onCollapsedChange?: ((collapsed: Column["value"][]) => void) | undefined;
+}
+
+type UseKanbanReturn<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> = KanbanApi<Column, Card, HTMLAttributes<HTMLElement>>;
+
 // @shapeon/react/mask-input
 
 const MaskInput: PartComponent<"input", OptionsOrApi<UseMaskInputOptions, UseMaskInputReturn>>
@@ -2985,6 +3141,22 @@ interface Texts {
         moved: (label: string, index: number, count: number) => string;
         dropped: (label: string, index: number, count: number) => string;
         canceled: (label: string, index: number, count: number) => string;
+    };
+    kanban: {
+        cardHandle: (label: string) => string;
+        columnHandle: (label: string) => string;
+        columnCards: (label: string) => string;
+        instructions: string;
+        cardPicked: (label: string, column: string, index: number, count: number) => string;
+        cardMoved: (label: string, column: string, index: number, count: number) => string;
+        cardDropped: (label: string, column: string, index: number, count: number) => string;
+        cardCanceled: (label: string, column: string, index: number, count: number) => string;
+        cardFailed: (label: string, column: string, index: number, count: number) => string;
+        columnPicked: (label: string, index: number, count: number) => string;
+        columnMoved: (label: string, index: number, count: number) => string;
+        columnDropped: (label: string, index: number, count: number) => string;
+        columnCanceled: (label: string, index: number, count: number) => string;
+        columnFailed: (label: string, index: number, count: number) => string;
     };
     cascadeSelect: {
         placeholder: string;

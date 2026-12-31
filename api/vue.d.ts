@@ -1581,6 +1581,182 @@ interface InputOptions {
 
 type InputProps = PartProps<"input", InputOptions>;
 
+// @shapeon/vue/kanban
+
+type ItemValue = string | number;
+
+const Kanban: <Column extends KanbanColumnData, Card extends KanbanCardData>(props: KanbanProps<Column, Card>) => GenericResult<KanbanProps<Column, Card>, KanbanSlots<Card>>
+
+interface KanbanApi<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData, Props = Attrs> {
+    columns: KanbanColumnView<Column, Card>[];
+    value: KanbanColumnValue[];
+    dragging: KanbanDragging<Column, Card> | null;
+    collapsed: Column["value"][];
+    instructions: string;
+    announcement: string;
+    isCollapsed(column: Column): boolean;
+    isFull(column: Column): boolean;
+    countOf(column: Column): string;
+    setValue(value: KanbanColumnValue[]): void;
+    setCollapsed(column: Column, collapsed: boolean): void;
+    settle(): void;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getContentProps(): Props;
+    getColumnProps(props: KanbanColumnProps<Column>): Props;
+    getColumnHeaderProps(props: KanbanColumnProps<Column>): Props;
+    getColumnTitleProps(props: KanbanColumnProps<Column>): Props;
+    getColumnCountProps(props: KanbanColumnProps<Column>): Props;
+    getColumnHandleProps(props: KanbanColumnProps<Column>): Props;
+    getColumnToggleProps(props: KanbanColumnProps<Column>): Props;
+    getColumnContentProps(props: KanbanColumnProps<Column>): Props;
+    getCardProps(props: KanbanCardProps<Card>): Props;
+    getCardHandleProps(props: KanbanCardProps<Card>): Props;
+    getInstructionsProps(): Props;
+    getStatusProps(): Props;
+    getOverlayProps(): Props;
+}
+
+const KanbanCard: PartComponent<"li", {
+    card: KanbanCardData;
+}>
+
+interface KanbanCardData<Value extends ItemValue = ItemValue> extends ItemData<Value> {
+    column: ItemValue;
+}
+
+const KanbanCardHandle: PartComponent<"button">
+
+type KanbanCardHandleProps = PartProps<"button">;
+
+interface KanbanCardMove<Card extends KanbanCardData = KanbanCardData> {
+    type: "card";
+    value: Card["value"];
+    item: Card;
+    from: KanbanPlace;
+    to: KanbanPlace;
+}
+
+type KanbanCardProps<Card extends KanbanCardData = KanbanCardData> = PartProps<"li", {
+    card: Card;
+}>;
+
+interface KanbanChange<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> {
+    columns: KanbanColumnView<Column, Card>[];
+    move: KanbanMove<Column, Card> | null;
+}
+
+const KanbanColumn: PartComponent<"section", {
+    column: KanbanColumnData;
+}>
+
+const KanbanColumnContent: PartComponent<"ul">
+
+type KanbanColumnContentProps = PartProps<"ul">;
+
+const KanbanColumnCount: PartComponent<"span">
+
+type KanbanColumnCountProps = PartProps<"span">;
+
+interface KanbanColumnData<Value extends ItemValue = ItemValue> extends ItemData<Value> {
+    limit?: number | undefined;
+}
+
+const KanbanColumnHandle: PartComponent<"button">
+
+type KanbanColumnHandleProps = PartProps<"button">;
+
+const KanbanColumnHeader: PartComponent<"div">
+
+type KanbanColumnHeaderProps = PartProps<"div">;
+
+interface KanbanColumnMove<Column extends KanbanColumnData = KanbanColumnData> {
+    type: "column";
+    value: Column["value"];
+    item: Column;
+    from: number;
+    to: number;
+}
+
+type KanbanColumnProps<Column extends KanbanColumnData = KanbanColumnData> = PartProps<"section", {
+    column: Column;
+}>;
+
+const KanbanColumnTitle: PartComponent<"h3">
+
+type KanbanColumnTitleProps = PartProps<"h3">;
+
+const KanbanColumnToggle: PartComponent<"button">
+
+type KanbanColumnToggleProps = PartProps<"button">;
+
+interface KanbanColumnValue {
+    column: ItemValue;
+    cards: ItemValue[];
+}
+
+interface KanbanColumnView<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> {
+    column: Column;
+    cards: Card[];
+}
+
+const KanbanContent: PartComponent<"div">
+
+type KanbanContentProps = PartProps<"div">;
+
+const KanbanLabel: PartComponent<"div">
+
+type KanbanLabelProps = PartProps<"div">;
+
+type KanbanMove<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> = KanbanCardMove<Card> | KanbanColumnMove<Column>;
+
+interface KanbanOptions<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> {
+    columns: readonly Column[];
+    cards: readonly Card[];
+    value?: KanbanColumnValue[] | undefined;
+    defaultValue?: KanbanColumnValue[] | undefined;
+    disabled?: boolean | undefined;
+    canMove?: ((move: KanbanMove<Column, Card>) => boolean) | undefined;
+    onMove?: ((move: KanbanMove<Column, Card>) => unknown) | undefined;
+    collapsed?: Column["value"][] | undefined;
+    defaultCollapsed?: Column["value"][] | undefined;
+}
+
+interface KanbanPlace {
+    column: ItemValue;
+    index: number;
+}
+
+type KanbanProps<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> = KanbanRootProps<Column, Card> & {
+    label?: string | undefined;
+};
+
+const KanbanRoot: <Column extends KanbanColumnData, Card extends KanbanCardData>(props: KanbanRootProps<Column, Card>) => GenericResult<KanbanRootProps<Column, Card>, DefaultSlot>
+
+interface KanbanRootOptions<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> extends Omit<KanbanOptions<Column, Card>, "value">, GivenApi<UseKanbanReturn<Column, Card>> {
+    modelValue?: readonly KanbanColumnValue[] | undefined;
+    "onUpdate:modelValue"?: ((value: KanbanColumnValue[], details: KanbanChange<Column, Card>) => void) | undefined;
+    "onUpdate:collapsed"?: ((collapsed: Column["value"][]) => void) | undefined;
+}
+
+type KanbanRootProps<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> = PartProps<"div", OptionsOrApi<KanbanRootOptions<Column, Card>, UseKanbanReturn<Column, Card>>>;
+
+interface KanbanSlots<Card extends KanbanCardData = KanbanCardData> {
+    label?: (() => VNodeChild) | undefined;
+    card?: ((props: {
+        card: Card;
+    }) => VNodeChild) | undefined;
+}
+
+function useKanban<Column extends KanbanColumnData, Card extends KanbanCardData>(options: MaybeRefOrGetter<UseKanbanOptions<Column, Card>>): UseKanbanReturn<Column, Card>;
+
+interface UseKanbanOptions<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> extends KanbanOptions<Column, Card> {
+    onValueChange?: ((value: KanbanColumnValue[], details: KanbanChange<Column, Card>) => void) | undefined;
+    onCollapsedChange?: ((collapsed: Column["value"][]) => void) | undefined;
+}
+
+type UseKanbanReturn<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> = ComputedRef<KanbanApi<Column, Card, HTMLAttributes>>;
+
 // @shapeon/vue/mask-input
 
 const MaskInput: PartComponent<"input", OptionsOrApi<MaskInputComponentOptions, UseMaskInputReturn>>
@@ -3195,6 +3371,22 @@ interface Texts {
         moved: (label: string, index: number, count: number) => string;
         dropped: (label: string, index: number, count: number) => string;
         canceled: (label: string, index: number, count: number) => string;
+    };
+    kanban: {
+        cardHandle: (label: string) => string;
+        columnHandle: (label: string) => string;
+        columnCards: (label: string) => string;
+        instructions: string;
+        cardPicked: (label: string, column: string, index: number, count: number) => string;
+        cardMoved: (label: string, column: string, index: number, count: number) => string;
+        cardDropped: (label: string, column: string, index: number, count: number) => string;
+        cardCanceled: (label: string, column: string, index: number, count: number) => string;
+        cardFailed: (label: string, column: string, index: number, count: number) => string;
+        columnPicked: (label: string, index: number, count: number) => string;
+        columnMoved: (label: string, index: number, count: number) => string;
+        columnDropped: (label: string, index: number, count: number) => string;
+        columnCanceled: (label: string, index: number, count: number) => string;
+        columnFailed: (label: string, index: number, count: number) => string;
     };
     cascadeSelect: {
         placeholder: string;

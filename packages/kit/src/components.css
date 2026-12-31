@@ -135,6 +135,7 @@
     [data-shapeon~="checkbox-group-label"],
     [data-shapeon~="rating-group-label"],
     [data-shapeon~="sortable-list-label"],
+    [data-shapeon~="kanban-label"],
     [data-shapeon~="progress-label"]
   ) {
     color: var(--shapeon-color-fg);
@@ -1697,7 +1698,11 @@
     color: var(--shapeon-color-fg-muted);
     cursor: default;
   }
-  :where([data-shapeon~="sortable-list-handle"]) {
+  :where(
+    [data-shapeon~="sortable-list-handle"],
+    [data-shapeon~="kanban-card-handle"],
+    [data-shapeon~="kanban-column-handle"]
+  ) {
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -1714,24 +1719,211 @@
       background-color var(--shapeon-duration),
       color var(--shapeon-duration);
   }
-  :where([data-shapeon~="sortable-list-handle"]):hover {
+  :where(
+    [data-shapeon~="sortable-list-handle"],
+    [data-shapeon~="kanban-card-handle"],
+    [data-shapeon~="kanban-column-handle"]
+  ):hover {
     background-color: var(--shapeon-color-hover);
     color: var(--shapeon-color-fg);
   }
-  :where([data-shapeon~="sortable-list-handle"]:disabled) {
+  :where(
+    [data-shapeon~="sortable-list-handle"]:disabled,
+    [data-shapeon~="kanban-card-handle"]:disabled,
+    [data-shapeon~="kanban-column-handle"]:disabled
+  ) {
     opacity: 0.45;
     cursor: default;
   }
-  :where([data-shapeon~="sortable-list-handle"]:disabled):hover {
+  :where(
+    [data-shapeon~="sortable-list-handle"]:disabled,
+    [data-shapeon~="kanban-card-handle"]:disabled,
+    [data-shapeon~="kanban-column-handle"]:disabled
+  ):hover {
     background: none;
     color: var(--shapeon-color-fg-muted);
   }
-  :where([data-shapeon~="sortable-list-handle"]:empty)::before {
+  :where(
+    [data-shapeon~="sortable-list-handle"]:empty,
+    [data-shapeon~="kanban-card-handle"]:empty,
+    [data-shapeon~="kanban-column-handle"]:empty
+  )::before {
     content: "";
     inline-size: 1rem;
     block-size: 1rem;
     background-color: currentColor;
     mask: var(--shapeon-icon-grip) center / contain no-repeat;
+  }
+
+  /* ---- Kanban ---- */
+
+  :where([data-shapeon~="kanban-root"]) {
+    --shapeon-kanban-column: 18rem;
+    --shapeon-kanban-height: 32rem;
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--shapeon-space) * 2);
+    min-inline-size: 0;
+  }
+  /* The columns stand in one row, which scrolls along itself. */
+  :where([data-shapeon~="kanban-content"]) {
+    display: flex;
+    align-items: flex-start;
+    gap: calc(var(--shapeon-space) * 3);
+    overflow-x: auto;
+    padding-block-end: calc(var(--shapeon-space) * 2);
+  }
+  :where([data-shapeon~="kanban-column"]) {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    inline-size: var(--shapeon-kanban-column);
+    max-inline-size: 85vw;
+    border: 1px solid var(--shapeon-color-border);
+    border-radius: var(--shapeon-radius-lg);
+    background-color: var(--shapeon-color-muted);
+    transition:
+      border-color var(--shapeon-duration),
+      box-shadow var(--shapeon-duration);
+  }
+  /* A card from another column would go here. */
+  :where([data-shapeon~="kanban-column"][data-over]) {
+    border-color: var(--shapeon-color-accent);
+  }
+  :where([data-shapeon~="kanban-column"][data-dragging="pointer"]) {
+    border-style: dashed;
+    border-color: var(--shapeon-color-border-strong);
+    background-color: transparent;
+  }
+  :where([data-shapeon~="kanban-column"][data-dragging="pointer"]) > * {
+    visibility: hidden;
+  }
+  :where([data-shapeon~="kanban-column"][data-dragging="keyboard"]) {
+    border-color: var(--shapeon-color-accent);
+    box-shadow: var(--shapeon-shadow-lg);
+  }
+  :where([data-shapeon~="kanban-column"][data-drag-copy]) {
+    box-shadow: var(--shapeon-shadow-lg);
+    cursor: grabbing;
+  }
+  :where([data-shapeon~="kanban-column-header"]) {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--shapeon-space) * 1.5);
+    padding: calc(var(--shapeon-space) * 2);
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  :where([data-shapeon~="kanban-column-title"]) {
+    flex: 1;
+    min-inline-size: 0;
+    margin: 0;
+    overflow: hidden;
+    color: var(--shapeon-color-fg);
+    font-size: var(--shapeon-text-sm);
+    font-weight: var(--shapeon-weight-strong);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  :where([data-shapeon~="kanban-column-count"]) {
+    color: var(--shapeon-color-fg-muted);
+    font-size: var(--shapeon-text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+  :where([data-shapeon~="kanban-column-count"][data-full]) {
+    color: var(--shapeon-color-danger-text);
+    font-weight: var(--shapeon-weight-medium);
+  }
+  :where([data-shapeon~="kanban-column-toggle"]) {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--shapeon-radius-sm);
+    background: none;
+    color: var(--shapeon-color-fg-muted);
+    cursor: pointer;
+  }
+  :where([data-shapeon~="kanban-column-toggle"]):hover {
+    background-color: var(--shapeon-color-hover);
+    color: var(--shapeon-color-fg);
+  }
+  :where([data-shapeon~="kanban-column-toggle"]:empty)::before {
+    content: "";
+    inline-size: 1rem;
+    block-size: 1rem;
+    background-color: currentColor;
+    mask: var(--shapeon-icon-chevron) center / contain no-repeat;
+    transition: rotate var(--shapeon-duration);
+  }
+  :where([data-shapeon~="kanban-column-toggle"][aria-expanded="false"]:empty)::before {
+    rotate: -90deg;
+  }
+  /* The cards scroll down their column; an empty column still takes a card. */
+  :where([data-shapeon~="kanban-column-content"]) {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--shapeon-space) * 2);
+    min-block-size: calc(var(--shapeon-space) * 12);
+    max-block-size: var(--shapeon-kanban-height);
+    margin: 0;
+    padding: 0 calc(var(--shapeon-space) * 2) calc(var(--shapeon-space) * 2);
+    overflow-y: auto;
+    list-style: none;
+  }
+  :where([data-shapeon~="kanban-column-content"][hidden]) {
+    display: none;
+  }
+  :where([data-shapeon~="kanban-card"]) {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: calc(var(--shapeon-space) * 1.5);
+    padding: calc(var(--shapeon-space) * 2) calc(var(--shapeon-space) * 3);
+    padding-inline-start: calc(var(--shapeon-space) * 1.5);
+    border: 1px solid var(--shapeon-color-border);
+    border-radius: var(--shapeon-radius-md);
+    background-color: var(--shapeon-color-surface);
+    color: var(--shapeon-color-fg);
+    font-size: var(--shapeon-text-sm);
+    overflow-wrap: anywhere;
+    box-shadow: var(--shapeon-shadow-sm);
+    cursor: grab;
+    /* A long press picks it up: no text is selected and no menu shows. */
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  :where([data-shapeon~="kanban-card"][data-dragging="pointer"]) {
+    border-style: dashed;
+    border-color: var(--shapeon-color-border-strong);
+    background-color: transparent;
+    box-shadow: none;
+  }
+  :where([data-shapeon~="kanban-card"][data-dragging="pointer"]) > * {
+    visibility: hidden;
+  }
+  :where([data-shapeon~="kanban-card"][data-dragging="keyboard"]) {
+    border-color: var(--shapeon-color-accent);
+    box-shadow: var(--shapeon-shadow-lg);
+  }
+  :where([data-shapeon~="kanban-card"][data-drag-copy]) {
+    box-shadow: var(--shapeon-shadow-lg);
+    cursor: grabbing;
+  }
+  /* Waiting for the app to keep its move. */
+  :where(
+    [data-shapeon~="kanban-card"][data-pending],
+    [data-shapeon~="kanban-column"][data-pending]
+  ) {
+    opacity: 0.7;
+  }
+  :where([data-shapeon~="kanban-card"][data-disabled]) {
+    color: var(--shapeon-color-fg-muted);
+    cursor: default;
   }
 
   /* ---- Slider ---- */
