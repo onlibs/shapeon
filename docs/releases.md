@@ -6,6 +6,14 @@ description: What each Shapeon version brings, and how to update from the one be
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. The same notes are on [GitHub](https://github.com/onlibs/shapeon/releases), one release for each version. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
 
+## 0.8.2
+
+No change in the packages. The docs:
+
+- **The picture of the "framework-free core" card on the home page stays inside its card.** It ran out of the card's bottom edge.
+
+Nothing to change in your code: update when you like.
+
 ## 0.8.1
 
 - **A closed popup leaves memory in Vue**: every Vue popup (Select, Combobox, Menu, Dialog, Tooltip and the others) kept the content it had last shown, out of the page, until it opened again. On a page with many popups that adds up: in the playground it was 2575 nodes and 393 listeners. React was not affected.
