@@ -445,39 +445,44 @@ const px = (n: number) => `${n}px`
 </template>
 
 <style>
-/* The page's own words, above and below the builder: a page layout has no doc styles of its own. */
-.theme-page .VPPage > div > :is(h1, h2, p, ul) {
-  max-inline-size: 1400px;
-  margin-inline: auto;
-  padding-inline: 24px;
+/* The page's own words, above and below the builder: a page layout has no doc styles of its own.
+   They are the children of the page's root, the one that holds the builder, so this does not hang
+   on how deep VitePress puts that root. They start where the builder's own content starts. */
+.theme-page div:has(> .builder) > :is(h1, h2, p, ul) {
+  margin-inline: max(24px, calc((100% - 1400px) / 2 + 24px)) 24px;
 }
-.theme-page .VPPage > div > h1 {
+.theme-page div:has(> .builder) > h1 {
   margin-block: 32px 8px;
   font-size: 32px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
-.theme-page .VPPage > div > h2 {
+.theme-page div:has(> .builder) > h2 {
   margin-block: 16px 8px;
   font-size: 20px;
   font-weight: 600;
 }
-.theme-page .VPPage > div > :is(p, ul) {
+.theme-page div:has(> .builder) > :is(p, ul) {
+  max-inline-size: 48rem;
+  margin-block: 0 12px;
   color: var(--vp-c-text-2);
   line-height: 1.6;
 }
-.theme-page .VPPage > div > :is(p, ul) > * {
-  max-inline-size: 48rem;
+.theme-page div:has(> .builder) > :last-child {
+  margin-block-end: 64px;
 }
-.theme-page .VPPage > div > ul {
-  padding-inline-start: 44px;
+.theme-page div:has(> .builder) > ul {
+  padding-inline-start: 20px;
   list-style: disc;
 }
-.theme-page .VPPage > div > :is(p, ul) a {
+.theme-page div:has(> .builder) > ul > li + li {
+  margin-block-start: 4px;
+}
+.theme-page div:has(> .builder) > :is(p, ul) a {
   color: var(--vp-c-brand-1);
   text-decoration: underline;
 }
-.theme-page .VPPage > div > p code {
+.theme-page div:has(> .builder) > p code {
   padding: 1px 5px;
   border-radius: 5px;
   background: var(--vp-code-bg);
