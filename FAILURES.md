@@ -71,6 +71,14 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2026-12-31: WebKit in CI, a finger that moved at once was taken for a hold
+
+- **Where:** `sortables.spec.ts:116` "sortable list: a finger that moves at once scrolls; one that holds still drags", `vue-webkit`, shard 8/8 of the CI run of pull request 147. It passed on the retry: marked flaky. Copies, with the trace, in `.shapeon-failures/2026-12-31-ci147-touch/`.
+- **Seen:** after the touch that was to scroll, the order was `['apple', 'cherry', 'date', 'banana']`, against no change.
+- **Status:** Fixed (in the test).
+- **Cause:** the test sent each pointer event in its own call to the page: finding the item, then the event. In the trace the `pointerdown` went at about 295216 ms and the first `pointermove` at about 295488 ms: 272 ms later, past the 250 ms of a hold. The hold had started the drag before the finger moved, as it should for a finger held that long, and the moves then dragged the item down.
+- **Fix:** what must come at once goes in one call: the `pointerdown` and the first move are sent one after the other inside the same evaluate (`pointers()`). The engine is unchanged. Locally: the sortable spec on every project (66 of 66), and this test ten times on both WebKit projects (20 of 20).
+
 ### 2026-12-31: WebKit in CI, the infinite carousel read as standing between two slides
 
 - **Where:** `carousels.spec.ts:99` "carousel: infinite › next goes round from the same side…", `vue-webkit`, shard 7/8 of the second sharded CI run (pull request 146). It passed on the retry: marked flaky. Copies, with the trace, in `.shapeon-failures/2026-12-31-ci146-carousel/`.

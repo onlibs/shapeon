@@ -32,29 +32,41 @@ async function middle(element: Locator) {
 }
 
 /** A pointer event of a finger or a pen, sent as the browser sends it. */
-async function pointer(
+const pointer = (
   target: Locator,
   type: string,
   at: { x: number; y: number },
   pointerType: 'touch' | 'pen',
+) => pointers(target, [[type, at]], pointerType)
+
+/**
+ * Pointer events sent one after another in the same moment. Each call to the page takes its own
+ * time, more than the 250 ms of a hold on a busy machine: what must come at once goes in one.
+ */
+async function pointers(
+  target: Locator,
+  steps: [string, { x: number; y: number }][],
+  pointerType: 'touch' | 'pen',
 ) {
   await target.evaluate(
-    (element, { type, at, pointerType }) =>
-      element.dispatchEvent(
-        new PointerEvent(type, {
-          bubbles: true,
-          cancelable: true,
-          composed: true,
-          pointerId: 7,
-          pointerType,
-          isPrimary: true,
-          button: type === 'pointermove' ? -1 : 0,
-          buttons: type === 'pointerup' ? 0 : 1,
-          clientX: at.x,
-          clientY: at.y,
-        }),
-      ),
-    { type, at, pointerType },
+    (element, { steps, pointerType }) => {
+      for (const [type, at] of steps)
+        element.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            composed: true,
+            pointerId: 7,
+            pointerType,
+            isPrimary: true,
+            button: type === 'pointermove' ? -1 : 0,
+            buttons: type === 'pointerup' ? 0 : 1,
+            clientX: at.x,
+            clientY: at.y,
+          }),
+        )
+    },
+    { steps, pointerType },
   )
 }
 
@@ -121,8 +133,14 @@ test('sortable list: a finger that moves at once scrolls; one that holds still d
   const at = await middle(banana)
   const x = at.box.x + at.box.width - 20
   // Moved before the hold is over: the page scrolls, no drag.
-  await pointer(banana, 'pointerdown', { x, y: at.y }, 'touch')
-  await pointer(banana, 'pointermove', { x, y: at.y + 30 }, 'touch')
+  await pointers(
+    banana,
+    [
+      ['pointerdown', { x, y: at.y }],
+      ['pointermove', { x, y: at.y + 30 }],
+    ],
+    'touch',
+  )
   await page.waitForTimeout(350)
   await pointer(banana, 'pointermove', { x, y: at.y + 60 }, 'touch')
   await pointer(banana, 'pointerup', { x, y: at.y + 60 }, 'touch')
