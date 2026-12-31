@@ -3083,6 +3083,68 @@ it('kanban: multiple, cards picked with Shift and Space move together past a ful
   expect(error).not.toHaveBeenCalled()
 })
 
+function AddBoard({ add }: { add: (card: unknown) => void }) {
+  const [cards, setCards] = useState(tasks)
+  return (
+    <Kanban
+      label="Sprint"
+      columns={stages}
+      cards={cards}
+      onAdd={(card) => {
+        add(card)
+        setCards((all) => [
+          ...all,
+          { value: `new-${all.length}`, label: card.text, column: String(card.column) },
+        ])
+      }}
+    />
+  )
+}
+
+it('kanban: onAdd, a card added under a column, and a full column takes none', async () => {
+  const add = vi.fn()
+  await render(<AddBoard add={add} />)
+  const trigger = (column: string) =>
+    find(`button[aria-label^="Add a card to ${column}"]`) as HTMLButtonElement
+  const field = () => find('[data-shapeon~="kanban-add-input"]') as HTMLInputElement
+  const status = () => find('[role="status"]').textContent
+  const send = async (text: string) => {
+    field().value = text
+    await act(async () => {
+      ;(field().form as HTMLFormElement).requestSubmit()
+    })
+  }
+  expect(trigger('To do').textContent).toBe('Add a card')
+  await act(async () => trigger('To do').click())
+  expect(document.activeElement).toBe(field())
+  expect(field().getAttribute('aria-label')).toBe('New card in To do')
+  await send('  Echo ')
+  expect(add).toHaveBeenLastCalledWith({ text: 'Echo', column: 'todo' })
+  expect(boardOf()[0]).toEqual(['To do', ['Alpha', 'Bravo', 'Echo']])
+  expect(field().value).toBe('')
+  expect(document.activeElement).toBe(field())
+  expect(status()).toBe('Added Echo to To do.')
+  // Spaces alone send nothing.
+  await send('   ')
+  expect(add).toHaveBeenCalledTimes(1)
+  await press(field(), 'Escape')
+  expect(find('[data-shapeon~="kanban-add-form"]')).toBeNull()
+  expect(document.activeElement).toBe(trigger('To do'))
+  // Doing has room for one more card: then it is full, and says so.
+  await act(async () => trigger('Doing').click())
+  await send('Foxtrot')
+  expect(boardOf()[1]).toEqual(['Doing', ['Charlie', 'Foxtrot']])
+  await press(field(), 'Escape')
+  expect(trigger('Doing').getAttribute('aria-label')).toBe(
+    'Add a card to Doing: the column is full',
+  )
+  expect(trigger('Doing').getAttribute('aria-disabled')).toBe('true')
+  await act(async () => trigger('Doing').click())
+  expect(find('[data-shapeon~="kanban-add-form"]')).toBeNull()
+  expect(status()).toBe('Doing is full: it takes no more cards.')
+  expect(error).not.toHaveBeenCalled()
+})
+
 it('kanban: a full column is passed over, a column moves, and one collapses', async () => {
   const change = vi.fn()
   await render(<Board change={change} />)

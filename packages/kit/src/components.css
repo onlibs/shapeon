@@ -2053,6 +2053,82 @@
   :where([data-shapeon~="kanban-cell-content"][hidden]) {
     display: none;
   }
+  /* The form for a new card, under the cards of a column or of a lane's part of one. */
+  :where([data-shapeon~="kanban-add"]) {
+    padding: 0 calc(var(--shapeon-space) * 2) calc(var(--shapeon-space) * 2);
+  }
+  :where([data-shapeon~="kanban-add-trigger"]) {
+    inline-size: 100%;
+    padding: calc(var(--shapeon-space) * 1.5) calc(var(--shapeon-space) * 2);
+    border: 0;
+    border-radius: var(--shapeon-radius-md);
+    background: none;
+    color: var(--shapeon-color-fg-muted);
+    font: inherit;
+    font-size: var(--shapeon-text-sm);
+    text-align: start;
+    cursor: pointer;
+  }
+  :where([data-shapeon~="kanban-add-trigger"])::before {
+    content: "+ ";
+  }
+  :where([data-shapeon~="kanban-add-trigger"]):hover:not([data-disabled]) {
+    background-color: var(--shapeon-color-hover);
+    color: var(--shapeon-color-fg);
+  }
+  /* A full column takes no new card: the button stays, and says why. */
+  :where([data-shapeon~="kanban-add-trigger"][data-disabled]) {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  :where([data-shapeon~="kanban-add-form"]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--shapeon-space) * 2);
+  }
+  /* Waiting for the app to take the new card. */
+  :where([data-shapeon~="kanban-add-form"][data-pending]) {
+    opacity: 0.7;
+  }
+  :where([data-shapeon~="kanban-add-input"]) {
+    flex: 1 0 100%;
+    min-block-size: var(--shapeon-control-md);
+    padding-inline: var(--shapeon-control-padding);
+    border: 1px solid var(--shapeon-input-border);
+    border-radius: var(--shapeon-radius-control);
+    background-color: var(--shapeon-input-bg);
+    color: var(--shapeon-color-fg);
+    font: inherit;
+    font-size: var(--shapeon-text-sm);
+  }
+  :where([data-shapeon~="kanban-add-input"]):focus-visible {
+    outline: none;
+    border-color: var(--shapeon-color-focus);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--shapeon-color-focus) 30%, transparent);
+  }
+  :where([data-shapeon~="kanban-add-submit"], [data-shapeon~="kanban-add-cancel"]) {
+    min-block-size: var(--shapeon-control-sm);
+    padding-inline: calc(var(--shapeon-control-padding) * 0.75);
+    border: 1px solid transparent;
+    border-radius: var(--shapeon-radius-button);
+    background-color: transparent;
+    color: var(--shapeon-color-fg);
+    font: inherit;
+    font-size: var(--shapeon-text-sm);
+    font-weight: var(--shapeon-weight-medium);
+    cursor: pointer;
+  }
+  :where([data-shapeon~="kanban-add-submit"]) {
+    background-color: var(--shapeon-color-accent);
+    color: var(--shapeon-color-accent-fg);
+  }
+  :where([data-shapeon~="kanban-add-cancel"]):hover {
+    background-color: var(--shapeon-color-hover);
+  }
+  :where([data-shapeon~="kanban-add-submit"][aria-disabled="true"]) {
+    opacity: 0.6;
+    cursor: progress;
+  }
 
   /* ---- Slider ---- */
 

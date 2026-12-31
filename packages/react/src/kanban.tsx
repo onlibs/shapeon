@@ -24,6 +24,7 @@ import {
   type KanbanLaneData,
   type KanbanLaneView,
   type KanbanMove,
+  type KanbanNewCard,
   type KanbanOptions,
   type KanbanPlace,
   type KanbanRuntime,
@@ -70,6 +71,7 @@ export type {
   KanbanLaneData,
   KanbanLaneView,
   KanbanMove,
+  KanbanNewCard,
   KanbanOptions,
   KanbanPlace,
 }
@@ -124,6 +126,7 @@ export function useKanban<
   const [drag, setDrag] = useState<KanbanDrag | null>(null)
   const [pending, setPending] = useState<string[]>([])
   const [announcement, announce] = useState('')
+  const [adding, setAdding] = useState<string | null>(null)
   const [labelled, setLabelled] = useState(false)
   const runtime = useRef<KanbanRuntime | null>(null)
   if (!runtime.current) runtime.current = createKanbanRuntime()
@@ -138,6 +141,7 @@ export function useKanban<
       drag,
       pending,
       announcement,
+      adding,
       options: rest,
       texts,
       labelled,
@@ -169,6 +173,7 @@ export function useKanban<
       },
       setPending,
       announce,
+      setAdding,
     },
     runtime.current,
     normalizeProps,
@@ -344,6 +349,7 @@ function DefaultBoard() {
       <KanbanColumn key={String(column.value)} column={column}>
         {defaultHeader(column)}
         <KanbanColumnContent />
+        <KanbanAdd />
       </KanbanColumn>
     ))
   return (
@@ -366,6 +372,7 @@ function DefaultBoard() {
             {columns.map(({ column }) => (
               <KanbanCell key={String(column.value)} column={column}>
                 <KanbanCellContent />
+                <KanbanAdd />
               </KanbanCell>
             ))}
           </KanbanLaneContent>
@@ -649,6 +656,129 @@ export const KanbanCardHandle: PartComponent<'button'> = /* @__PURE__ */ defineP
     const card = useContext(KanbanCardContext)
     if (!card) throw missingRoot('KanbanCardHandle', 'KanbanCard')
     return renderPart('button', props, { ...api.getCardHandleProps({ card }) }, ref)
+  },
+)
+
+/** The column, and the lane, of a part of the form for a new card: from a cell, or a column. */
+function useAddPlace(part: string): { column: KanbanColumnData; lane?: KanbanLaneData } {
+  const cell = useContext(KanbanCellContext)
+  const column = useContext(KanbanColumnContext)
+  const lane = useContext(KanbanLaneContext)
+  if (cell && lane) return { column: cell, lane }
+  if (!column) throw missingRoot(part, 'KanbanColumn')
+  return { column }
+}
+
+export type KanbanAddProps = PartProps<'div'>
+
+/**
+ * With `onAdd`, under the cards of a column, or with lanes of a cell: a `<div>`, drawn while its
+ * cards are shown. Without children, the button, or the form once it is open.
+ */
+export const KanbanAdd: PartComponent<'div'> = /* @__PURE__ */ definePart<'div'>(
+  'KanbanAdd',
+  (props, ref) => {
+    const api = useKanbanContext('KanbanAdd')
+    const place = useAddPlace('KanbanAdd')
+    if (!api.canAdd(place)) return null
+    return renderPart(
+      'div',
+      props,
+      { ...api.getAddProps(place) },
+      ref,
+      api.isAdding(place) ? <KanbanAddForm /> : <KanbanAddTrigger />,
+    )
+  },
+)
+
+export type KanbanAddTriggerProps = PartProps<'button'>
+
+/** The button that opens the form for a new card; off while the column is full. */
+export const KanbanAddTrigger: PartComponent<'button'> = /* @__PURE__ */ definePart<'button'>(
+  'KanbanAddTrigger',
+  (props, ref) => {
+    const api = useKanbanContext('KanbanAddTrigger')
+    const place = useAddPlace('KanbanAddTrigger')
+    const texts = useTexts()
+    return renderPart(
+      'button',
+      props,
+      { ...api.getAddTriggerProps(place) },
+      ref,
+      texts.kanban.addCard,
+    )
+  },
+)
+
+export type KanbanAddFormProps = PartProps<'form'>
+
+/** The form for a new card: a `<form>`. Without children, its field and its two buttons. */
+export const KanbanAddForm: PartComponent<'form'> = /* @__PURE__ */ definePart<'form'>(
+  'KanbanAddForm',
+  (props, ref) => {
+    const api = useKanbanContext('KanbanAddForm')
+    const place = useAddPlace('KanbanAddForm')
+    return renderPart(
+      'form',
+      props,
+      { ...api.getAddFormProps(place) },
+      ref,
+      <>
+        <KanbanAddInput />
+        <KanbanAddSubmit />
+        <KanbanAddCancel />
+      </>,
+    )
+  },
+)
+
+export type KanbanAddInputProps = PartProps<'input'>
+
+/** The field of the new card's name: an `<input>` that keeps its own text. Give it no `value`. */
+export const KanbanAddInput: PartComponent<'input'> = /* @__PURE__ */ definePart<'input'>(
+  'KanbanAddInput',
+  (props, ref) => {
+    const api = useKanbanContext('KanbanAddInput')
+    const place = useAddPlace('KanbanAddInput')
+    return renderPart('input', props, { ...api.getAddInputProps(place) }, ref)
+  },
+)
+
+export type KanbanAddSubmitProps = PartProps<'button'>
+
+/** The button that adds the card. */
+export const KanbanAddSubmit: PartComponent<'button'> = /* @__PURE__ */ definePart<'button'>(
+  'KanbanAddSubmit',
+  (props, ref) => {
+    const api = useKanbanContext('KanbanAddSubmit')
+    const place = useAddPlace('KanbanAddSubmit')
+    const texts = useTexts()
+    return renderPart(
+      'button',
+      props,
+      { ...api.getAddSubmitProps(place) },
+      ref,
+      texts.kanban.addCardSubmit,
+    )
+  },
+)
+
+export type KanbanAddCancelProps = PartProps<'button'>
+
+/** The button that closes the form. */
+export const KanbanAddCancel: PartComponent<'button'> = /* @__PURE__ */ definePart<'button'>(
+  'KanbanAddCancel',
+  (props, ref) => {
+    const api = useKanbanContext('KanbanAddCancel')
+    const place = useAddPlace('KanbanAddCancel')
+    const texts = useTexts()
+    return renderPart(
+      'button',
+      props,
+      { ...api.getAddCancelProps(place) },
+      ref,
+      texts.kanban.addCardCancel,
+    )
   },
 )
 

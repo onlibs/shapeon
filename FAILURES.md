@@ -81,6 +81,22 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2027-01-01: review: the add-card form, three gaps found before the PR
+
+- **Where:** the independent review of `feat/kanban-add-card`; each proven by a test that fails with the old code.
+- **Status:** Fixed.
+- **Cause:** (1) a form closed while the app was answering still got "Its name is still in the field" when the app turned the card down, for a field no longer on the page. (2) Collapsing a column kept its form open in the state: expanded again, an empty form stood open by itself. (3) In a text area, Safari ends the typing of a word with an Enter whose `isComposing` is already false but whose `keyCode` is 229: the half-typed word would be sent.
+- **Proof:** "does not say the name stays…", "closes the form of a column or a lane that is collapsed" and the 229 line of "in a text area…" failed before the fix (3 failed), and pass with it.
+- **Fix:** the name is said to stay only while its field `isConnected`; collapsing a column or a lane closes its form; the text area's Enter with `keyCode` 229 adds nothing. Declined, with reasons in the pull request: keeping the text when another form opens (one form at a time, opening another closes the first as Escape does), and a length cap (none was asked for; the app can turn a card down, and the name is never put into HTML).
+
+### 2027-01-01: new add-card tests failed three times while written (core test, lint, e2e)
+
+- **Where:** `feat/kanban-add-card`, before the first commit. Copies of the e2e results in `.shapeon-failures/2027-01-01-add-card-full/`.
+- **Status:** Fixed.
+- **Cause (1):** the core test "takes no new card in a full column" opened the form of a column that was already full, so the board said "Doing is full" at the press and again at the send, and the second time with a no-break space (the same words are made new that way). The test meant a column that fills while the form is open: it now has room at first.
+- **Cause (2):** `biome` "Do not shadow the global `escape` property": a test variable was named `escape`, as on 2026-12-31. It is `closing`.
+- **Cause (3):** the e2e test clicked the button of a full column; Playwright waits for a button to be enabled, and counts `aria-disabled="true"` as not enabled ("waiting for element to be visible, enabled and stable" in `error-context.md`, the button with `aria-disabled="true"`). The button is meant to keep the focus and say why when pressed: the test now focuses it and presses Enter, as a keyboard user does.
+
 ### 2027-01-01: review: the fixture lost a cause it could not turn into text
 
 - **Where:** the independent review of `test/page-error-cause`, before the pull request; each proven with a probe test against the old fixture.

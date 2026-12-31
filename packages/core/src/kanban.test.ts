@@ -44,6 +44,7 @@ function board(options: Partial<Options> = {}) {
     drag: null as KanbanDrag | null,
     pending: [] as string[],
     announcement: '',
+    adding: null as string | null,
   }
   const commits: [KanbanColumnValue[], KanbanMove | undefined][] = []
   const runtime = createKanbanRuntime()
@@ -59,6 +60,7 @@ function board(options: Partial<Options> = {}) {
         drag: store.drag,
         pending: store.pending,
         announcement: store.announcement,
+        adding: store.adding,
         options: all,
         texts: en,
       },
@@ -86,6 +88,9 @@ function board(options: Partial<Options> = {}) {
         },
         announce: (text) => {
           store.announcement = text
+        },
+        setAdding: (key) => {
+          store.adding = key
         },
       },
       runtime,
@@ -154,6 +159,7 @@ function board(options: Partial<Options> = {}) {
   return {
     store,
     commits,
+    runtime,
     api,
     pressCard,
     pressColumn,
@@ -1064,5 +1070,291 @@ describe('connectKanban with several cards picked', () => {
     const k = board({ multiple: true })
     k.api().setSelected(['d', 'nope', 'a'])
     expect(k.store.selected).toEqual(['a', 'd'])
+  })
+})
+
+describe('connectKanban with a form for a new card', () => {
+  type Part = Record<string, unknown> & {
+    onClick(event: unknown): void
+    onSubmit(event: unknown): void
+    onKeyDown(event: unknown): void
+  }
+  const held = (event: Record<string, unknown>) => {
+    const one = {
+      defaultPrevented: false,
+      preventDefault() {
+        one.defaultPrevented = true
+      },
+      stopPropagation() {},
+      ...event,
+    }
+    return one
+  }
+  /** A board with the form of a column on the page, as an adapter draws it. */
+  const withForm = (options: Partial<Options> = {}) => {
+    const added: unknown[] = []
+    const answers: unknown[] = []
+    const k = board({
+      onAdd: (card) => {
+        added.push(card)
+        return answers.shift()
+      },
+      ...options,
+    })
+    const where = (column: string, lane?: string) => ({
+      column: k.column(column),
+      ...(lane && { lane: k.lane(lane) }),
+    })
+    const trigger = (column: string, lane?: string) =>
+      k.api().getAddTriggerProps(where(column, lane)) as Part
+    /** Draws the form of a column with its field and opens it; gives the field. */
+    const open = (column: string, lane?: string) => {
+      trigger(column, lane).onClick(held({}))
+      const form = document.createElement('form')
+      const field = document.createElement('input')
+      const props = k.api().getAddInputProps(where(column, lane)) as Part
+      field.id = String(props.id)
+      field.setAttribute('data-shapeon', 'kanban-add-input')
+      form.append(field)
+      document.body.append(form)
+      k.api().settle()
+      return { form, field }
+    }
+    const submit = (column: string, form: HTMLFormElement, lane?: string) => {
+      const event = held({ currentTarget: form })
+      ;(k.api().getAddFormProps(where(column, lane)) as Part).onSubmit(event)
+      return event.defaultPrevented
+    }
+    return { ...k, added, answers, where, trigger, open, submit }
+  }
+
+  it('has no form without `onAdd`', () => {
+    const k = board()
+    expect(k.api().canAdd({ column: k.column('todo') })).toBe(false)
+    expect(k.api().getAddProps({ column: k.column('todo') })).toMatchObject({ hidden: true })
+  })
+
+  it('opens one form at a time, with the focus in its field, and Escape or Cancel closes it', () => {
+    const k = withForm()
+    expect(k.api().canAdd(k.where('todo'))).toBe(true)
+    expect(k.trigger('todo')).toMatchObject({
+      'aria-label': 'Add a card to To do',
+      'aria-expanded': 'false',
+    })
+    const { form, field } = k.open('todo')
+    expect(k.store.adding).toBe('todo')
+    expect(k.api().isAdding(k.where('todo'))).toBe(true)
+    expect(document.activeElement).toBe(field)
+    expect(k.trigger('todo')).toMatchObject({ 'aria-expanded': 'true' })
+    k.open('doing')
+    expect(k.store.adding).toBe('doing')
+    expect(k.api().isAdding(k.where('todo'))).toBe(false)
+    // Escape that ends the typing of a word is not the form's.
+    const typing = held({ key: 'Escape', isComposing: true })
+    ;(k.api().getAddFormProps(k.where('doing')) as Part).onKeyDown(typing)
+    expect(typing.defaultPrevented).toBe(false)
+    const closing = held({ key: 'Escape' })
+    ;(k.api().getAddFormProps(k.where('doing')) as Part).onKeyDown(closing)
+    expect(closing.defaultPrevented).toBe(true)
+    expect(k.store.adding).toBeNull()
+    expect(k.runtime.focusId).toBe('k-column-doing-add-trigger')
+    k.open('todo')
+    ;(k.api().getAddCancelProps(k.where('todo')) as Part).onClick(held({}))
+    expect(k.store.adding).toBeNull()
+    form.remove()
+  })
+
+  it('gives the app the name without its spaces, empties the field and says so', () => {
+    const k = withForm()
+    const { form, field } = k.open('todo')
+    field.value = '  Echo  '
+    expect(k.submit('todo', form)).toBe(true)
+    expect(k.added).toEqual([{ text: 'Echo', column: 'todo' }])
+    expect(field.value).toBe('')
+    expect(k.store.announcement).toBe('Added Echo to To do.')
+    expect(k.store.adding).toBe('todo')
+    form.remove()
+  })
+
+  it('sends nothing for a name of spaces, and keeps the focus in the field', () => {
+    const k = withForm()
+    const { form, field } = k.open('todo')
+    field.value = '   '
+    field.blur()
+    k.submit('todo', form)
+    expect(k.added).toEqual([])
+    expect(document.activeElement).toBe(field)
+    form.remove()
+  })
+
+  it('waits for a promise, one card at a time; a rejection keeps the name and says so', async () => {
+    const k = withForm()
+    const { form, field } = k.open('todo')
+    let reject = (_: unknown) => {}
+    k.answers.push(
+      new Promise((_, no) => {
+        reject = no
+      }),
+    )
+    field.value = 'Echo'
+    k.submit('todo', form)
+    expect(k.store.pending).toEqual(['add:todo'])
+    expect(k.api().getAddInputProps(k.where('todo'))).toMatchObject({ readOnly: true })
+    expect(k.api().getAddSubmitProps(k.where('todo'))).toMatchObject({ 'aria-disabled': 'true' })
+    // A second press is not a second card.
+    k.submit('todo', form)
+    expect(k.added).toHaveLength(1)
+    reject(new Error('no'))
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(k.store.pending).toEqual([])
+    expect(field.value).toBe('Echo')
+    expect(k.store.announcement).toBe(
+      'The card was not added to To do. Its name is still in the field.',
+    )
+    k.answers.push(Promise.resolve())
+    k.submit('todo', form)
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(k.added).toHaveLength(2)
+    expect(field.value).toBe('')
+    expect(k.store.announcement).toBe('Added Echo to To do.')
+    form.remove()
+  })
+
+  it('does not say the name stays in a field that was closed while the app was answering', async () => {
+    const k = withForm()
+    const { form, field } = k.open('todo')
+    let reject = (_: unknown) => {}
+    k.answers.push(
+      new Promise((_, no) => {
+        reject = no
+      }),
+    )
+    field.value = 'Echo'
+    k.submit('todo', form)
+    ;(k.api().getAddCancelProps(k.where('todo')) as Part).onClick(held({}))
+    // Closed, the adapter draws the form no more.
+    form.remove()
+    reject(new Error('no'))
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(k.store.announcement).toBe('The card was not added to To do.')
+  })
+
+  it('closes the form of a column or a lane that is collapsed', () => {
+    const k = withForm()
+    const { form } = k.open('todo')
+    k.api().setCollapsed(k.column('doing'), true)
+    expect(k.store.adding).toBe('todo')
+    k.api().setCollapsed(k.column('todo'), true)
+    expect(k.store.adding).toBeNull()
+    form.remove()
+    const lanes = [
+      { value: 'web', label: 'Web' },
+      { value: 'app', label: 'App' },
+    ]
+    const m = withForm({ lanes, cards: cards.map((one) => ({ ...one, lane: 'web' })) })
+    const drawn = m.open('todo', 'app')
+    m.api().setLaneCollapsed(m.lane('web'), true)
+    expect(m.store.adding).toBe('["app","todo"]')
+    m.api().setLaneCollapsed(m.lane('app'), true)
+    expect(m.store.adding).toBeNull()
+    drawn.form.remove()
+  })
+
+  it('takes no new card in a full column, and says why', () => {
+    const full = columns.map((one) => (one.value === 'todo' ? { ...one, limit: 2 } : one))
+    const k = withForm({ columns: full })
+    expect(k.trigger('todo')).toMatchObject({
+      'aria-label': 'Add a card to To do: the column is full',
+      'aria-disabled': 'true',
+      disabled: false,
+    })
+    k.trigger('todo').onClick(held({}))
+    expect(k.store.adding).toBeNull()
+    expect(k.store.announcement).toBe('To do is full: it takes no more cards.')
+    // Full by the time the name is sent: a card came in meanwhile.
+    const roomy = columns.map((one) => (one.value === 'doing' ? { ...one, limit: 2 } : one))
+    const m = withForm({ columns: roomy })
+    const { form, field } = m.open('doing')
+    expect(m.store.adding).toBe('doing')
+    m.store.value = [
+      { column: 'todo', cards: ['b'] },
+      { column: 'doing', cards: ['c', 'a'] },
+    ]
+    field.value = 'Echo'
+    m.submit('doing', form)
+    expect(m.added).toEqual([])
+    expect(m.store.announcement).toBe('Doing is full: it takes no more cards.')
+    form.remove()
+  })
+
+  it('has no form while the cards are hidden, and none that works on a board that is off', () => {
+    const k = withForm({ defaultCollapsed: ['todo'] })
+    expect(k.api().canAdd(k.where('todo'))).toBe(false)
+    expect(k.api().getAddProps(k.where('todo'))).toMatchObject({ hidden: true })
+    const off = withForm({ disabled: true })
+    expect(off.trigger('todo')).toMatchObject({ disabled: true })
+    off.trigger('todo').onClick(held({}))
+    expect(off.store.adding).toBeNull()
+  })
+
+  it('with lanes, adds to a lane part of a column, and has no form for a column alone', () => {
+    const lanes = [
+      { value: 'web', label: 'Web' },
+      { value: 'app', label: 'App' },
+    ]
+    const k = withForm({ lanes, cards: cards.map((one) => ({ ...one, lane: 'web' })) })
+    expect(k.api().canAdd(k.where('todo'))).toBe(false)
+    expect(k.trigger('todo', 'app')).toMatchObject({
+      'aria-label': 'Add a card to To do, lane App',
+    })
+    const { form, field } = k.open('todo', 'app')
+    expect(k.store.adding).toBe('["app","todo"]')
+    field.value = 'Echo'
+    k.submit('todo', form, 'app')
+    expect(k.added).toEqual([{ text: 'Echo', column: 'todo', lane: 'app' }])
+    expect(k.store.announcement).toBe('Added Echo to To do, lane App.')
+    form.remove()
+  })
+
+  it('in a text area, Enter adds the card too, and Shift and Enter does not', () => {
+    const k = withForm()
+    k.open('todo')
+    const form = document.createElement('form')
+    const area = document.createElement('textarea')
+    form.append(area)
+    let sent = 0
+    form.requestSubmit = () => {
+      sent += 1
+    }
+    const press = (more: Record<string, unknown>) => {
+      const event = held({ key: 'Enter', currentTarget: area, ...more })
+      ;(k.api().getAddInputProps(k.where('todo')) as Part).onKeyDown(event)
+      return event.defaultPrevented
+    }
+    expect(press({ shiftKey: true })).toBe(false)
+    expect(press({ isComposing: true })).toBe(false)
+    // Safari ends the typing of a word with an Enter that is no longer composing, but says 229.
+    expect(press({ keyCode: 229 })).toBe(false)
+    expect(press({})).toBe(true)
+    expect(sent).toBe(1)
+  })
+
+  it('says the card was not added when `onAdd` throws, and keeps the name', () => {
+    const k = withForm({
+      onAdd: () => {
+        throw new Error('no')
+      },
+    })
+    const { form, field } = k.open('todo')
+    field.value = 'Echo'
+    expect(() => k.submit('todo', form)).toThrow('no')
+    expect(field.value).toBe('Echo')
+    expect(k.store.announcement).toBe(
+      'The card was not added to To do. Its name is still in the field.',
+    )
+    form.remove()
   })
 })

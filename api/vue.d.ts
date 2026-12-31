@@ -1587,6 +1587,30 @@ type ItemValue = string | number;
 
 const Kanban: <Column extends KanbanColumnData, Card extends KanbanCardData, Lane extends KanbanLaneData = KanbanLaneData>(props: KanbanProps<Column, Card, Lane>) => GenericResult<KanbanProps<Column, Card, Lane>, KanbanSlots<Card>>
 
+const KanbanAdd: PartComponent<"div">
+
+const KanbanAddCancel: PartComponent<"button">
+
+type KanbanAddCancelProps = PartProps<"button">;
+
+const KanbanAddForm: PartComponent<"form">
+
+type KanbanAddFormProps = PartProps<"form">;
+
+const KanbanAddInput: PartComponent<"input">
+
+type KanbanAddInputProps = PartProps<"input">;
+
+type KanbanAddProps = PartProps<"div">;
+
+const KanbanAddSubmit: PartComponent<"button">
+
+type KanbanAddSubmitProps = PartProps<"button">;
+
+const KanbanAddTrigger: PartComponent<"button">
+
+type KanbanAddTriggerProps = PartProps<"button">;
+
 interface KanbanApi<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData, Lane extends KanbanLaneData = KanbanLaneData, Props = Attrs> {
     columns: KanbanColumnView<Column, Card>[];
     lanes: KanbanLaneView<Column, Card, Lane>[];
@@ -1610,6 +1634,8 @@ interface KanbanApi<Column extends KanbanColumnData = KanbanColumnData, Card ext
     setSelected(values: Card["value"][]): void;
     settle(): void;
     cardList(props: KanbanCardListProps<Column, Lane>): KanbanCardList<Card>;
+    canAdd(props: KanbanAddProps<Column, Lane>): boolean;
+    isAdding(props: KanbanAddProps<Column, Lane>): boolean;
     getRootProps(): Props;
     getLabelProps(): Props;
     getContentProps(): Props;
@@ -1631,6 +1657,12 @@ interface KanbanApi<Column extends KanbanColumnData = KanbanColumnData, Card ext
     getCellContentProps(props: KanbanCellProps<Column, Lane>): Props;
     getCardProps(props: KanbanCardProps<Card>): Props;
     getCardHandleProps(props: KanbanCardProps<Card>): Props;
+    getAddProps(props: KanbanAddProps<Column, Lane>): Props;
+    getAddTriggerProps(props: KanbanAddProps<Column, Lane>): Props;
+    getAddFormProps(props: KanbanAddProps<Column, Lane>): Props;
+    getAddInputProps(props: KanbanAddProps<Column, Lane>): Props;
+    getAddSubmitProps(props: KanbanAddProps<Column, Lane>): Props;
+    getAddCancelProps(props: KanbanAddProps<Column, Lane>): Props;
     getInstructionsProps(): Props;
     getStatusProps(): Props;
     getOverlayProps(): Props;
@@ -1784,6 +1816,12 @@ interface KanbanLaneView<Column extends KanbanColumnData = KanbanColumnData, Car
 
 type KanbanMove<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> = KanbanCardMove<Card> | KanbanCardsMove<Card> | KanbanColumnMove<Column>;
 
+interface KanbanNewCard<Column extends KanbanColumnData = KanbanColumnData, Lane extends KanbanLaneData = KanbanLaneData> {
+    text: string;
+    column: Column["value"];
+    lane?: Lane["value"] | undefined;
+}
+
 interface KanbanOptions<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData, Lane extends KanbanLaneData = KanbanLaneData> {
     columns: readonly Column[];
     cards: readonly Card[];
@@ -1793,6 +1831,7 @@ interface KanbanOptions<Column extends KanbanColumnData = KanbanColumnData, Card
     disabled?: boolean | undefined;
     canMove?: ((move: KanbanCardMove<Card> | KanbanColumnMove<Column>) => boolean) | undefined;
     onMove?: ((move: KanbanMove<Column, Card>) => unknown) | undefined;
+    onAdd?: ((card: KanbanNewCard<Column, Lane>) => unknown) | undefined;
     collapsed?: Column["value"][] | undefined;
     defaultCollapsed?: Column["value"][] | undefined;
     collapsedLanes?: Lane["value"][] | undefined;
@@ -3484,6 +3523,14 @@ interface Texts {
         columnDropped: (label: string, index: number, count: number) => string;
         columnCanceled: (label: string, index: number, count: number) => string;
         columnFailed: (label: string, index: number, count: number) => string;
+        addCard: string;
+        addCardTo: (column: string, lane?: string, full?: boolean) => string;
+        newCard: (column: string, lane?: string) => string;
+        addCardSubmit: string;
+        addCardCancel: string;
+        cardAdded: (label: string, column: string, lane?: string) => string;
+        cardNotAdded: (column: string, lane?: string, kept?: boolean) => string;
+        columnFull: (column: string) => string;
     };
     cascadeSelect: {
         placeholder: string;

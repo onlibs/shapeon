@@ -120,6 +120,18 @@ export type KanbanMove<
   Card extends KanbanCardData = KanbanCardData,
 > = KanbanCardMove<Card> | KanbanCardsMove<Card> | KanbanColumnMove<Column>
 
+/** A new card from the form under a column: its name, and where it goes. */
+export interface KanbanNewCard<
+  Column extends KanbanColumnData = KanbanColumnData,
+  Lane extends KanbanLaneData = KanbanLaneData,
+> {
+  /** What was typed, without the spaces around it: never empty. */
+  text: string
+  column: Column['value']
+  /** With `lanes`: the lane whose part of the column it goes in. */
+  lane?: Lane['value'] | undefined
+}
+
 /** What `onValueChange` tells besides the board: the columns with their cards, and the move. */
 export interface KanbanChange<
   Column extends KanbanColumnData = KanbanColumnData,
@@ -164,6 +176,14 @@ export interface KanbanOptions<
    * back where it was, and says so; until it settles, the card or the column cannot be moved.
    */
   onMove?: ((move: KanbanMove<Column, Card>) => unknown) | undefined
+  /**
+   * Gives each column, or each lane's part of it, a form for a new card under its cards, and is
+   * called with the name typed there and the place. The app adds the card to `cards`, with that
+   * `column` and `lane`: a card that `value` does not place comes last in its column. A promise
+   * it gives back keeps the form waiting; one that fails keeps the name in the field, and says
+   * so. A column at its `limit` takes no new card.
+   */
+  onAdd?: ((card: KanbanNewCard<Column, Lane>) => unknown) | undefined
   /** The columns whose cards are hidden, by value. */
   collapsed?: Column['value'][] | undefined
   /** The columns whose cards are hidden at first, when `collapsed` is not set. */
@@ -200,6 +220,7 @@ export const kanbanOptionKeys: Record<keyof KanbanOptions, true> = {
   disabled: true,
   canMove: true,
   onMove: true,
+  onAdd: true,
   collapsed: true,
   defaultCollapsed: true,
   collapsedLanes: true,
@@ -248,8 +269,13 @@ export interface KanbanState<
   /** With `multiple`, the picked cards now: the app's, or the board's own. */
   selected?: ItemValue[] | undefined
   drag: KanbanDrag | null
-  /** The cards (`card:` and the key) and columns (`column:`) whose move the app has not answered. */
+  /**
+   * The cards (`card:` and the key) and columns (`column:`) whose move the app has not answered,
+   * and the forms (`add:`) whose new card it has not.
+   */
   pending: readonly string[]
+  /** With `onAdd`: the column, or the lane's part of it, whose form for a new card is open, by its key. */
+  adding?: string | null | undefined
   /** What the board last said to screen readers. */
   announcement: string
   options: KanbanOptions<Column, Card, Lane>
@@ -272,6 +298,8 @@ export interface KanbanActions<
   setSelected?(cards: ItemValue[]): void
   setPending(keys: string[]): void
   announce(text: string): void
+  /** Opens the form for a new card of a column or a lane's part of it, by its key; `null` closes it. */
+  setAdding?(key: string | null): void
 }
 
 /**
@@ -315,6 +343,8 @@ export interface KanbanRuntime {
   anchor?: string | undefined
   /** The card that Ctrl and a click picked or let go: on a Mac, that click also asks for a menu. */
   toggled?: string | undefined
+  /** The element that takes the focus once the board is drawn: a form's field as it opens, its button as it closes. */
+  focusId?: string | undefined
 }
 
 /** A runtime for a new board. */
@@ -663,6 +693,12 @@ export interface KanbanCardListProps<
   lane?: Lane | undefined
 }
 
+/** What a part of the form for a new card needs: its column, and with lanes its lane. */
+export type KanbanAddProps<
+  Column extends KanbanColumnData = KanbanColumnData,
+  Lane extends KanbanLaneData = KanbanLaneData,
+> = KanbanCardListProps<Column, Lane>
+
 /** The cards of a column, or of a lane's part of it, for an adapter to draw. */
 export interface KanbanCardList<Card extends KanbanCardData = KanbanCardData> {
   /** The id of the element the cards are in. */
@@ -741,6 +777,13 @@ export interface KanbanApi<
   settle(): void
   /** The cards of a column, or of a lane's part of it, to draw: all of them, or with `virtual` some. */
   cardList(props: KanbanCardListProps<Column, Lane>): KanbanCardList<Card>
+  /**
+   * With `onAdd`: whether a column, or with lanes a lane's part of it, has a form for a new card
+   * now. It has none while its cards are hidden.
+   */
+  canAdd(props: KanbanAddProps<Column, Lane>): boolean
+  /** Whether its form for a new card is open. */
+  isAdding(props: KanbanAddProps<Column, Lane>): boolean
   getRootProps(): Props
   getLabelProps(): Props
   getContentProps(): Props
@@ -768,6 +811,16 @@ export interface KanbanApi<
   getCellContentProps(props: KanbanCellProps<Column, Lane>): Props
   getCardProps(props: KanbanCardProps<Card>): Props
   getCardHandleProps(props: KanbanCardProps<Card>): Props
+  /** Under the cards of a column, or with lanes of a lane's part of it: the place for a new card. */
+  getAddProps(props: KanbanAddProps<Column, Lane>): Props
+  /** The button that opens the form; off, and saying why, while the column is full. */
+  getAddTriggerProps(props: KanbanAddProps<Column, Lane>): Props
+  /** The form: its field and its buttons. Escape closes it. */
+  getAddFormProps(props: KanbanAddProps<Column, Lane>): Props
+  /** The field of the new card's name: an `<input>`, or a `<textarea>` where Enter adds it too. */
+  getAddInputProps(props: KanbanAddProps<Column, Lane>): Props
+  getAddSubmitProps(props: KanbanAddProps<Column, Lane>): Props
+  getAddCancelProps(props: KanbanAddProps<Column, Lane>): Props
   getInstructionsProps(): Props
   getStatusProps(): Props
   getOverlayProps(): Props
@@ -784,6 +837,7 @@ const cellContentPart = '[data-shapeon~="kanban-cell-content"]'
 const boxPart = `${columnContentPart}, ${cellContentPart}`
 const cardPart = '[data-shapeon~="kanban-card"]'
 const cardHandlePart = '[data-shapeon~="kanban-card-handle"]'
+const addInputPart = '[data-shapeon~="kanban-add-input"]'
 /** The board's own buttons, where Escape lets the picked cards go. */
 const ownKeys = [
   cardHandlePart,
@@ -1805,9 +1859,115 @@ export function connectKanban<
       all.filter((one) => keys.has(keyOf(one))).map((one) => one.value)
     if (lane) act.setCollapsedLanes(values(list.lanes ?? []))
     else act.setCollapsed(values(list.columns))
+    // The form under the cards it hides closes with them.
+    const open = hide && list.cells.find((view) => cellKey(view) === latest.adding)
+    const of = open && (lane ? open.lane : open.column)
+    if (of && keyOf(of) === keyOf(item)) act.setAdding?.(null)
   }
 
   const isFull = (column: Column) => full(grid, keyOf(column))
+
+  // The form for a new card: under a column, or with lanes under a lane's part of it.
+  const addKey = (column: Column, lane: Lane | undefined) =>
+    lane ? JSON.stringify([keyOf(lane), keyOf(column)]) : keyOf(column)
+  const addId = (column: Column, lane: Lane | undefined, name: string) =>
+    lane ? `${cellId(lane, column)}-add-${name}` : columnId(column, `add-${name}`)
+  /** The part of the board a form is for; none for a column without its lane on a board with lanes. */
+  const addView = (list: Board, column: Column, lane: Lane | undefined) =>
+    list.cells.find((view) => cellKey(view) === addKey(column, lane))
+  /** Whether a part has a form now: with `onAdd`, while its cards are shown. */
+  const addable = (latest: KanbanState<Column, Card, Lane>, view: View | undefined) =>
+    !!latest.options.onAdd && !!view && !closed(latest, view)
+  /** Whether a part takes no new card at all: the board, its column or its lane is off. */
+  const addOff = (latest: KanbanState<Column, Card, Lane>, view: View) =>
+    !!latest.options.disabled || !!view.column.disabled || !!view.lane?.disabled
+  const isAdding = (column: Column, lane: Lane | undefined) =>
+    addable(state, addView(grid, column, lane)) && state.adding === addKey(column, lane)
+  const openAdd = (column: Column, lane: Lane | undefined) => {
+    const { state: latest, actions: act, grid: list } = now()
+    const view = addView(list, column, lane)
+    if (!view || !addable(latest, view) || addOff(latest, view)) return
+    if (full(list, keyOf(view.column))) {
+      say(words.columnFull(view.column.label))
+      return
+    }
+    const field = addId(column, lane, 'input')
+    if (latest.adding === addKey(column, lane)) {
+      document.getElementById(field)?.focus()
+      return
+    }
+    runtime.focusId = field
+    act.setAdding?.(addKey(column, lane))
+  }
+  const closeAdd = (column: Column, lane: Lane | undefined) => {
+    const { state: latest, actions: act } = now()
+    if (latest.adding !== addKey(column, lane)) return
+    runtime.focusId = addId(column, lane, 'trigger')
+    act.setAdding?.(null)
+  }
+  /** Gives the app the name typed in a form, checked against the board as it is now. */
+  const submitAdd = (
+    column: Column,
+    lane: Lane | undefined,
+    field: HTMLInputElement | HTMLTextAreaElement | null,
+  ) => {
+    const { state: latest, grid: list } = now()
+    const onAdd = latest.options.onAdd
+    const view = addView(list, column, lane)
+    const key = `add:${addKey(column, lane)}`
+    // One card at a time: a second press while the app has not answered is not a second card.
+    if (!onAdd || !view || !addable(latest, view) || addOff(latest, view) || busy().has(key)) return
+    // Spaces alone are no name: nothing is sent, and the field keeps the focus.
+    const text = (field?.value ?? '').trim()
+    if (!text) {
+      field?.focus()
+      return
+    }
+    if (full(list, keyOf(view.column))) {
+      say(words.columnFull(view.column.label))
+      return
+    }
+    const added = () => {
+      // Emptied for the next card, unless it has other words by now.
+      if (field && field.value.trim() === text) field.value = ''
+      say(words.cardAdded(text, view.column.label, view.lane?.label))
+    }
+    // The name is said to stay only while its field is on the page: the form may have closed.
+    const failed = () =>
+      say(words.cardNotAdded(view.column.label, view.lane?.label, !!field?.isConnected))
+    let answer: unknown
+    try {
+      answer = onAdd({
+        text,
+        column: view.column.value,
+        ...(view.lane && { lane: view.lane.value }),
+      })
+    } catch (error) {
+      failed()
+      throw error
+    }
+    if (!isThenable(answer)) {
+      added()
+      return
+    }
+    const waiting = busy()
+    waiting.add(key)
+    now().actions.setPending([...waiting])
+    const done = () => {
+      waiting.delete(key)
+      now().actions.setPending([...waiting])
+    }
+    answer.then(
+      () => {
+        done()
+        added()
+      },
+      () => {
+        done()
+        failed()
+      },
+    )
+  }
 
   /** The card of this board that has the focus, by its key. */
   const focusedCard = () => {
@@ -1881,7 +2041,13 @@ export function connectKanban<
         keep: keepIn(list),
       }
     },
+    canAdd: ({ column, lane }) => addable(state, addView(grid, column, lane)),
+    isAdding: ({ column, lane }) => isAdding(column, lane),
     settle() {
+      // A form that opened gives its field the focus; one that closed, its button.
+      const focusId = runtime.focusId
+      runtime.focusId = undefined
+      if (focusId !== undefined) document.getElementById(focusId)?.focus()
       const current = runtime.drag
       const { grid: latest } = now()
       // The places the drag was measured on are gone: it is called off, and things slide and the
@@ -2148,6 +2314,91 @@ export function connectKanban<
         },
       })
     },
+    getAddProps: ({ column, lane }) =>
+      part('add', {
+        hidden: !addable(state, addView(grid, column, lane)),
+        'data-open': flag(isAdding(column, lane)),
+      }),
+    getAddTriggerProps: ({ column, lane }) => {
+      const view = addView(grid, column, lane)
+      const off = !view || addOff(state, view)
+      const filled = !!view && isFull(view.column)
+      const open = isAdding(column, lane)
+      return part('add-trigger', {
+        type: 'button',
+        id: addId(column, lane, 'trigger'),
+        'aria-label': words.addCardTo(
+          (view?.column ?? column).label,
+          (view?.lane ?? lane)?.label,
+          filled,
+        ),
+        'aria-expanded': open ? 'true' : 'false',
+        'aria-controls': open ? addId(column, lane, 'form') : undefined,
+        // A full column says why it takes no card: the button keeps the focus, and does nothing.
+        'aria-disabled': filled && !off ? 'true' : undefined,
+        disabled: off,
+        'data-disabled': flag(off || filled),
+        onClick(event: MouseEvent) {
+          if (!event.defaultPrevented) openAdd(column, lane)
+        },
+      })
+    },
+    getAddFormProps: ({ column, lane }) =>
+      part('add-form', {
+        id: addId(column, lane, 'form'),
+        'data-pending': flag(waiting.has(`add:${addKey(column, lane)}`)),
+        onSubmit(event: Event) {
+          // The page goes nowhere, whatever the app's own handler did.
+          const stopped = event.defaultPrevented
+          event.preventDefault()
+          if (stopped) return
+          const form = event.currentTarget as HTMLFormElement
+          const field = [
+            ...form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(addInputPart),
+          ].find((one) => one.form === form)
+          submitAdd(column, lane, field ?? null)
+        },
+        onKeyDown(event: KeyboardEvent & { nativeEvent?: { isComposing?: boolean } }) {
+          // Escape that ends the typing of a word is the input method's.
+          if (event.key !== 'Escape' || event.defaultPrevented) return
+          if ((event.nativeEvent ?? event).isComposing) return
+          event.preventDefault()
+          event.stopPropagation()
+          closeAdd(column, lane)
+        },
+      }),
+    getAddInputProps: ({ column, lane }) => {
+      const view = addView(grid, column, lane)
+      return part('add-input', {
+        id: addId(column, lane, 'input'),
+        'aria-label': words.newCard((view?.column ?? column).label, (view?.lane ?? lane)?.label),
+        autoComplete: 'off',
+        // Waiting for the app, the name stays as it was sent; the field keeps the focus.
+        readOnly: waiting.has(`add:${addKey(column, lane)}`),
+        onKeyDown(event: KeyboardEvent & { nativeEvent?: { isComposing?: boolean } }) {
+          // In a text area Enter adds the card too, as it does in a field; Shift and Enter is a new line.
+          const field = event.currentTarget as HTMLTextAreaElement
+          if (event.key !== 'Enter' || event.shiftKey || event.defaultPrevented) return
+          // Safari ends the typing of a word with an Enter that is not composing, but has 229.
+          if (field.tagName !== 'TEXTAREA' || (event.nativeEvent ?? event).isComposing) return
+          if (event.keyCode === 229) return
+          event.preventDefault()
+          field.form?.requestSubmit()
+        },
+      })
+    },
+    getAddSubmitProps: ({ column, lane }) =>
+      part('add-submit', {
+        type: 'submit',
+        'aria-disabled': waiting.has(`add:${addKey(column, lane)}`) ? 'true' : undefined,
+      }),
+    getAddCancelProps: ({ column, lane }) =>
+      part('add-cancel', {
+        type: 'button',
+        onClick(event: MouseEvent) {
+          if (!event.defaultPrevented) closeAdd(column, lane)
+        },
+      }),
     getInstructionsProps: () => part('instructions', { id: ids.instructions, hidden: true }),
     getStatusProps: () =>
       part('status', {

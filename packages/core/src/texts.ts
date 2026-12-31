@@ -279,6 +279,24 @@ export interface Texts {
     columnDropped: (label: string, index: number, count: number) => string
     columnCanceled: (label: string, index: number, count: number) => string
     columnFailed: (label: string, index: number, count: number) => string
+    /** The text of the button that opens the form for a new card. */
+    addCard: string
+    /**
+     * The name of that button: "Add a card to To do"; `lane` with lanes, and `full` while the
+     * column has as many cards as its limit.
+     */
+    addCardTo: (column: string, lane?: string, full?: boolean) => string
+    /** The name of the field of the new card's name. */
+    newCard: (column: string, lane?: string) => string
+    /** The button that adds the card, and the one that closes the form. */
+    addCardSubmit: string
+    addCardCancel: string
+    /** Said once the app has the new card: its name and where it went. */
+    cardAdded: (label: string, column: string, lane?: string) => string
+    /** Said when the app turned the new card down; `kept` while its name is still in the field. */
+    cardNotAdded: (column: string, lane?: string, kept?: boolean) => string
+    /** Said when a card is to be added to a column at its limit. */
+    columnFull: (column: string) => string
   }
   cascadeSelect: {
     /** Shown while nothing is chosen. */
@@ -572,6 +590,17 @@ export const en: Texts = {
       `Move cancelled. Column ${label} is back at position ${index + 1} of ${count}.`,
     columnFailed: (label, index, count) =>
       `The move did not go through. Column ${label} is back at position ${index + 1} of ${count}.`,
+    addCard: 'Add a card',
+    addCardTo: (column, lane, full) =>
+      `Add a card to ${column}${lane === undefined ? '' : `, lane ${lane}`}${full ? ': the column is full' : ''}`,
+    newCard: (column, lane) => `New card in ${column}${lane === undefined ? '' : `, lane ${lane}`}`,
+    addCardSubmit: 'Add card',
+    addCardCancel: 'Cancel',
+    cardAdded: (label, column, lane) =>
+      `Added ${label} to ${column}${lane === undefined ? '' : `, lane ${lane}`}.`,
+    cardNotAdded: (column, lane, kept) =>
+      `The card was not added to ${column}${lane === undefined ? '' : `, lane ${lane}`}.${kept ? ' Its name is still in the field.' : ''}`,
+    columnFull: (column) => `${column} is full: it takes no more cards.`,
   },
   cascadeSelect: {
     placeholder: 'Choose',
@@ -787,6 +816,18 @@ export const uz: Texts = {
       `Bekor qilindi. ${label} ustuni yana ${count} tadan ${index + 1}-o‘rinda.`,
     columnFailed: (label, index, count) =>
       `Ko‘chirib bo‘lmadi. ${label} ustuni yana ${count} tadan ${index + 1}-o‘rinda.`,
+    addCard: 'Karta qo‘shish',
+    addCardTo: (column, lane, full) =>
+      `Karta qo‘shish: ${column} ustuni${lane === undefined ? '' : `, ${lane} qatori`}${full ? ' (ustun to‘lgan)' : ''}`,
+    newCard: (column, lane) =>
+      `Yangi karta: ${column} ustuni${lane === undefined ? '' : `, ${lane} qatori`}`,
+    addCardSubmit: 'Qo‘shish',
+    addCardCancel: 'Bekor qilish',
+    cardAdded: (label, column, lane) =>
+      `${label} qo‘shildi: ${column} ustuni${lane === undefined ? '' : `, ${lane} qatori`}.`,
+    cardNotAdded: (column, lane, kept) =>
+      `Karta qo‘shilmadi: ${column} ustuni${lane === undefined ? '' : `, ${lane} qatori`}.${kept ? ' Nomi maydonda qoldi.' : ''}`,
+    columnFull: (column) => `${column} ustuni to‘lgan: unga boshqa karta qo‘shib bo‘lmaydi.`,
   },
   cascadeSelect: {
     placeholder: 'Tanlang',
@@ -1028,6 +1069,18 @@ export const ru: Texts = {
       `Перемещение отменено. Колонка «${label}» снова на позиции ${index + 1} из ${count}.`,
     columnFailed: (label, index, count) =>
       `Не удалось переместить. Колонка «${label}» снова на позиции ${index + 1} из ${count}.`,
+    addCard: 'Добавить карточку',
+    addCardTo: (column, lane, full) =>
+      `Добавить карточку в колонку «${column}»${lane === undefined ? '' : ` (дорожка «${lane}»)`}${full ? ': колонка заполнена' : ''}`,
+    newCard: (column, lane) =>
+      `Новая карточка в колонке «${column}»${lane === undefined ? '' : ` (дорожка «${lane}»)`}`,
+    addCardSubmit: 'Добавить',
+    addCardCancel: 'Отмена',
+    cardAdded: (label, column, lane) =>
+      `Карточка «${label}» добавлена в колонку «${column}»${lane === undefined ? '' : ` (дорожка «${lane}»)`}.`,
+    cardNotAdded: (column, lane, kept) =>
+      `Не удалось добавить карточку в колонку «${column}»${lane === undefined ? '' : ` (дорожка «${lane}»)`}.${kept ? ' Название осталось в поле.' : ''}`,
+    columnFull: (column) => `Колонка «${column}» заполнена: в неё нельзя добавить карточки.`,
   },
   cascadeSelect: {
     placeholder: 'Выберите',
