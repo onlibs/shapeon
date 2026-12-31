@@ -71,6 +71,14 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2026-12-31: WebKit in CI, the infinite carousel read as standing between two slides
+
+- **Where:** `carousels.spec.ts:99` "carousel: infinite › next goes round from the same side…", `vue-webkit`, shard 7/8 of the second sharded CI run (pull request 146). It passed on the retry: marked flaky. Copies, with the trace, in `.shapeon-failures/2026-12-31-ci146-carousel/`.
+- **Seen:** the slides it landed on were `['none', 'Slide 5', 'Slide 2', 'Slide 4', 'Slide 1', 'Slide 3']`, against `'Slide 3'` first.
+- **Status:** Fixed (in the test).
+- **Cause:** `landed()` took a row that had not moved for 150 ms, with snapping on, for a row at rest, and gave `'none'` when no slide lined up with its start. In the trace the first press clicked at 229538 ms and the first reading began at 229783 and gave `'none'` at once. The screencast has a frame at 229902 with the row still at Slide 1 to the eye, then no frame until 230101, 200 ms in the middle of the glide; at 230101 the row stands most of the way to Slide 3, and from there frames come every 20 ms to the end. WebKit drew nothing for 200 ms on the busy runner, and a smooth scroll moves only with the frames, so the row stood still between two slides for longer than the 150 ms the reading waits. The next five presses landed where they should.
+- **Fix:** a snapping row comes to rest on a slide, so a still row between two now reads `'between'`, and the wait reads again, as for `'moving'`. A row that really stops between slides still fails, after 8 s, as `'between'`. Locally: the carousel spec on every project (96 of 96), and the infinite tests five times on both WebKit projects (60 of 60).
+
 ### 2026-12-31: WebKit in CI, the tooltip was open at the check for "not yet"
 
 - **Where:** `popups.spec.ts:188` "a tooltip under the pointer", `vue-webkit`, shard 8/8 of the first sharded CI run (pull request 146). It passed on the retry: the run was green, the test was marked flaky. Copies, with the trace, in `.shapeon-failures/2026-12-31-ci146-tooltip/`.
