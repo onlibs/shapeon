@@ -47,6 +47,7 @@ jobs:
         run: pnpm --filter docs build
 
       - name: Publish to onlibs/shapeon-docs
+        id: publish
         env:
           DEPLOY_KEY: ${{ secrets.DOCS_DEPLOY_KEY }}
           SOURCE: ${{ github.sha }}
@@ -73,3 +74,49 @@ jobs:
           fi
           git commit -q -m "Docs from onlibs/shapeon@${SOURCE::7}"
           git push -q origin HEAD:main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      # IndexNow tells Bing, Yandex and the other engines that take it about every page at once,
+      # instead of waiting for their crawl. Its key is public by design (the file at the root of
+      # the site): it only proves that the list comes from this site. A failure here is a
+      # warning: the site is already out.
+      - name: Tell search engines (IndexNow)
+        if: steps.publish.outputs.changed == 'true'
+        env:
+          KEY: 8d1fdbf74803cb1b77afcf2d30509731
+          SITE: https://shapeon.onlibs.dev
+        run: |
+          dist=docs/.vitepress/dist
+          test "$(cat "$dist/$KEY.txt")" = "$KEY"
+          # Pages serves the new site a minute or so after the push: wait until it does, so the
+          # engines read the new pages, not the old ones. The sitemap changes with a page's date,
+          # the home page with any change of the styles or scripts (their names carry a hash).
+          served() {
+            curl -fsS --connect-timeout 10 --max-time 30 "$SITE/$1?try=$attempt" 2>/dev/null |
+              cmp -s - "$dist/${2:-$1}"
+          }
+          for attempt in $(seq 1 32); do
+            served sitemap.xml && served "" index.html && break
+            if [ "$attempt" = 32 ]; then
+              echo "::warning::The new site was not served after 8 minutes: IndexNow was not told."
+              exit 0
+            fi
+            sleep 15
+          done
+          { grep -o '<loc>[^<]*</loc>' "$dist/sitemap.xml" || true; } | sed 's/<[^>]*>//g' |
+            jq -R . | jq -s --arg host "${SITE#https://}" --arg key "$KEY" \
+              --arg loc "$SITE/$KEY.txt" '{host: $host, key: $key, keyLocation: $loc, urlList: .}' \
+              > "$RUNNER_TEMP/indexnow.json"
+          pages=$(jq '.urlList | length' "$RUNNER_TEMP/indexnow.json")
+          if [ "$pages" = 0 ]; then
+            echo "::warning::The sitemap lists no pages: IndexNow was not told."
+            exit 0
+          fi
+          code=$(curl -sS --connect-timeout 10 --max-time 60 -o /dev/null -w '%{http_code}' -X POST \
+            -H 'Content-Type: application/json; charset=utf-8' \
+            --data @"$RUNNER_TEMP/indexnow.json" https://api.indexnow.org/indexnow) || code=000
+          echo "IndexNow: $pages pages, HTTP $code"
+          case "$code" in
+            200 | 202) ;;
+            *) echo "::warning::IndexNow answered HTTP $code." ;;
+          esac
