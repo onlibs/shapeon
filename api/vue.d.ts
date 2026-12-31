@@ -1594,6 +1594,7 @@ interface KanbanApi<Column extends KanbanColumnData = KanbanColumnData, Card ext
     dragging: KanbanDragging<Column, Card> | null;
     collapsed: Column["value"][];
     collapsedLanes: Lane["value"][];
+    virtual: VirtualListOptions | undefined;
     instructions: string;
     announcement: string;
     isCollapsed(column: Column): boolean;
@@ -1605,6 +1606,7 @@ interface KanbanApi<Column extends KanbanColumnData = KanbanColumnData, Card ext
     setCollapsed(column: Column, collapsed: boolean): void;
     setLaneCollapsed(lane: Lane, collapsed: boolean): void;
     settle(): void;
+    cardList(props: KanbanCardListProps<Column, Lane>): KanbanCardList<Card>;
     getRootProps(): Props;
     getLabelProps(): Props;
     getContentProps(): Props;
@@ -1792,6 +1794,7 @@ interface KanbanOptions<Column extends KanbanColumnData = KanbanColumnData, Card
     defaultCollapsed?: Column["value"][] | undefined;
     collapsedLanes?: Lane["value"][] | undefined;
     defaultCollapsedLanes?: Lane["value"][] | undefined;
+    virtual?: VirtualListOption;
 }
 
 interface KanbanPlace {

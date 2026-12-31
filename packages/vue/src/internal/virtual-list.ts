@@ -13,7 +13,8 @@ const same = (a: ListBox, b: ListBox) =>
 /**
  * The items of an open list to draw: with `virtual`, those in view and a few around them, with
  * empty space for the rest; `undefined` without it, when every item is drawn. The list is found
- * by its id and read on scroll and on resize.
+ * by its id and read on scroll and on resize. `items` finds the items of a list that are not
+ * options; they carry `aria-posinset`.
  */
 export function useVirtualList(
   settings: () => VirtualListOptions | undefined,
@@ -21,10 +22,11 @@ export function useVirtualList(
   contentId: () => string,
   count: () => number,
   keep: () => number | undefined,
+  items?: string,
 ): ComputedRef<VirtualItem[] | undefined> {
   const box = ref<ListBox>({ offset: 0, viewport: 0, size: undefined })
   const read = (list: HTMLElement) => {
-    const next = measureList(list)
+    const next = measureList(list, items)
     if (!same(box.value, next)) box.value = next
   }
   let stop: (() => void) | undefined

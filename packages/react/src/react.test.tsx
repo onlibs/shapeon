@@ -3111,6 +3111,41 @@ it('kanban: lanes on the server, and a card moved on to the next lane with the k
   expect(error).not.toHaveBeenCalled()
 })
 
+it('kanban: virtual draws the cards in view and space for the rest, on the server too', async () => {
+  const many = Array.from({ length: 200 }, (_, at) => ({
+    value: `m${at}`,
+    label: `Card ${at}`,
+    column: 'todo',
+  }))
+  const long = (
+    <Kanban
+      label="Long"
+      columns={stages}
+      cards={many}
+      virtual
+      renderCard={(card) => <b>{card.label}</b>}
+    />
+  )
+  const html = renderToString(long)
+  const drawn = html.match(/data-shapeon="kanban-card"/g)?.length ?? 0
+  expect(drawn).toBeGreaterThan(5)
+  expect(drawn).toBeLessThan(60)
+  expect(html).toContain('aria-setsize="200"')
+  expect(html).toMatch(/aria-hidden="true" data-shapeon="kanban-space" style="height:\d+px/)
+  expect(html).toContain('<b>Card 0</b>')
+  await render(long)
+  const list = find('[data-shapeon~="kanban-column-content"]')
+  expect(list.hasAttribute('data-virtual')).toBe(true)
+  expect(list.querySelectorAll('[data-shapeon~="kanban-card"]').length).toBe(drawn)
+  expect(list.lastElementChild?.getAttribute('data-shapeon')).toBe('kanban-space')
+  // Cards whose values read like the keys of the spaces: the last one drawn and the space after it
+  // stay two things.
+  const odd = many.map((one, at) => ({ ...one, value: `space-${at + 1}` }))
+  await render(<Kanban label="Long" columns={stages} cards={odd} virtual />)
+  expect(find('[data-value="space-1"]').textContent).toBe('Card 0')
+  expect(error).not.toHaveBeenCalled()
+})
+
 let ownBoard:
   | ReturnType<typeof useKanban<(typeof stages)[number], (typeof tasks)[number]>>
   | undefined

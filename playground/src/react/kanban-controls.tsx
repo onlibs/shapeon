@@ -31,6 +31,20 @@ const teamTasks = [
   { value: 'p', label: 'Papa', column: 'done', lane: 'bob' },
 ]
 
+// A long column, drawn in part.
+const backlogColumns = [
+  { value: 'backlog', label: 'Backlog' },
+  { value: 'next', label: 'Next' },
+]
+const backlogTasks = [
+  ...Array.from({ length: 1000 }, (_, at) => ({
+    value: `t${at + 1}`,
+    label: `Task ${at + 1}`,
+    column: 'backlog',
+  })),
+  { value: 'n1', label: 'Next one', column: 'next' },
+]
+
 /** A place as the state output shows it: `todo:0`, or with a lane `ann/todo:0`. */
 const shortPlace = (place: KanbanPlace) =>
   `${place.lane === undefined ? '' : `${place.lane}/`}${place.column}:${place.index}`
@@ -70,6 +84,29 @@ function TeamBoard() {
       />
       <output data-testid="team-state">
         {JSON.stringify({ board: shortBoard(board), move: shortMove(move), collapsed })}
+      </output>
+    </>
+  )
+}
+
+/** A board whose columns draw only the cards in view. */
+function BacklogBoard() {
+  const [sizes, setSizes] = useState<number[]>([])
+  const [move, setMove] = useState<KanbanMove | null>(null)
+  return (
+    <>
+      <Kanban
+        label="Backlog board"
+        columns={backlogColumns}
+        cards={backlogTasks}
+        virtual
+        onValueChange={(next, details) => {
+          setSizes(next.map((part) => part.cards.length))
+          setMove(details.move)
+        }}
+      />
+      <output data-testid="backlog-state">
+        {JSON.stringify({ sizes, move: shortMove(move) })}
       </output>
     </>
   )
@@ -119,6 +156,7 @@ export function Boards() {
       </output>
       <Kanban label="Locked board" columns={stages} cards={tasks} disabled />
       <TeamBoard />
+      <BacklogBoard />
     </section>
   )
 }

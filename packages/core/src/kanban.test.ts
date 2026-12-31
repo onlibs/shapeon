@@ -456,6 +456,69 @@ const laneCards: KanbanCardData<string>[] = [
   { value: 'e', label: 'Echo', column: 'todo', lane: 'design' },
 ]
 
+describe('connectKanban drawn in part', () => {
+  it('says where each card is only with virtual, and gives each list with its id', () => {
+    const plainBoard = board()
+    expect(plainBoard.api().virtual).toBeUndefined()
+    const card = plainBoard.api().getCardProps({ card: plainBoard.card('b') })
+    expect(card['aria-posinset']).toBeUndefined()
+    expect(
+      plainBoard.api().getColumnContentProps({ column: plainBoard.column('todo') })['data-virtual'],
+    ).toBeUndefined()
+    const k = board({ virtual: { itemHeight: 40 } })
+    expect(k.api().virtual).toEqual({ itemHeight: 40 })
+    expect(k.api().getCardProps({ card: k.card('b') })).toMatchObject({
+      'aria-posinset': 2,
+      'aria-setsize': 2,
+    })
+    expect(k.api().getColumnContentProps({ column: k.column('todo') })).toMatchObject({
+      'data-virtual': '',
+      style: { maxBlockSize: 'var(--shapeon-kanban-height, 32rem)', overflowY: 'auto' },
+    })
+    expect(
+      plainBoard.api().getColumnContentProps({ column: plainBoard.column('todo') }).style,
+    ).toBeUndefined()
+    const list = k.api().cardList({ column: k.column('todo') })
+    expect(list.id).toBe('k-column-todo-content')
+    expect(list.cards.map((one) => one.value)).toEqual(['a', 'b'])
+    expect(list.keep).toBeUndefined()
+  })
+
+  it('keeps the card being moved, where it is shown, and gives a lane its part', () => {
+    const k = board({ virtual: true })
+    k.pressCard('a', ' ')
+    k.pressCard('a', 'ArrowRight')
+    const doing = k.api().cardList({ column: k.column('doing') })
+    expect(doing.cards.map((one) => one.value)).toEqual(['a', 'c'])
+    expect(doing.keep).toBe(0)
+    k.pressCard('a', 'ArrowDown')
+    expect(k.api().cardList({ column: k.column('doing') }).keep).toBe(1)
+    expect(k.api().cardList({ column: k.column('todo') }).keep).toBeUndefined()
+    // Without virtual, nothing is kept: every card is drawn.
+    const plainBoard = board()
+    plainBoard.pressCard('a', ' ')
+    expect(plainBoard.api().cardList({ column: plainBoard.column('todo') }).keep).toBeUndefined()
+    const teams: KanbanLaneData<string>[] = [
+      { value: 'ux', label: 'UX' },
+      { value: 'api', label: 'API' },
+    ]
+    const laned = board({
+      virtual: true,
+      lanes: teams,
+      cards: [
+        { value: 'a', label: 'Alpha', column: 'todo', lane: 'ux' },
+        { value: 'b', label: 'Bravo', column: 'todo', lane: 'api' },
+      ],
+    })
+    const part = laned.api().cardList({ column: laned.column('todo'), lane: laned.lane('api') })
+    expect(part.id).toBe('k-cell-api.todo')
+    expect(part.cards.map((one) => one.value)).toEqual(['b'])
+    expect(
+      laned.api().getCellContentProps({ column: laned.column('todo'), lane: laned.lane('api') }),
+    ).toMatchObject({ 'data-virtual': '' })
+  })
+})
+
 describe('kanbanLanes', () => {
   const values = (list: ReturnType<typeof kanbanLanes>) =>
     list.map(({ lane, columns }) => [

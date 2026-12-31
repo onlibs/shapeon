@@ -26,6 +26,7 @@ import {
 } from './drag'
 import { checkItems, type ItemData, type ItemValue, keyOf } from './items'
 import type { Texts } from './texts'
+import { type VirtualListOption, type VirtualListOptions, virtualListOf } from './virtual'
 
 /** A column of the board. */
 export interface KanbanColumnData<Value extends ItemValue = ItemValue> extends ItemData<Value> {
@@ -154,6 +155,12 @@ export interface KanbanOptions<
   collapsedLanes?: Lane['value'][] | undefined
   /** The lanes whose cards are hidden at first, when `collapsedLanes` is not set. */
   defaultCollapsedLanes?: Lane['value'][] | undefined
+  /**
+   * For columns of many cards: each column, or each lane's part of it, draws only the cards in
+   * view and a few around them. All cards are then one height, measured from the first ones drawn
+   * (`itemHeight` until then).
+   */
+  virtual?: VirtualListOption
 }
 
 /** The options of a board, for an adapter to tell them from attributes. */
@@ -170,6 +177,7 @@ export const kanbanOptionKeys: Record<keyof KanbanOptions, true> = {
   defaultCollapsed: true,
   collapsedLanes: true,
   defaultCollapsedLanes: true,
+  virtual: true,
 }
 
 /**
@@ -575,6 +583,32 @@ export interface KanbanCellProps<
   column: Column
 }
 
+/** What a list of cards needs: its column, and with lanes its lane. */
+export interface KanbanCardListProps<
+  Column extends KanbanColumnData = KanbanColumnData,
+  Lane extends KanbanLaneData = KanbanLaneData,
+> {
+  column: Column
+  /** With lanes, the lane: the list is then that lane's part of the column. */
+  lane?: Lane | undefined
+}
+
+/** The cards of a column, or of a lane's part of it, for an adapter to draw. */
+export interface KanbanCardList<Card extends KanbanCardData = KanbanCardData> {
+  /** The id of the element the cards are in. */
+  id: string
+  /** The cards, as they are shown. */
+  cards: Card[]
+  /**
+   * With `virtual`, the place of the card to draw wherever it is, so that it keeps the focus: the
+   * one being moved, else the one with the focus.
+   */
+  keep: number | undefined
+}
+
+/** The cards in a list of cards, for a virtual list to measure: each carries `aria-posinset`. */
+export const kanbanCardItems = ':scope > [data-shapeon~="kanban-card"][aria-posinset]'
+
 /** The card or the column being dragged. */
 export type KanbanDragging<
   Column extends KanbanColumnData = KanbanColumnData,
@@ -605,6 +639,8 @@ export interface KanbanApi<
   collapsed: Column['value'][]
   /** The values of the collapsed lanes. */
   collapsedLanes: Lane['value'][]
+  /** The settings of `virtual`, or `undefined` when every card is drawn. */
+  virtual: VirtualListOptions | undefined
   /** The words of the instructions part: how to move a card or a column with the keys. */
   instructions: string
   /** The words of the status part: what the board last said. */
@@ -627,6 +663,8 @@ export interface KanbanApi<
   setLaneCollapsed(lane: Lane, collapsed: boolean): void
   /** For the adapter, after the board is drawn: slides things into place and keeps the focus. */
   settle(): void
+  /** The cards of a column, or of a lane's part of it, to draw: all of them, or with `virtual` some. */
+  cardList(props: KanbanCardListProps<Column, Lane>): KanbanCardList<Card>
   getRootProps(): Props
   getLabelProps(): Props
   getContentProps(): Props
@@ -660,6 +698,7 @@ export interface KanbanApi<
 }
 
 const contentPart = '[data-shapeon~="kanban-content"]'
+const rootPart = '[data-shapeon~="kanban-root"]'
 const columnPart = '[data-shapeon~="kanban-column"]'
 const columnContentPart = '[data-shapeon~="kanban-column-content"]'
 const columnHandlePart = '[data-shapeon~="kanban-column-handle"]'
@@ -745,6 +784,12 @@ export function connectKanban<
   const folded = new Set(listOf(state.collapsed).map(String))
   const foldedLanes = new Set(listOf(state.collapsedLanes).map(String))
   const waiting = new Set(state.pending)
+  const virtual = virtualListOf(options.virtual)
+  // A list drawn in part scrolls on its own: without a height it would be as tall as all its cards,
+  // and the page would scroll past the space where none are drawn.
+  const scrolls = virtual && {
+    style: { maxBlockSize: 'var(--shapeon-kanban-height, 32rem)', overflowY: 'auto' },
+  }
   const ids = {
     label: `${id}-label`,
     content: `${id}-content`,
@@ -767,6 +812,38 @@ export function connectKanban<
           (view) => document.getElementById(cellId(view.lane as Lane, view.column)) ?? undefined,
         )
       : columnBoxes(list)
+
+  /**
+   * Where the cards of a list stand down it. With `virtual` only some are drawn: the others stand
+   * where the list's spaces put them, one pitch apart, counted from the first card drawn.
+   */
+  const cardSlots = (box: Element, count: number): DragSlot[] => {
+    const elements = cardElements(box)
+    const slots = dragSlots(box, elements, 'vertical')
+    const first = slots[0]
+    if (!virtual || !first || elements.length >= count) return slots
+    const places = new Map<number, DragSlot>()
+    elements.forEach((element, at) => {
+      const slot = slots[at]
+      const place = Number(element.getAttribute('aria-posinset')) - 1
+      if (slot && Number.isInteger(place) && place >= 0) places.set(place, slot)
+    })
+    const sorted = [...places.keys()].sort((a, b) => a - b)
+    const start = sorted[0]
+    const base = start === undefined ? undefined : places.get(start)
+    if (start === undefined || !base) return slots
+    // The pitch: from two cards drawn one after the other (the card kept out of its place may be
+    // the first, away from the others), else the height of one.
+    const pair = sorted.find((place) => places.has(place + 1))
+    const one = pair === undefined ? undefined : places.get(pair)
+    const two = pair === undefined ? undefined : places.get(pair + 1)
+    const pitch = one && two ? two.start - one.start : base.end - base.start
+    const height = base.end - base.start
+    return Array.from({ length: count }, (_, place) => {
+      const top = base.start + (place - start) * pitch
+      return places.get(place) ?? { start: top, end: top + height }
+    })
+  }
 
   // A drag whose card or column is gone, or has moved meanwhile, is read again from the board.
   const drag = ((): KanbanDrag | null => {
@@ -1121,7 +1198,9 @@ export function connectKanban<
       from = { cell: cellKey(here.view), index: here.index }
       runtime.lanes = laned ? dragSlots(list, ownParts(list, lanePart), 'vertical') : undefined
       const boxes = cardBoxes(list, now_)
-      runtime.cards = boxes.map((box) => (box ? dragSlots(box, cardElements(box), 'vertical') : []))
+      runtime.cards = boxes.map((box, at) =>
+        box ? cardSlots(box, now_.cells[at]?.cards.length ?? 0) : [],
+      )
       const box = boxes[here.at]
       runtime.grab = box
         ? dragOffset(box, point, 'vertical') - (runtime.cards[here.at]?.[here.index]?.start ?? 0)
@@ -1418,6 +1497,23 @@ export function connectKanban<
 
   const isFull = (column: Column) => full(grid, keyOf(column))
 
+  /** The card of this board that has the focus, by its key. */
+  const focusedCard = () => {
+    if (typeof document === 'undefined') return undefined
+    const card = document.activeElement?.closest?.(cardPart)
+    return card?.closest(rootPart)?.id === id
+      ? (card.getAttribute('data-value') ?? undefined)
+      : undefined
+  }
+  /** With `virtual`, the place in a list of the card to draw wherever it is. */
+  const keepIn = (list: readonly Card[]) => {
+    if (!virtual) return undefined
+    const moved = runtime.focus?.startsWith('card:') ? runtime.focus.slice(5) : undefined
+    const key = drag?.type === 'card' ? drag.key : (moved ?? focusedCard())
+    const index = key === undefined ? -1 : list.findIndex((card) => keyOf(card) === key)
+    return index < 0 ? undefined : index
+  }
+
   const api: KanbanApi<Column, Card, Lane, Props> = {
     columns: merged(shownGrid),
     lanes: lanesOf(shownGrid),
@@ -1427,6 +1523,7 @@ export function connectKanban<
     collapsedLanes: (grid.lanes ?? [])
       .filter((lane) => foldedLanes.has(keyOf(lane)))
       .map((one) => one.value),
+    virtual,
     instructions: grid.lanes?.length ? words.laneInstructions : words.instructions,
     announcement: state.announcement,
     isCollapsed: (column) => folded.has(keyOf(column)),
@@ -1450,6 +1547,19 @@ export function connectKanban<
     },
     setCollapsed: (column, hide) => toggle(column, hide, false),
     setLaneCollapsed: (lane, hide) => toggle(lane, hide, true),
+    cardList: ({ column, lane }) => {
+      const key = keyOf(column)
+      const list = lane
+        ? (shown.find(
+            (view) => keyOf(view.column) === key && !!view.lane && keyOf(view.lane) === keyOf(lane),
+          )?.cards ?? [])
+        : (api.columns.find((view) => keyOf(view.column) === key)?.cards ?? [])
+      return {
+        id: lane ? cellId(lane, column) : columnId(column, 'content'),
+        cards: list,
+        keep: keepIn(list),
+      }
+    },
     settle() {
       const current = runtime.drag
       const { grid: latest } = now()
@@ -1465,29 +1575,31 @@ export function connectKanban<
       const list = content()
       if (!list) return
       const parts = byKey(list, cardBoxes(list, latest))
-      if (runtime.before) {
-        dragSlide(runtime.before, parts)
-        runtime.before = undefined
-      }
-      const landing = runtime.landing
-      if (landing && !runtime.drag) {
-        runtime.landing = undefined
-        landing.copy.land(parts.find(([key]) => key === landing.key)?.[1] ?? null)
-      }
-      const focus = runtime.focus
-      if (focus !== undefined) {
+      /** Moved by the keys, it stays in view and keeps the focus, if moving it lost the focus. */
+      const keepFocus = () => {
+        const focus = runtime.focus
+        if (focus === undefined) return
         const element = parts.find(([key]) => key === focus)?.[1]
         const handle = [
           ...(element?.querySelectorAll<HTMLElement>(
             focus.startsWith('card:') ? cardHandlePart : columnHandlePart,
           ) ?? []),
         ].find((one) => one.closest(focus.startsWith('card:') ? cardPart : columnPart) === element)
-        // Moved by the keys, it stays in view and keeps the focus, if moving it lost the focus.
         const active = document.activeElement
         const lost = !active || active === document.body || list.contains(active)
         if (handle && lost && active !== handle) handle.focus({ preventScroll: true })
         element?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
         if (!runtime.drag) runtime.focus = undefined
+      }
+      // Scrolled to before it slides: a slide shows it where it was, and the scroll would stop there.
+      if (runtime.before) {
+        dragSlide(runtime.before, parts, keepFocus)
+        runtime.before = undefined
+      } else keepFocus()
+      const landing = runtime.landing
+      if (landing && !runtime.drag) {
+        runtime.landing = undefined
+        landing.copy.land(parts.find(([key]) => key === landing.key)?.[1] ?? null)
       }
     },
     getRootProps: () =>
@@ -1580,6 +1692,8 @@ export function connectKanban<
         id: columnId(column, 'content'),
         'aria-labelledby': columnId(column, 'title'),
         hidden: folded.has(keyOf(column)),
+        'data-virtual': flag(!!virtual),
+        ...scrolls,
       }),
     getLaneProps: ({ lane }) => {
       const key = keyOf(lane)
@@ -1637,12 +1751,18 @@ export function connectKanban<
         id: cellId(lane, column),
         'aria-labelledby': `${columnId(column, 'title')} ${laneId(lane, 'title')}`,
         hidden: folded.has(keyOf(column)),
+        'data-virtual': flag(!!virtual),
+        ...scrolls,
       }),
     getCardProps: ({ card }) => {
       const key = keyOf(card)
       const view = shown.find((one) => one.cards.some((other) => keyOf(other) === key))
       const off = locked || !!card.disabled || !!view?.column.disabled || !!view?.lane?.disabled
+      // Drawn in part, a list says where each card is and how many there are.
+      const index = virtual && view ? view.cards.findIndex((other) => keyOf(other) === key) : -1
       return part('card', {
+        ...(view &&
+          index >= 0 && { 'aria-posinset': index + 1, 'aria-setsize': view.cards.length }),
         'data-value': key,
         // How it is moved: under a copy that follows the pointer, or itself by the keys.
         'data-dragging': drag?.type === 'card' && drag.key === key ? drag.mode : undefined,

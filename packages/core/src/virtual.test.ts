@@ -68,6 +68,17 @@ describe('virtual rows', () => {
     expect(virtualItems([], 0, 40)).toEqual([])
     expect(virtualItems([0, 1], 2, 40)).toEqual([{ index: 0 }, { index: 1 }])
   })
+
+  it('makes each space shorter by the gap between rows, which it gets too', () => {
+    expect(virtualItems([2, 3], 6, 40, 8)).toEqual([
+      { space: 2 * 40 - 8, at: 0 },
+      { index: 2 },
+      { index: 3 },
+      { space: 2 * 40 - 8, at: 4 },
+    ])
+    expect(virtualItems([1], 2, 40, Number.NaN)).toEqual([{ space: 40, at: 0 }, { index: 1 }])
+    expect(virtualItems([1], 2, 4, 8)).toEqual([{ space: 0, at: 0 }, { index: 1 }])
+  })
 })
 
 describe('virtual lists of choices', () => {
@@ -107,6 +118,44 @@ describe('virtual lists of choices', () => {
       viewport: window.innerHeight,
       size: 30,
     })
+  })
+
+  it('reads the items of another kind of list, and the gap of a flex list', () => {
+    const cards = document.createElement('ul')
+    cards.style.display = 'flex'
+    cards.style.rowGap = '8px'
+    for (let at = 0; at < 2; at++) {
+      const card = document.createElement('li')
+      card.setAttribute('aria-posinset', String(at + 1))
+      Object.defineProperty(card, 'offsetTop', { value: at * 44 })
+      Object.defineProperty(card, 'offsetHeight', { value: 36 })
+      cards.append(card)
+    }
+    document.body.append(cards)
+    expect(optionPitch(cards)).toBeUndefined()
+    expect(measureList(cards, 'li[aria-posinset]')).toMatchObject({ size: 44, gap: 8 })
+    cards.style.display = 'block'
+    expect(measureList(cards, 'li[aria-posinset]').gap).toBeUndefined()
+    cards.remove()
+  })
+
+  it('measures from two items one after the other, past an item kept out of its place', () => {
+    const box = document.createElement('ul')
+    const add = (place: number, top: number) => {
+      const item = document.createElement('li')
+      item.setAttribute('aria-posinset', String(place))
+      Object.defineProperty(item, 'offsetTop', { value: top })
+      Object.defineProperty(item, 'offsetHeight', { value: 36 })
+      box.append(item)
+    }
+    // The item with the focus, at place 3, drawn first; then 495 and 496, 44 pixels apart.
+    add(3, 88)
+    add(495, 21_736)
+    add(496, 21_780)
+    expect(optionPitch(box, 'li')).toBe(44)
+    const lone = document.createElement('ul')
+    lone.append(box.children[0] as Element)
+    expect(optionPitch(lone, 'li')).toBe(36)
   })
 
   it('scrolls as little as it takes for an item to be in view', () => {
