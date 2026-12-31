@@ -8,6 +8,16 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Open
 
+### 2026-12-31: WebKit, the menu of a right click opened 1022 px to the right of the pointer
+
+- **Where:** `popups.spec.ts:122` "a right click opens the menu of the area", `vue-webkit`, once, in the second full push run of `feat/sortable-list` (1204 passed, 1 failed). Copies, with the trace, in `.shapeon-failures/2026-12-31-sortable-push2/`.
+- **Seen:** `expect.poll(...).toBeLessThan(20)` got 867.54 for 5 s: the menu stood still, in the wrong place.
+- **Status:** Cause not found.
+- **What the trace shows:** the click went to the viewport point (145, 318.68), inside the area (24, 305.69, 1232×109). The page was scrolled to 12288 and not across. The positioner has `--reference-width: 0px` (the menu was placed at a point, as for a right click), `--y: 12614px` (= 12288 + 318.68 + the 8 px gutter: the height is right), `--x: 1011.5px` and `data-placement="bottom-end"`, with the menu 156 px wide. So the point it was placed at had x ≈ 1167.5, not 145: 1022.5 px to the right. The engine (Zag menu 1.49) takes that point from `clientX`/`clientY` of the `contextmenu` event.
+- **Ruled out:** a page that scrolls across, which would add `scrollX` to x only. A probe on the same branch measured `scrollWidth` = `clientWidth` = 1280 on vue-webkit, react-webkit and vue-chromium; only carousel slides reach past the edge, inside their own box. The sortable list code does not touch menus and listens on the window only while a press on its item is followed.
+- **Tried:** the test alone, 15 times each on vue-webkit and react-webkit: 30 of 30 passed.
+- **Next:** CI now runs the browser tests on every pull request, WebKit on Linux. If it comes again, log `clientX` of the `contextmenu` event and the anchor point in the test.
+
 ### 2026-12-30: a double click on a menu item landed outside the menu
 
 - **Where:** `popups.spec.ts:17` "a menu from data, with the pointer", `react-webkit`, in the full push run of `docs/copy-page` after `dev` was merged into it. The branch changes only the docs; the playground and the components are as on `dev`. Copies in `.shapeon-failures/2026-12-30-copy-page-merge/`.
