@@ -325,9 +325,15 @@ export interface DragCopy {
 /**
  * A copy of the item, in the host the component draws for it, that follows the pointer. Fixed to
  * the viewport; where an element around it makes `fixed` follow that element instead, the place
- * is measured and set right, so the copy stays under the pointer.
+ * is measured and set right, so the copy stays under the pointer. With `count` above one it stands
+ * for that many items, as its `data-count` says.
  */
-export function dragCopy(item: HTMLElement, host: HTMLElement, from: DragPoint): DragCopy {
+export function dragCopy(
+  item: HTMLElement,
+  host: HTMLElement,
+  from: DragPoint,
+  count?: number,
+): DragCopy {
   const box = item.getBoundingClientRect()
   const grab = { x: from.x - box.left, y: from.y - box.top }
   const copy = item.cloneNode(true) as HTMLElement
@@ -337,6 +343,8 @@ export function dragCopy(item: HTMLElement, host: HTMLElement, from: DragPoint):
   copy.setAttribute('inert', '')
   copy.setAttribute('data-drag-copy', '')
   copy.removeAttribute('data-dragging')
+  // It stands for several items: a style can show how many.
+  if (count !== undefined && count > 1) copy.setAttribute('data-count', String(count))
   Object.assign(copy.style, {
     position: 'fixed',
     top: '0px',

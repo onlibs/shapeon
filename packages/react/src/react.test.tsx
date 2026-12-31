@@ -3005,6 +3005,84 @@ it('kanban: a card moved with the keys to the next column, said aloud and kept',
   expect(error).not.toHaveBeenCalled()
 })
 
+function PickBoard({
+  change,
+  picked,
+}: {
+  change: (...args: unknown[]) => void
+  picked: (selected: string[]) => void
+}) {
+  const [board, setBoard] = useState<KanbanColumnValue[] | undefined>()
+  const [selected, setSelected] = useState<string[]>([])
+  return (
+    <Kanban
+      label="Sprint"
+      columns={stages}
+      cards={tasks}
+      multiple
+      selected={selected}
+      onSelectedChange={(next) => {
+        picked(next)
+        setSelected(next)
+      }}
+      value={board}
+      onValueChange={(next, details) => {
+        change(next, details)
+        setBoard(next)
+      }}
+    />
+  )
+}
+
+it('kanban: multiple, cards picked with Shift and Space move together past a full column', async () => {
+  const change = vi.fn()
+  const picked = vi.fn()
+  await render(<PickBoard change={change} picked={picked} />)
+  const handle = (text: string) =>
+    find(`button[aria-label^="Move card ${text}"]`) as HTMLButtonElement
+  const status = () => find('[role="status"]').textContent
+  const shiftSpace = async (element: HTMLElement) => {
+    await act(async () => {
+      element.focus()
+      element.dispatchEvent(
+        new KeyboardEvent('keydown', { key: ' ', shiftKey: true, bubbles: true, cancelable: true }),
+      )
+    })
+    await frame()
+  }
+  await shiftSpace(handle('Alpha'))
+  await shiftSpace(handle('Bravo'))
+  expect(picked.mock.lastCall?.[0]).toEqual(['a', 'b'])
+  expect(handle('Alpha').getAttribute('aria-label')).toBe('Move card Alpha, selected')
+  expect(find('[data-value="b"]').hasAttribute('data-selected')).toBe(true)
+  expect(status()).toBe('Bravo selected. 2 cards selected.')
+  await press(handle('Bravo'), ' ')
+  expect(status()).toBe('Picked up 2 cards. To do, positions 1 to 2 of 2.')
+  // Doing has room for one more card only: the two go on to Done.
+  await press(handle('Bravo'), 'ArrowRight')
+  expect(boardOf()).toEqual([
+    ['To do', []],
+    ['Doing', ['Charlie']],
+    ['Done', ['Alpha', 'Bravo']],
+  ])
+  expect(document.activeElement).toBe(handle('Bravo'))
+  await press(handle('Bravo'), 'Enter')
+  expect(change.mock.lastCall?.[1].move).toMatchObject({
+    type: 'cards',
+    values: ['a', 'b'],
+    to: [
+      { column: 'done', index: 0 },
+      { column: 'done', index: 1 },
+    ],
+  })
+  expect(status()).toBe('Dropped 2 cards in Done at positions 1 to 2 of 2.')
+  // Escape on the board, with no drag going on, lets them go.
+  await press(handle('Alpha'), 'Escape')
+  expect(picked.mock.lastCall?.[0]).toEqual([])
+  expect(status()).toBe('No card selected.')
+  expect(error).not.toHaveBeenCalled()
+})
+
 it('kanban: a full column is passed over, a column moves, and one collapses', async () => {
   const change = vi.fn()
   await render(<Board change={change} />)

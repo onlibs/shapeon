@@ -45,6 +45,20 @@ const backlogTasks = [
   { value: 'n1', label: 'Next one', column: 'next' },
 ]
 
+// Cards picked and moved together.
+const pickStages = [
+  { value: 'todo', label: 'To do' },
+  { value: 'doing', label: 'Doing' },
+  { value: 'done', label: 'Done' },
+]
+const pickTasks = [
+  { value: 'q', label: 'Quebec', column: 'todo' },
+  { value: 'r', label: 'Romeo', column: 'todo' },
+  { value: 's', label: 'Sierra', column: 'todo' },
+  { value: 't', label: 'Tango', column: 'doing' },
+  { value: 'u', label: 'Uniform', column: 'done' },
+]
+
 /** A place as the state output shows it: `todo:0`, or with a lane `ann/todo:0`. */
 const shortPlace = (place: KanbanPlace) =>
   `${place.lane === undefined ? '' : `${place.lane}/`}${place.column}:${place.index}`
@@ -52,9 +66,11 @@ const shortPlace = (place: KanbanPlace) =>
 /** A move as the state output shows it. */
 const shortMove = (move: KanbanMove | null) =>
   move &&
-  (move.type === 'card'
-    ? [move.value, shortPlace(move.from), shortPlace(move.to)]
-    : [move.value, move.from, move.to])
+  (move.type === 'cards'
+    ? [move.values, move.from.map(shortPlace), move.to.map(shortPlace)]
+    : move.type === 'card'
+      ? [move.value, shortPlace(move.from), shortPlace(move.to)]
+      : [move.value, move.from, move.to])
 
 /** A board as the state output shows it: each part of a column, `ann/todo:l,m` with a lane. */
 const shortBoard = (board: KanbanColumnValue[]) =>
@@ -112,6 +128,33 @@ function BacklogBoard() {
   )
 }
 
+/** A board whose cards can be picked and moved together. */
+function PickBoard() {
+  const [board, setBoard] = useState<KanbanColumnValue[]>([])
+  const [move, setMove] = useState<KanbanMove | null>(null)
+  const [selected, setSelected] = useState<string[]>([])
+  return (
+    <>
+      <Kanban
+        label="Pick board"
+        columns={pickStages}
+        cards={pickTasks}
+        multiple
+        selected={selected}
+        onSelectedChange={setSelected}
+        value={board.length ? board : undefined}
+        onValueChange={(next, details) => {
+          setBoard(next)
+          setMove(details.move)
+        }}
+      />
+      <output data-testid="pick-state">
+        {JSON.stringify({ board: shortBoard(board), move: shortMove(move), selected })}
+      </output>
+    </>
+  )
+}
+
 export function Boards() {
   const [board, setBoard] = useState<KanbanColumnValue[]>([])
   const [move, setMove] = useState<KanbanMove | null>(null)
@@ -157,6 +200,7 @@ export function Boards() {
       <Kanban label="Locked board" columns={stages} cards={tasks} disabled />
       <TeamBoard />
       <BacklogBoard />
+      <PickBoard />
     </section>
   )
 }

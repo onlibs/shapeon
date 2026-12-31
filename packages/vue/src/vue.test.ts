@@ -2614,6 +2614,67 @@ it('kanban: v-model, a card moved with the keys to the next column, said aloud a
   expect(warn).not.toHaveBeenCalled()
 })
 
+it('kanban: multiple, v-model:selected, cards picked with Shift and Space move together', async () => {
+  const selected = ref<string[]>([])
+  const change = vi.fn()
+  await render(() =>
+    h(Kanban as never, {
+      label: 'Sprint',
+      columns: stages,
+      cards: tasks,
+      multiple: true,
+      selected: selected.value,
+      'onUpdate:selected': (next: string[]) => {
+        selected.value = next
+      },
+      'onUpdate:modelValue': change,
+    }),
+  )
+  await nextTick()
+  const handle = (text: string) =>
+    find(`button[aria-label^="Move card ${text}"]`) as HTMLButtonElement
+  const status = () => find('[role="status"]').textContent
+  const shiftSpace = async (element: HTMLElement) => {
+    element.focus()
+    element.dispatchEvent(
+      new KeyboardEvent('keydown', { key: ' ', shiftKey: true, bubbles: true, cancelable: true }),
+    )
+    await nextTick()
+    await nextTick()
+  }
+  await shiftSpace(handle('Alpha'))
+  await shiftSpace(handle('Bravo'))
+  expect(selected.value).toEqual(['a', 'b'])
+  expect(handle('Alpha').getAttribute('aria-label')).toBe('Move card Alpha, selected')
+  expect(find('[data-value="b"]').hasAttribute('data-selected')).toBe(true)
+  expect(status()).toBe('Bravo selected. 2 cards selected.')
+  await keyOn(handle('Bravo'), ' ')
+  expect(status()).toBe('Picked up 2 cards. To do, positions 1 to 2 of 2.')
+  // Doing has room for one more card only: the two go on to Done.
+  await keyOn(handle('Bravo'), 'ArrowRight')
+  expect(boardOf()).toEqual([
+    ['To do', []],
+    ['Doing', ['Charlie']],
+    ['Done', ['Alpha', 'Bravo']],
+  ])
+  expect(document.activeElement).toBe(handle('Bravo'))
+  await keyOn(handle('Bravo'), 'Enter')
+  expect(change.mock.lastCall?.[1].move).toMatchObject({
+    type: 'cards',
+    values: ['a', 'b'],
+    to: [
+      { column: 'done', index: 0 },
+      { column: 'done', index: 1 },
+    ],
+  })
+  expect(status()).toBe('Dropped 2 cards in Done at positions 1 to 2 of 2.')
+  // Escape on the board, with no drag going on, lets them go.
+  await keyOn(handle('Alpha'), 'Escape')
+  expect(selected.value).toEqual([])
+  expect(status()).toBe('No card selected.')
+  expect(warn).not.toHaveBeenCalled()
+})
+
 const teams = [
   { value: 'ux', label: 'UX' },
   { value: 'api', label: 'API' },

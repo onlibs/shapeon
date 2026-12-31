@@ -111,6 +111,28 @@ All cards are then one height: the board measures it from the first cards drawn,
 
 `KanbanColumnContent` and `KanbanCellContent` draw their cards themselves when they have no children; give them `renderCard` (React) or a `card` slot (Vue) for the content of a card. A list given its own children draws them all.
 
+### Moving several cards
+
+With `multiple`, cards can be picked and moved together. Ctrl or Command and a click picks a card or lets it go; Shift and a click picks the cards between it and the last one picked, in the same part of a column. On a handle, <kbd>Shift</kbd> <kbd>Space</kbd> picks the card or lets it go, and <kbd>Escape</kbd> on the board lets them all go. A picked card has `data-selected`, and its handle says so: "Move card Write the report, selected".
+
+<Demo name="kanban-multiple" />
+
+::: code-group
+
+<<< @/snippets/kanban-multiple.tsx [React]
+
+<<< @/snippets/kanban-multiple.vue [Vue]
+
+:::
+
+A drag that starts on a picked card moves all the picked cards that may move: they gather where it is and go together into one part of a column, one after another, in the order of the board (lane after lane, column after column, down each part). The copy under the pointer has `data-count`, and the kit shows the count on it. A drag that starts on a card that is not picked moves that card alone. `selected` (React, with `onSelectedChange`) or `v-model:selected` (Vue) are the values of the picked cards, in the order of the board; `defaultSelected` the ones at first. They stay picked after a move.
+
+`onMove` and `onValueChange` get one move for the whole group, `{ type: 'cards', values, items, from, to }`, with a place in `from` and in `to` for each card. `canMove` is still asked for each card, as a `'card'` move to its own place, so the rules written for one card hold: the group goes only where each of its cards may go. A column with `limit` takes the group only with room for all its cards that come from other columns. When `onMove` gives back a promise, every card of the group waits; if it fails, each card goes back where it was, while all of them are still in the part the move put them in.
+
+```ts
+onMove: (move) => (move.type === 'cards' ? api.saveMany(move) : api.saveMove(move))
+```
+
 ### Your own markup
 
 The parts are `KanbanRoot`, `KanbanLabel`, `KanbanContent`, `KanbanColumn`, `KanbanColumnHeader`, `KanbanColumnHandle`, `KanbanColumnTitle`, `KanbanColumnCount`, `KanbanColumnToggle`, `KanbanColumnContent`, `KanbanCard` and `KanbanCardHandle`. A column takes its `column` and a card its `card`; the other parts go inside them. `useKanban` gives their attributes for your own elements; then also render the root's parts for screen readers and the copy: `getInstructionsProps`, `getStatusProps` and `getOverlayProps`.
@@ -125,10 +147,11 @@ With lanes, the content holds a `KanbanColumnRow` with each `KanbanColumn` and i
 | <kbd>↓</kbd>, <kbd>↑</kbd> | Moves the card held one place on or back in its column; with lanes, past the end, on to the lane below or above. |
 | <kbd>→</kbd>, <kbd>←</kbd> | Moves the card held to the next column, or the column held one place along; right to left with `dir="rtl"`. |
 | <kbd>Home</kbd>, <kbd>End</kbd> | Moves it to the first or the last place. |
-| <kbd>Escape</kbd> | Puts it back where it was. |
+| <kbd>Escape</kbd> | Puts it back where it was; with nothing held, lets the picked cards go. |
+| <kbd>Shift</kbd> <kbd>Space</kbd> | With `multiple`, on a card's handle: picks the card or lets it go. |
 | <kbd>Tab</kbd> | Puts it back, and moves the focus on. |
 
-Each column is a group named by its title, its cards a list. A handle is a button named after its card or column ("Move card Write the report", "Move column Done") that points at hidden instructions with `aria-describedby`. While something is held, a live region says where it is: picked up, each place it moves to, put down, put back, or sent back by the app, as "Doing, position 2 of 3". What is held by the keys moves itself and keeps the focus on its handle; the copy that follows a pointer is hidden from screen readers. The toggle of a column tells with `aria-expanded` whether its cards show. With lanes, each lane is a group named by its title, the list of each of its parts is named by its column and its lane ("To do Design"), and what is said names the lane too: "Doing, lane Build, position 1 of 2". With `virtual`, each card has `aria-posinset` and `aria-setsize`, so a screen reader says where it is in the whole column. The words are in the texts of the provider, in English, Uzbek and Russian.
+Each column is a group named by its title, its cards a list. A handle is a button named after its card or column ("Move card Write the report", "Move column Done") that points at hidden instructions with `aria-describedby`. While something is held, a live region says where it is: picked up, each place it moves to, put down, put back, or sent back by the app, as "Doing, position 2 of 3". What is held by the keys moves itself and keeps the focus on its handle; the copy that follows a pointer is hidden from screen readers. The toggle of a column tells with `aria-expanded` whether its cards show. With lanes, each lane is a group named by its title, the list of each of its parts is named by its column and its lane ("To do Design"), and what is said names the lane too: "Doing, lane Build, position 1 of 2". With `virtual`, each card has `aria-posinset` and `aria-setsize`, so a screen reader says where it is in the whole column. With `multiple`, the instructions also tell how to pick cards; picking one says how many are picked, and a group is said by its count: "2 cards: Doing, positions 2 to 3 of 3". The words are in the texts of the provider, in English, Uzbek and Russian.
 
 ## Styling
 
@@ -153,12 +176,12 @@ Each column is a group named by its title, its cards a list. A handle is a butto
 | `kanban-lane-content` | `<div>` | `hidden` while collapsed |
 | `kanban-cell` | `<div>` | `data-column`, `data-lane`, `data-over`, `data-dragging` (its column's), `data-full`, `data-collapsed`, `data-disabled` |
 | `kanban-cell-content` | `<ul>` | `hidden` while its column is collapsed, `data-virtual` |
-| `kanban-card` | `<li>` | `data-value`, `data-dragging`, `data-pending`, `data-disabled`; with `virtual`, `aria-posinset` and `aria-setsize` |
+| `kanban-card` | `<li>` | `data-value`, `data-dragging`, `data-pending`, `data-disabled`; with `multiple`, `data-selected`; with `virtual`, `aria-posinset` and `aria-setsize` |
 | `kanban-space` | `<li>` | with `virtual`: the empty space of the cards not drawn, `aria-hidden` |
 | `kanban-card-handle` | `<button>` | `data-disabled` |
-| `kanban-overlay` | `<div>` | the copy that follows the pointer, with `data-drag-copy` |
+| `kanban-overlay` | `<div>` | the copy that follows the pointer, with `data-drag-copy`; for picked cards moved together, `data-count` |
 
-The kit sets the width of a column with `--shapeon-kanban-column` (18rem) and the most a column's cards take before they scroll with `--shapeon-kanban-height` (32rem). With lanes, a lane grows with its cards and the page scrolls, unless the board is `virtual`: then each lane's part of a column scrolls at the same height. The name of a lane stays in view while the board scrolls along. With `virtual`, a card's text stays on one line. Cards and columns slide to their new places in 150 ms, and not at all for users who ask for less motion.
+The kit sets the width of a column with `--shapeon-kanban-column` (18rem) and the most a column's cards take before they scroll with `--shapeon-kanban-height` (32rem). With lanes, a lane grows with its cards and the page scrolls, unless the board is `virtual`: then each lane's part of a column scrolls at the same height. The name of a lane stays in view while the board scrolls along. With `virtual`, a card's text stays on one line. With `multiple`, a picked card has the accent border and background, and the copy of a group shows how many cards it holds. Cards and columns slide to their new places in 150 ms, and not at all for users who ask for less motion.
 
 ## API
 

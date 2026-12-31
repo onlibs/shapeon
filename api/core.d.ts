@@ -993,7 +993,7 @@ const dragAlong: (point: DragPoint, axis: DragAxis, rtl: boolean) => number
 
 type DragAxis = "vertical" | "horizontal";
 
-function dragCopy(item: HTMLElement, host: HTMLElement, from: DragPoint): DragCopy;
+function dragCopy(item: HTMLElement, host: HTMLElement, from: DragPoint, count?: number): DragCopy;
 
 interface DragCopy {
     move(point: DragPoint): void;
@@ -1273,6 +1273,7 @@ interface KanbanActions<Column extends KanbanColumnData = KanbanColumnData, Card
     commit(value: KanbanColumnValue[], move?: KanbanMove<Column, Card>): void;
     setCollapsed(columns: ItemValue[]): void;
     setCollapsedLanes(lanes: ItemValue[]): void;
+    setSelected?(cards: ItemValue[]): void;
     setPending(keys: string[]): void;
     announce(text: string): void;
 }
@@ -1284,17 +1285,20 @@ interface KanbanApi<Column extends KanbanColumnData = KanbanColumnData, Card ext
     dragging: KanbanDragging<Column, Card> | null;
     collapsed: Column["value"][];
     collapsedLanes: Lane["value"][];
+    selected: Card["value"][];
     virtual: VirtualListOptions | undefined;
     instructions: string;
     announcement: string;
     isCollapsed(column: Column): boolean;
     isLaneCollapsed(lane: Lane): boolean;
+    isSelected(card: Card): boolean;
     isFull(column: Column): boolean;
     countOf(column: Column): string;
     laneCountOf(lane: Lane): string;
     setValue(value: KanbanColumnValue[]): void;
     setCollapsed(column: Column, collapsed: boolean): void;
     setLaneCollapsed(lane: Lane, collapsed: boolean): void;
+    setSelected(values: Card["value"][]): void;
     settle(): void;
     cardList(props: KanbanCardListProps<Column, Lane>): KanbanCardList<Card>;
     getRootProps(): Props;
@@ -1355,6 +1359,14 @@ interface KanbanCardProps<Card extends KanbanCardData = KanbanCardData> {
     card: Card;
 }
 
+interface KanbanCardsMove<Card extends KanbanCardData = KanbanCardData> {
+    type: "cards";
+    values: Card["value"][];
+    items: Card[];
+    from: KanbanPlace[];
+    to: KanbanPlace[];
+}
+
 interface KanbanCellProps<Column extends KanbanColumnData = KanbanColumnData, Lane extends KanbanLaneData = KanbanLaneData> {
     lane: Lane;
     column: Column;
@@ -1402,11 +1414,13 @@ interface KanbanDrag {
     from: KanbanSpot;
     over: KanbanSpot;
     mode: "pointer" | "keyboard";
+    group?: string[] | undefined;
 }
 
 type KanbanDragging<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> = {
     type: "card";
     item: Card;
+    items: Card[];
 } | {
     type: "column";
     item: Column;
@@ -1425,7 +1439,7 @@ interface KanbanLaneView<Column extends KanbanColumnData = KanbanColumnData, Car
     columns: KanbanColumnView<Column, Card, Lane>[];
 }
 
-type KanbanMove<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> = KanbanCardMove<Card> | KanbanColumnMove<Column>;
+type KanbanMove<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> = KanbanCardMove<Card> | KanbanCardsMove<Card> | KanbanColumnMove<Column>;
 
 function kanbanMoveCard<Column extends KanbanColumnData, Card extends KanbanCardData, View extends KanbanColumnView<Column, Card> = KanbanColumnView<Column, Card>>(board: readonly View[], from: number, index: number, to: number, at: number): View[];
 
@@ -1438,13 +1452,16 @@ interface KanbanOptions<Column extends KanbanColumnData = KanbanColumnData, Card
     value?: KanbanColumnValue[] | undefined;
     defaultValue?: KanbanColumnValue[] | undefined;
     disabled?: boolean | undefined;
-    canMove?: ((move: KanbanMove<Column, Card>) => boolean) | undefined;
+    canMove?: ((move: KanbanCardMove<Card> | KanbanColumnMove<Column>) => boolean) | undefined;
     onMove?: ((move: KanbanMove<Column, Card>) => unknown) | undefined;
     collapsed?: Column["value"][] | undefined;
     defaultCollapsed?: Column["value"][] | undefined;
     collapsedLanes?: Lane["value"][] | undefined;
     defaultCollapsedLanes?: Lane["value"][] | undefined;
     virtual?: VirtualListOption;
+    multiple?: boolean | undefined;
+    selected?: Card["value"][] | undefined;
+    defaultSelected?: Card["value"][] | undefined;
 }
 
 interface KanbanPlace {
@@ -1478,6 +1495,8 @@ interface KanbanRuntime {
     board?: string | undefined;
     pending?: Set<string> | undefined;
     labelled?: ((on: boolean) => void) | undefined;
+    anchor?: string | undefined;
+    toggled?: string | undefined;
 }
 
 interface KanbanSpot {
@@ -1490,6 +1509,7 @@ interface KanbanState<Column extends KanbanColumnData = KanbanColumnData, Card e
     value: KanbanColumnValue[] | undefined;
     collapsed: ItemValue[] | undefined;
     collapsedLanes: ItemValue[] | undefined;
+    selected?: ItemValue[] | undefined;
     drag: KanbanDrag | null;
     pending: readonly string[];
     announcement: string;
@@ -2562,12 +2582,21 @@ interface Texts {
         canceled: (label: string, index: number, count: number) => string;
     };
     kanban: {
-        cardHandle: (label: string) => string;
+        cardHandle: (label: string, selected?: boolean) => string;
         columnHandle: (label: string) => string;
         columnCards: (label: string) => string;
         laneCards: (label: string) => string;
         instructions: string;
         laneInstructions: string;
+        multipleInstructions: string;
+        cardSelected: (label: string, count: number) => string;
+        cardUnselected: (label: string, count: number) => string;
+        selectedCount: (count: number) => string;
+        cardsPicked: (count: number, column: string, index: number, size: number, lane?: string) => string;
+        cardsMoved: (count: number, column: string, index: number, size: number, lane?: string) => string;
+        cardsDropped: (count: number, column: string, index: number, size: number, lane?: string) => string;
+        cardsCanceled: (count: number) => string;
+        cardsFailed: (count: number) => string;
         cardPicked: (label: string, column: string, index: number, count: number, lane?: string) => string;
         cardMoved: (label: string, column: string, index: number, count: number, lane?: string) => string;
         cardDropped: (label: string, column: string, index: number, count: number, lane?: string) => string;

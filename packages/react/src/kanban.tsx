@@ -87,6 +87,8 @@ export interface UseKanbanOptions<
   onCollapsedChange?: ((collapsed: Column['value'][]) => void) | undefined
   /** Called with the values of the collapsed lanes. */
   onCollapsedLanesChange?: ((collapsed: Lane['value'][]) => void) | undefined
+  /** With `multiple`: called with the values of the picked cards, in the order of the board. */
+  onSelectedChange?: ((selected: Card['value'][]) => void) | undefined
 }
 
 /** State and attributes of a board, for your own markup. */
@@ -105,7 +107,8 @@ export function useKanban<
   Card extends KanbanCardData,
   Lane extends KanbanLaneData = KanbanLaneData,
 >(options: UseKanbanOptions<Column, Card, Lane>): UseKanbanReturn<Column, Card, Lane> {
-  const { onValueChange, onCollapsedChange, onCollapsedLanesChange, ...rest } = options
+  const { onValueChange, onCollapsedChange, onCollapsedLanesChange, onSelectedChange, ...rest } =
+    options
   const id = `${useId()}-kanban`
   const texts = useTexts()
   const controlled = useControlled(rest.value, [])
@@ -116,6 +119,8 @@ export function useKanban<
   const [ownFoldedLanes, setOwnFoldedLanes] = useState<ItemValue[] | undefined>(
     rest.defaultCollapsedLanes,
   )
+  const picked = useControlled(rest.selected, [])
+  const [ownPicked, setOwnPicked] = useState<ItemValue[] | undefined>(rest.defaultSelected)
   const [drag, setDrag] = useState<KanbanDrag | null>(null)
   const [pending, setPending] = useState<string[]>([])
   const [announcement, announce] = useState('')
@@ -129,6 +134,7 @@ export function useKanban<
       value: controlled ?? own,
       collapsed: folded ?? ownFolded,
       collapsedLanes: foldedLanes ?? ownFoldedLanes,
+      selected: picked ?? ownPicked,
       drag,
       pending,
       announcement,
@@ -156,6 +162,10 @@ export function useKanban<
       setCollapsedLanes: (keys) => {
         setOwnFoldedLanes(keys)
         onCollapsedLanesChange?.(keys as Lane['value'][])
+      },
+      setSelected: (keys) => {
+        setOwnPicked(keys)
+        onSelectedChange?.(keys as Card['value'][])
       },
       setPending,
       announce,
@@ -212,6 +222,7 @@ const rootKeys: Record<keyof UseKanbanOptions, true> = {
   onValueChange: true,
   onCollapsedChange: true,
   onCollapsedLanesChange: true,
+  onSelectedChange: true,
 }
 
 /**
