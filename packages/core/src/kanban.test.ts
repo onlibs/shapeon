@@ -40,6 +40,7 @@ function board(options: Partial<Options> = {}) {
     value: undefined as KanbanColumnValue[] | undefined,
     collapsed: undefined as ItemValue[] | undefined,
     collapsedLanes: undefined as ItemValue[] | undefined,
+    selected: undefined as ItemValue[] | undefined,
     drag: null as KanbanDrag | null,
     pending: [] as string[],
     announcement: '',
@@ -54,6 +55,7 @@ function board(options: Partial<Options> = {}) {
         value: store.value ?? all.value ?? all.defaultValue,
         collapsed: store.collapsed ?? all.collapsed ?? all.defaultCollapsed,
         collapsedLanes: store.collapsedLanes ?? all.collapsedLanes ?? all.defaultCollapsedLanes,
+        selected: store.selected ?? all.selected ?? all.defaultSelected,
         drag: store.drag,
         pending: store.pending,
         announcement: store.announcement,
@@ -76,6 +78,9 @@ function board(options: Partial<Options> = {}) {
         setCollapsedLanes: (keys) => {
           store.collapsedLanes = keys
         },
+        setSelected: (keys) => {
+          store.selected = keys
+        },
         setPending: (keys) => {
           store.pending = keys
         },
@@ -91,8 +96,8 @@ function board(options: Partial<Options> = {}) {
   const column = (value: string) =>
     all.columns.find((one) => one.value === value) as KanbanColumnData<string>
   /** Presses a key on the handle of a card; tells whether the board took it. */
-  const pressCard = (value: string, key: string, repeat = false) => {
-    const event = new KeyboardEvent('keydown', { key, cancelable: true, repeat })
+  const pressCard = (value: string, key: string, repeat = false, more: KeyboardEventInit = {}) => {
+    const event = new KeyboardEvent('keydown', { key, cancelable: true, repeat, ...more })
     const handle = api().getCardHandleProps({ card: card(value) }) as {
       onKeyDown(event: KeyboardEvent): void
     }
@@ -118,7 +123,48 @@ function board(options: Partial<Options> = {}) {
     ])
   const lane = (value: string) =>
     (all.lanes ?? []).find((one) => one.value === value) as KanbanLaneData<string>
-  return { store, commits, api, pressCard, pressColumn, shown, cells, card, column, lane }
+  /** Presses a key on the board itself, as after a click on a card; tells whether it took it. */
+  const pressBoard = (key: string) => {
+    const event = new KeyboardEvent('keydown', { key, cancelable: true })
+    const root = api().getRootProps() as { onKeyDown?(event: KeyboardEvent): void }
+    root.onKeyDown?.(event)
+    return event.defaultPrevented
+  }
+  /** Presses a card with a mouse, with keys held; tells whether the board took the press. */
+  const clickCard = (value: string, held: Partial<PointerEvent> = {}) => {
+    const element = document.createElement('li')
+    element.setAttribute('data-shapeon', 'kanban-card')
+    const event = {
+      button: 0,
+      pointerType: 'mouse',
+      target: element,
+      currentTarget: element,
+      defaultPrevented: false,
+      preventDefault() {
+        event.defaultPrevented = true
+      },
+      ...held,
+    }
+    const props = api().getCardProps({ card: card(value) }) as {
+      onPointerDown(event: unknown): void
+    }
+    props.onPointerDown(event)
+    return event.defaultPrevented
+  }
+  return {
+    store,
+    commits,
+    api,
+    pressCard,
+    pressColumn,
+    pressBoard,
+    clickCard,
+    shown,
+    cells,
+    card,
+    column,
+    lane,
+  }
 }
 
 describe('kanbanBoard', () => {
@@ -201,7 +247,7 @@ describe('connectKanban by the keys', () => {
     const k = board()
     expect(k.pressCard('a', ' ')).toBe(true)
     expect(k.store.announcement).toBe('Picked up Alpha. To do, position 1 of 2.')
-    expect(k.api().dragging).toEqual({ type: 'card', item: k.card('a') })
+    expect(k.api().dragging).toEqual({ type: 'card', item: k.card('a'), items: [k.card('a')] })
     k.pressCard('a', 'ArrowDown')
     expect(k.shown()).toEqual([
       ['todo', ['b', 'a']],
@@ -756,5 +802,267 @@ describe('connectKanban with lanes', () => {
       'data-over': '',
     })
     expect(k.api().getColumnProps({ column: k.column('todo') })).not.toHaveProperty('data-over', '')
+  })
+})
+
+describe('connectKanban with several cards picked', () => {
+  const shift = { shiftKey: true }
+  const props = (k: ReturnType<typeof board>, value: string) =>
+    k.api().getCardProps({ card: k.card(value) }) as Record<string, unknown>
+  const handle = (k: ReturnType<typeof board>, value: string) =>
+    k.api().getCardHandleProps({ card: k.card(value) }) as Record<string, unknown>
+
+  it('picks cards with Shift and Space, says so, and lets them all go with Escape', () => {
+    const k = board({ multiple: true })
+    expect(k.pressCard('b', ' ', false, shift)).toBe(true)
+    expect(k.store.drag).toBeNull()
+    expect(k.store.selected).toEqual(['b'])
+    expect(k.store.announcement).toBe('Bravo selected. 1 card selected.')
+    k.pressCard('a', ' ', false, shift)
+    // In the order of the board, whatever the order they were picked in.
+    expect(k.store.selected).toEqual(['a', 'b'])
+    expect(k.api().selected).toEqual(['a', 'b'])
+    expect(k.api().isSelected(k.card('a'))).toBe(true)
+    expect(k.api().isSelected(k.card('c'))).toBe(false)
+    expect(props(k, 'a')['data-selected']).toBe('')
+    expect(props(k, 'c')['data-selected']).toBeUndefined()
+    expect(handle(k, 'a')['aria-label']).toBe('Move card Alpha, selected')
+    expect(handle(k, 'c')['aria-label']).toBe('Move card Charlie')
+    expect(k.api().instructions).toContain('press Shift and Space on each')
+    // A held key picks and lets go no more.
+    expect(k.pressCard('a', ' ', true, shift)).toBe(true)
+    expect(k.store.selected).toEqual(['a', 'b'])
+    k.pressCard('a', ' ', false, shift)
+    expect(k.store.selected).toEqual(['b'])
+    expect(k.store.announcement).toBe('Alpha unselected. 1 card selected.')
+    expect(k.pressBoard('Escape')).toBe(true)
+    expect(k.store.selected).toEqual([])
+    expect(k.store.announcement).toBe('No card selected.')
+    // With nothing picked, Escape is left to others.
+    expect(k.pressBoard('Escape')).toBe(false)
+  })
+
+  it('is off without multiple: Shift and Space picks a card up, and nothing shows as picked', () => {
+    const k = board({ selected: ['a'] })
+    expect(k.api().selected).toEqual([])
+    expect(props(k, 'a')['data-selected']).toBeUndefined()
+    expect((k.api().getRootProps() as Record<string, unknown>).onKeyDown).toBeUndefined()
+    expect(k.api().instructions).not.toContain('Shift')
+    k.pressCard('a', ' ', false, shift)
+    expect(k.store.drag?.key).toBe('a')
+    expect(k.store.selected).toBeUndefined()
+  })
+
+  it('picks with Ctrl or Command and a click, and the cards between with Shift', () => {
+    const more = [...cards, { value: 'e', label: 'Echo', column: 'todo' }]
+    const k = board({ multiple: true, cards: more })
+    expect(k.clickCard('a', { metaKey: true })).toBe(true)
+    expect(k.store.selected).toEqual(['a'])
+    expect(k.store.drag).toBeNull()
+    k.clickCard('e', shift)
+    expect(k.store.selected).toEqual(['a', 'b', 'e'])
+    expect(k.store.announcement).toBe('3 cards selected.')
+    k.clickCard('b', { ctrlKey: true })
+    expect(k.store.selected).toEqual(['a', 'e'])
+    // In another column there is nothing between: Shift and a click picks the card alone.
+    k.clickCard('c', shift)
+    expect(k.store.selected).toEqual(['a', 'e', 'c'])
+    // A plain press is left to the drag.
+    expect(k.clickCard('d')).toBe(true)
+    expect(k.store.selected).toEqual(['a', 'e', 'c'])
+  })
+
+  it('moves the picked cards together by the keys, tells the app once, and keeps them picked', () => {
+    const moves: KanbanMove[] = []
+    const k = board({ multiple: true, onMove: (move) => void moves.push(move) })
+    k.pressCard('a', ' ', false, shift)
+    k.pressCard('c', ' ', false, shift)
+    k.pressCard('a', ' ')
+    expect(k.store.drag?.group).toEqual(['a', 'c'])
+    expect(k.store.announcement).toBe('Picked up 2 cards. To do, positions 1 to 2 of 3.')
+    // They gather where the dragged one is.
+    expect(k.shown()).toEqual([
+      ['todo', ['a', 'c', 'b']],
+      ['doing', []],
+      ['done', ['d']],
+    ])
+    expect(k.api().dragging).toEqual({
+      type: 'card',
+      item: k.card('a'),
+      items: [k.card('a'), k.card('c')],
+    })
+    expect(props(k, 'c')['data-dragging']).toBe('keyboard')
+    k.pressCard('a', 'ArrowDown')
+    expect(k.shown()[0]).toEqual(['todo', ['b', 'a', 'c']])
+    expect(k.store.announcement).toBe('2 cards: To do, positions 2 to 3 of 3.')
+    k.pressCard('a', 'ArrowRight')
+    expect(k.shown()).toEqual([
+      ['todo', ['b']],
+      ['doing', ['a', 'c']],
+      ['done', ['d']],
+    ])
+    k.pressCard('a', ' ')
+    expect(k.store.announcement).toBe('Dropped 2 cards in Doing at positions 1 to 2 of 2.')
+    const move = {
+      type: 'cards',
+      values: ['a', 'c'],
+      items: [k.card('a'), k.card('c')],
+      from: [
+        { column: 'todo', index: 0 },
+        { column: 'doing', index: 0 },
+      ],
+      to: [
+        { column: 'doing', index: 0 },
+        { column: 'doing', index: 1 },
+      ],
+    }
+    expect(moves).toEqual([move])
+    expect(k.commits[k.commits.length - 1]).toEqual([
+      [
+        { column: 'todo', cards: ['b'] },
+        { column: 'doing', cards: ['a', 'c'] },
+        { column: 'done', cards: ['d'] },
+      ],
+      move,
+    ])
+    expect(k.store.selected).toEqual(['a', 'c'])
+  })
+
+  it('moves a card that is not picked alone, and the picked ones stay', () => {
+    const k = board({ multiple: true, defaultSelected: ['a', 'c'] })
+    k.pressCard('b', ' ')
+    expect(k.store.drag?.group).toBeUndefined()
+    expect(k.api().dragging).toEqual({ type: 'card', item: k.card('b'), items: [k.card('b')] })
+    k.pressCard('b', 'ArrowRight')
+    k.pressCard('b', ' ')
+    expect(k.commits[k.commits.length - 1]?.[1]).toMatchObject({ type: 'card', value: 'b' })
+    expect(k.api().selected).toEqual(['a', 'c'])
+  })
+
+  it('goes only where each picked card may go, and into a column with room for them all', () => {
+    const asked: string[] = []
+    const k = board({
+      multiple: true,
+      defaultSelected: ['a', 'b'],
+      columns: [
+        columns[0] as KanbanColumnData<string>,
+        columns[1] as KanbanColumnData<string>,
+        { ...(columns[2] as KanbanColumnData<string>), limit: 2 },
+      ],
+      canMove: (move) => {
+        if (move.type === 'card') asked.push(`${move.value}>${move.to.column}`)
+        return !(move.type === 'card' && move.value === 'b' && move.to.column === 'doing')
+      },
+    })
+    k.pressCard('a', ' ')
+    // Doing turns Bravo down, and Done has room for one more card only: no column to go to.
+    k.pressCard('a', 'ArrowRight')
+    expect(k.shown()[0]).toEqual(['todo', ['a', 'b']])
+    expect(asked).toEqual(['a>doing', 'b>doing'])
+    k.pressCard('a', 'Escape')
+    expect(k.store.announcement).toBe('Move cancelled. The 2 cards are back where they were.')
+    expect(k.commits).toEqual([])
+  })
+
+  it('puts the cards back where each was when the app turns the move down', async () => {
+    let fail = (_: unknown) => {}
+    const k = board({
+      multiple: true,
+      defaultSelected: ['a', 'c'],
+      onMove: () =>
+        new Promise((_, reject) => {
+          fail = reject
+        }),
+    })
+    k.pressCard('c', ' ')
+    k.pressCard('c', 'ArrowRight')
+    k.pressCard('c', ' ')
+    await Promise.resolve()
+    expect(k.shown()).toEqual([
+      ['todo', ['b']],
+      ['doing', []],
+      ['done', ['a', 'c', 'd']],
+    ])
+    expect(k.store.pending).toEqual(['card:a', 'card:c'])
+    // Waiting, they cannot be picked up; a waiting card can be let go, and is not picked again.
+    expect(k.pressCard('a', ' ')).toBe(false)
+    k.pressCard('a', ' ', false, shift)
+    expect(k.store.selected).toEqual(['c'])
+    k.pressCard('a', ' ', false, shift)
+    expect(k.store.selected).toEqual(['c'])
+    k.api().setSelected(['a', 'c'])
+    fail(new Error('no'))
+    await new Promise((done) => setTimeout(done))
+    expect(k.store.pending).toEqual([])
+    expect(k.shown()).toEqual([
+      ['todo', ['a', 'b']],
+      ['doing', ['c']],
+      ['done', ['d']],
+    ])
+    expect(k.store.announcement).toBe(
+      'The move did not go through. The 2 cards are back where they were.',
+    )
+  })
+
+  it('leaves out of the group a picked card that may not move', () => {
+    const k = board({
+      multiple: true,
+      defaultSelected: ['a', 'c'],
+      cards: cards.map((one) => (one.value === 'c' ? { ...one, disabled: true } : one)),
+    })
+    k.pressCard('a', ' ')
+    expect(k.store.drag?.group).toBeUndefined()
+    expect(k.store.announcement).toBe('Picked up Alpha. To do, position 1 of 2.')
+  })
+
+  it('keeps the menu a Mac opens for Ctrl and a click away, once, and only after Ctrl', () => {
+    const k = board({ multiple: true })
+    const menu = (value: string) => {
+      const event = new MouseEvent('contextmenu', { cancelable: true })
+      const card = props(k, value) as { onContextMenu(event: MouseEvent): void }
+      card.onContextMenu(event)
+      return event.defaultPrevented
+    }
+    k.clickCard('a', { ctrlKey: true })
+    expect(k.store.selected).toEqual(['a'])
+    expect(menu('b')).toBe(false)
+    expect(menu('a')).toBe(true)
+    // A menu asked for later is the user's.
+    expect(menu('a')).toBe(false)
+    k.clickCard('b', { metaKey: true })
+    expect(menu('b')).toBe(false)
+    // Without `multiple` a card has no say in the menu.
+    expect(props(board(), 'a').onContextMenu).toBeUndefined()
+  })
+
+  it('leaves Escape in a field of the app inside a card to the field', () => {
+    const k = board({ multiple: true, defaultSelected: ['a'] })
+    const root = document.createElement('div')
+    const pressEscape = (target: Element) => {
+      const event = {
+        key: 'Escape',
+        target,
+        currentTarget: root,
+        defaultPrevented: false,
+        preventDefault() {
+          event.defaultPrevented = true
+        },
+      }
+      ;(k.api().getRootProps() as { onKeyDown(event: unknown): void }).onKeyDown(event)
+      return event.defaultPrevented
+    }
+    const field = document.createElement('input')
+    expect(pressEscape(field)).toBe(false)
+    expect(k.store.selected).toBeUndefined()
+    const button = document.createElement('button')
+    button.setAttribute('data-shapeon', 'kanban-column-toggle')
+    expect(pressEscape(button)).toBe(true)
+    expect(k.store.selected).toEqual([])
+  })
+
+  it('takes the picked cards from outside, in the order of the board, and only those on it', () => {
+    const k = board({ multiple: true })
+    k.api().setSelected(['d', 'nope', 'a'])
+    expect(k.store.selected).toEqual(['a', 'd'])
   })
 })

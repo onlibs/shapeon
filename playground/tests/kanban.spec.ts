@@ -443,3 +443,59 @@ test('kanban virtual: a long column folded and opened again shows the cards wher
   await expect(card(board, 't501')).toBeInViewport()
   expect(await list.evaluate((element) => element.scrollTop)).toBeGreaterThan(pitch * 400)
 })
+
+const picks = (page: Page) => section(page).locator('[data-shapeon~="kanban-root"]').nth(4)
+const pickState = (page: Page) => page.getByTestId('pick-state')
+
+test('kanban multiple: cards picked with Ctrl or Command and a click move together under one copy', async ({
+  page,
+}) => {
+  const board = picks(page)
+  await board.scrollIntoViewIfNeeded()
+  await card(board, 'q').click({ modifiers: ['ControlOrMeta'] })
+  await card(board, 't').click({ modifiers: ['ControlOrMeta'] })
+  await expect(pickState(page)).toContainText('"selected":["q","t"]')
+  await expect(card(board, 'q')).toHaveAttribute('data-selected', '')
+  await expect(copies(page)).toHaveCount(0)
+  // Dropped under the last card of Done.
+  const last = await middle(card(board, 'u'))
+  await dragTo(page, card(board, 'q'), { x: last.x, y: last.box.y + last.box.height * 1.5 })
+  await expect(copies(page)).toHaveAttribute('data-count', '2')
+  await expect(card(board, 't')).toHaveAttribute('data-dragging', 'pointer')
+  await page.mouse.up()
+  await expect(pickState(page)).toContainText(
+    '{"board":["todo:r,s","doing:","done:u,q,t"],"move":[["q","t"],["todo:0","doing:0"],["done:1","done:2"]],"selected":["q","t"]}',
+  )
+  await expect(copies(page)).toHaveCount(0)
+})
+
+test('kanban multiple: Shift and a click picks the cards between, Escape lets them go, and the keys move a group', async ({
+  page,
+}) => {
+  const board = picks(page)
+  await board.scrollIntoViewIfNeeded()
+  await card(board, 'q').click({ modifiers: ['ControlOrMeta'] })
+  await card(board, 's').click({ modifiers: ['Shift'] })
+  await expect(pickState(page)).toContainText('"selected":["q","r","s"]')
+  // Shift and a click picks cards, and selects no text on the page.
+  expect(await page.evaluate(() => getSelection()?.toString() ?? '')).toBe('')
+  await expect(status(board)).toHaveText('3 cards selected.')
+  await cardHandle(board, 'Quebec, selected').focus()
+  await page.keyboard.press('Escape')
+  await expect(pickState(page)).toContainText('"selected":[]')
+  await expect(status(board)).toHaveText('No card selected.')
+  await cardHandle(board, 'Romeo').focus()
+  await page.keyboard.press('Shift+Space')
+  await cardHandle(board, 'Sierra').focus()
+  await page.keyboard.press('Shift+Space')
+  await expect(pickState(page)).toContainText('"selected":["r","s"]')
+  await page.keyboard.press('Space')
+  await expect(status(board)).toHaveText('Picked up 2 cards. To do, positions 2 to 3 of 3.')
+  await page.keyboard.press('ArrowRight')
+  await expect(status(board)).toHaveText('2 cards: Doing, positions 2 to 3 of 3.')
+  await expect(cardHandle(board, 'Sierra, selected')).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(pickState(page)).toContainText(
+    '{"board":["todo:q","doing:t,r,s","done:u"],"move":[["r","s"],["todo:1","todo:2"],["doing:1","doing:2"]],"selected":["r","s"]}',
+  )
+})

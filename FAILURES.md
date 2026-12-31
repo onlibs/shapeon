@@ -71,6 +71,22 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2026-12-31: review: picked cards, three gaps found before the PR
+
+- **Where:** the independent review of feat/kanban-multi-drag; each proven by a test that fails with the old code back.
+- **Status:** Fixed.
+- **Cause:** (1) picking a card checked only that it was on the board: a card waiting for the app could be picked, then was left out of the group while the count said it was in. (2) On a Mac, Ctrl and a click also opens the menu; `preventDefault` on `pointerdown` does not stop `contextmenu`. (3) The board let the picked cards go on any Escape that reached its root, Escape in a field of the app inside a card too.
+- **Proof:** with the old code back, "puts the cards back…" picked the waiting card again, "keeps the menu…" found no `onContextMenu`, and "leaves Escape…" cleared the cards; all three pass with the fix.
+- **Fix:** a card that may not move is not picked (it can still be let go); after Ctrl and a click the card turns down the next menu for itself, once; Escape lets them go only on the board's own buttons.
+
+### 2026-12-31: the gate failed three times on new Kanban tests (lint, core typecheck, lint)
+
+- **Where:** `pnpm check` on feat/kanban-multi-drag.
+- **Status:** Fixed.
+- **Cause:** (1) `biome` "Do not define component Picks inside a function": the new React test made its board inside the test. (2) `tsc` on the core tests: `commits.at(-1)` needs lib ES2022, and the core compiles with ES2019 (the same cause as the earlier `.at` entry); and `columns[0]` is `KanbanColumnData | undefined` under `noUncheckedIndexedAccess`. Vitest ran the tests, so they passed before the gate.
+- **Cause (3):** `biome` "Do not shadow the global `escape` property": a test helper was named `escape`.
+- **Fix:** the board is a component at the top of the file; `commits[commits.length - 1]` and typed columns. The helper is `pressEscape`. Before the gate, new core tests are typechecked too (`tsc --noEmit -p packages/core`), not only run.
+
 ### 2026-12-31: review: in Vue a card with the focus was dropped when its list scrolled away
 
 - **Where:** found by the independent review of feat/kanban-virtual, proven by a test.

@@ -97,6 +97,8 @@ export interface UseKanbanOptions<
   onCollapsedChange?: ((collapsed: Column['value'][]) => void) | undefined
   /** Called with the values of the collapsed lanes. */
   onCollapsedLanesChange?: ((collapsed: Lane['value'][]) => void) | undefined
+  /** With `multiple`: called with the values of the picked cards, in the order of the board. */
+  onSelectedChange?: ((selected: Card['value'][]) => void) | undefined
 }
 
 /** State and attributes of a board, for your own markup. */
@@ -122,6 +124,8 @@ export function useKanban<
   const ownFolded = shallowRef<ItemValue[] | undefined>(toValue(options).defaultCollapsed)
   const foldedLanes = useControlled(() => toValue(options).collapsedLanes, [])
   const ownFoldedLanes = shallowRef<ItemValue[] | undefined>(toValue(options).defaultCollapsedLanes)
+  const picked = useControlled(() => toValue(options).selected, [])
+  const ownPicked = shallowRef<ItemValue[] | undefined>(toValue(options).defaultSelected)
   const drag = shallowRef<KanbanDrag | null>(null)
   const pending = shallowRef<string[]>([])
   const announcement = shallowRef('')
@@ -135,6 +139,7 @@ export function useKanban<
       onValueChange: _,
       onCollapsedChange: _c,
       onCollapsedLanesChange: _l,
+      onSelectedChange: _s,
       ...rest
     } = toValue(options)
     return connectKanban<Column, Card, Lane, HTMLAttributes>(
@@ -143,6 +148,7 @@ export function useKanban<
         value: controlled.value ?? own.value,
         collapsed: folded.value ?? ownFolded.value,
         collapsedLanes: foldedLanes.value ?? ownFoldedLanes.value,
+        selected: picked.value ?? ownPicked.value,
         drag: drag.value,
         pending: pending.value,
         announcement: announcement.value,
@@ -172,6 +178,10 @@ export function useKanban<
         setCollapsedLanes: (keys) => {
           ownFoldedLanes.value = keys
           toValue(options).onCollapsedLanesChange?.(keys as Lane['value'][])
+        },
+        setSelected: (keys) => {
+          ownPicked.value = keys
+          toValue(options).onSelectedChange?.(keys as Card['value'][])
         },
         setPending: (keys) => {
           pending.value = keys
@@ -240,6 +250,9 @@ const rootProps = {
   collapsedLanes: anyProp,
   defaultCollapsedLanes: anyProp,
   virtual: booleanOrObject,
+  multiple: optionalBoolean,
+  selected: anyProp,
+  defaultSelected: anyProp,
 }
 
 export interface KanbanRootOptions<
@@ -258,6 +271,8 @@ export interface KanbanRootOptions<
   'onUpdate:collapsed'?: ((collapsed: Column['value'][]) => void) | undefined
   /** The collapsed lanes, for `v-model:collapsedLanes`. */
   'onUpdate:collapsedLanes'?: ((collapsed: Lane['value'][]) => void) | undefined
+  /** With `multiple`: the picked cards, for `v-model:selected`. */
+  'onUpdate:selected'?: ((selected: Card['value'][]) => void) | undefined
 }
 
 export type KanbanRootProps<
@@ -282,7 +297,7 @@ export const KanbanRoot: <
 ) => GenericResult<KanbanRootProps<Column, Card, Lane>, DefaultSlot> = /* @__PURE__ */ define(
   'KanbanRoot',
   rootProps,
-  ['update:modelValue', 'update:collapsed', 'update:collapsedLanes'],
+  ['update:modelValue', 'update:collapsed', 'update:collapsedLanes', 'update:selected'],
   (props, { attrs, slots, emit }) => {
     const api = useGiven('KanbanRoot', props, () =>
       useKanban(() => {
@@ -293,6 +308,7 @@ export const KanbanRoot: <
           onValueChange: (value, details) => emit('update:modelValue', value, details),
           onCollapsedChange: (collapsed) => emit('update:collapsed', collapsed),
           onCollapsedLanesChange: (collapsed) => emit('update:collapsedLanes', collapsed),
+          onSelectedChange: (selected) => emit('update:selected', selected),
         }
       }),
     )
@@ -846,7 +862,7 @@ export const Kanban: <
 ) => GenericResult<KanbanProps<Column, Card, Lane>, KanbanSlots<Card>> = /* @__PURE__ */ define(
   'Kanban',
   { ...rootProps, label: anyProp },
-  ['update:modelValue', 'update:collapsed', 'update:collapsedLanes'],
+  ['update:modelValue', 'update:collapsed', 'update:collapsedLanes', 'update:selected'],
   (props, { attrs, slots, emit }) =>
     () => {
       const { label, ...root } = props as unknown as KanbanProps & { label?: string }
@@ -861,6 +877,7 @@ export const Kanban: <
           'onUpdate:collapsed': (collapsed: unknown) => emit('update:collapsed', collapsed),
           'onUpdate:collapsedLanes': (collapsed: unknown) =>
             emit('update:collapsedLanes', collapsed),
+          'onUpdate:selected': (selected: unknown) => emit('update:selected', selected),
         },
         {
           default: () => [

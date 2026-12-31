@@ -1920,6 +1920,27 @@
     box-shadow: var(--shapeon-shadow-lg);
     cursor: grabbing;
   }
+  /* Picked to move with other cards (`multiple`). */
+  :where([data-shapeon~="kanban-card"][data-selected]) {
+    border-color: var(--shapeon-color-accent);
+    background-color: var(--shapeon-color-accent-soft);
+  }
+  /* The copy of several cards moved together says how many. */
+  :where([data-shapeon~="kanban-card"][data-drag-copy][data-count])::after {
+    content: attr(data-count);
+    position: absolute;
+    inset-block-start: calc(var(--shapeon-space) * -2);
+    inset-inline-end: calc(var(--shapeon-space) * -2);
+    min-inline-size: calc(var(--shapeon-space) * 5);
+    padding: 0 calc(var(--shapeon-space) * 1.5);
+    border-radius: 999px;
+    background-color: var(--shapeon-color-accent);
+    color: var(--shapeon-color-accent-fg);
+    font-size: var(--shapeon-text-xs);
+    font-weight: 600;
+    line-height: calc(var(--shapeon-space) * 5);
+    text-align: center;
+  }
   /* Waiting for the app to keep its move. */
   :where(
     [data-shapeon~="kanban-card"][data-pending],

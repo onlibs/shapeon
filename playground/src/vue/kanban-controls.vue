@@ -46,6 +46,20 @@ const backlogTasks = [
   { value: 'n1', label: 'Next one', column: 'next' },
 ]
 
+// Cards picked and moved together.
+const pickStages = [
+  { value: 'todo', label: 'To do' },
+  { value: 'doing', label: 'Doing' },
+  { value: 'done', label: 'Done' },
+]
+const pickTasks = [
+  { value: 'q', label: 'Quebec', column: 'todo' },
+  { value: 'r', label: 'Romeo', column: 'todo' },
+  { value: 's', label: 'Sierra', column: 'todo' },
+  { value: 't', label: 'Tango', column: 'doing' },
+  { value: 'u', label: 'Uniform', column: 'done' },
+]
+
 /** A place as the state output shows it: `todo:0`, or with a lane `ann/todo:0`. */
 const shortPlace = (place: KanbanPlace) =>
   `${place.lane === undefined ? '' : `${place.lane}/`}${place.column}:${place.index}`
@@ -53,9 +67,11 @@ const shortPlace = (place: KanbanPlace) =>
 /** A move as the state output shows it. */
 const shortMove = (move: KanbanMove | null) =>
   move &&
-  (move.type === 'card'
-    ? [move.value, shortPlace(move.from), shortPlace(move.to)]
-    : [move.value, move.from, move.to])
+  (move.type === 'cards'
+    ? [move.values, move.from.map(shortPlace), move.to.map(shortPlace)]
+    : move.type === 'card'
+      ? [move.value, shortPlace(move.from), shortPlace(move.to)]
+      : [move.value, move.from, move.to])
 
 /** A board as the state output shows it: each part of a column, `ann/todo:l,m` with a lane. */
 const shortBoard = (board: KanbanColumnValue[]) =>
@@ -92,6 +108,14 @@ const backlogMove = ref<KanbanMove | null>(null)
 const backlogChanged = (next: KanbanColumnValue[], details: { move: KanbanMove | null }) => {
   backlogSizes.value = next.map((part) => part.cards.length)
   backlogMove.value = details.move
+}
+
+const pick = ref<KanbanColumnValue[]>([])
+const pickMove = ref<KanbanMove | null>(null)
+const picked = ref<string[]>([])
+const pickChanged = (next: KanbanColumnValue[], details: { move: KanbanMove | null }) => {
+  pick.value = next
+  pickMove.value = details.move
 }
 </script>
 
@@ -136,6 +160,18 @@ const backlogChanged = (next: KanbanColumnValue[], details: { move: KanbanMove |
     />
     <output data-testid="backlog-state">{{
       JSON.stringify({ sizes: backlogSizes, move: shortMove(backlogMove) })
+    }}</output>
+    <Kanban
+      v-model:selected="picked"
+      label="Pick board"
+      :columns="pickStages"
+      :cards="pickTasks"
+      multiple
+      :model-value="pick.length ? pick : undefined"
+      @update:model-value="pickChanged"
+    />
+    <output data-testid="pick-state">{{
+      JSON.stringify({ board: shortBoard(pick), move: shortMove(pickMove), selected: picked })
     }}</output>
   </section>
 </template>
