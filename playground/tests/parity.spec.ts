@@ -146,6 +146,14 @@ const states: Record<string, (page: Page) => Promise<void>> = {
     await page.keyboard.press('ArrowRight')
     await expect(board.getByRole('status')).toHaveText('Bravo: Doing, position 2 of 2.')
   },
+  'kanban lane card held with the keys': async (page) => {
+    const section = page.getByRole('region', { name: 'Boards', exact: true })
+    const board = section.locator('[data-shapeon~="kanban-root"]').nth(2)
+    await board.getByRole('button', { name: 'Move card Mike', exact: true }).focus()
+    await page.keyboard.press('Space')
+    await page.keyboard.press('ArrowDown')
+    await expect(board.getByRole('status')).toHaveText('Mike: To do, lane Bob, position 1 of 2.')
+  },
   'toggles pressed': async (page) => {
     const section = page.getByRole('region', { name: 'Toggles' })
     await section.getByRole('button', { name: 'Italic', exact: true }).click()

@@ -3,6 +3,7 @@ import {
   dragEdgeSpeed,
   dragFollow,
   dragMove,
+  dragSlide,
   dragStartsFrom,
   dragStep,
   dragTarget,
@@ -219,5 +220,39 @@ describe('dragFollow', () => {
     dispatchEvent(pointer('pointerup', 30, 10))
     expect(calls).toEqual(['start 10,10', 'move 30,10'])
     expect(document.documentElement.style.userSelect).toBe('')
+  })
+})
+
+describe('dragSlide', () => {
+  /** An element that stood at `was` and stands at `now`, and records how it slides. */
+  const placed = (now: number, parent?: Element) => {
+    const element = document.createElement('div')
+    parent?.append(element)
+    element.getBoundingClientRect = () => new DOMRect(now, 0, 10, 10)
+    const slides: string[] = []
+    element.animate = ((frames: Keyframe[]) => {
+      slides.push(String(frames[0]?.transform))
+      return {} as Animation
+    }) as Element['animate']
+    return { element, slides }
+  }
+
+  it('slides an element inside a sliding one only by its own part of the move', () => {
+    const column = placed(300)
+    const moved = placed(310, column.element)
+    const still = placed(305, column.element)
+    const before = new Map([
+      ['column', new DOMRect(100, 0, 10, 10)],
+      ['moved', new DOMRect(100, 0, 10, 10)],
+      ['still', new DOMRect(105, 0, 10, 10)],
+    ])
+    dragSlide(before, [
+      ['column', column.element],
+      ['moved', moved.element],
+      ['still', still.element],
+    ])
+    expect(column.slides).toEqual(['translate(-200px, 0px)'])
+    expect(moved.slides).toEqual(['translate(-10px, 0px)'])
+    expect(still.slides).toEqual([])
   })
 })

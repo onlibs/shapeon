@@ -1,7 +1,8 @@
 /**
  * A board of columns with cards: a card dragged within its column or to another one, a column
  * dragged along the board, with a mouse, a finger or a pen, or moved with the keys from its
- * handle. The board is the app's: the columns in order, each with its cards in order.
+ * handle. The board is the app's: the columns in order, each with its cards in order. With lanes,
+ * rows across the board such as a team or a person, each column has a part in every lane.
  */
 
 import { type Attrs, flag, type Normalize, partsOf, visuallyHidden } from './attrs'
@@ -28,7 +29,7 @@ import type { Texts } from './texts'
 
 /** A column of the board. */
 export interface KanbanColumnData<Value extends ItemValue = ItemValue> extends ItemData<Value> {
-  /** At most this many cards: a full column takes no card from another column. */
+  /** At most this many cards, in all its lanes: a full column takes no card from another column. */
   limit?: number | undefined
 }
 
@@ -36,11 +37,18 @@ export interface KanbanColumnData<Value extends ItemValue = ItemValue> extends I
 export interface KanbanCardData<Value extends ItemValue = ItemValue> extends ItemData<Value> {
   /** The value of the column the card is in, when `value` does not place it. */
   column: ItemValue
+  /** With `lanes`: the value of the lane the card is in, when `value` does not place it. */
+  lane?: ItemValue | undefined
 }
 
-/** One column of the board as values: the column, and its cards in order. */
+/** A lane of the board: a row across the columns, such as a team or a person. */
+export type KanbanLaneData<Value extends ItemValue = ItemValue> = ItemData<Value>
+
+/** One column of the board as values: the column, and its cards in order; with lanes, in one lane. */
 export interface KanbanColumnValue {
   column: ItemValue
+  /** With `lanes`: the lane this part of the column is in. */
+  lane?: ItemValue | undefined
   cards: ItemValue[]
 }
 
@@ -48,14 +56,29 @@ export interface KanbanColumnValue {
 export interface KanbanColumnView<
   Column extends KanbanColumnData = KanbanColumnData,
   Card extends KanbanCardData = KanbanCardData,
+  Lane extends KanbanLaneData = KanbanLaneData,
 > {
   column: Column
+  /** In a lane's `columns`: the lane this part of the column is in. */
+  lane?: Lane | undefined
   cards: Card[]
+}
+
+/** A lane as it is shown: the lane, and its part of every column, in order. */
+export interface KanbanLaneView<
+  Column extends KanbanColumnData = KanbanColumnData,
+  Card extends KanbanCardData = KanbanCardData,
+  Lane extends KanbanLaneData = KanbanLaneData,
+> {
+  lane: Lane
+  columns: KanbanColumnView<Column, Card, Lane>[]
 }
 
 /** Where a card stands: the value of its column, and its place there from 0. */
 export interface KanbanPlace {
   column: ItemValue
+  /** With `lanes`: the value of its lane; the place is then in that lane's part of the column. */
+  lane?: ItemValue | undefined
   index: number
 }
 
@@ -86,8 +109,12 @@ export type KanbanMove<
 export interface KanbanChange<
   Column extends KanbanColumnData = KanbanColumnData,
   Card extends KanbanCardData = KanbanCardData,
+  Lane extends KanbanLaneData = KanbanLaneData,
 > {
+  /** Each column with all its cards, lane after lane. */
   columns: KanbanColumnView<Column, Card>[]
+  /** With `lanes`: each lane with its part of every column. Without, empty. */
+  lanes: KanbanLaneView<Column, Card, Lane>[]
   /** The move; `null` when a move the app turned down is put back, or the board is set from outside. */
   move: KanbanMove<Column, Card> | null
 }
@@ -95,12 +122,18 @@ export interface KanbanChange<
 export interface KanbanOptions<
   Column extends KanbanColumnData = KanbanColumnData,
   Card extends KanbanCardData = KanbanCardData,
+  Lane extends KanbanLaneData = KanbanLaneData,
 > {
   /** The columns, in any order: `value` puts them in order. */
   columns: readonly Column[]
   /** The cards: each in the column `value` puts it in, or else in its own `column`. */
   cards: readonly Card[]
-  /** The board: the columns in order, each with its cards in order, as values. */
+  /**
+   * Rows across the board, in order, such as a team or a person. Each card is in one lane, and
+   * each column has a part in every lane. A card whose lane is not here is left out.
+   */
+  lanes?: readonly Lane[] | undefined
+  /** The board: the columns in order, each with its cards in order, as values; with lanes, one entry for each lane's part of each column. */
   value?: KanbanColumnValue[] | undefined
   /** The board at first, when `value` is not set. Default: the columns and cards in their own order. */
   defaultValue?: KanbanColumnValue[] | undefined
@@ -117,12 +150,17 @@ export interface KanbanOptions<
   collapsed?: Column['value'][] | undefined
   /** The columns whose cards are hidden at first, when `collapsed` is not set. */
   defaultCollapsed?: Column['value'][] | undefined
+  /** The lanes whose cards are hidden, by value. */
+  collapsedLanes?: Lane['value'][] | undefined
+  /** The lanes whose cards are hidden at first, when `collapsedLanes` is not set. */
+  defaultCollapsedLanes?: Lane['value'][] | undefined
 }
 
 /** The options of a board, for an adapter to tell them from attributes. */
 export const kanbanOptionKeys: Record<keyof KanbanOptions, true> = {
   columns: true,
   cards: true,
+  lanes: true,
   value: true,
   defaultValue: true,
   disabled: true,
@@ -130,11 +168,16 @@ export const kanbanOptionKeys: Record<keyof KanbanOptions, true> = {
   onMove: true,
   collapsed: true,
   defaultCollapsed: true,
+  collapsedLanes: true,
+  defaultCollapsedLanes: true,
 }
 
-/** Where a drag stands: for a card, the key of a column and a place in it; for a column, its place. */
+/**
+ * Where a drag stands: for a card, the key of a column's part, in its lane when the board has
+ * lanes, and a place in it; for a column, its place.
+ */
 export interface KanbanSpot {
-  column: string
+  cell: string
   index: number
 }
 
@@ -152,6 +195,7 @@ export interface KanbanDrag {
 export interface KanbanState<
   Column extends KanbanColumnData = KanbanColumnData,
   Card extends KanbanCardData = KanbanCardData,
+  Lane extends KanbanLaneData = KanbanLaneData,
 > {
   /** A name for the ids of the parts. */
   id: string
@@ -159,12 +203,14 @@ export interface KanbanState<
   value: KanbanColumnValue[] | undefined
   /** The collapsed columns now: the app's, or the board's own. */
   collapsed: ItemValue[] | undefined
+  /** The collapsed lanes now: the app's, or the board's own. */
+  collapsedLanes: ItemValue[] | undefined
   drag: KanbanDrag | null
   /** The cards (`card:` and the key) and columns (`column:`) whose move the app has not answered. */
   pending: readonly string[]
   /** What the board last said to screen readers. */
   announcement: string
-  options: KanbanOptions<Column, Card>
+  options: KanbanOptions<Column, Card, Lane>
   texts: Texts
   /** Whether the board has a label part, which then names it. */
   labelled?: boolean | undefined
@@ -179,6 +225,7 @@ export interface KanbanActions<
   /** Takes a new board: after a move, or without one when a move is put back or set from outside. */
   commit(value: KanbanColumnValue[], move?: KanbanMove<Column, Card>): void
   setCollapsed(columns: ItemValue[]): void
+  setCollapsedLanes(lanes: ItemValue[]): void
   setPending(keys: string[]): void
   announce(text: string): void
 }
@@ -196,7 +243,9 @@ export interface KanbanRuntime {
   point?: DragPoint | undefined
   /** Where the columns stood along the board when the drag began. */
   columns?: DragSlot[] | undefined
-  /** Where the cards stood down each column when the drag began. */
+  /** Where the lanes stood down the board when the drag began. */
+  lanes?: DragSlot[] | undefined
+  /** Where the cards stood down each column, or each lane's part of it, when the drag began. */
   cards?: DragSlot[][] | undefined
   /** How far into the card or the column it was pressed. */
   grab?: number | undefined
@@ -249,60 +298,177 @@ export const kanbanRuntime = (api: object): KanbanRuntime | undefined => runtime
 const isItem = (one: unknown): boolean => !!one && typeof one === 'object'
 const isValue = (one: unknown): one is ItemValue =>
   typeof one === 'string' || typeof one === 'number'
+const listOf = <Item>(items: readonly Item[] | undefined): readonly Item[] =>
+  Array.isArray(items) ? items : []
 
 /**
- * The board: the columns in the order of `value`, then the columns it does not name; each with the
- * cards `value` puts there, then the cards it does not place, in their own column. A value that
- * names nothing is left out, and so is a card whose column is not on the board.
+ * The board in full: the columns in order, the lanes (`null` without lanes), and each lane's part
+ * of each column, lane after lane. Without lanes, one part for each column.
  */
-export function kanbanBoard<Column extends KanbanColumnData, Card extends KanbanCardData>(
+interface Grid<
+  Column extends KanbanColumnData = KanbanColumnData,
+  Card extends KanbanCardData = KanbanCardData,
+  Lane extends KanbanLaneData = KanbanLaneData,
+> {
+  columns: Column[]
+  lanes: Lane[] | null
+  cells: KanbanColumnView<Column, Card, Lane>[]
+}
+
+/**
+ * The columns in the order of `value`, then the columns it does not name; the lanes in their own
+ * order; in each lane's part of each column, the cards `value` puts there, then the cards it does
+ * not place, in their own column and lane. A value that names nothing is left out, and so is a card
+ * whose column or lane is not on the board. With no lanes (none given, or an empty list) the board
+ * has one part for each column, and a card's `lane` is not looked at.
+ */
+function kanbanGrid<
+  Column extends KanbanColumnData,
+  Card extends KanbanCardData,
+  Lane extends KanbanLaneData,
+>(
   columns: readonly Column[],
   cards: readonly Card[],
   value: readonly KanbanColumnValue[] | undefined,
-): KanbanColumnView<Column, Card>[] {
+  lanes: readonly Lane[] | null | undefined,
+): Grid<Column, Card, Lane> {
   const byColumn = new Map<string, Column>()
-  for (const column of Array.isArray(columns) ? columns : []) {
+  for (const column of listOf(columns)) {
     if (isItem(column) && !byColumn.has(keyOf(column))) byColumn.set(keyOf(column), column)
   }
+  const laneMap = new Map<string, Lane>()
+  for (const lane of listOf(lanes ?? undefined)) {
+    if (isItem(lane) && !laneMap.has(keyOf(lane))) laneMap.set(keyOf(lane), lane)
+  }
+  const byLane = laneMap.size ? laneMap : null
   const byCard = new Map<string, Card>()
-  for (const card of Array.isArray(cards) ? cards : []) {
+  for (const card of listOf(cards)) {
     if (isItem(card) && !byCard.has(keyOf(card))) byCard.set(keyOf(card), card)
   }
-  const placed = new Map<string, Card[]>()
-  for (const entry of Array.isArray(value) ? value : []) {
+  // The key of a lane, `''` without lanes, or `null` for a lane that is not on the board.
+  const laneOf = (lane: unknown) =>
+    !byLane ? '' : isValue(lane) && byLane.has(String(lane)) ? String(lane) : null
+  const order = new Set<string>()
+  const placed = new Map<string, Map<string, Card[]>>()
+  const partOf = (lane: string, column: string) => {
+    const row = placed.get(lane) ?? new Map<string, Card[]>()
+    placed.set(lane, row)
+    const list = row.get(column) ?? []
+    row.set(column, list)
+    return list
+  }
+  const named = new Set<string>()
+  for (const entry of listOf(value)) {
     if (!isItem(entry) || !isValue(entry.column)) continue
-    const key = String(entry.column)
-    if (!byColumn.has(key) || placed.has(key)) continue
-    const list: Card[] = []
-    for (const one of Array.isArray(entry.cards) ? entry.cards : []) {
+    const column = String(entry.column)
+    if (!byColumn.has(column)) continue
+    order.add(column)
+    const lane = laneOf(entry.lane)
+    const part = JSON.stringify([lane, column])
+    if (lane === null || named.has(part)) continue
+    named.add(part)
+    const list = partOf(lane, column)
+    for (const one of listOf(entry.cards)) {
       const card = isValue(one) ? byCard.get(String(one)) : undefined
       if (!card) continue
       list.push(card)
       byCard.delete(String(one))
     }
-    placed.set(key, list)
   }
-  for (const key of byColumn.keys()) if (!placed.has(key)) placed.set(key, [])
-  for (const card of byCard.values()) placed.get(String(card.column))?.push(card)
-  return [...placed].map(([key, list]) => ({ column: byColumn.get(key) as Column, cards: list }))
+  for (const key of byColumn.keys()) order.add(key)
+  for (const card of byCard.values()) {
+    const lane = laneOf(card.lane)
+    if (lane !== null && isValue(card.column) && byColumn.has(String(card.column)))
+      partOf(lane, String(card.column)).push(card)
+  }
+  const list = [...order].map((key) => byColumn.get(key) as Column)
+  const rows = byLane && [...byLane.values()]
+  const cells = (rows ?? [undefined]).flatMap((lane) =>
+    list.map((column) => ({
+      column,
+      ...(lane && { lane }),
+      cards: placed.get(lane ? keyOf(lane) : '')?.get(keyOf(column)) ?? [],
+    })),
+  )
+  return { columns: list, lanes: rows, cells }
 }
 
-/** The board as values, as `onValueChange` gives it. */
+/** Each column with all its cards, lane after lane. */
+const merged = <Column extends KanbanColumnData, Card extends KanbanCardData>(
+  grid: Grid<Column, Card, KanbanLaneData>,
+): KanbanColumnView<Column, Card>[] =>
+  grid.columns.map((column, at) => ({
+    column,
+    cards: grid.cells
+      .filter((_, cell) => cell % grid.columns.length === at)
+      .flatMap((view) => view.cards),
+  }))
+
+/** Each lane with its part of every column. */
+const lanesOf = <
+  Column extends KanbanColumnData,
+  Card extends KanbanCardData,
+  Lane extends KanbanLaneData,
+>(
+  grid: Grid<Column, Card, Lane>,
+): KanbanLaneView<Column, Card, Lane>[] => {
+  const width = grid.columns.length
+  return (grid.lanes ?? []).map((lane, at) => ({
+    lane,
+    columns: grid.cells.slice(at * width, at * width + width),
+  }))
+}
+
+/**
+ * The board: the columns in the order of `value`, then the columns it does not name; each with the
+ * cards `value` puts there, then the cards it does not place, in their own column. A value that
+ * names nothing is left out, and so is a card whose column is not on the board. With `lanes`, each
+ * column has its cards lane after lane, and a card whose lane is not on the board is left out too.
+ */
+export function kanbanBoard<Column extends KanbanColumnData, Card extends KanbanCardData>(
+  columns: readonly Column[],
+  cards: readonly Card[],
+  value: readonly KanbanColumnValue[] | undefined,
+  lanes?: readonly KanbanLaneData[] | undefined,
+): KanbanColumnView<Column, Card>[] {
+  return merged(kanbanGrid(columns, cards, value, lanes))
+}
+
+/** The lanes of a board, each with its part of every column; empty without `lanes`. */
+export function kanbanLanes<
+  Column extends KanbanColumnData,
+  Card extends KanbanCardData,
+  Lane extends KanbanLaneData,
+>(
+  columns: readonly Column[],
+  cards: readonly Card[],
+  value: readonly KanbanColumnValue[] | undefined,
+  lanes: readonly Lane[] | undefined,
+): KanbanLaneView<Column, Card, Lane>[] {
+  return lanes ? lanesOf(kanbanGrid(columns, cards, value, lanes)) : []
+}
+
+/** The board as values, as `onValueChange` gives it: one entry for each column, or each lane's part of it. */
 export function kanbanValue(board: readonly KanbanColumnView[]): KanbanColumnValue[] {
-  return board.map(({ column, cards }) => ({
+  return board.map(({ column, lane, cards }) => ({
     column: column.value,
+    ...(lane && { lane: lane.value }),
     cards: cards.map((card) => card.value),
   }))
 }
 
+/** The value of a board; with lanes but none of them, the columns alone keep their order. */
+const boardValue = (grid: Grid): KanbanColumnValue[] =>
+  grid.lanes && !grid.lanes.length
+    ? grid.columns.map((column) => ({ column: column.value, cards: [] }))
+    : kanbanValue(grid.cells)
+
 /** The board with the card at `index` of column `from` moved to place `at` of column `to`. */
-export function kanbanMoveCard<Column extends KanbanColumnData, Card extends KanbanCardData>(
-  board: readonly KanbanColumnView<Column, Card>[],
-  from: number,
-  index: number,
-  to: number,
-  at: number,
-): KanbanColumnView<Column, Card>[] {
+export function kanbanMoveCard<
+  Column extends KanbanColumnData,
+  Card extends KanbanCardData,
+  View extends KanbanColumnView<Column, Card> = KanbanColumnView<Column, Card>,
+>(board: readonly View[], from: number, index: number, to: number, at: number): View[] {
   const card = board[from]?.cards[index]
   if (!card || !board[to]) return [...board]
   if (from === to)
@@ -316,6 +482,15 @@ export function kanbanMoveCard<Column extends KanbanColumnData, Card extends Kan
     next.splice(Math.max(0, Math.min(at, next.length)), 0, card)
     return { ...one, cards: next }
   })
+}
+
+/** The board with the column at `from` moved to `to`, in every lane. */
+const moveColumns = <G extends Grid>(grid: G, from: number, to: number): G => {
+  const width = grid.columns.length
+  const cells: G['cells'] = []
+  for (let at = 0; width && at < grid.cells.length; at += width)
+    cells.push(...dragMove(grid.cells.slice(at, at + width), from, to))
+  return { ...grid, columns: dragMove(grid.columns, from, to), cells }
 }
 
 /** The column under a point along the board: the one it is in, or else the nearest. */
@@ -334,8 +509,40 @@ export function kanbanColumnAt(slots: readonly DragSlot[], offset: number): numb
 }
 
 /** The board as keys, to tell whether it changed. */
-const keysOf = (board: readonly KanbanColumnView[]): string =>
-  JSON.stringify(board.map(({ column, cards }) => [keyOf(column), cards.map(keyOf)]))
+const keysOf = (grid: Grid): string =>
+  JSON.stringify([
+    grid.columns.map(keyOf),
+    grid.cells.map(({ lane, cards }) => [lane ? keyOf(lane) : null, cards.map(keyOf)]),
+  ])
+
+/** The key of a column's part: the column's, or with a lane, the lane's and the column's. */
+const cellKey = (view: KanbanColumnView): string =>
+  view.lane === undefined
+    ? keyOf(view.column)
+    : JSON.stringify([keyOf(view.lane), keyOf(view.column)])
+
+const columnAt = (grid: Grid, key: string) => grid.columns.findIndex((one) => keyOf(one) === key)
+const cellAt = (grid: Grid, key: string) => grid.cells.findIndex((view) => cellKey(view) === key)
+
+/** How many cards a column has, in all its lanes. */
+const countIn = (grid: Grid, key: string) =>
+  grid.cells.reduce((sum, view) => (keyOf(view.column) === key ? sum + view.cards.length : sum), 0)
+
+/** Whether a part of a column stands where a place says. */
+const isAt = (view: KanbanColumnView, place: KanbanPlace) =>
+  keyOf(view.column) === String(place.column) &&
+  (view.lane === undefined || keyOf(view.lane) === String(place.lane))
+
+/** Where a card is in a part of a column, as the app is told. */
+const placeOf = (view: KanbanColumnView, index: number): KanbanPlace => ({
+  column: view.column.value,
+  ...(view.lane && { lane: view.lane.value }),
+  index,
+})
+
+/** Whether a list of values has the value of an item. */
+const named = (list: readonly ItemValue[] | undefined, item: { value: ItemValue }) =>
+  listOf(list).some((one) => String(one) === keyOf(item))
 
 /** A key as a part of an id: letters, digits and `-` stay, the rest is spelled out, `_` too. */
 const idPart = (key: string): string =>
@@ -353,6 +560,21 @@ export interface KanbanCardProps<Card extends KanbanCardData = KanbanCardData> {
   card: Card
 }
 
+/** What a lane part needs: the lane it stands for. */
+export interface KanbanLaneProps<Lane extends KanbanLaneData = KanbanLaneData> {
+  /** The lane it stands for, one of `lanes`. */
+  lane: Lane
+}
+
+/** What a part of a column in a lane needs: the lane and the column. */
+export interface KanbanCellProps<
+  Column extends KanbanColumnData = KanbanColumnData,
+  Lane extends KanbanLaneData = KanbanLaneData,
+> {
+  lane: Lane
+  column: Column
+}
+
 /** The card or the column being dragged. */
 export type KanbanDragging<
   Column extends KanbanColumnData = KanbanColumnData,
@@ -362,35 +584,54 @@ export type KanbanDragging<
 export interface KanbanApi<
   Column extends KanbanColumnData = KanbanColumnData,
   Card extends KanbanCardData = KanbanCardData,
+  Lane extends KanbanLaneData = KanbanLaneData,
   Props = Attrs,
 > {
-  /** The columns with their cards as they are shown: in a drag, with the dragged one where it would go. */
+  /**
+   * The columns with their cards as they are shown: in a drag, with the dragged one where it would
+   * go. With lanes, each column has all its cards, lane after lane.
+   */
   columns: KanbanColumnView<Column, Card>[]
+  /**
+   * With `lanes`: each lane with its part of every column, as they are shown. Without, or with no
+   * lane, empty: the board is then drawn as columns.
+   */
+  lanes: KanbanLaneView<Column, Card, Lane>[]
   /** The board now, as values. */
   value: KanbanColumnValue[]
   /** The card or the column being dragged, or `null`. */
   dragging: KanbanDragging<Column, Card> | null
   /** The values of the collapsed columns. */
   collapsed: Column['value'][]
+  /** The values of the collapsed lanes. */
+  collapsedLanes: Lane['value'][]
   /** The words of the instructions part: how to move a card or a column with the keys. */
   instructions: string
   /** The words of the status part: what the board last said. */
   announcement: string
   /** Whether a column's cards are hidden. */
   isCollapsed(column: Column): boolean
-  /** Whether a column has as many cards as its `limit`. */
+  /** Whether a lane's cards are hidden. */
+  isLaneCollapsed(lane: Lane): boolean
+  /** Whether a column has as many cards as its `limit`, in all its lanes. */
   isFull(column: Column): boolean
   /** The count of a column's cards, with its limit when it has one: "3" or "3 / 5". */
   countOf(column: Column): string
+  /** The count of a lane's cards: "3". */
+  laneCountOf(lane: Lane): string
   /** Puts the board in an order, from outside. */
   setValue(value: KanbanColumnValue[]): void
   /** Hides or shows a column's cards. */
   setCollapsed(column: Column, collapsed: boolean): void
+  /** Hides or shows a lane's cards. */
+  setLaneCollapsed(lane: Lane, collapsed: boolean): void
   /** For the adapter, after the board is drawn: slides things into place and keeps the focus. */
   settle(): void
   getRootProps(): Props
   getLabelProps(): Props
   getContentProps(): Props
+  /** With lanes: the row of the columns, above the lanes. */
+  getColumnRowProps(): Props
   getColumnProps(props: KanbanColumnProps<Column>): Props
   getColumnHeaderProps(props: KanbanColumnProps<Column>): Props
   getColumnTitleProps(props: KanbanColumnProps<Column>): Props
@@ -398,7 +639,19 @@ export interface KanbanApi<
   getColumnCountProps(props: KanbanColumnProps<Column>): Props
   getColumnHandleProps(props: KanbanColumnProps<Column>): Props
   getColumnToggleProps(props: KanbanColumnProps<Column>): Props
+  /** Without lanes: the cards of a column. */
   getColumnContentProps(props: KanbanColumnProps<Column>): Props
+  getLaneProps(props: KanbanLaneProps<Lane>): Props
+  getLaneHeaderProps(props: KanbanLaneProps<Lane>): Props
+  getLaneTitleProps(props: KanbanLaneProps<Lane>): Props
+  getLaneCountProps(props: KanbanLaneProps<Lane>): Props
+  getLaneToggleProps(props: KanbanLaneProps<Lane>): Props
+  /** A lane's parts of the columns. */
+  getLaneContentProps(props: KanbanLaneProps<Lane>): Props
+  /** A lane's part of a column. */
+  getCellProps(props: KanbanCellProps<Column, Lane>): Props
+  /** The cards of a lane's part of a column. */
+  getCellContentProps(props: KanbanCellProps<Column, Lane>): Props
   getCardProps(props: KanbanCardProps<Card>): Props
   getCardHandleProps(props: KanbanCardProps<Card>): Props
   getInstructionsProps(): Props
@@ -410,33 +663,48 @@ const contentPart = '[data-shapeon~="kanban-content"]'
 const columnPart = '[data-shapeon~="kanban-column"]'
 const columnContentPart = '[data-shapeon~="kanban-column-content"]'
 const columnHandlePart = '[data-shapeon~="kanban-column-handle"]'
+const lanePart = '[data-shapeon~="kanban-lane"]'
+const cellPart = '[data-shapeon~="kanban-cell"]'
+const cellContentPart = '[data-shapeon~="kanban-cell-content"]'
+const boxPart = `${columnContentPart}, ${cellContentPart}`
 const cardPart = '[data-shapeon~="kanban-card"]'
 const cardHandlePart = '[data-shapeon~="kanban-card-handle"]'
 
-/** The column elements of a board, in their order on the page: not those of a board inside one. */
-const columnElements = (content: Element): HTMLElement[] =>
-  [...content.querySelectorAll<HTMLElement>(columnPart)].filter(
-    (column) => column.closest(contentPart) === content,
+/** The parts of a board, in their order on the page: not those of a board inside one. */
+const ownParts = (content: Element, selector: string): HTMLElement[] =>
+  [...content.querySelectorAll<HTMLElement>(selector)].filter(
+    (element) => element.closest(contentPart) === content,
   )
 
-/** The card elements of a column, in their order on the page. */
-const cardElements = (column: Element): HTMLElement[] =>
-  [...column.querySelectorAll<HTMLElement>(cardPart)].filter(
-    (card) => card.closest(columnPart) === column,
+/** The card elements in a box of cards, in their order on the page. */
+const cardElements = (box: Element): HTMLElement[] =>
+  [...box.querySelectorAll<HTMLElement>(cardPart)].filter((card) => card.closest(boxPart) === box)
+
+/** The elements that hold the cards of each column, in the order of the columns on the page. */
+const columnBoxes = (content: Element): (HTMLElement | undefined)[] =>
+  ownParts(content, columnPart).map((column) =>
+    [...column.querySelectorAll<HTMLElement>(columnContentPart)].find(
+      (box) => box.closest(columnPart) === column,
+    ),
   )
 
-/** The element of a column that holds its cards. */
-const cardBox = (column: Element): HTMLElement | undefined =>
-  [...column.querySelectorAll<HTMLElement>(columnContentPart)].find(
-    (box) => box.closest(columnPart) === column,
-  )
-
-/** Every column and card of a board by key, `column:` or `card:` and its value. */
-function byKey(content: Element): [string, HTMLElement][] {
-  const all: [string, HTMLElement][] = []
-  for (const column of columnElements(content)) {
-    all.push([`column:${column.getAttribute('data-value') ?? ''}`, column])
-    for (const card of cardElements(column))
+/**
+ * Every column, lane's part of a column and card of a board by key: `column:`, `cell:` or `card:`
+ * and its value, from the elements that hold the cards.
+ */
+function byKey(content: Element, boxes: (HTMLElement | undefined)[]): [string, HTMLElement][] {
+  const all: [string, HTMLElement][] = ownParts(content, columnPart).map((column) => [
+    `column:${column.getAttribute('data-value') ?? ''}`,
+    column,
+  ])
+  for (const box of boxes) {
+    const cell = box?.closest<HTMLElement>(cellPart)
+    if (cell)
+      all.push([
+        `cell:${JSON.stringify([cell.getAttribute('data-lane'), cell.getAttribute('data-column')])}`,
+        cell,
+      ])
+    for (const card of box ? cardElements(box) : [])
       all.push([`card:${card.getAttribute('data-value') ?? ''}`, card])
   }
   return all
@@ -448,27 +716,34 @@ const isThenable = (one: unknown): one is PromiseLike<unknown> =>
 export function connectKanban<
   Column extends KanbanColumnData = KanbanColumnData,
   Card extends KanbanCardData = KanbanCardData,
+  Lane extends KanbanLaneData = KanbanLaneData,
   Props = Attrs,
 >(
-  state: KanbanState<Column, Card>,
+  state: KanbanState<Column, Card, Lane>,
   actions: KanbanActions<Column, Card>,
   runtime: KanbanRuntime,
   normalize: Normalize,
-): KanbanApi<Column, Card, Props> {
+): KanbanApi<Column, Card, Lane, Props> {
   runtime.latest = {
     state: state as unknown as KanbanState,
     actions: actions as unknown as KanbanActions,
   }
+  type View = KanbanColumnView<Column, Card, Lane>
+  type Board = Grid<Column, Card, Lane>
   const part = partsOf<Props>('kanban', normalize)
   const { options, texts, id } = state
   const words = texts.kanban
-  const columns = Array.isArray(options.columns) ? options.columns : []
-  const cards = Array.isArray(options.cards) ? options.cards : []
+  const columns = listOf(options.columns)
+  const cards = listOf(options.cards)
+  const lanes = Array.isArray(options.lanes) ? options.lanes : null
   checkItems('Kanban columns', columns)
   checkItems('Kanban cards', cards)
-  const board = kanbanBoard(columns, cards, state.value)
+  if (lanes) checkItems('Kanban lanes', lanes)
+  const grid = kanbanGrid(columns, cards, state.value, lanes)
+  const board = grid.cells
   const locked = !!options.disabled
-  const folded = new Set((Array.isArray(state.collapsed) ? state.collapsed : []).map(String))
+  const folded = new Set(listOf(state.collapsed).map(String))
+  const foldedLanes = new Set(listOf(state.collapsedLanes).map(String))
   const waiting = new Set(state.pending)
   const ids = {
     label: `${id}-label`,
@@ -478,105 +753,126 @@ export function connectKanban<
     overlay: `${id}-overlay`,
   }
   const columnId = (column: Column, name: string) => `${id}-column-${idPart(keyOf(column))}-${name}`
+  const laneId = (lane: Lane, name: string) => `${id}-lane-${idPart(keyOf(lane))}-${name}`
+  // `idPart` never gives a `.`: the two keys cannot run into each other.
+  const cellId = (lane: Lane, column: Column) =>
+    `${id}-cell-${idPart(keyOf(lane))}.${idPart(keyOf(column))}`
+  /**
+   * The elements that hold the cards, in the order of the board's parts: each column's, or with
+   * lanes, each lane's part of each column, found by its id.
+   */
+  const cardBoxes = (list: Element, of: Board): (HTMLElement | undefined)[] =>
+    of.lanes
+      ? of.cells.map(
+          (view) => document.getElementById(cellId(view.lane as Lane, view.column)) ?? undefined,
+        )
+      : columnBoxes(list)
 
   // A drag whose card or column is gone, or has moved meanwhile, is read again from the board.
   const drag = ((): KanbanDrag | null => {
     const now = state.drag
     if (!now) return null
     if (now.type === 'column') {
-      const from = board.findIndex(({ column }) => keyOf(column) === now.key)
+      const from = columnAt(grid, now.key)
       if (from < 0) return null
-      const over = Math.min(Math.max(0, now.over.index), board.length - 1)
-      return { ...now, from: { column: '', index: from }, over: { column: '', index: over } }
+      const over = Math.min(Math.max(0, now.over.index), grid.columns.length - 1)
+      return { ...now, from: { cell: '', index: from }, over: { cell: '', index: over } }
     }
     const home = board.findIndex(({ cards: list }) => list.some((card) => keyOf(card) === now.key))
     if (home < 0) return null
     const index = board[home]?.cards.findIndex((card) => keyOf(card) === now.key) ?? -1
-    const target = board.findIndex(({ column }) => keyOf(column) === now.over.column)
+    const target = cellAt(grid, now.over.cell)
     const at = target < 0 ? home : target
     const room = (board[at]?.cards.length ?? 0) - (at === home ? 1 : 0)
-    const homeKey = keyOf((board[home] as KanbanColumnView<Column, Card>).column)
-    const atKey = keyOf((board[at] as KanbanColumnView<Column, Card>).column)
     return {
       ...now,
-      from: { column: homeKey, index },
-      over: { column: atKey, index: Math.min(Math.max(0, now.over.index), room) },
+      from: { cell: cellKey(board[home] as View), index },
+      over: {
+        cell: cellKey(board[at] as View),
+        index: Math.min(Math.max(0, now.over.index), room),
+      },
     }
   })()
 
-  const columnIndex = (board: readonly KanbanColumnView<Column, Card>[], key: string) =>
-    board.findIndex(({ column }) => keyOf(column) === key)
-  const shown = (() => {
-    if (!drag) return board
-    if (drag.type === 'column') return dragMove(board, drag.from.index, drag.over.index)
-    const from = columnIndex(board, drag.from.column)
-    return kanbanMoveCard(
-      board,
-      from,
-      drag.from.index,
-      columnIndex(board, drag.over.column),
-      drag.over.index,
-    )
+  const shownGrid = ((): Board => {
+    if (!drag) return grid
+    if (drag.type === 'column') return moveColumns(grid, drag.from.index, drag.over.index)
+    return {
+      ...grid,
+      cells: kanbanMoveCard(
+        board,
+        cellAt(grid, drag.from.cell),
+        drag.from.index,
+        cellAt(grid, drag.over.cell),
+        drag.over.index,
+      ),
+    }
   })()
+  const shown = shownGrid.cells
+  // The parts the dragged card comes from and would go to.
+  const fromView = drag?.type === 'card' ? board[cellAt(grid, drag.from.cell)] : undefined
+  const overView = drag?.type === 'card' ? board[cellAt(grid, drag.over.cell)] : undefined
   const dragging = ((): KanbanDragging<Column, Card> | null => {
     if (!drag) return null
     if (drag.type === 'column') {
-      const item = board[drag.from.index]?.column
+      const item = grid.columns[drag.from.index]
       return item ? { type: 'column', item } : null
     }
-    const item = board[columnIndex(board, drag.from.column)]?.cards[drag.from.index]
+    const item = fromView?.cards[drag.from.index]
     return item ? { type: 'card', item } : null
   })()
-  const full = (view: KanbanColumnView<Column, Card> | undefined) => {
-    const limit = view?.column.limit
-    return !!view && typeof limit === 'number' && limit >= 0 && view.cards.length >= limit
+  /** Whether a column, as the board has it, has as many cards as its limit, in all its lanes. */
+  const full = (list: Board, key: string) => {
+    const limit = list.columns.find((column) => keyOf(column) === key)?.limit
+    return typeof limit === 'number' && limit >= 0 && countIn(list, key) >= limit
   }
 
   /** The board as it is when an event comes, which may be after this render. */
   const now = () => {
     const latest = runtime.latest as unknown as {
-      state: KanbanState<Column, Card>
+      state: KanbanState<Column, Card, Lane>
       actions: KanbanActions<Column, Card>
     }
     const { options: given } = latest.state
-    const list = kanbanBoard(
-      Array.isArray(given.columns) ? given.columns : [],
-      Array.isArray(given.cards) ? given.cards : [],
+    const list = kanbanGrid(
+      listOf(given.columns),
+      listOf(given.cards),
       latest.state.value,
+      Array.isArray(given.lanes) ? given.lanes : null,
     )
-    return { ...latest, board: list }
+    return { ...latest, grid: list }
   }
   const content = () => document.getElementById(ids.content)
   const busy = () => (runtime.pending ??= new Set(state.pending))
+  /** Whether a part's cards are hidden: its column or its lane is collapsed. */
+  const closed = (latest: KanbanState<Column, Card, Lane>, view: View) =>
+    named(latest.collapsed, view.column) || (!!view.lane && named(latest.collapsedLanes, view.lane))
   /** Whether a card may be picked up, by the board as it is now: an old handler may come late. */
-  const cardMovable = (view: KanbanColumnView<Column, Card>, card: Card) =>
+  const cardMovable = (view: View, card: Card) =>
     !now().state.options.disabled &&
     !card.disabled &&
     !view.column.disabled &&
+    !view.lane?.disabled &&
     !busy().has(`card:${keyOf(card)}`)
   const columnMovable = (column: Column) =>
     !now().state.options.disabled && !column.disabled && !busy().has(`column:${keyOf(column)}`)
-  const location = (list: readonly KanbanColumnView<Column, Card>[], key: string) => {
+  const location = (list: readonly View[], key: string) => {
     for (const [at, view] of list.entries()) {
       const index = view.cards.findIndex((card) => keyOf(card) === key)
       if (index >= 0) return { at, index, view, card: view.cards[index] as Card }
     }
     return null
   }
-  const cardAllowed = (
-    list: readonly KanbanColumnView<Column, Card>[],
-    from: number,
-    index: number,
-    to: number,
-    at: number,
-  ) => {
+  const cardAllowed = (list: Board, from: number, index: number, to: number, at: number) => {
     if (from === to && index === at) return true
-    const source = list[from]
-    const target = list[to]
+    const source = list.cells[from]
+    const target = list.cells[to]
     const card = source?.cards[index]
     if (!source || !target || !card) return false
-    if (target.column.disabled) return false
-    if (from !== to && full(target)) return false
+    if (target.column.disabled || target.lane?.disabled) return false
+    // Another lane of its own column does not change the column's count.
+    const into = keyOf(target.column)
+    if (keyOf(source.column) !== into && full(list, into)) return false
     const canMove = now().state.options.canMove
     return (
       !canMove ||
@@ -584,18 +880,14 @@ export function connectKanban<
         type: 'card',
         value: card.value,
         item: card,
-        from: { column: source.column.value, index },
-        to: { column: target.column.value, index: at },
+        from: placeOf(source, index),
+        to: placeOf(target, at),
       })
     )
   }
-  const columnAllowed = (
-    list: readonly KanbanColumnView<Column, Card>[],
-    from: number,
-    to: number,
-  ) => {
+  const columnAllowed = (list: Board, from: number, to: number) => {
     if (from === to) return true
-    const column = list[from]?.column
+    const column = list.columns[from]
     if (!column) return false
     const canMove = now().state.options.canMove
     return !canMove || canMove({ type: 'column', value: column.value, item: column, from, to })
@@ -613,32 +905,36 @@ export function connectKanban<
   }
   const slideNext = () => {
     const list = content()
-    if (list) runtime.before = dragMeasure(byKey(list))
+    if (list) runtime.before = dragMeasure(byKey(list, cardBoxes(list, now().grid)))
   }
-  /** How many places a column has for a card that would go there. */
-  const places = (list: readonly KanbanColumnView<Column, Card>[], from: number, to: number) =>
+  /** How many places a part of a column has for a card that would go there. */
+  const places = (list: readonly View[], from: number, to: number) =>
     (list[to]?.cards.length ?? 0) + (from === to ? 0 : 1)
 
   /** Puts back a move that the app turned down, if nothing moved it since. */
   const putBack = (move: KanbanMove<Column, Card>) => {
-    const { board: list, actions: act } = now()
+    const { grid: list, actions: act } = now()
     if (move.type === 'column') {
       // A column moved since, or moved by others, stays: its place is all it has.
-      const at = columnIndex(list, keyOf(move.item))
+      const at = columnAt(list, keyOf(move.item))
       if (at !== move.to) return
-      const back = dragMove(list, at, move.from)
-      act.commit(kanbanValue(back))
-      const to = columnIndex(back, keyOf(move.item))
-      say(words.columnFailed(move.item.label, to, back.length))
+      const back = moveColumns(list, at, move.from)
+      act.commit(boardValue(back))
+      say(
+        words.columnFailed(move.item.label, columnAt(back, keyOf(move.item)), back.columns.length),
+      )
       return
     }
-    // A card is put back while it is in the column the move put it in, wherever in it.
-    const here = location(list, keyOf(move.item))
-    const home = columnIndex(list, String(move.from.column))
-    if (!here || home < 0 || keyOf(here.view.column) !== String(move.to.column)) return
-    const back = kanbanMoveCard(list, here.at, here.index, home, move.from.index)
-    act.commit(kanbanValue(back))
-    const placed = location(back, keyOf(move.item))
+    // A card is put back while it is in the part the move put it in, wherever in it.
+    const here = location(list.cells, keyOf(move.item))
+    const home = list.cells.findIndex((view) => isAt(view, move.from))
+    if (!here || home < 0 || !isAt(here.view, move.to)) return
+    const back = {
+      ...list,
+      cells: kanbanMoveCard(list.cells, here.at, here.index, home, move.from.index),
+    }
+    act.commit(boardValue(back))
+    const placed = location(back.cells, keyOf(move.item))
     if (placed)
       say(
         words.cardFailed(
@@ -646,6 +942,7 @@ export function connectKanban<
           placed.view.column.label,
           placed.index,
           placed.view.cards.length,
+          placed.view.lane?.label,
         ),
       )
   }
@@ -677,7 +974,7 @@ export function connectKanban<
 
   /** Puts the card or the column down where the drag is, or back where it was. */
   const finish = (drop: boolean) => {
-    const { state: latest, actions: act, board: list } = now()
+    const { state: latest, actions: act, grid: list } = now()
     const current = runtime.drag
     runtime.outside?.()
     runtime.outside = undefined
@@ -686,11 +983,12 @@ export function connectKanban<
     setDrag(null)
     const same = runtime.board === keysOf(list)
     const go = drop && same && !latest.options.disabled
+    const count = list.columns.length
     if (current.type === 'column') {
-      const from = columnIndex(list, current.key)
-      const column = list[from]?.column
+      const from = columnAt(list, current.key)
+      const column = list.columns[from]
       if (!column) return
-      const to = Math.min(Math.max(0, current.over.index), list.length - 1)
+      const to = Math.min(Math.max(0, current.over.index), count - 1)
       if (go && columnAllowed(list, from, to)) {
         // Put down where it was picked up, it is put down all the same: the board stays.
         if (to !== from) {
@@ -701,32 +999,44 @@ export function connectKanban<
             from,
             to,
           }
-          act.commit(kanbanValue(dragMove(list, from, to)), move)
+          act.commit(boardValue(moveColumns(list, from, to)), move)
           tell(move)
         }
-        say(words.columnDropped(column.label, to, list.length))
-      } else say(words.columnCanceled(column.label, from, list.length))
+        say(words.columnDropped(column.label, to, count))
+      } else say(words.columnCanceled(column.label, from, count))
       return
     }
-    const here = location(list, current.key)
+    const cells = list.cells
+    const here = location(cells, current.key)
     if (!here) return
-    const to = columnIndex(list, current.over.column)
-    const room = places(list, here.at, to) - 1
+    const to = cellAt(list, current.over.cell)
+    const room = places(cells, here.at, to) - 1
     const at = Math.min(Math.max(0, current.over.index), Math.max(0, room))
     if (go && to >= 0 && cardAllowed(list, here.at, here.index, to, at)) {
-      const target = list[to] as KanbanColumnView<Column, Card>
+      const target = cells[to] as View
       if (to !== here.at || at !== here.index) {
         const move: KanbanCardMove<Card> = {
           type: 'card',
           value: here.card.value,
           item: here.card,
-          from: { column: here.view.column.value, index: here.index },
-          to: { column: target.column.value, index: at },
+          from: placeOf(here.view, here.index),
+          to: placeOf(target, at),
         }
-        act.commit(kanbanValue(kanbanMoveCard(list, here.at, here.index, to, at)), move)
+        act.commit(
+          boardValue({ ...list, cells: kanbanMoveCard(cells, here.at, here.index, to, at) }),
+          move,
+        )
         tell(move)
       }
-      say(words.cardDropped(here.card.label, target.column.label, at, places(list, here.at, to)))
+      say(
+        words.cardDropped(
+          here.card.label,
+          target.column.label,
+          at,
+          places(cells, here.at, to),
+          target.lane?.label,
+        ),
+      )
     } else
       say(
         words.cardCanceled(
@@ -734,6 +1044,7 @@ export function connectKanban<
           here.view.column.label,
           here.index,
           here.view.cards.length,
+          here.view.lane?.label,
         ),
       )
   }
@@ -744,41 +1055,46 @@ export function connectKanban<
     const current = runtime.drag
     const point = runtime.point
     if (!list || !current || !point || !runtime.columns) return
-    const { board: now_ } = now()
+    const { state: latest, grid: now_ } = now()
     const rtl = dragRtl(list)
     const along = dragOffset(list, point, 'horizontal', rtl)
     if (current.type === 'column') {
-      const from = columnIndex(now_, current.key)
+      const from = columnAt(now_, current.key)
       const to = dragTarget(runtime.columns, from, along - (runtime.grab ?? 0))
       if (from < 0 || to === current.over.index || !columnAllowed(now_, from, to)) return
       slideNext()
-      setDrag({ ...current, over: { column: '', index: to } })
-      const column = now_[from]?.column
-      if (column) say(words.columnMoved(column.label, to, now_.length))
+      setDrag({ ...current, over: { cell: '', index: to } })
+      const column = now_.columns[from]
+      if (column) say(words.columnMoved(column.label, to, now_.columns.length))
       return
     }
-    const here = location(now_, current.key)
+    const cells = now_.cells
+    const here = location(cells, current.key)
     if (!here) return
-    const to = kanbanColumnAt(runtime.columns, along)
-    const target = now_[to]
+    // The column under the pointer, and with lanes, the lane: the part of the column in it.
+    const lane = now_.lanes
+      ? kanbanColumnAt(runtime.lanes ?? [], dragOffset(list, point, 'vertical'))
+      : 0
+    const to = lane * now_.columns.length + kanbanColumnAt(runtime.columns, along)
+    const target = cells[to]
     if (!target) return
-    const box = cardBox(columnElements(list)[to] ?? list)
-    const room = places(now_, here.at, to) - 1
-    // A collapsed column shows no cards: a card goes to its end.
+    const box = cardBoxes(list, now_)[to]
+    const room = places(cells, here.at, to) - 1
+    // A collapsed column or lane shows no cards: a card goes to its end.
     const at =
-      !box || box.hidden
+      !box || box.hidden || closed(latest, target)
         ? room
         : dragTarget(
             runtime.cards?.[to] ?? [],
             to === here.at ? here.index : null,
             dragOffset(box, point, 'vertical') - (runtime.grab ?? 0),
           )
-    const key = keyOf(target.column)
-    if (key === current.over.column && at === current.over.index) return
+    const key = cellKey(target)
+    if (key === current.over.cell && at === current.over.index) return
     if (!cardAllowed(now_, here.at, here.index, to, at)) return
     slideNext()
-    setDrag({ ...current, over: { column: key, index: at } })
-    say(words.cardMoved(here.card.label, target.column.label, at, room + 1))
+    setDrag({ ...current, over: { cell: key, index: at } })
+    say(words.cardMoved(here.card.label, target.column.label, at, room + 1, target.lane?.label))
   }
 
   const begin = (type: 'card' | 'column', key: string, element: HTMLElement, point: DragPoint) => {
@@ -786,29 +1102,27 @@ export function connectKanban<
     // Without its overlay part on the page, the copy goes to the end of the page.
     const host = document.getElementById(ids.overlay) ?? document.body
     if (!list || !host) return
-    const { board: now_ } = now()
+    const { grid: now_ } = now()
     const rtl = dragRtl(list)
-    const columnBoxes = columnElements(list)
+    const laned = !!now_.lanes
     let from: KanbanSpot
+    runtime.columns = dragSlots(list, ownParts(list, columnPart), 'horizontal', rtl)
     if (type === 'column') {
-      const index = columnIndex(now_, key)
-      const column = now_[index]?.column
+      const index = columnAt(now_, key)
+      const column = now_.columns[index]
       if (!column || !columnMovable(column)) return
-      from = { column: '', index }
-      runtime.columns = dragSlots(list, columnBoxes, 'horizontal', rtl)
+      from = { cell: '', index }
       runtime.grab =
         dragOffset(list, point, 'horizontal', rtl) - (runtime.columns[index]?.start ?? 0)
-      say(words.columnPicked(column.label, index, now_.length))
+      say(words.columnPicked(column.label, index, now_.columns.length))
     } else {
-      const here = location(now_, key)
+      const here = location(now_.cells, key)
       if (!here || !cardMovable(here.view, here.card)) return
-      from = { column: keyOf(here.view.column), index: here.index }
-      runtime.columns = dragSlots(list, columnBoxes, 'horizontal', rtl)
-      runtime.cards = columnBoxes.map((column) => {
-        const box = cardBox(column)
-        return box ? dragSlots(box, cardElements(column), 'vertical') : []
-      })
-      const box = cardBox(columnBoxes[here.at] ?? list)
+      from = { cell: cellKey(here.view), index: here.index }
+      runtime.lanes = laned ? dragSlots(list, ownParts(list, lanePart), 'vertical') : undefined
+      const boxes = cardBoxes(list, now_)
+      runtime.cards = boxes.map((box) => (box ? dragSlots(box, cardElements(box), 'vertical') : []))
+      const box = boxes[here.at]
       runtime.grab = box
         ? dragOffset(box, point, 'vertical') - (runtime.cards[here.at]?.[here.index]?.start ?? 0)
         : 0
@@ -818,6 +1132,7 @@ export function connectKanban<
           here.view.column.label,
           here.index,
           here.view.cards.length,
+          here.view.lane?.label,
         ),
       )
     }
@@ -827,14 +1142,15 @@ export function connectKanban<
     setDrag({ type, key, from, over: from, mode: 'pointer' })
     const across = dragScrollBox(list, 'horizontal')
     // At an edge the board, or the column under the pointer, scrolls on its own; the target follows.
+    // With lanes, the parts of the columns do not scroll: the page does.
     const tick = () => {
       const at = runtime.point
       if (at) {
         let moved = dragScrollEdge(across, at, 'horizontal')
         const over = runtime.drag
         if (over?.type === 'card') {
-          const column = columnElements(list)[columnIndex(now().board, over.over.column)]
-          const box = column && cardBox(column)
+          const { grid: latest } = now()
+          const box = cardBoxes(list, latest)[cellAt(latest, over.over.cell)]
           if (box) moved = dragScrollEdge(dragScrollBox(box, 'vertical'), at, 'vertical') || moved
         }
         if (moved) aim()
@@ -886,24 +1202,25 @@ export function connectKanban<
 
   /** Picks a card or a column up by the keys; tells whether it did. */
   const beginKeys = (type: 'card' | 'column', key: string): boolean => {
-    const { board: now_ } = now()
+    const { grid: now_ } = now()
     let from: KanbanSpot
     if (type === 'column') {
-      const index = columnIndex(now_, key)
-      const column = now_[index]?.column
+      const index = columnAt(now_, key)
+      const column = now_.columns[index]
       if (!column || !columnMovable(column)) return false
-      from = { column: '', index }
-      say(words.columnPicked(column.label, index, now_.length))
+      from = { cell: '', index }
+      say(words.columnPicked(column.label, index, now_.columns.length))
     } else {
-      const here = location(now_, key)
+      const here = location(now_.cells, key)
       if (!here || !cardMovable(here.view, here.card)) return false
-      from = { column: keyOf(here.view.column), index: here.index }
+      from = { cell: cellKey(here.view), index: here.index }
       say(
         words.cardPicked(
           here.card.label,
           here.view.column.label,
           here.index,
           here.view.cards.length,
+          here.view.lane?.label,
         ),
       )
     }
@@ -925,16 +1242,16 @@ export function connectKanban<
     return true
   }
 
-  /** The place a key takes a card to in its column now, passing over the places it may not go. */
+  /** The place a key takes a card to in its part of a column now, passing over the places it may not go. */
   const stepDown = (
-    list: readonly KanbanColumnView<Column, Card>[],
+    list: Board,
     from: number,
     index: number,
     to: number,
     over: number,
     key: string,
   ) => {
-    const count = places(list, from, to)
+    const count = places(list.cells, from, to)
     const target = dragStep(over, count, key, 'vertical')
     if (target === null) return null
     if (key === 'Home' || key === 'End') {
@@ -986,48 +1303,82 @@ export function connectKanban<
   const onCardKey = (key: string, event: KeyboardEvent) => {
     const current = keyHandled(event, 'card', key)
     if (!current) return
-    const { board: list } = now()
-    const here = location(list, key)
-    const over = columnIndex(list, current.over.column)
+    const { state: latest, grid: list } = now()
+    const cells = list.cells
+    const here = location(cells, key)
+    const over = cellAt(list, current.over.cell)
     if (!here || over < 0) return
+    const width = list.columns.length
     const box = content()
     const rtl = !!box && dragRtl(box)
     let to = over
-    let at: number | null = stepDown(list, here.at, here.index, over, current.over.index, event.key)
-    if (at === null) {
+    const down = stepDown(list, here.at, here.index, over, current.over.index, event.key)
+    let at = down ?? current.over.index
+    if (down !== null) {
+      event.preventDefault()
+      // With lanes, up past the first place and down past the last go on to the next lane.
+      const step = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0
+      if (list.lanes && step && at === current.over.index) {
+        for (
+          let lane = Math.floor(over / width) + step;
+          lane >= 0 && lane < list.lanes.length;
+          lane += step
+        ) {
+          const cell = lane * width + (over % width)
+          const room = places(cells, here.at, cell) - 1
+          // Coming up, it goes to the end of the lane above; coming down, to the top of the one below.
+          const place = step < 0 || closed(latest, cells[cell] as View) ? room : 0
+          if (cardAllowed(list, here.at, here.index, cell, place)) {
+            to = cell
+            at = place
+            break
+          }
+        }
+      }
+    } else {
       const side = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
       if (!side) return
       event.preventDefault()
       const step = rtl ? -side : side
-      at = null
-      for (let column = over + step; column >= 0 && column < list.length; column += step) {
-        const room = places(list, here.at, column) - 1
-        const place = folded.has(keyOf((list[column] as KanbanColumnView<Column, Card>).column))
+      const lane = Math.floor(over / width)
+      for (let column = (over % width) + step; column >= 0 && column < width; column += step) {
+        const cell = lane * width + column
+        const room = places(cells, here.at, cell) - 1
+        const place = closed(latest, cells[cell] as View)
           ? room
           : Math.min(current.over.index, room)
-        if (cardAllowed(list, here.at, here.index, column, place)) {
-          to = column
+        if (cardAllowed(list, here.at, here.index, cell, place)) {
+          to = cell
           at = place
           break
         }
       }
-      if (at === null) return
-    } else event.preventDefault()
-    const target = list[to] as KanbanColumnView<Column, Card>
-    if (keyOf(target.column) === current.over.column && at === current.over.index) return
+      if (to === over) return
+    }
+    const target = cells[to] as View
+    if (cellKey(target) === current.over.cell && at === current.over.index) return
     slideNext()
-    setDrag({ ...current, over: { column: keyOf(target.column), index: at } })
-    say(words.cardMoved(here.card.label, target.column.label, at, places(list, here.at, to)))
+    setDrag({ ...current, over: { cell: cellKey(target), index: at } })
+    say(
+      words.cardMoved(
+        here.card.label,
+        target.column.label,
+        at,
+        places(cells, here.at, to),
+        target.lane?.label,
+      ),
+    )
   }
 
   const onColumnKey = (key: string, event: KeyboardEvent) => {
     const current = keyHandled(event, 'column', key)
     if (!current) return
-    const { board: list } = now()
-    const from = columnIndex(list, key)
+    const { grid: list } = now()
+    const count = list.columns.length
+    const from = columnAt(list, key)
     const box = content()
     const over = current.over.index
-    const target = dragStep(over, list.length, event.key, 'horizontal', !!box && dragRtl(box))
+    const target = dragStep(over, count, event.key, 'horizontal', !!box && dragRtl(box))
     if (target === null || from < 0) return
     event.preventDefault()
     let to = over
@@ -1040,7 +1391,7 @@ export function connectKanban<
         }
     } else {
       const toward = Math.sign(target - over)
-      for (let at = target; toward && at >= 0 && at < list.length; at += toward)
+      for (let at = target; toward && at >= 0 && at < count; at += toward)
         if (columnAllowed(list, from, at)) {
           to = at
           break
@@ -1048,46 +1399,63 @@ export function connectKanban<
     }
     if (to === over) return
     slideNext()
-    setDrag({ ...current, over: { column: '', index: to } })
-    const column = list[from]?.column
-    if (column) say(words.columnMoved(column.label, to, list.length))
+    setDrag({ ...current, over: { cell: '', index: to } })
+    const column = list.columns[from]
+    if (column) say(words.columnMoved(column.label, to, count))
   }
 
-  const toggle = (column: Column, hide: boolean) => {
-    const { state: latest, actions: act, board: list } = now()
-    const keys = new Set((Array.isArray(latest.collapsed) ? latest.collapsed : []).map(String))
-    if (hide) keys.add(keyOf(column))
-    else keys.delete(keyOf(column))
-    act.setCollapsed(
-      list.filter((view) => keys.has(keyOf(view.column))).map((view) => view.column.value),
-    )
+  /** Hides or shows the cards of a column (`lane` false) or of a lane, by the board as it is now. */
+  const toggle = (item: Column | Lane, hide: boolean, lane: boolean) => {
+    const { state: latest, actions: act, grid: list } = now()
+    const keys = new Set(listOf(lane ? latest.collapsedLanes : latest.collapsed).map(String))
+    if (hide) keys.add(keyOf(item))
+    else keys.delete(keyOf(item))
+    const values = (all: readonly { value: ItemValue }[]) =>
+      all.filter((one) => keys.has(keyOf(one))).map((one) => one.value)
+    if (lane) act.setCollapsedLanes(values(list.lanes ?? []))
+    else act.setCollapsed(values(list.columns))
   }
 
-  const api: KanbanApi<Column, Card, Props> = {
-    columns: shown,
-    value: kanbanValue(board),
+  const isFull = (column: Column) => full(grid, keyOf(column))
+
+  const api: KanbanApi<Column, Card, Lane, Props> = {
+    columns: merged(shownGrid),
+    lanes: lanesOf(shownGrid),
+    value: boardValue(grid),
     dragging,
-    collapsed: board
-      .filter(({ column }) => folded.has(keyOf(column)))
-      .map(({ column }) => column.value),
-    instructions: words.instructions,
+    collapsed: grid.columns.filter((column) => folded.has(keyOf(column))).map((one) => one.value),
+    collapsedLanes: (grid.lanes ?? [])
+      .filter((lane) => foldedLanes.has(keyOf(lane)))
+      .map((one) => one.value),
+    instructions: grid.lanes?.length ? words.laneInstructions : words.instructions,
     announcement: state.announcement,
     isCollapsed: (column) => folded.has(keyOf(column)),
-    isFull: (column) => full(board.find((view) => keyOf(view.column) === keyOf(column))),
+    isLaneCollapsed: (lane) => foldedLanes.has(keyOf(lane)),
+    isFull,
     countOf(column) {
-      const count = board.find((view) => keyOf(view.column) === keyOf(column))?.cards.length ?? 0
+      const count = countIn(grid, keyOf(column))
       const limit = column.limit
       return typeof limit === 'number' && limit >= 0 ? `${count} / ${limit}` : String(count)
     },
+    laneCountOf: (lane) =>
+      String(
+        board.reduce(
+          (sum, view) =>
+            view.lane && keyOf(view.lane) === keyOf(lane) ? sum + view.cards.length : sum,
+          0,
+        ),
+      ),
     setValue(value) {
       now().actions.commit(value)
     },
-    setCollapsed: toggle,
+    setCollapsed: (column, hide) => toggle(column, hide, false),
+    setLaneCollapsed: (lane, hide) => toggle(lane, hide, true),
     settle() {
       const current = runtime.drag
+      const { grid: latest } = now()
       // The places the drag was measured on are gone: it is called off, and things slide and the
       // copy lands once the board is drawn again without it.
-      if (current && runtime.board && runtime.board !== keysOf(now().board)) {
+      if (current && runtime.board && runtime.board !== keysOf(latest)) {
         if (current.mode === 'pointer') {
           runtime.stop?.()
           endPointer(false)
@@ -1096,18 +1464,19 @@ export function connectKanban<
       }
       const list = content()
       if (!list) return
+      const parts = byKey(list, cardBoxes(list, latest))
       if (runtime.before) {
-        dragSlide(runtime.before, byKey(list))
+        dragSlide(runtime.before, parts)
         runtime.before = undefined
       }
       const landing = runtime.landing
       if (landing && !runtime.drag) {
         runtime.landing = undefined
-        landing.copy.land(byKey(list).find(([key]) => key === landing.key)?.[1] ?? null)
+        landing.copy.land(parts.find(([key]) => key === landing.key)?.[1] ?? null)
       }
       const focus = runtime.focus
       if (focus !== undefined) {
-        const element = byKey(list).find(([key]) => key === focus)?.[1]
+        const element = parts.find(([key]) => key === focus)?.[1]
         const handle = [
           ...(element?.querySelectorAll<HTMLElement>(
             focus.startsWith('card:') ? cardHandlePart : columnHandlePart,
@@ -1132,7 +1501,10 @@ export function connectKanban<
       part('content', {
         id: ids.content,
         'aria-labelledby': state.labelled ? ids.label : undefined,
+        // The parts of the columns are drawn in lanes: there is at least one.
+        'data-lanes': flag(!!grid.lanes?.length),
       }),
+    getColumnRowProps: () => part('column-row', {}),
     getColumnProps: ({ column }) => {
       const key = keyOf(column)
       return part('column', {
@@ -1142,10 +1514,13 @@ export function connectKanban<
         'data-dragging': drag?.type === 'column' && drag.key === key ? drag.mode : undefined,
         // A card dragged from another column would go here.
         'data-over': flag(
-          drag?.type === 'card' && drag.over.column === key && drag.from.column !== key,
+          !!overView &&
+            keyOf(overView.column) === key &&
+            !!fromView &&
+            keyOf(fromView.column) !== key,
         ),
         'data-collapsed': flag(folded.has(key)),
-        'data-full': flag(full(board.find((view) => keyOf(view.column) === key))),
+        'data-full': flag(isFull(column)),
         'data-disabled': flag(locked || !!column.disabled),
         'data-pending': flag(waiting.has(`column:${key}`)),
       })
@@ -1168,7 +1543,7 @@ export function connectKanban<
     },
     getColumnTitleProps: ({ column }) => part('column-title', { id: columnId(column, 'title') }),
     getColumnCountProps: ({ column }) =>
-      part('column-count', { 'data-full': flag(api.isFull(column)) }),
+      part('column-count', { 'data-full': flag(isFull(column)) }),
     getColumnHandleProps: ({ column }) => {
       const key = keyOf(column)
       const off = locked || !!column.disabled
@@ -1191,9 +1566,12 @@ export function connectKanban<
         type: 'button',
         'aria-label': words.columnCards(column.label),
         'aria-expanded': hidden ? 'false' : 'true',
-        'aria-controls': columnId(column, 'content'),
+        // With lanes, the column's cards are in a part of it in every lane.
+        'aria-controls': grid.lanes
+          ? grid.lanes.map((lane) => cellId(lane, column)).join(' ') || undefined
+          : columnId(column, 'content'),
         onClick(event: MouseEvent) {
-          if (!event.defaultPrevented) toggle(column, !hidden)
+          if (!event.defaultPrevented) toggle(column, !hidden, false)
         },
       })
     },
@@ -1203,10 +1581,67 @@ export function connectKanban<
         'aria-labelledby': columnId(column, 'title'),
         hidden: folded.has(keyOf(column)),
       }),
+    getLaneProps: ({ lane }) => {
+      const key = keyOf(lane)
+      return part('lane', {
+        role: 'group',
+        'aria-labelledby': laneId(lane, 'title'),
+        'data-value': key,
+        // A card dragged from another lane would go here.
+        'data-over': flag(
+          !!overView?.lane &&
+            keyOf(overView.lane) === key &&
+            !!fromView?.lane &&
+            keyOf(fromView.lane) !== key,
+        ),
+        'data-collapsed': flag(foldedLanes.has(key)),
+        'data-disabled': flag(locked || !!lane.disabled),
+      })
+    },
+    getLaneHeaderProps: () => part('lane-header', {}),
+    getLaneTitleProps: ({ lane }) => part('lane-title', { id: laneId(lane, 'title') }),
+    getLaneCountProps: () => part('lane-count', {}),
+    getLaneToggleProps: ({ lane }) => {
+      const hidden = foldedLanes.has(keyOf(lane))
+      return part('lane-toggle', {
+        type: 'button',
+        'aria-label': words.laneCards(lane.label),
+        'aria-expanded': hidden ? 'false' : 'true',
+        'aria-controls': laneId(lane, 'content'),
+        onClick(event: MouseEvent) {
+          if (!event.defaultPrevented) toggle(lane, !hidden, true)
+        },
+      })
+    },
+    getLaneContentProps: ({ lane }) =>
+      part('lane-content', { id: laneId(lane, 'content'), hidden: foldedLanes.has(keyOf(lane)) }),
+    getCellProps: ({ lane, column }) => {
+      const key = JSON.stringify([keyOf(lane), keyOf(column)])
+      return part('cell', {
+        'data-column': keyOf(column),
+        'data-lane': keyOf(lane),
+        // Its column is being dragged: the part goes along with it.
+        'data-dragging':
+          drag?.type === 'column' && drag.key === keyOf(column) ? drag.mode : undefined,
+        // A card dragged from another part would go here.
+        'data-over': flag(
+          drag?.type === 'card' && drag.over.cell === key && drag.from.cell !== key,
+        ),
+        'data-collapsed': flag(folded.has(keyOf(column))),
+        'data-full': flag(isFull(column)),
+        'data-disabled': flag(locked || !!column.disabled || !!lane.disabled),
+      })
+    },
+    getCellContentProps: ({ lane, column }) =>
+      part('cell-content', {
+        id: cellId(lane, column),
+        'aria-labelledby': `${columnId(column, 'title')} ${laneId(lane, 'title')}`,
+        hidden: folded.has(keyOf(column)),
+      }),
     getCardProps: ({ card }) => {
       const key = keyOf(card)
       const view = shown.find((one) => one.cards.some((other) => keyOf(other) === key))
-      const off = locked || !!card.disabled || !!view?.column.disabled
+      const off = locked || !!card.disabled || !!view?.column.disabled || !!view?.lane?.disabled
       return part('card', {
         'data-value': key,
         // How it is moved: under a copy that follows the pointer, or itself by the keys.
@@ -1227,7 +1662,7 @@ export function connectKanban<
     getCardHandleProps: ({ card }) => {
       const key = keyOf(card)
       const view = shown.find((one) => one.cards.some((other) => keyOf(other) === key))
-      const off = locked || !!card.disabled || !!view?.column.disabled
+      const off = locked || !!card.disabled || !!view?.column.disabled || !!view?.lane?.disabled
       return part('card-handle', {
         type: 'button',
         'aria-label': words.cardHandle(card.label),

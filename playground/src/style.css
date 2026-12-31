@@ -846,9 +846,51 @@ fieldset {
 [data-shapeon~="kanban-card"][data-pending] {
   border-style: dashed;
 }
+/* With lanes: the headers in a row, then each lane, its parts of the columns under them. */
+[data-shapeon~="kanban-content"][data-lanes] {
+  flex-direction: column;
+}
+[data-shapeon~="kanban-column-row"],
+[data-shapeon~="kanban-lane-content"] {
+  display: flex;
+  gap: 16px;
+}
+[data-shapeon~="kanban-lane-header"] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+}
+[data-shapeon~="kanban-lane-title"] {
+  margin: 0;
+  font-size: 14px;
+}
+[data-shapeon~="kanban-cell"] {
+  flex: none;
+  width: 200px;
+  border: 1px solid #c9ccd1;
+  background: #f3f4f6;
+}
+[data-shapeon~="kanban-cell"][data-over] {
+  outline: 2px solid #2563eb;
+}
+[data-shapeon~="kanban-cell-content"] {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 40px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+}
+[data-shapeon~="kanban-lane-content"][hidden],
+[data-shapeon~="kanban-cell-content"][hidden] {
+  display: none;
+}
 [data-shapeon~="kanban-card-handle"],
 [data-shapeon~="kanban-column-handle"],
-[data-shapeon~="kanban-column-toggle"] {
+[data-shapeon~="kanban-column-toggle"],
+[data-shapeon~="kanban-lane-toggle"] {
   width: 24px;
   height: 24px;
   border: 1px solid #9ca3af;

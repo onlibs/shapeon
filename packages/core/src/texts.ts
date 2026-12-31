@@ -189,17 +189,52 @@ export interface Texts {
     columnHandle: (label: string) => string
     /** The name of the button that shows or hides the cards of a column: "Cards in To do". */
     columnCards: (label: string) => string
+    /** The name of the button that shows or hides the cards of a lane: "Cards in lane Design". */
+    laneCards: (label: string) => string
     /** Said on a handle: how to move a card or a column with the keys. */
     instructions: string
+    /** `instructions` for a board with lanes: up and down also go on to the next lane. */
+    laneInstructions: string
     /**
      * Said when a card is picked up, moved, put down, when the move is called off, and when the
-     * app turned the move down and the card went back; the place is from 0.
+     * app turned the move down and the card went back; the place is from 0, in the lane's part of
+     * the column when the board has lanes, and `lane` is then the lane's name.
      */
-    cardPicked: (label: string, column: string, index: number, count: number) => string
-    cardMoved: (label: string, column: string, index: number, count: number) => string
-    cardDropped: (label: string, column: string, index: number, count: number) => string
-    cardCanceled: (label: string, column: string, index: number, count: number) => string
-    cardFailed: (label: string, column: string, index: number, count: number) => string
+    cardPicked: (
+      label: string,
+      column: string,
+      index: number,
+      count: number,
+      lane?: string,
+    ) => string
+    cardMoved: (
+      label: string,
+      column: string,
+      index: number,
+      count: number,
+      lane?: string,
+    ) => string
+    cardDropped: (
+      label: string,
+      column: string,
+      index: number,
+      count: number,
+      lane?: string,
+    ) => string
+    cardCanceled: (
+      label: string,
+      column: string,
+      index: number,
+      count: number,
+      lane?: string,
+    ) => string
+    cardFailed: (
+      label: string,
+      column: string,
+      index: number,
+      count: number,
+      lane?: string,
+    ) => string
     /** The same for a column; the place is from 0. */
     columnPicked: (label: string, index: number, count: number) => string
     columnMoved: (label: string, index: number, count: number) => string
@@ -457,18 +492,21 @@ export const en: Texts = {
     cardHandle: (label) => `Move card ${label}`,
     columnHandle: (label) => `Move column ${label}`,
     columnCards: (label) => `Cards in ${label}`,
+    laneCards: (label) => `Cards in lane ${label}`,
     instructions:
       'To pick up a card or a column, press Space or Enter. Move a card with the arrow keys: up and down in its column, left and right to the next column. Move a column with the left and right arrow keys. Press Space or Enter to put it down, or Escape to cancel.',
-    cardPicked: (label, column, index, count) =>
-      `Picked up ${label}. ${column}, position ${index + 1} of ${count}.`,
-    cardMoved: (label, column, index, count) =>
-      `${label}: ${column}, position ${index + 1} of ${count}.`,
-    cardDropped: (label, column, index, count) =>
-      `Dropped ${label} in ${column} at position ${index + 1} of ${count}.`,
-    cardCanceled: (label, column, index, count) =>
-      `Move cancelled. ${label} is back in ${column} at position ${index + 1} of ${count}.`,
-    cardFailed: (label, column, index, count) =>
-      `The move did not go through. ${label} is back in ${column} at position ${index + 1} of ${count}.`,
+    laneInstructions:
+      'To pick up a card or a column, press Space or Enter. Move a card with the arrow keys: up and down in its column and on to the lane above or below, left and right to the next column. Move a column with the left and right arrow keys. Press Space or Enter to put it down, or Escape to cancel.',
+    cardPicked: (label, column, index, count, lane) =>
+      `Picked up ${label}. ${column}${lane === undefined ? '' : `, lane ${lane}`}, position ${index + 1} of ${count}.`,
+    cardMoved: (label, column, index, count, lane) =>
+      `${label}: ${column}${lane === undefined ? '' : `, lane ${lane}`}, position ${index + 1} of ${count}.`,
+    cardDropped: (label, column, index, count, lane) =>
+      `Dropped ${label} in ${column}${lane === undefined ? '' : `, lane ${lane},`} at position ${index + 1} of ${count}.`,
+    cardCanceled: (label, column, index, count, lane) =>
+      `Move cancelled. ${label} is back in ${column}${lane === undefined ? '' : `, lane ${lane},`} at position ${index + 1} of ${count}.`,
+    cardFailed: (label, column, index, count, lane) =>
+      `The move did not go through. ${label} is back in ${column}${lane === undefined ? '' : `, lane ${lane},`} at position ${index + 1} of ${count}.`,
     columnPicked: (label, index, count) =>
       `Picked up column ${label}. Position ${index + 1} of ${count}.`,
     columnMoved: (label, index, count) => `Column ${label}: position ${index + 1} of ${count}.`,
@@ -654,18 +692,21 @@ export const uz: Texts = {
     cardHandle: (label) => `Kartani ko‘chirish: ${label}`,
     columnHandle: (label) => `Ustunni ko‘chirish: ${label}`,
     columnCards: (label) => `${label} kartalari`,
+    laneCards: (label) => `${label} qatori kartalari`,
     instructions:
       'Karta yoki ustunni olish uchun Space yoki Enter tugmasini bosing. Kartani strelkalar bilan ko‘chiring: yuqoriga va pastga o‘z ustunida, chapga va o‘ngga qo‘shni ustunga. Ustunni chap va o‘ng strelkalar bilan ko‘chiring. Qo‘yish uchun yana Space yoki Enter, bekor qilish uchun Escape tugmasini bosing.',
-    cardPicked: (label, column, index, count) =>
-      `${label} olindi. ${column} ustuni, ${count} tadan ${index + 1}-o‘rin.`,
-    cardMoved: (label, column, index, count) =>
-      `${label}: ${column} ustuni, ${count} tadan ${index + 1}-o‘rin.`,
-    cardDropped: (label, column, index, count) =>
-      `${label} qo‘yildi: ${column} ustuni, ${count} tadan ${index + 1}-o‘rin.`,
-    cardCanceled: (label, column, index, count) =>
-      `Bekor qilindi. ${label} yana ${column} ustunida, ${count} tadan ${index + 1}-o‘rinda.`,
-    cardFailed: (label, column, index, count) =>
-      `Ko‘chirib bo‘lmadi. ${label} yana ${column} ustunida, ${count} tadan ${index + 1}-o‘rinda.`,
+    laneInstructions:
+      'Karta yoki ustunni olish uchun Space yoki Enter tugmasini bosing. Kartani strelkalar bilan ko‘chiring: yuqoriga va pastga o‘z ustunida va undan yuqoridagi yoki pastdagi qatorga, chapga va o‘ngga qo‘shni ustunga. Ustunni chap va o‘ng strelkalar bilan ko‘chiring. Qo‘yish uchun yana Space yoki Enter, bekor qilish uchun Escape tugmasini bosing.',
+    cardPicked: (label, column, index, count, lane) =>
+      `${label} olindi. ${column} ustuni${lane === undefined ? '' : `, ${lane} qatori`}, ${count} tadan ${index + 1}-o‘rin.`,
+    cardMoved: (label, column, index, count, lane) =>
+      `${label}: ${column} ustuni${lane === undefined ? '' : `, ${lane} qatori`}, ${count} tadan ${index + 1}-o‘rin.`,
+    cardDropped: (label, column, index, count, lane) =>
+      `${label} qo‘yildi: ${column} ustuni${lane === undefined ? '' : `, ${lane} qatori`}, ${count} tadan ${index + 1}-o‘rin.`,
+    cardCanceled: (label, column, index, count, lane) =>
+      `Bekor qilindi. ${label} yana ${column} ustunida${lane === undefined ? '' : `, ${lane} qatorida`}, ${count} tadan ${index + 1}-o‘rinda.`,
+    cardFailed: (label, column, index, count, lane) =>
+      `Ko‘chirib bo‘lmadi. ${label} yana ${column} ustunida${lane === undefined ? '' : `, ${lane} qatorida`}, ${count} tadan ${index + 1}-o‘rinda.`,
     columnPicked: (label, index, count) =>
       `${label} ustuni olindi. ${count} tadan ${index + 1}-o‘rin.`,
     columnMoved: (label, index, count) => `${label} ustuni: ${count} tadan ${index + 1}-o‘rin.`,
@@ -877,18 +918,21 @@ export const ru: Texts = {
     cardHandle: (label) => `Переместить карточку: ${label}`,
     columnHandle: (label) => `Переместить колонку: ${label}`,
     columnCards: (label) => `Карточки колонки «${label}»`,
+    laneCards: (label) => `Карточки дорожки «${label}»`,
     instructions:
       'Чтобы взять карточку или колонку, нажмите пробел или Enter. Карточку перемещайте стрелками: вверх и вниз в её колонке, влево и вправо в соседнюю колонку. Колонку перемещайте стрелками влево и вправо. Нажмите пробел или Enter, чтобы отпустить, или Escape, чтобы отменить.',
-    cardPicked: (label, column, index, count) =>
-      `Карточка «${label}» взята. Колонка «${column}», позиция ${index + 1} из ${count}.`,
-    cardMoved: (label, column, index, count) =>
-      `«${label}»: колонка «${column}», позиция ${index + 1} из ${count}.`,
-    cardDropped: (label, column, index, count) =>
-      `Карточка «${label}» перемещена в колонку «${column}» на позицию ${index + 1} из ${count}.`,
-    cardCanceled: (label, column, index, count) =>
-      `Перемещение отменено. Карточка «${label}» снова в колонке «${column}» на позиции ${index + 1} из ${count}.`,
-    cardFailed: (label, column, index, count) =>
-      `Не удалось переместить. Карточка «${label}» снова в колонке «${column}» на позиции ${index + 1} из ${count}.`,
+    laneInstructions:
+      'Чтобы взять карточку или колонку, нажмите пробел или Enter. Карточку перемещайте стрелками: вверх и вниз в её колонке и дальше на дорожку выше или ниже, влево и вправо в соседнюю колонку. Колонку перемещайте стрелками влево и вправо. Нажмите пробел или Enter, чтобы отпустить, или Escape, чтобы отменить.',
+    cardPicked: (label, column, index, count, lane) =>
+      `Карточка «${label}» взята. Колонка «${column}»${lane === undefined ? '' : `, дорожка «${lane}»`}, позиция ${index + 1} из ${count}.`,
+    cardMoved: (label, column, index, count, lane) =>
+      `«${label}»: колонка «${column}»${lane === undefined ? '' : `, дорожка «${lane}»`}, позиция ${index + 1} из ${count}.`,
+    cardDropped: (label, column, index, count, lane) =>
+      `Карточка «${label}» перемещена в колонку «${column}»${lane === undefined ? '' : ` (дорожка «${lane}»)`} на позицию ${index + 1} из ${count}.`,
+    cardCanceled: (label, column, index, count, lane) =>
+      `Перемещение отменено. Карточка «${label}» снова в колонке «${column}»${lane === undefined ? '' : ` (дорожка «${lane}»)`} на позиции ${index + 1} из ${count}.`,
+    cardFailed: (label, column, index, count, lane) =>
+      `Не удалось переместить. Карточка «${label}» снова в колонке «${column}»${lane === undefined ? '' : ` (дорожка «${lane}»)`} на позиции ${index + 1} из ${count}.`,
     columnPicked: (label, index, count) =>
       `Колонка «${label}» взята. Позиция ${index + 1} из ${count}.`,
     columnMoved: (label, index, count) => `Колонка «${label}»: позиция ${index + 1} из ${count}.`,

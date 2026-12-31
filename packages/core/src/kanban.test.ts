@@ -8,10 +8,12 @@ import {
   type KanbanColumnData,
   type KanbanColumnValue,
   type KanbanDrag,
+  type KanbanLaneData,
   type KanbanMove,
   type KanbanOptions,
   kanbanBoard,
   kanbanColumnAt,
+  kanbanLanes,
   kanbanMoveCard,
   kanbanValue,
 } from './kanban'
@@ -37,6 +39,7 @@ function board(options: Partial<Options> = {}) {
   const store = {
     value: undefined as KanbanColumnValue[] | undefined,
     collapsed: undefined as ItemValue[] | undefined,
+    collapsedLanes: undefined as ItemValue[] | undefined,
     drag: null as KanbanDrag | null,
     pending: [] as string[],
     announcement: '',
@@ -50,6 +53,7 @@ function board(options: Partial<Options> = {}) {
         id: 'k',
         value: store.value ?? all.value ?? all.defaultValue,
         collapsed: store.collapsed ?? all.collapsed ?? all.defaultCollapsed,
+        collapsedLanes: store.collapsedLanes ?? all.collapsedLanes ?? all.defaultCollapsedLanes,
         drag: store.drag,
         pending: store.pending,
         announcement: store.announcement,
@@ -68,6 +72,9 @@ function board(options: Partial<Options> = {}) {
         },
         setCollapsed: (keys) => {
           store.collapsed = keys
+        },
+        setCollapsedLanes: (keys) => {
+          store.collapsedLanes = keys
         },
         setPending: (keys) => {
           store.pending = keys
@@ -103,7 +110,15 @@ function board(options: Partial<Options> = {}) {
   /** The board as shown: each column's value and its cards' values. */
   const shown = () =>
     api().columns.map(({ column, cards }) => [column.value, cards.map((one) => one.value)])
-  return { store, commits, api, pressCard, pressColumn, shown, card, column }
+  /** With lanes: each lane's value and its parts' cards' values. */
+  const cells = () =>
+    api().lanes.map(({ lane, columns }) => [
+      lane.value,
+      columns.map(({ cards }) => cards.map((one) => one.value)),
+    ])
+  const lane = (value: string) =>
+    (all.lanes ?? []).find((one) => one.value === value) as KanbanLaneData<string>
+  return { store, commits, api, pressCard, pressColumn, shown, cells, card, column, lane }
 }
 
 describe('kanbanBoard', () => {
@@ -251,7 +266,7 @@ describe('connectKanban by the keys', () => {
     const k = board({ canMove: (move) => !(move.type === 'card' && move.to.column === 'doing') })
     k.pressCard('a', ' ')
     k.pressCard('a', 'ArrowRight')
-    expect(k.store.drag?.over).toEqual({ column: 'done', index: 0 })
+    expect(k.store.drag?.over).toEqual({ cell: 'done', index: 0 })
   })
 
   it('moves a column along the board, Home and End included', () => {
@@ -425,5 +440,258 @@ describe('connectKanban parts', () => {
         ({ column }) => (twins.api().getColumnTitleProps({ column }) as { id: string }).id,
       )
     expect(new Set(ids).size).toBe(2)
+  })
+})
+
+const lanes: KanbanLaneData<string>[] = [
+  { value: 'design', label: 'Design' },
+  { value: 'dev', label: 'Dev' },
+]
+
+const laneCards: KanbanCardData<string>[] = [
+  { value: 'a', label: 'Alpha', column: 'todo', lane: 'design' },
+  { value: 'b', label: 'Bravo', column: 'todo', lane: 'dev' },
+  { value: 'c', label: 'Charlie', column: 'doing', lane: 'design' },
+  { value: 'd', label: 'Delta', column: 'done', lane: 'dev' },
+  { value: 'e', label: 'Echo', column: 'todo', lane: 'design' },
+]
+
+describe('kanbanLanes', () => {
+  const values = (list: ReturnType<typeof kanbanLanes>) =>
+    list.map(({ lane, columns }) => [
+      lane.value,
+      columns.map(({ column, cards }) => [column.value, cards.map((one) => one.value)]),
+    ])
+
+  it('puts each card in its lane and column, and the columns in the order of the value', () => {
+    const value = [
+      { column: 'done', lane: 'dev', cards: ['d'] },
+      // A lane that is not on the board places nothing, but the column keeps its place.
+      { column: 'todo', lane: 'nowhere', cards: ['b'] },
+      { column: 'todo', lane: 'design', cards: ['e', 'a'] },
+      { column: 'todo', lane: 'design', cards: ['a'] },
+    ]
+    const stray = [
+      ...laneCards,
+      { value: 'x', label: 'Xray', column: 'todo', lane: 'nowhere' },
+      { value: 'y', label: 'Yankee', column: 'todo' },
+    ]
+    expect(values(kanbanLanes(columns, stray, value, lanes))).toEqual([
+      [
+        'design',
+        [
+          ['done', []],
+          ['todo', ['e', 'a']],
+          ['doing', ['c']],
+        ],
+      ],
+      [
+        'dev',
+        [
+          ['done', ['d']],
+          ['todo', ['b']],
+          ['doing', []],
+        ],
+      ],
+    ])
+    expect(
+      kanbanBoard(columns, stray, value, lanes).map(({ column, cards }) => [
+        column.value,
+        cards.map((one) => one.value),
+      ]),
+    ).toEqual([
+      ['done', ['d']],
+      ['todo', ['e', 'a', 'b']],
+      ['doing', ['c']],
+    ])
+    expect(
+      kanbanValue(kanbanLanes(columns, laneCards, undefined, lanes)[1]?.columns ?? []),
+    ).toEqual([
+      { column: 'todo', lane: 'dev', cards: ['b'] },
+      { column: 'doing', lane: 'dev', cards: [] },
+      { column: 'done', lane: 'dev', cards: ['d'] },
+    ])
+  })
+
+  it('has no lanes without them, and an empty list of lanes is a board without lanes', () => {
+    expect(kanbanLanes(columns, laneCards, undefined, undefined)).toEqual([])
+    expect(kanbanLanes(columns, laneCards, undefined, [])).toEqual([])
+    const plain = board({ cards: laneCards })
+    const k = board({ cards: laneCards, lanes: [] })
+    expect(k.api().lanes).toEqual([])
+    expect(k.shown()).toEqual(plain.shown())
+    expect(k.shown()).toEqual([
+      ['todo', ['a', 'b', 'e']],
+      ['doing', ['c']],
+      ['done', ['d']],
+    ])
+    expect(k.api().value).toEqual(plain.api().value)
+    expect(k.api().getContentProps()['data-lanes']).toBeUndefined()
+    // A column moved with the keys keeps its cards.
+    k.pressColumn('done', ' ')
+    k.pressColumn('done', 'Home')
+    k.pressColumn('done', ' ')
+    expect(k.commits[0]?.[0]).toEqual([
+      { column: 'done', cards: ['d'] },
+      { column: 'todo', cards: ['a', 'b', 'e'] },
+      { column: 'doing', cards: ['c'] },
+    ])
+  })
+})
+
+describe('connectKanban with lanes', () => {
+  const laned = (options: Partial<Options> = {}) => board({ cards: laneCards, lanes, ...options })
+
+  it('moves a card down past its column into the next lane, and back up to the end', () => {
+    const k = laned()
+    k.pressCard('a', ' ')
+    expect(k.store.announcement).toBe('Picked up Alpha. To do, lane Design, position 1 of 2.')
+    k.pressCard('a', 'ArrowDown')
+    k.pressCard('a', 'ArrowDown')
+    expect(k.store.announcement).toBe('Alpha: To do, lane Dev, position 1 of 2.')
+    expect(k.cells()).toEqual([
+      ['design', [['e'], ['c'], []]],
+      ['dev', [['a', 'b'], [], ['d']]],
+    ])
+    k.pressCard('a', 'ArrowUp')
+    expect(k.store.announcement).toBe('Alpha: To do, lane Design, position 2 of 2.')
+    k.pressCard('a', 'ArrowDown')
+    k.pressCard('a', 'ArrowRight')
+    expect(k.store.announcement).toBe('Alpha: Doing, lane Dev, position 1 of 1.')
+    k.pressCard('a', 'Enter')
+    expect(k.commits[0]?.[1]).toEqual({
+      type: 'card',
+      value: 'a',
+      item: k.card('a'),
+      from: { column: 'todo', lane: 'design', index: 0 },
+      to: { column: 'doing', lane: 'dev', index: 0 },
+    })
+    expect(k.store.announcement).toBe('Dropped Alpha in Doing, lane Dev, at position 1 of 1.')
+    expect(k.commits[0]?.[0]).toEqual([
+      { column: 'todo', lane: 'design', cards: ['e'] },
+      { column: 'doing', lane: 'design', cards: ['c'] },
+      { column: 'done', lane: 'design', cards: [] },
+      { column: 'todo', lane: 'dev', cards: ['b'] },
+      { column: 'doing', lane: 'dev', cards: ['a'] },
+      { column: 'done', lane: 'dev', cards: ['d'] },
+    ])
+  })
+
+  it('counts a limit over all lanes, but lets a card change lanes in its full column', () => {
+    const k = laned({
+      columns: columns.map((one) => (one.value === 'doing' ? { ...one, limit: 1 } : one)),
+    })
+    expect(k.api().countOf(k.column('doing'))).toBe('1 / 1')
+    k.pressCard('b', ' ')
+    k.pressCard('b', 'ArrowRight')
+    expect(k.store.announcement).toBe('Bravo: Done, lane Dev, position 1 of 2.')
+    k.pressCard('b', 'Escape')
+    k.pressCard('c', ' ')
+    k.pressCard('c', 'ArrowDown')
+    expect(k.store.announcement).toBe('Charlie: Doing, lane Dev, position 1 of 1.')
+  })
+
+  it('passes over a disabled lane and keeps its cards still', () => {
+    const k = laned({
+      lanes: [...lanes, { value: 'qa', label: 'QA' }].map((one) => ({
+        ...one,
+        disabled: one.value === 'dev',
+      })),
+    })
+    expect(k.pressCard('b', ' ')).toBe(false)
+    k.pressCard('a', ' ')
+    k.pressCard('a', 'ArrowDown')
+    k.pressCard('a', 'ArrowDown')
+    expect(k.store.announcement).toBe('Alpha: To do, lane QA, position 1 of 1.')
+    // Nothing below the last lane: the card stays.
+    expect(k.pressCard('a', 'ArrowDown')).toBe(true)
+    expect(k.store.announcement).toBe('Alpha: To do, lane QA, position 1 of 1.')
+    expect(
+      (k.api().getCardHandleProps({ card: k.card('b') }) as Record<string, unknown>).disabled,
+    ).toBe(true)
+  })
+
+  it('collapses a lane, and a card that goes into it goes to its end', () => {
+    const k = laned()
+    const toggle = () =>
+      k.api().getLaneToggleProps({ lane: k.lane('dev') }) as Record<string, unknown> & {
+        onClick(event: MouseEvent): void
+      }
+    expect(toggle()).toMatchObject({
+      'aria-expanded': 'true',
+      'aria-controls': 'k-lane-dev-content',
+      'aria-label': 'Cards in lane Dev',
+    })
+    toggle().onClick(new MouseEvent('click'))
+    expect(k.api().collapsedLanes).toEqual(['dev'])
+    expect(k.api().isLaneCollapsed(k.lane('dev'))).toBe(true)
+    expect(toggle()['aria-expanded']).toBe('false')
+    expect(k.api().getLaneContentProps({ lane: k.lane('dev') })).toMatchObject({ hidden: true })
+    expect(k.api().getLaneProps({ lane: k.lane('dev') })).toMatchObject({ 'data-collapsed': '' })
+    k.pressCard('e', ' ')
+    k.pressCard('e', 'ArrowDown')
+    expect(k.store.announcement).toBe('Echo: To do, lane Dev, position 2 of 2.')
+  })
+
+  it('moves a column in every lane', () => {
+    const k = laned()
+    k.pressColumn('todo', ' ')
+    k.pressColumn('todo', 'End')
+    k.pressColumn('todo', ' ')
+    expect(k.commits[0]?.[0]).toEqual([
+      { column: 'doing', lane: 'design', cards: ['c'] },
+      { column: 'done', lane: 'design', cards: [] },
+      { column: 'todo', lane: 'design', cards: ['a', 'e'] },
+      { column: 'doing', lane: 'dev', cards: [] },
+      { column: 'done', lane: 'dev', cards: ['d'] },
+      { column: 'todo', lane: 'dev', cards: ['b'] },
+    ])
+  })
+
+  it('puts a card back in its lane when the move fails', async () => {
+    const k = laned({ onMove: () => Promise.reject(new Error('offline')) })
+    k.pressCard('a', ' ')
+    k.pressCard('a', 'ArrowDown')
+    k.pressCard('a', 'ArrowDown')
+    k.pressCard('a', ' ')
+    await new Promise((done) => setTimeout(done, 0))
+    expect(k.cells()).toEqual([
+      ['design', [['a', 'e'], ['c'], []]],
+      ['dev', [['b'], [], ['d']]],
+    ])
+    expect(k.store.announcement).toBe(
+      'The move did not go through. Alpha is back in To do, lane Design, at position 1 of 2.',
+    )
+  })
+
+  it('names the parts of a lane and ties each column to its parts in every lane', () => {
+    const k = laned()
+    const api = k.api()
+    expect(api.instructions).toBe(en.kanban.laneInstructions)
+    expect(api.getContentProps()).toMatchObject({ 'data-lanes': '' })
+    expect(api.laneCountOf(k.lane('design'))).toBe('3')
+    expect(api.getLaneProps({ lane: k.lane('design') })).toMatchObject({
+      role: 'group',
+      'aria-labelledby': 'k-lane-design-title',
+      'data-value': 'design',
+    })
+    expect(
+      api.getCellContentProps({ lane: k.lane('dev'), column: k.column('todo') }),
+    ).toMatchObject({
+      id: 'k-cell-dev.todo',
+      'aria-labelledby': 'k-column-todo-title k-lane-dev-title',
+      hidden: false,
+    })
+    expect(api.getColumnToggleProps({ column: k.column('todo') })).toMatchObject({
+      'aria-controls': 'k-cell-design.todo k-cell-dev.todo',
+    })
+    k.pressCard('a', ' ')
+    k.pressCard('a', 'ArrowDown')
+    k.pressCard('a', 'ArrowDown')
+    expect(k.api().getLaneProps({ lane: k.lane('dev') })).toMatchObject({ 'data-over': '' })
+    expect(k.api().getCellProps({ lane: k.lane('dev'), column: k.column('todo') })).toMatchObject({
+      'data-over': '',
+    })
+    expect(k.api().getColumnProps({ column: k.column('todo') })).not.toHaveProperty('data-over', '')
   })
 })

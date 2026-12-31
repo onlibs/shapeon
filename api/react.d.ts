@@ -1479,24 +1479,30 @@ type InputProps = PartProps<"input", InputOptions>;
 
 type ItemValue = string | number;
 
-function Kanban<Column extends KanbanColumnData, Card extends KanbanCardData>({ label, renderCard, ...root }: KanbanProps<Column, Card>): ReactNode;
+function Kanban<Column extends KanbanColumnData, Card extends KanbanCardData, Lane extends KanbanLaneData = KanbanLaneData>({ label, renderCard, ...root }: KanbanProps<Column, Card, Lane>): ReactNode;
 
-interface KanbanApi<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData, Props = Attrs> {
+interface KanbanApi<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData, Lane extends KanbanLaneData = KanbanLaneData, Props = Attrs> {
     columns: KanbanColumnView<Column, Card>[];
+    lanes: KanbanLaneView<Column, Card, Lane>[];
     value: KanbanColumnValue[];
     dragging: KanbanDragging<Column, Card> | null;
     collapsed: Column["value"][];
+    collapsedLanes: Lane["value"][];
     instructions: string;
     announcement: string;
     isCollapsed(column: Column): boolean;
+    isLaneCollapsed(lane: Lane): boolean;
     isFull(column: Column): boolean;
     countOf(column: Column): string;
+    laneCountOf(lane: Lane): string;
     setValue(value: KanbanColumnValue[]): void;
     setCollapsed(column: Column, collapsed: boolean): void;
+    setLaneCollapsed(lane: Lane, collapsed: boolean): void;
     settle(): void;
     getRootProps(): Props;
     getLabelProps(): Props;
     getContentProps(): Props;
+    getColumnRowProps(): Props;
     getColumnProps(props: KanbanColumnProps<Column>): Props;
     getColumnHeaderProps(props: KanbanColumnProps<Column>): Props;
     getColumnTitleProps(props: KanbanColumnProps<Column>): Props;
@@ -1504,6 +1510,14 @@ interface KanbanApi<Column extends KanbanColumnData = KanbanColumnData, Card ext
     getColumnHandleProps(props: KanbanColumnProps<Column>): Props;
     getColumnToggleProps(props: KanbanColumnProps<Column>): Props;
     getColumnContentProps(props: KanbanColumnProps<Column>): Props;
+    getLaneProps(props: KanbanLaneProps<Lane>): Props;
+    getLaneHeaderProps(props: KanbanLaneProps<Lane>): Props;
+    getLaneTitleProps(props: KanbanLaneProps<Lane>): Props;
+    getLaneCountProps(props: KanbanLaneProps<Lane>): Props;
+    getLaneToggleProps(props: KanbanLaneProps<Lane>): Props;
+    getLaneContentProps(props: KanbanLaneProps<Lane>): Props;
+    getCellProps(props: KanbanCellProps<Column, Lane>): Props;
+    getCellContentProps(props: KanbanCellProps<Column, Lane>): Props;
     getCardProps(props: KanbanCardProps<Card>): Props;
     getCardHandleProps(props: KanbanCardProps<Card>): Props;
     getInstructionsProps(): Props;
@@ -1515,6 +1529,7 @@ const KanbanCard: PartComponent<"li", KanbanCardProps>
 
 interface KanbanCardData<Value extends ItemValue = ItemValue> extends ItemData<Value> {
     column: ItemValue;
+    lane?: ItemValue | undefined;
 }
 
 const KanbanCardHandle: PartComponent<"button">
@@ -1531,8 +1546,17 @@ interface KanbanCardMove<Card extends KanbanCardData = KanbanCardData> {
 
 type KanbanCardProps = PartProps<"li", KanbanCardProps>;
 
-interface KanbanChange<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> {
+const KanbanCell: PartComponent<"div", KanbanColumnProps>
+
+const KanbanCellContent: PartComponent<"ul">
+
+type KanbanCellContentProps = PartProps<"ul">;
+
+type KanbanCellProps = PartProps<"div", KanbanColumnProps>;
+
+interface KanbanChange<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData, Lane extends KanbanLaneData = KanbanLaneData> {
     columns: KanbanColumnView<Column, Card>[];
+    lanes: KanbanLaneView<Column, Card, Lane>[];
     move: KanbanMove<Column, Card> | null;
 }
 
@@ -1568,6 +1592,10 @@ interface KanbanColumnMove<Column extends KanbanColumnData = KanbanColumnData> {
 
 type KanbanColumnProps = PartProps<"section", KanbanColumnProps>;
 
+const KanbanColumnRow: PartComponent<"div">
+
+type KanbanColumnRowProps = PartProps<"div">;
+
 const KanbanColumnTitle: PartComponent<"h3">
 
 type KanbanColumnTitleProps = PartProps<"h3">;
@@ -1578,11 +1606,13 @@ type KanbanColumnToggleProps = PartProps<"button">;
 
 interface KanbanColumnValue {
     column: ItemValue;
+    lane?: ItemValue | undefined;
     cards: ItemValue[];
 }
 
-interface KanbanColumnView<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> {
+interface KanbanColumnView<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData, Lane extends KanbanLaneData = KanbanLaneData> {
     column: Column;
+    lane?: Lane | undefined;
     cards: Card[];
 }
 
@@ -1594,11 +1624,43 @@ const KanbanLabel: PartComponent<"div">
 
 type KanbanLabelProps = PartProps<"div">;
 
+const KanbanLane: PartComponent<"div", KanbanLaneProps>
+
+const KanbanLaneContent: PartComponent<"div">
+
+type KanbanLaneContentProps = PartProps<"div">;
+
+const KanbanLaneCount: PartComponent<"span">
+
+type KanbanLaneCountProps = PartProps<"span">;
+
+type KanbanLaneData<Value extends ItemValue = ItemValue> = ItemData<Value>;
+
+const KanbanLaneHeader: PartComponent<"div">
+
+type KanbanLaneHeaderProps = PartProps<"div">;
+
+type KanbanLaneProps = PartProps<"div", KanbanLaneProps>;
+
+const KanbanLaneTitle: PartComponent<"h3">
+
+type KanbanLaneTitleProps = PartProps<"h3">;
+
+const KanbanLaneToggle: PartComponent<"button">
+
+type KanbanLaneToggleProps = PartProps<"button">;
+
+interface KanbanLaneView<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData, Lane extends KanbanLaneData = KanbanLaneData> {
+    lane: Lane;
+    columns: KanbanColumnView<Column, Card, Lane>[];
+}
+
 type KanbanMove<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> = KanbanCardMove<Card> | KanbanColumnMove<Column>;
 
-interface KanbanOptions<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> {
+interface KanbanOptions<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData, Lane extends KanbanLaneData = KanbanLaneData> {
     columns: readonly Column[];
     cards: readonly Card[];
+    lanes?: readonly Lane[] | undefined;
     value?: KanbanColumnValue[] | undefined;
     defaultValue?: KanbanColumnValue[] | undefined;
     disabled?: boolean | undefined;
@@ -1606,30 +1668,34 @@ interface KanbanOptions<Column extends KanbanColumnData = KanbanColumnData, Card
     onMove?: ((move: KanbanMove<Column, Card>) => unknown) | undefined;
     collapsed?: Column["value"][] | undefined;
     defaultCollapsed?: Column["value"][] | undefined;
+    collapsedLanes?: Lane["value"][] | undefined;
+    defaultCollapsedLanes?: Lane["value"][] | undefined;
 }
 
 interface KanbanPlace {
     column: ItemValue;
+    lane?: ItemValue | undefined;
     index: number;
 }
 
-type KanbanProps<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> = KanbanRootProps<Column, Card> & {
+type KanbanProps<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData, Lane extends KanbanLaneData = KanbanLaneData> = KanbanRootProps<Column, Card, Lane> & {
     label?: ReactNode;
     renderCard?: ((card: Card) => ReactNode) | undefined;
 };
 
-const KanbanRoot: <Column extends KanbanColumnData, Card extends KanbanCardData>(props: KanbanRootProps<Column, Card>) => ReactNode
+const KanbanRoot: <Column extends KanbanColumnData, Card extends KanbanCardData, Lane extends KanbanLaneData = KanbanLaneData>(props: KanbanRootProps<Column, Card, Lane>) => ReactNode
 
-type KanbanRootProps<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> = OptionsOrApi<UseKanbanOptions<Column, Card>, UseKanbanReturn<Column, Card>> & Omit<ComponentPropsWithRef<"div">, keyof UseKanbanOptions | "api">;
+type KanbanRootProps<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData, Lane extends KanbanLaneData = KanbanLaneData> = OptionsOrApi<UseKanbanOptions<Column, Card, Lane>, UseKanbanReturn<Column, Card, Lane>> & Omit<ComponentPropsWithRef<"div">, keyof UseKanbanOptions | "api">;
 
-function useKanban<Column extends KanbanColumnData, Card extends KanbanCardData>(options: UseKanbanOptions<Column, Card>): UseKanbanReturn<Column, Card>;
+function useKanban<Column extends KanbanColumnData, Card extends KanbanCardData, Lane extends KanbanLaneData = KanbanLaneData>(options: UseKanbanOptions<Column, Card, Lane>): UseKanbanReturn<Column, Card, Lane>;
 
-interface UseKanbanOptions<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> extends KanbanOptions<Column, Card> {
-    onValueChange?: ((value: KanbanColumnValue[], details: KanbanChange<Column, Card>) => void) | undefined;
+interface UseKanbanOptions<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData, Lane extends KanbanLaneData = KanbanLaneData> extends KanbanOptions<Column, Card, Lane> {
+    onValueChange?: ((value: KanbanColumnValue[], details: KanbanChange<Column, Card, Lane>) => void) | undefined;
     onCollapsedChange?: ((collapsed: Column["value"][]) => void) | undefined;
+    onCollapsedLanesChange?: ((collapsed: Lane["value"][]) => void) | undefined;
 }
 
-type UseKanbanReturn<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> = KanbanApi<Column, Card, HTMLAttributes<HTMLElement>>;
+type UseKanbanReturn<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData, Lane extends KanbanLaneData = KanbanLaneData> = KanbanApi<Column, Card, Lane, HTMLAttributes<HTMLElement>>;
 
 // @shapeon/react/mask-input
 
@@ -3146,12 +3212,14 @@ interface Texts {
         cardHandle: (label: string) => string;
         columnHandle: (label: string) => string;
         columnCards: (label: string) => string;
+        laneCards: (label: string) => string;
         instructions: string;
-        cardPicked: (label: string, column: string, index: number, count: number) => string;
-        cardMoved: (label: string, column: string, index: number, count: number) => string;
-        cardDropped: (label: string, column: string, index: number, count: number) => string;
-        cardCanceled: (label: string, column: string, index: number, count: number) => string;
-        cardFailed: (label: string, column: string, index: number, count: number) => string;
+        laneInstructions: string;
+        cardPicked: (label: string, column: string, index: number, count: number, lane?: string) => string;
+        cardMoved: (label: string, column: string, index: number, count: number, lane?: string) => string;
+        cardDropped: (label: string, column: string, index: number, count: number, lane?: string) => string;
+        cardCanceled: (label: string, column: string, index: number, count: number, lane?: string) => string;
+        cardFailed: (label: string, column: string, index: number, count: number, lane?: string) => string;
         columnPicked: (label: string, index: number, count: number) => string;
         columnMoved: (label: string, index: number, count: number) => string;
         columnDropped: (label: string, index: number, count: number) => string;

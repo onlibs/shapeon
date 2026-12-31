@@ -203,3 +203,96 @@ test('kanban: a finger held still on a card drags it; a locked board moves nothi
   await page.mouse.up()
   expect(await shown(shut)).toEqual(start)
 })
+
+const team = (page: Page) => section(page).locator('[data-shapeon~="kanban-root"]').nth(2)
+const teamState = (page: Page) => page.getByTestId('team-state')
+/** A lane's part of a column: its list of cards, named by the column and the lane. */
+const cell = (board: Locator, column: string, lane: string) =>
+  board.getByRole('list', { name: `${column} ${lane}`, exact: true })
+/** The board on the page, not the copy: each part of a column, `ann/todo:l,m`. */
+const parts = (board: Locator) =>
+  board.evaluate((root) =>
+    [...root.querySelectorAll('[data-shapeon~="kanban-cell"]')].map(
+      (one) =>
+        `${one.getAttribute('data-lane')}/${one.getAttribute('data-column')}:${[
+          ...one.querySelectorAll('[data-shapeon~="kanban-card"]'),
+        ]
+          .map((card) => card.getAttribute('data-value'))
+          .join(',')}`,
+    ),
+  )
+const teamStart = [
+  'ann/todo:l,m',
+  'ann/doing:n',
+  'ann/done:',
+  'bob/todo:o',
+  'bob/doing:',
+  'bob/done:p',
+]
+
+test('kanban lanes: a mouse drags a card into another lane and column', async ({ page }) => {
+  const board = team(page)
+  await board.scrollIntoViewIfNeeded()
+  expect(await parts(board)).toEqual(teamStart)
+  const target = await middle(cell(board, 'Doing', 'Bob'))
+  await dragTo(page, cardHandle(board, 'Lima'), target)
+  await expect(card(board, 'l')).toHaveAttribute('data-dragging', 'pointer')
+  await expect(board.getByRole('group', { name: 'Bob', exact: true })).toHaveAttribute(
+    'data-over',
+    '',
+  )
+  await expect(cell(board, 'Doing', 'Bob').locator('..')).toHaveAttribute('data-over', '')
+  await expect
+    .poll(() => parts(board))
+    .toEqual(['ann/todo:m', 'ann/doing:n', 'ann/done:', 'bob/todo:o', 'bob/doing:l', 'bob/done:p'])
+  await expect(status(board)).toHaveText('Lima: Doing, lane Bob, position 1 of 1.')
+  await page.mouse.up()
+  await expect(teamState(page)).toHaveText(
+    '{"board":["ann/todo:m","ann/doing:n","ann/done:","bob/todo:o","bob/doing:l","bob/done:p"],"move":["l","ann/todo:0","bob/doing:0"],"collapsed":[]}',
+  )
+  await expect(status(board)).toHaveText('Dropped Lima in Doing, lane Bob, at position 1 of 1.')
+  await expect(copies(page)).toHaveCount(0)
+})
+
+test('kanban lanes: the keys take a card on to the next lane, and a column moves in every lane', async ({
+  page,
+}) => {
+  const board = team(page)
+  await board.scrollIntoViewIfNeeded()
+  await cardHandle(board, 'Mike').focus()
+  await page.keyboard.press('Space')
+  await expect(status(board)).toHaveText('Picked up Mike. To do, lane Ann, position 2 of 2.')
+  await page.keyboard.press('ArrowDown')
+  await expect(status(board)).toHaveText('Mike: To do, lane Bob, position 1 of 2.')
+  await page.keyboard.press('Space')
+  await expect(teamState(page)).toContainText('"move":["m","ann/todo:1","bob/todo:0"]')
+  await expect(cardHandle(board, 'Mike')).toBeFocused()
+  await columnHandle(board, 'To do').focus()
+  await page.keyboard.press('Space')
+  await page.keyboard.press('End')
+  await page.keyboard.press('Space')
+  await expect
+    .poll(() => parts(board))
+    .toEqual(['ann/doing:n', 'ann/done:', 'ann/todo:l', 'bob/doing:', 'bob/done:p', 'bob/todo:m,o'])
+  await expect(teamState(page)).toContainText('"move":["todo",0,2]')
+})
+
+test('kanban lanes: a lane and a column fold their cards away', async ({ page }) => {
+  const board = team(page)
+  await board.scrollIntoViewIfNeeded()
+  const bob = board.getByRole('group', { name: 'Bob', exact: true })
+  await expect(bob.locator('[data-shapeon~="kanban-lane-count"]')).toHaveText('2')
+  const toggle = board.getByRole('button', { name: 'Cards in lane Bob', exact: true })
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(bob).toHaveAttribute('data-collapsed', '')
+  await expect(cell(board, 'To do', 'Bob')).toBeHidden()
+  await expect(cell(board, 'To do', 'Ann')).toBeVisible()
+  await expect(teamState(page)).toContainText('"collapsed":["bob"]')
+  await board.getByRole('button', { name: 'Cards in Done', exact: true }).click()
+  await expect(cell(board, 'Done', 'Ann')).toBeHidden()
+  await expect(cell(board, 'Doing', 'Ann')).toBeVisible()
+  await toggle.click()
+  await expect(cell(board, 'To do', 'Bob')).toBeVisible()
+  await expect(cell(board, 'Done', 'Bob')).toBeHidden()
+})
