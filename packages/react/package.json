@@ -123,6 +123,11 @@
       "types": "./dist/input.d.ts",
       "import": "./dist/input.js"
     },
+    "./kanban": {
+      "@shapeon/source": "./src/kanban.tsx",
+      "types": "./dist/kanban.d.ts",
+      "import": "./dist/kanban.js"
+    },
     "./mask-input": {
       "@shapeon/source": "./src/mask-input.tsx",
       "types": "./dist/mask-input.d.ts",
@@ -358,6 +363,10 @@
       "./input": {
         "types": "./dist/input.d.ts",
         "import": "./dist/input.js"
+      },
+      "./kanban": {
+        "types": "./dist/kanban.d.ts",
+        "import": "./dist/kanban.js"
       },
       "./mask-input": {
         "types": "./dist/mask-input.d.ts",

@@ -604,6 +604,8 @@ function connectField(id: string, options: FieldOptions, rendered: Record<FieldP
 
 function connectFileUpload<Props = Attrs>(service: Service, options: Pick<FileUploadOptions, "maxFiles" | "maxFileSize" | "minFileSize" | "locale" | "form">, normalize: Normalize, field: FieldControl | undefined, texts?: Texts["fileUpload"], numbers?: NumberWords): FileUploadApi<Props>;
 
+function connectKanban<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData, Props = Attrs>(state: KanbanState<Column, Card>, actions: KanbanActions<Column, Card>, runtime: KanbanRuntime, normalize: Normalize): KanbanApi<Column, Card, Props>;
+
 function connectMaskInput<Props = Attrs>(mask: Mask, options: MaskInputOptions, value: string, onValueChange: (value: string) => void, normalize: Normalize, field: FieldControl | undefined, keeper: MaskKeeper): MaskInputApi<Props>;
 
 function connectMenu<Props = Attrs>(service: Service, normalize: Normalize, parent?: Service | undefined): MenuApi<Props>;
@@ -667,6 +669,8 @@ interface ControlOptions {
 function createCascadeLoader<Item extends CascadeItem>(load: ((item: Item, context: {
     signal: AbortSignal;
 }) => Promise<readonly Item[]>) | undefined, onChange: (loads: CascadeLoads<Item>) => void): CascadeLoader<Item>;
+
+const createKanbanRuntime: () => KanbanRuntime
 
 function createMoreLoader(): MoreLoader;
 
@@ -1263,6 +1267,179 @@ interface ItemData<Value extends ItemValue = ItemValue> {
 type ItemValue = string | number;
 
 function joinIds(...ids: unknown[]): string | undefined;
+
+interface KanbanActions<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> {
+    setDrag(drag: KanbanDrag | null): void;
+    commit(value: KanbanColumnValue[], move?: KanbanMove<Column, Card>): void;
+    setCollapsed(columns: ItemValue[]): void;
+    setPending(keys: string[]): void;
+    announce(text: string): void;
+}
+
+interface KanbanApi<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData, Props = Attrs> {
+    columns: KanbanColumnView<Column, Card>[];
+    value: KanbanColumnValue[];
+    dragging: KanbanDragging<Column, Card> | null;
+    collapsed: Column["value"][];
+    instructions: string;
+    announcement: string;
+    isCollapsed(column: Column): boolean;
+    isFull(column: Column): boolean;
+    countOf(column: Column): string;
+    setValue(value: KanbanColumnValue[]): void;
+    setCollapsed(column: Column, collapsed: boolean): void;
+    settle(): void;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getContentProps(): Props;
+    getColumnProps(props: KanbanColumnProps<Column>): Props;
+    getColumnHeaderProps(props: KanbanColumnProps<Column>): Props;
+    getColumnTitleProps(props: KanbanColumnProps<Column>): Props;
+    getColumnCountProps(props: KanbanColumnProps<Column>): Props;
+    getColumnHandleProps(props: KanbanColumnProps<Column>): Props;
+    getColumnToggleProps(props: KanbanColumnProps<Column>): Props;
+    getColumnContentProps(props: KanbanColumnProps<Column>): Props;
+    getCardProps(props: KanbanCardProps<Card>): Props;
+    getCardHandleProps(props: KanbanCardProps<Card>): Props;
+    getInstructionsProps(): Props;
+    getStatusProps(): Props;
+    getOverlayProps(): Props;
+}
+
+function kanbanBoard<Column extends KanbanColumnData, Card extends KanbanCardData>(columns: readonly Column[], cards: readonly Card[], value: readonly KanbanColumnValue[] | undefined): KanbanColumnView<Column, Card>[];
+
+interface KanbanCardData<Value extends ItemValue = ItemValue> extends ItemData<Value> {
+    column: ItemValue;
+}
+
+interface KanbanCardMove<Card extends KanbanCardData = KanbanCardData> {
+    type: "card";
+    value: Card["value"];
+    item: Card;
+    from: KanbanPlace;
+    to: KanbanPlace;
+}
+
+interface KanbanCardProps<Card extends KanbanCardData = KanbanCardData> {
+    card: Card;
+}
+
+interface KanbanChange<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> {
+    columns: KanbanColumnView<Column, Card>[];
+    move: KanbanMove<Column, Card> | null;
+}
+
+function kanbanColumnAt(slots: readonly DragSlot[], offset: number): number;
+
+interface KanbanColumnData<Value extends ItemValue = ItemValue> extends ItemData<Value> {
+    limit?: number | undefined;
+}
+
+interface KanbanColumnMove<Column extends KanbanColumnData = KanbanColumnData> {
+    type: "column";
+    value: Column["value"];
+    item: Column;
+    from: number;
+    to: number;
+}
+
+interface KanbanColumnProps<Column extends KanbanColumnData = KanbanColumnData> {
+    column: Column;
+}
+
+interface KanbanColumnValue {
+    column: ItemValue;
+    cards: ItemValue[];
+}
+
+interface KanbanColumnView<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> {
+    column: Column;
+    cards: Card[];
+}
+
+interface KanbanDrag {
+    type: "card" | "column";
+    key: string;
+    from: KanbanSpot;
+    over: KanbanSpot;
+    mode: "pointer" | "keyboard";
+}
+
+type KanbanDragging<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> = {
+    type: "card";
+    item: Card;
+} | {
+    type: "column";
+    item: Column;
+};
+
+type KanbanMove<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> = KanbanCardMove<Card> | KanbanColumnMove<Column>;
+
+function kanbanMoveCard<Column extends KanbanColumnData, Card extends KanbanCardData>(board: readonly KanbanColumnView<Column, Card>[], from: number, index: number, to: number, at: number): KanbanColumnView<Column, Card>[];
+
+const kanbanOptionKeys: Record<keyof KanbanOptions, true>
+
+interface KanbanOptions<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> {
+    columns: readonly Column[];
+    cards: readonly Card[];
+    value?: KanbanColumnValue[] | undefined;
+    defaultValue?: KanbanColumnValue[] | undefined;
+    disabled?: boolean | undefined;
+    canMove?: ((move: KanbanMove<Column, Card>) => boolean) | undefined;
+    onMove?: ((move: KanbanMove<Column, Card>) => unknown) | undefined;
+    collapsed?: Column["value"][] | undefined;
+    defaultCollapsed?: Column["value"][] | undefined;
+}
+
+interface KanbanPlace {
+    column: ItemValue;
+    index: number;
+}
+
+interface KanbanRuntime {
+    latest?: {
+        state: KanbanState;
+        actions: KanbanActions;
+    } | undefined;
+    stop?: (() => void) | undefined;
+    copy?: DragCopy | undefined;
+    frame?: number | undefined;
+    point?: DragPoint | undefined;
+    columns?: DragSlot[] | undefined;
+    cards?: DragSlot[][] | undefined;
+    grab?: number | undefined;
+    before?: Map<string, DOMRect> | undefined;
+    focus?: string | undefined;
+    landing?: {
+        copy: DragCopy;
+        key: string;
+    } | undefined;
+    outside?: (() => void) | undefined;
+    drag?: KanbanDrag | null | undefined;
+    said?: string | undefined;
+    board?: string | undefined;
+    pending?: Set<string> | undefined;
+    labelled?: ((on: boolean) => void) | undefined;
+}
+
+interface KanbanSpot {
+    column: string;
+    index: number;
+}
+
+interface KanbanState<Column extends KanbanColumnData = KanbanColumnData, Card extends KanbanCardData = KanbanCardData> {
+    id: string;
+    value: KanbanColumnValue[] | undefined;
+    collapsed: ItemValue[] | undefined;
+    drag: KanbanDrag | null;
+    pending: readonly string[];
+    announcement: string;
+    options: KanbanOptions<Column, Card>;
+    texts: Texts;
+    labelled?: boolean | undefined;
+}
+
+function kanbanValue(board: readonly KanbanColumnView[]): KanbanColumnValue[];
 
 function keepInCount(service: Service, count: unknown): void;
 
@@ -2172,6 +2349,8 @@ function stepTime(time: IsoTime | undefined, part: TimePart, delta: 1 | -1, opti
     min?: IsoTime | undefined;
 }): IsoTime;
 
+function stopKanban(runtime: KanbanRuntime): void;
+
 function stopSortableList(runtime: SortableListRuntime): void;
 
 function submitWhenTyped(service: Service): void;
@@ -2321,6 +2500,22 @@ interface Texts {
         moved: (label: string, index: number, count: number) => string;
         dropped: (label: string, index: number, count: number) => string;
         canceled: (label: string, index: number, count: number) => string;
+    };
+    kanban: {
+        cardHandle: (label: string) => string;
+        columnHandle: (label: string) => string;
+        columnCards: (label: string) => string;
+        instructions: string;
+        cardPicked: (label: string, column: string, index: number, count: number) => string;
+        cardMoved: (label: string, column: string, index: number, count: number) => string;
+        cardDropped: (label: string, column: string, index: number, count: number) => string;
+        cardCanceled: (label: string, column: string, index: number, count: number) => string;
+        cardFailed: (label: string, column: string, index: number, count: number) => string;
+        columnPicked: (label: string, index: number, count: number) => string;
+        columnMoved: (label: string, index: number, count: number) => string;
+        columnDropped: (label: string, index: number, count: number) => string;
+        columnCanceled: (label: string, index: number, count: number) => string;
+        columnFailed: (label: string, index: number, count: number) => string;
     };
     cascadeSelect: {
         placeholder: string;

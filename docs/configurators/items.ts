@@ -1,5 +1,5 @@
 // The items of the configurators that take a list (Menu, Select, Combobox, Tabs, Accordion, Steps,
-// ToggleGroup, DataTable, CascadeSelect, SortableList): given to the preview, and written by the
+// ToggleGroup, DataTable, CascadeSelect, SortableList, Kanban): given to the preview, and written by the
 // code as they are, so the code a reader copies has them.
 import {
   type Literal,
@@ -49,6 +49,19 @@ export function listCode(name: string, items: readonly Literal[]): string[] {
   const head = `const ${name} = `
   return `${head}${pretty(items, '', head.length)}`.split('\n')
 }
+
+export const stages = [
+  { value: 'todo', label: 'To do' },
+  { value: 'doing', label: 'Doing', limit: 2 },
+  { value: 'done', label: 'Done' },
+]
+
+export const work = [
+  { value: 'call', label: 'Call the bank', column: 'todo' },
+  { value: 'report', label: 'Write the report', column: 'todo' },
+  { value: 'meet', label: 'Team meeting', column: 'doing' },
+  { value: 'mail', label: 'Answer the mail', column: 'done' },
+]
 
 export const sections = [
   { value: 'details', label: 'Details', content: 'Size, colour and weight.' },

@@ -792,3 +792,65 @@ fieldset {
 [data-shapeon~="carousel-item-group"][data-orientation="vertical"] .slide {
   height: 100%;
 }
+/* Kanban: columns and cards of one size, so a test knows where each one stands. */
+[data-shapeon~="kanban-content"] {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+[data-shapeon~="kanban-column"] {
+  flex: none;
+  width: 200px;
+  border: 1px solid #c9ccd1;
+  background: #f3f4f6;
+}
+[data-shapeon~="kanban-column"][data-over] {
+  outline: 2px solid #2563eb;
+}
+[data-shapeon~="kanban-column-header"] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 6px;
+}
+[data-shapeon~="kanban-column-title"] {
+  flex: 1;
+  margin: 0;
+  font-size: 14px;
+}
+[data-shapeon~="kanban-column-content"] {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 6px 6px;
+  list-style: none;
+}
+[data-shapeon~="kanban-card"] {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid #c9ccd1;
+  background: #fff;
+}
+[data-shapeon~="kanban-card"][data-dragging="pointer"],
+[data-shapeon~="kanban-column"][data-dragging="pointer"] {
+  opacity: 0.3;
+}
+[data-shapeon~="kanban-card"][data-pending] {
+  border-style: dashed;
+}
+[data-shapeon~="kanban-card-handle"],
+[data-shapeon~="kanban-column-handle"],
+[data-shapeon~="kanban-column-toggle"] {
+  width: 24px;
+  height: 24px;
+  border: 1px solid #9ca3af;
+  background: #f3f4f6;
+}

@@ -158,6 +158,7 @@ export default defineConfig({
             { text: 'Carousel', link: '/components/carousel' },
             { text: 'DataTable', link: '/components/data-table' },
             { text: 'SortableList', link: '/components/sortable-list' },
+            { text: 'Kanban', link: '/components/kanban' },
             { text: 'Card', link: '/components/card' },
             { text: 'Tag', link: '/components/tag' },
             { text: 'Skeleton', link: '/components/skeleton' },

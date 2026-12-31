@@ -71,6 +71,14 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2026-12-31: Firefox, the new Kanban test read the board after the app had answered
+
+- **Where:** `kanban.spec.ts` "kanban: a move the app turns down waits, then goes back and is said", `react-firefox` and `vue-firefox`, locally, once in five repeats each, before the first push. Copies, with the trace, in `.shapeon-failures/2026-12-31-kanban-pending/`.
+- **Seen:** the board read while the move waited was already back in place: `todo:a,b,c`, against `todo:b,c` with Alpha in Done.
+- **Status:** Fixed (in the playground and the test).
+- **Cause:** the playground turned the move down 300 ms after it was put down, on a timer. In the trace the mouse came up at 26110 to 26173 ms and the test read the board at 26326 to 26474 ms: past the 300 ms, so the card had gone back, as it should. The test raced a timer.
+- **Fix:** the playground's moves now wait until the "Answer moves" button turns them down, so the test reads the waiting board, then answers. The engine is unchanged. Locally: this test five times on every project (30 of 30), the Kanban spec on every project, five times on WebKit and Firefox.
+
 ### 2026-12-31: WebKit in CI, a finger that moved at once was taken for a hold
 
 - **Where:** `sortables.spec.ts:116` "sortable list: a finger that moves at once scrolls; one that holds still drags", `vue-webkit`, shard 8/8 of the CI run of pull request 147. It passed on the retry: marked flaky. Copies, with the trace, in `.shapeon-failures/2026-12-31-ci147-touch/`.

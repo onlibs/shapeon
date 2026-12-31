@@ -32,6 +32,7 @@ import { EmptyState } from './empty-state'
 import { Field } from './field'
 import { FileUpload, useFileUpload } from './file-upload'
 import { Input } from './input'
+import { Kanban, KanbanContent, KanbanLabel, KanbanRoot, useKanban } from './kanban'
 import { MaskInput, useMaskInput } from './mask-input'
 import { Menu, MenuContent, MenuItem, MenuRoot, useMenu } from './menu'
 import { MultiSelect, useMultiSelect } from './multi-select'
@@ -2525,5 +2526,135 @@ it('sortable list: the hook, given to the root, and its own order', async () => 
   await nextTick()
   expect(own?.value.value).toEqual(['cherry', 'apple', 'banana'])
   expect(orderOf('[data-testid="own"] ul')).toEqual(['Cherry', 'Apple', 'Banana'])
+  expect(warn).not.toHaveBeenCalled()
+})
+
+const stages = [
+  { value: 'todo', label: 'To do' },
+  { value: 'doing', label: 'Doing', limit: 2 },
+  { value: 'done', label: 'Done' },
+]
+const tasks = [
+  { value: 'a', label: 'Alpha', column: 'todo' },
+  { value: 'b', label: 'Bravo', column: 'todo' },
+  { value: 'c', label: 'Charlie', column: 'doing' },
+]
+const cardHandle = (text: string) =>
+  find(`button[aria-label="Move card ${text}"]`) as HTMLButtonElement
+const columnHandle = (text: string) =>
+  find(`button[aria-label="Move column ${text}"]`) as HTMLButtonElement
+const boardOf = (selector = '[data-shapeon~="kanban-content"]') =>
+  [...find(selector).querySelectorAll('[data-shapeon~="kanban-column"]')].map((column) => [
+    column.querySelector('h3')?.textContent,
+    [...column.querySelectorAll('li')].map((card) => card.textContent?.trim()),
+  ])
+
+it('kanban: on the server, columns with titles, counts and cards with handles', async () => {
+  const html = await renderToString(
+    createSSRApp({
+      render: () => h(Kanban, { label: 'Sprint', columns: stages, cards: tasks }),
+    }),
+  )
+  expect(html.match(/<section/g)).toHaveLength(3)
+  expect(html.match(/<li/g)).toHaveLength(3)
+  expect(html).toContain('aria-label="Move card Alpha"')
+  expect(html).toContain('aria-label="Move column Doing"')
+  expect(html).toContain('>1 / 2</span>')
+  expect(html).toMatch(/aria-describedby="[^"]+-instructions"/)
+  expect(html).toContain('role="status"')
+  expect(warn).not.toHaveBeenCalled()
+})
+
+it('kanban: v-model, a card moved with the keys to the next column, said aloud and kept', async () => {
+  const board = ref([{ column: 'todo', cards: ['b', 'a'] }])
+  const change = vi.fn()
+  await render(() =>
+    h(
+      Kanban as never,
+      {
+        label: 'Sprint',
+        columns: stages,
+        cards: tasks,
+        modelValue: board.value,
+        'onUpdate:modelValue': (next: typeof board.value, details: unknown) => {
+          change(next, details)
+          board.value = next
+        },
+      },
+      { card: ({ card }: { card: { label: string } }) => `${card.label}!` },
+    ),
+  )
+  await nextTick()
+  expect(boardOf()).toEqual([
+    ['To do', ['Bravo!', 'Alpha!']],
+    ['Doing', ['Charlie!']],
+    ['Done', []],
+  ])
+  const status = () => find('[role="status"]').textContent
+  await keyOn(cardHandle('Alpha'), ' ')
+  expect(status()).toBe('Picked up Alpha. To do, position 2 of 2.')
+  await keyOn(cardHandle('Alpha'), 'ArrowRight')
+  expect(boardOf()[1]).toEqual(['Doing', ['Charlie!', 'Alpha!']])
+  expect(document.activeElement).toBe(cardHandle('Alpha'))
+  expect(change).not.toHaveBeenCalled()
+  await keyOn(cardHandle('Alpha'), 'Enter')
+  expect(change.mock.lastCall?.[0]).toEqual([
+    { column: 'todo', cards: ['b'] },
+    { column: 'doing', cards: ['c', 'a'] },
+    { column: 'done', cards: [] },
+  ])
+  expect(change.mock.lastCall?.[1].move).toMatchObject({
+    type: 'card',
+    value: 'a',
+    from: { column: 'todo', index: 1 },
+    to: { column: 'doing', index: 1 },
+  })
+  expect(status()).toBe('Dropped Alpha in Doing at position 2 of 2.')
+  expect(find('[data-shapeon~="kanban-column"][data-full] h3').textContent).toBe('Doing')
+  expect(warn).not.toHaveBeenCalled()
+})
+
+it('kanban: a column moves, v-model:collapsed, and the hook given to the root', async () => {
+  let own: ReturnType<typeof useKanban<(typeof stages)[number], (typeof tasks)[number]>> | undefined
+  const collapsed = ref<string[]>([])
+  const Own = defineComponent({
+    setup() {
+      own = useKanban(() => ({
+        columns: stages,
+        cards: tasks,
+        collapsed: collapsed.value,
+        onCollapsedChange: (next) => {
+          collapsed.value = next
+        },
+      }))
+      return () =>
+        h(
+          KanbanRoot as never,
+          { api: own, 'data-testid': 'own-board' },
+          { default: () => [h(KanbanLabel, null, () => 'Mine'), h(KanbanContent)] },
+        )
+    },
+  })
+  await render(() => h(Own))
+  await nextTick()
+  const content = find('[data-testid="own-board"] [data-shapeon~="kanban-content"]')
+  expect(content.getAttribute('aria-labelledby')).toBeTruthy()
+  await keyOn(columnHandle('Done'), ' ')
+  await keyOn(columnHandle('Done'), 'Home')
+  await keyOn(columnHandle('Done'), ' ')
+  expect(boardOf().map(([title]) => title)).toEqual(['Done', 'To do', 'Doing'])
+  expect(document.activeElement).toBe(columnHandle('Done'))
+  const toggle = find('button[aria-label="Cards in Doing"]')
+  toggle.click()
+  await nextTick()
+  expect(collapsed.value).toEqual(['doing'])
+  expect(toggle.getAttribute('aria-expanded')).toBe('false')
+  own?.value.setValue([{ column: 'done', cards: ['c'] }])
+  await nextTick()
+  expect(boardOf()).toEqual([
+    ['Done', ['Charlie']],
+    ['To do', ['Alpha', 'Bravo']],
+    ['Doing', []],
+  ])
   expect(warn).not.toHaveBeenCalled()
 })

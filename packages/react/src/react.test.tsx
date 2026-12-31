@@ -28,6 +28,14 @@ import { EmptyState } from './empty-state'
 import { Field } from './field'
 import { FileUpload, useFileUpload } from './file-upload'
 import { Input } from './input'
+import {
+  Kanban,
+  type KanbanColumnValue,
+  KanbanContent,
+  KanbanLabel,
+  KanbanRoot,
+  useKanban,
+} from './kanban'
 import { MaskInput, type UseMaskInputReturn, useMaskInput } from './mask-input'
 import { Menu, useMenu } from './menu'
 import { MultiSelect, type UseMultiSelectReturn, useMultiSelect } from './multi-select'
@@ -2911,5 +2919,139 @@ it('sortable list: the hook, given to the root, and its own order', async () => 
   await act(async () => ownList?.setValue(['cherry', 'nowhere', 'cherry']))
   expect(ownList?.value).toEqual(['cherry', 'apple', 'banana'])
   expect(orderOf('[data-testid="own"] ul')).toEqual(['Cherry', 'Apple', 'Banana'])
+  expect(error).not.toHaveBeenCalled()
+})
+
+const stages = [
+  { value: 'todo', label: 'To do' },
+  { value: 'doing', label: 'Doing', limit: 2 },
+  { value: 'done', label: 'Done' },
+]
+const tasks = [
+  { value: 'a', label: 'Alpha', column: 'todo' },
+  { value: 'b', label: 'Bravo', column: 'todo' },
+  { value: 'c', label: 'Charlie', column: 'doing' },
+]
+const cardHandle = (text: string) =>
+  find(`button[aria-label="Move card ${text}"]`) as HTMLButtonElement
+const columnHandle = (text: string) =>
+  find(`button[aria-label="Move column ${text}"]`) as HTMLButtonElement
+const boardOf = (selector = '[data-shapeon~="kanban-content"]') =>
+  [...find(selector).querySelectorAll('[data-shapeon~="kanban-column"]')].map((column) => [
+    column.querySelector('h3')?.textContent,
+    [...column.querySelectorAll('li')].map((card) => card.textContent),
+  ])
+
+it('kanban: on the server, columns with titles, counts and cards with handles', () => {
+  const html = renderToString(<Kanban label="Sprint" columns={stages} cards={tasks} />)
+  expect(html.match(/<section/g)).toHaveLength(3)
+  expect(html.match(/<li/g)).toHaveLength(3)
+  expect(html).toContain('aria-label="Move card Alpha"')
+  expect(html).toContain('aria-label="Move column Doing"')
+  expect(html).toContain('>1 / 2</span>')
+  expect(html).toMatch(/aria-describedby="[^"]+-instructions"/)
+  expect(html).toContain('role="status"')
+  expect(error).not.toHaveBeenCalled()
+})
+
+function Board({ change }: { change: (...args: unknown[]) => void }) {
+  const [board, setBoard] = useState<KanbanColumnValue[]>([{ column: 'todo', cards: ['b', 'a'] }])
+  return (
+    <Kanban
+      label="Sprint"
+      columns={stages}
+      cards={tasks}
+      value={board}
+      onValueChange={(next, details) => {
+        change(next, details)
+        setBoard(next)
+      }}
+      renderCard={(card) => <span data-card="">{card.label}</span>}
+    />
+  )
+}
+
+it('kanban: a card moved with the keys to the next column, said aloud and kept', async () => {
+  const change = vi.fn()
+  await render(<Board change={change} />)
+  expect(boardOf()).toEqual([
+    ['To do', ['Bravo', 'Alpha']],
+    ['Doing', ['Charlie']],
+    ['Done', []],
+  ])
+  const status = () => find('[role="status"]').textContent
+  await press(cardHandle('Alpha'), ' ')
+  expect(status()).toBe('Picked up Alpha. To do, position 2 of 2.')
+  await press(cardHandle('Alpha'), 'ArrowRight')
+  expect(boardOf()[1]).toEqual(['Doing', ['Charlie', 'Alpha']])
+  // The card moved to another column under the focus: the focus stays on its handle.
+  expect(document.activeElement).toBe(cardHandle('Alpha'))
+  expect(change).not.toHaveBeenCalled()
+  await press(cardHandle('Alpha'), 'Enter')
+  expect(change.mock.lastCall?.[0]).toEqual([
+    { column: 'todo', cards: ['b'] },
+    { column: 'doing', cards: ['c', 'a'] },
+    { column: 'done', cards: [] },
+  ])
+  expect(change.mock.lastCall?.[1].move).toMatchObject({
+    type: 'card',
+    value: 'a',
+    from: { column: 'todo', index: 1 },
+    to: { column: 'doing', index: 1 },
+  })
+  expect(status()).toBe('Dropped Alpha in Doing at position 2 of 2.')
+  expect(find('[data-shapeon~="kanban-column"][data-full] h3').textContent).toBe('Doing')
+  expect(document.activeElement).toBe(cardHandle('Alpha'))
+  expect(error).not.toHaveBeenCalled()
+})
+
+it('kanban: a full column is passed over, a column moves, and one collapses', async () => {
+  const change = vi.fn()
+  await render(<Board change={change} />)
+  await press(cardHandle('Bravo'), ' ')
+  await press(cardHandle('Bravo'), 'ArrowRight')
+  await press(cardHandle('Bravo'), 'Enter')
+  // Doing has room for two: the next card goes past it.
+  await press(cardHandle('Alpha'), ' ')
+  await press(cardHandle('Alpha'), 'ArrowRight')
+  expect(find('[role="status"]').textContent).toBe('Alpha: Done, position 1 of 1.')
+  await press(cardHandle('Alpha'), 'Escape')
+  await press(columnHandle('Done'), ' ')
+  await press(columnHandle('Done'), 'Home')
+  await press(columnHandle('Done'), ' ')
+  expect(boardOf().map(([title]) => title)).toEqual(['Done', 'To do', 'Doing'])
+  expect(document.activeElement).toBe(columnHandle('Done'))
+  const toggle = find('button[aria-label="Cards in Doing"]')
+  expect(toggle.getAttribute('aria-expanded')).toBe('true')
+  await act(async () => toggle.click())
+  expect(toggle.getAttribute('aria-expanded')).toBe('false')
+  expect((find(`#${toggle.getAttribute('aria-controls')}`) as HTMLElement).hidden).toBe(true)
+  expect(error).not.toHaveBeenCalled()
+})
+
+let ownBoard:
+  | ReturnType<typeof useKanban<(typeof stages)[number], (typeof tasks)[number]>>
+  | undefined
+function OwnBoard() {
+  ownBoard = useKanban({ columns: stages, cards: tasks, defaultCollapsed: ['done'] })
+  return (
+    <KanbanRoot api={ownBoard} data-testid="own-board">
+      <KanbanLabel>Mine</KanbanLabel>
+      <KanbanContent />
+    </KanbanRoot>
+  )
+}
+
+it('kanban: the hook, given to the root, with its own board', async () => {
+  await render(<OwnBoard />)
+  const content = find('[data-testid="own-board"] [data-shapeon~="kanban-content"]')
+  expect(content.getAttribute('aria-labelledby')).toBeTruthy()
+  expect(ownBoard?.collapsed).toEqual(['done'])
+  await act(async () => ownBoard?.setValue([{ column: 'done', cards: ['c'] }]))
+  expect(boardOf('[data-testid="own-board"] [data-shapeon~="kanban-content"]')).toEqual([
+    ['Done', ['Charlie']],
+    ['To do', ['Alpha', 'Bravo']],
+    ['Doing', []],
+  ])
   expect(error).not.toHaveBeenCalled()
 })

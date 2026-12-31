@@ -40,6 +40,7 @@ import { Choices } from './choice-controls'
 import { Searches } from './combobox-controls'
 import { Dates } from './date-controls'
 import { Files } from './file-controls'
+import { Boards } from './kanban-controls'
 import { Looks } from './look-controls'
 import { Masks } from './mask-controls'
 import { Messages } from './message-controls'
@@ -282,6 +283,7 @@ export function App() {
       <Ratings />
       <Toggles />
       <Sortables />
+      <Boards />
       <Timers />
       <Carousels />
       <Masks />
