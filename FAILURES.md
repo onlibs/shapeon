@@ -61,6 +61,14 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2026-12-31: the data table test read the status of the sortable list
+
+- **Where:** `tables.spec.ts:12` "a data table: pages, a sort by click and by keyboard, a search", all six projects, in the full push run of `feat/sortable-list`. Copies, with the traces, in `.shapeon-failures/2026-12-31-sortable-push/`.
+- **Seen:** `Expected: "4 rows"`, `Received: ""`; the locator resolved to the `role="status"` part of a sortable list.
+- **Status:** Fixed (in the test).
+- **Cause:** `getByRole('region', { name: 'Tables' })` matches names as a part of the text, case ignored. The new playground section "Sortables" has "tables" in it, so the locator found both sections, and `getByRole('status').first()` took the sortable list's empty status, which comes first on the page. Proof: the call log names `data-shapeon="sortable-list-status"` inside the "Tables" region locator.
+- **Fix:** the test asks for the region named exactly "Tables" (`exact: true`); the table tests pass on all six projects (36/36). No other region name the tests use is part of another section's name.
+
 ### 2026-12-31: the kit page, a disabled sortable item failed the contrast check
 
 - **Where:** `kit.spec.ts:14` "axe finds nothing in light and dark mode, in every theme", `vue-chromium`, in the first run with SortableList on the kit page (feat/sortable-list). Copies in `.shapeon-failures/2026-12-31-sortable-kit-axe/`.
