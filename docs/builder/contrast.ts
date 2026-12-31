@@ -40,6 +40,16 @@ export function checks(theme: Theme): Check[] {
         pair(`${words(text)} on ${words(ground)}`, c(text), c(ground))
     }
     pair('text on the muted ground', c('color-fg'), c('color-muted'))
+    // An item under the pointer: a share of the text colour over a card. Its text, or the muted
+    // text of a handle or a trigger; the kit draws no faint text there (a day outside the month
+    // is disabled, and takes no hover).
+    const fg = c('color-fg')
+    const card = c('color-surface')
+    if (fg && card) {
+      const hovered = mix(fg, card, theme.hover / 100)
+      pair('text on an item under the pointer', fg, hovered)
+      pair('muted text on an item under the pointer', c('color-fg-muted'), hovered)
+    }
     pair('muted text on the muted ground', c('color-fg-muted'), c('color-muted'))
     const bg = c('color-bg')
     const surface = c('color-surface')

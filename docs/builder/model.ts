@@ -12,12 +12,18 @@ export interface Pair {
   dark: string
 }
 
-export const NEUTRALS = ['kit', 'slate', 'gray', 'stone', 'neutral'] as const
+export const NEUTRALS = ['kit', 'slate', 'gray', 'stone', 'neutral', 'contrast'] as const
 export type Neutral = (typeof NEUTRALS)[number]
 export const SHADOWS = ['soft', 'hard', 'none'] as const
 export type Shadow = (typeof SHADOWS)[number]
 export const TONES = ['danger', 'success', 'warning', 'info'] as const
 export type Tone = (typeof TONES)[number]
+/** The corners of a button: those of the other controls, or round ends. */
+export const BUTTON_SHAPES = ['control', 'pill'] as const
+export type ButtonShape = (typeof BUTTON_SHAPES)[number]
+/** The corners of a tag: the small ones, or round ends. */
+export const TAG_SHAPES = ['small', 'pill'] as const
+export type TagShape = (typeof TAG_SHAPES)[number]
 
 export interface Font {
   value: string
@@ -51,6 +57,18 @@ export interface Theme {
   /** How strong the shadows are, 1 as the kit. */
   depth: number
   duration: number
+  buttonShape: ButtonShape
+  tagShape: TagShape
+  /** The share of the text colour over an item under the pointer, in %. */
+  hover: number
+  /** The sizes of a few components, in px as the controls show them. */
+  sliderThumb: number
+  ratingSize: number
+  kanbanColumn: number
+  kanbanHeight: number
+  /** How strong a skeleton's light is, in % of the text colour, and how long one round takes, in ms. */
+  skeletonStrength: number
+  skeletonDuration: number
 }
 
 export const DEFAULT: Theme = {
@@ -70,6 +88,15 @@ export const DEFAULT: Theme = {
   shadow: 'soft',
   depth: 1,
   duration: 140,
+  buttonShape: 'control',
+  tagShape: 'small',
+  hover: 7,
+  sliderThumb: 20,
+  ratingSize: 24,
+  kanbanColumn: 288,
+  kanbanHeight: 512,
+  skeletonStrength: 7,
+  skeletonDuration: 1600,
 }
 
 /** The range of each number, as the controls offer it and as `read` holds it. */
@@ -85,6 +112,13 @@ export const RANGES = {
   space: [2, 8],
   depth: [0, 2],
   duration: [0, 400],
+  hover: [3, 16],
+  sliderThumb: [12, 32],
+  ratingSize: [16, 40],
+  kanbanColumn: [200, 400],
+  kanbanHeight: [320, 960],
+  skeletonStrength: [3, 15],
+  skeletonDuration: [600, 3000],
 } as const satisfies Partial<Record<keyof Theme, readonly [number, number]>>
 
 /** The neutral colours of each palette: the ground, the text and the lines, in both modes. */
@@ -166,6 +200,18 @@ export const PALETTES: Record<Neutral, NeutralTokens> = {
     900: '#171717',
     950: '#0a0a0a',
   }),
+  // Black and white with greys dark enough for 7:1 (WCAG AAA) on the page, a card and the muted
+  // ground; the colours of the states stay the kit's.
+  contrast: {
+    'color-bg': { light: '#fff', dark: '#000' },
+    'color-surface': { light: '#fff', dark: '#0d0d0d' },
+    'color-muted': { light: '#f2f2f2', dark: '#1f1f1f' },
+    'color-fg': { light: '#000', dark: '#fff' },
+    'color-fg-muted': { light: '#333333', dark: '#d9d9d9' },
+    'color-fg-subtle': { light: '#474747', dark: '#c2c2c2' },
+    'color-border': { light: '#8c8c8c', dark: '#737373' },
+    'color-border-strong': { light: '#333333', dark: '#cccccc' },
+  },
 }
 
 /** The kit's own tone colours: the tone itself and its text, in both modes. */
@@ -340,23 +386,77 @@ export function tokensOf(theme: Theme): Record<string, Value> {
   return tokens
 }
 
+/**
+ * Where the kit declares the tokens of components, as a theme must set them: a token the kit
+ * declares again on a theme, a mode or a component's root is set there, or the kit's own value
+ * would win inside it. Each in `:where()`, so the app's own CSS still beats the theme.
+ */
+export const SCOPES = {
+  /** Read with a fallback only, so set once for the page. */
+  root: ':root',
+  /** Made from other tokens, declared again wherever a theme or a mode is set (tokens.css). */
+  made: ':where(:root, [data-shapeon-theme], [data-shapeon-mode])',
+  slider: ':where([data-shapeon~="slider-root"])',
+  rating: ':where([data-shapeon~="rating-group-root"])',
+  kanban: ':where([data-shapeon~="kanban-root"])',
+} as const
+export type Scope = keyof typeof SCOPES
+
+/** The tokens of components as this theme makes them: the scope, the name, the value. */
+export function componentTokensOf(theme: Theme): [Scope, string, string][] {
+  return [
+    [
+      'made',
+      'color-hover',
+      `color-mix(in oklab, var(--shapeon-color-fg) ${theme.hover}%, transparent)`,
+    ],
+    [
+      'made',
+      'radius-button',
+      theme.buttonShape === 'pill' ? '999px' : 'var(--shapeon-radius-control)',
+    ],
+    ['made', 'radius-tag', theme.tagShape === 'pill' ? '999px' : 'var(--shapeon-radius-sm)'],
+    ['slider', 'slider-thumb', rem(theme.sliderThumb)],
+    ['rating', 'rating-size', rem(theme.ratingSize)],
+    ['kanban', 'kanban-column', rem(theme.kanbanColumn)],
+    ['kanban', 'kanban-height', rem(theme.kanbanHeight)],
+    ['root', 'skeleton-strength', String(Math.round(theme.skeletonStrength * 100) / 10000)],
+    ['root', 'skeleton-duration', `${Math.round(theme.skeletonDuration) / 1000}s`],
+  ]
+}
+
 /** A token's value as CSS: two colours become `light-dark()`. */
 export const css = (value: Value) =>
   typeof value === 'string' ? value : `light-dark(${value.light}, ${value.dark})`
 
-/** The tokens that differ from the kit's, by name. */
-export function changed(theme: Theme): [string, string][] {
+/** The tokens that differ from the kit's, by the selector they are set on, in the kit's order. */
+export function changed(theme: Theme): [string, [string, string][]][] {
   const kit = tokensOf(DEFAULT)
-  return Object.entries(tokensOf(theme))
-    .map(([name, value]) => [name, css(value)] as [string, string])
-    .filter(([name, value]) => css(kit[name] ?? '') !== value)
+  const blocks = new Map<string, [string, string][]>()
+  const add = (selector: string, name: string, value: string) =>
+    blocks.set(selector, [...(blocks.get(selector) ?? []), [name, value]])
+  for (const [name, value] of Object.entries(tokensOf(theme))) {
+    if (css(kit[name] ?? '') !== css(value)) add(SCOPES.root, name, css(value))
+  }
+  const kitComponents = componentTokensOf(DEFAULT)
+  componentTokensOf(theme).forEach(([scope, name, value], i) => {
+    if (kitComponents[i]?.[2] !== value) add(SCOPES[scope], name, value)
+  })
+  // In the order of the scopes, the page first, whichever changed first.
+  return Object.values(SCOPES).flatMap((selector) => {
+    const tokens = blocks.get(selector)
+    return tokens ? [[selector, tokens] as [string, [string, string][]]] : []
+  })
 }
 
 /** The CSS of a theme: what to put after the kit's CSS. Empty when nothing differs. */
 export function themeCss(theme: Theme): string {
-  const lines = changed(theme).map(([name, value]) => `  --shapeon-${name}: ${value};`)
-  if (lines.length === 0) return ''
-  return `/* A Shapeon theme: put it after @shapeon/kit/kit.css. */\n:root {\n${lines.join('\n')}\n}\n`
+  const blocks = changed(theme).map(
+    ([selector, tokens]) =>
+      `${selector} {\n${tokens.map(([name, value]) => `  --shapeon-${name}: ${value};`).join('\n')}\n}\n`,
+  )
+  if (blocks.length === 0) return ''
+  return `/* A Shapeon theme: put it after @shapeon/kit/kit.css. */\n${blocks.join('')}`
 }
 
 // The address -----------------------------------------------------------------------------------
@@ -405,8 +505,81 @@ export function read(input: unknown): Theme {
     },
     font: typeof given.font === 'string' && SAFE_FONT.test(given.font) ? given.font : DEFAULT.font,
     shadow: oneOf(given.shadow, SHADOWS, DEFAULT.shadow),
+    buttonShape: oneOf(given.buttonShape, BUTTON_SHAPES, DEFAULT.buttonShape),
+    tagShape: oneOf(given.tagShape, TAG_SHAPES, DEFAULT.tagShape),
   }
 }
+
+/** Whether two themes are the same, whatever the order of their keys. */
+export const same = (a: Theme, b: Theme) =>
+  (Object.keys(DEFAULT) as (keyof Theme)[]).every(
+    (key) => JSON.stringify(a[key]) === JSON.stringify(b[key]),
+  )
+
+// Presets ---------------------------------------------------------------------------------------
+
+export interface Preset {
+  value: string
+  label: string
+  theme: Theme
+}
+
+/** Themes to start from; every one keeps every pair readable (model.test.ts). */
+export const PRESETS: Preset[] = [
+  { value: 'kit', label: 'Kit', theme: DEFAULT },
+  {
+    value: 'soft',
+    label: 'Soft',
+    theme: {
+      ...DEFAULT,
+      accent: '#7c3aed',
+      neutral: 'slate',
+      font: FONTS[1]?.value ?? DEFAULT.font,
+      radiusSm: 8,
+      radiusMd: 14,
+      radiusLg: 20,
+      buttonShape: 'pill',
+      tagShape: 'pill',
+      depth: 1.5,
+      duration: 200,
+      hover: 6,
+      sliderThumb: 22,
+    },
+  },
+  {
+    value: 'brutal',
+    label: 'Brutal',
+    theme: {
+      ...DEFAULT,
+      accent: '#facc15',
+      neutral: 'neutral',
+      weightMedium: 600,
+      weightStrong: 800,
+      radiusSm: 0,
+      radiusMd: 0,
+      radiusLg: 0,
+      shadow: 'hard',
+      duration: 60,
+      hover: 12,
+    },
+  },
+  {
+    value: 'contrast',
+    label: 'High contrast',
+    theme: {
+      ...DEFAULT,
+      neutral: 'contrast',
+      text: 16,
+      weightMedium: 600,
+      weightStrong: 700,
+      control: 40,
+      shadow: 'none',
+      hover: 12,
+      sliderThumb: 24,
+      ratingSize: 28,
+    },
+  },
+]
 
 /** A theme as a short text for the address: only what differs from the kit. */
 export function encode(theme: Theme): string {
