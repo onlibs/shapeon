@@ -59,6 +59,10 @@ export default defineConfig({
     ['meta', { property: 'og:site_name', content: 'Shapeon' }],
     ['meta', { property: 'og:image', content: `${site}/og.png` }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+    // Proves to Yandex Webmaster that the site is ours. Google is proven by a DNS record of the
+    // domain; Yandex wants one for this very host, which is a CNAME to GitHub Pages and can hold
+    // no other record.
+    ['meta', { name: 'yandex-verification', content: 'ab1f5be16566411a' }],
     ['link', { rel: 'icon', href: '/favicon.ico', sizes: '48x48' }],
     ['link', { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' }],
     ['link', { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }],
