@@ -61,6 +61,20 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2026-12-31: Vue, the memory test counted 36 nodes more
+
+- **Where:** `quality.spec.ts:71` "memory does not grow", `vue-chromium`, in the full push run of `docs/search-engines`. The branch changes only the docs and their workflow; the playground and the components are as on `dev`. Copies in `.shapeon-failures/2026-12-31-search-engines-push/`.
+- **Seen:** `Expected: < 25`, `Received: 36`. Nodes 52430 before, 52466 after; listeners 2348 both times. React counted 47642 and 47642.
+- **Status:** Fixed (in the code).
+- **Cause:** Vue's `usePresence` (`packages/vue/src/internal/popup.ts`) keeps `cancel`, the function `afterExit` returns, after the closing animation has ended. That function shares its closure with the frame callback of `afterExit`, which holds the popup's element, so every closed popup stayed in memory, out of the page, until it opened again. React's `usePresence` returns the same function from an effect, and React drops it when the effect runs again. Found step by step:
+  - counted after every round, 25 rounds, 4 runs: the count was one of two values, 36 apart, never growing; the nodes in the page stayed the same (15055), so the 36 were out of it, and 3 s later nothing changed;
+  - not the pointer: the pointer rests on the Mount button, and moving it away before counting changed nothing;
+  - not a late sweep: three equal counts in a row, each after 500 ms, still gave both values;
+  - each step of the round alone, 14 rounds: only the Region combobox gave the two values; the other nine always counted 0;
+  - heap snapshots of the Region step in both states: one closed Region list out of the page, held through `input.__vueParentComponent` → `provides[shapeon-combobox]` → a computed → `cancel` → the closure of `afterExit` → `element`.
+- **Fix:** `remove` clears `cancel` once the popup is gone. Everything the Vue playground kept went with it: the memory test counts 49891 nodes and 1955 listeners, the same in 6 of 6 runs (before: 52430 or 52466, and 2348). The Region step alone counted 0 in 56 of 56 rounds (before: a change in 4 to 9 of every 14). The memory test counts growth and so missed what was kept: it failed only when its two counts fell on different values, and passed 6 of 6 runs without the fix. A new test closes the Year list and collects garbage until a `WeakRef` to it is empty: without the fix it failed 10 of 10 runs on `vue-chromium` (still held after 5 s of collections), with it it passed 15 of 15; `react-chromium` passed every run both ways. Two things on the way: until Vue's 3 s wait for DevTools ends (it then sets `__VUE_DEVTOOLS_HOOK_REPLAY__` to null), Vue in development keeps component events, and the test failed 10 of 10 runs with the fix too, so it waits for that; and one collection right after the close failed 3 of 10 runs with the fix, while collecting again freed the list in every run (13 of 15 at the first collection, 2 at the second), so the test collects until it is gone.
+- **Not proven:** why the kept list counted 36 nodes more in some rounds, and why one collection sometimes leaves a closed list that the next one frees. Heap snapshots of both states hold one list with the same 5 items, and the snapshot's own collection frees the difference. With the fix the 36 are gone, and no list stays past a second collection.
+
 ### 2026-12-30: WebKit, the pointer took the highlight from the keys in the list of times
 
 - **Where:** `times.spec.ts:92` (its line before this fix) "the list: by the pointer or the keys, the focus stays in the input", `vue-webkit`, in the full push run of the trace branch. Copies in `.shapeon-failures/2026-12-30-keep-traces-push/`.

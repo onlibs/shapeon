@@ -39,6 +39,9 @@ export function usePresence(open: () => boolean): {
         return
       }
       const remove = () => {
+        // Its closure holds the element: kept, it would keep the closed popup out of the page
+        // in memory until the popup opened again.
+        cancel = undefined
         mounted.value = false
       }
       if (element.value instanceof Element) cancel = afterExit(element.value, remove)
