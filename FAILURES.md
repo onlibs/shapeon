@@ -38,7 +38,7 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 - **Status:** Cause not found.
 - **Tried:**
   - alone, 3 times: passed;
-  - 8 copies with 8 workers: the first run failed 7 of 8 at about 1.7 min each (most likely the 90 s timeout of `test.slow()` under that load; the error text was not read), the second passed 8 of 8;
+  - 8 copies with 8 workers: the first run failed 7 of 8 at about 1.7 min each, the second passed 8 of 8; those were the 90 s timeout of `test.slow()` (see the entry of 2026-12-31 under Closed), not this failure;
   - the same four specs again, with traces kept on failure: 57 of 57 passed;
   - under CPU load (8 `yes` processes), 4 copies with 2 workers: passed.
 - **Known:** the tooltip has `closeOnScroll: false`, so a scroll does not close it while it waits for its open delay (Zag's `trackScroll` effect returns early). The page snapshot of the failure was lost: the next run deleted `test-results`.
@@ -60,6 +60,14 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 - **Known:** it is older than the Carousel: with the Carousel section taken off the page it still came, at the table tests.
 
 ## Closed
+
+### 2026-12-31: WebKit, the axe test ran out of time
+
+- **Where:** `quality.spec.ts:4` "axe finds nothing, closed and open", `react-webkit`, in the full push run of `release/0.8.1`. The branch changes only versions, changelogs and release notes. Copies, with the trace, in `.shapeon-failures/2026-12-31-release-081-push/`.
+- **Seen:** `Test timeout of 90000ms exceeded`.
+- **Status:** Fixed (in the test).
+- **Cause:** the test does 12 axe scans of the whole playground, and that work outgrew the 90 s that `test.slow()` gives. The trace shows no step that hung: scans ran one after another for the whole 90 s, each axe part taking 2.5 to 4.4 s, and the time ran out in the middle of one. In full push runs this test took 46 s on `react-webkit` on 2026-12-29, then 66 to 72 s in the four push runs after 0.8 grew the playground, so it used three quarters of its time. This run was a busy one: the whole suite took 16.8 min, against 13.9 min in the run before.
+- **Fix:** the test has 180 s. It also explains the 1.7 min failures under 8 workers in the open entry about the tooltip in this test: that is the same timeout.
 
 ### 2026-12-31: Vue, the memory test counted 36 nodes more
 
