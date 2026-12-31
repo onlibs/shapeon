@@ -8,6 +8,16 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Open
 
+### 2026-12-31: Firefox, React recovered from an error when a tab opened
+
+- **Where:** `navigation.spec.ts:78` "tabs: opened by hand, upright, and what is typed stays", `react-firefox`, shard 2/8 of the CI run of pull request 156. It passed on the retry. The pull request changed Kanban only; the tabs and the page are as on `dev`. Copies, with the log and the trace, in `.shapeon-failures/2026-12-31-pr156-flaky/`.
+- **Seen:** the test's own steps all passed; the fixture failed it on a page error: React's "There was an error during concurrent rendering but React was able to recover by instead synchronously rendering the entire root". React says this when a render throws and the same render, done again at once, does not.
+- **Status:** Cause not found.
+- **What the trace shows:** the error came 14 ms after Enter opened "Look". The render of that press and its commit went through; React's own marks then show a second render of `TabsRoot`, `TabsList` and both `TabsContent`, scheduled from an effect (Default lane), marked "Errored", then its commit. The page error carries only React's message and stack, not the error thrown (its `cause`).
+- **Ruled out:** Vite loading a dependency again (the `?v=` hashes differ per file, as always). Nothing in Shapeon's tabs, `useControlled`, `useGiven` or Zag's tabs, `useMachine`, `useBindable` and `useTrack` throws during a render, except `useGiven` for an `api` that comes and goes, which this page does not do. It has not come before: the e2e annotations of the last 25 commits on `dev` and 15 merged pull requests have no such error.
+- **Tried:** the test alone on `react-firefox`, locally 40 times and 300 times with 12 workers, and in CI's own container 1200 times (six jobs of 200, a probe branch run once and deleted): 1540 of 1540 passed.
+- **Next:** the fixture now writes the `cause` of such an error to the console, so if it comes again the test fails with the error thrown and where.
+
 ### 2026-12-31: WebKit, the menu of a right click opened 1022 px to the right of the pointer
 
 - **Where:** `popups.spec.ts:122` "a right click opens the menu of the area", `vue-webkit`, once, in the second full push run of `feat/sortable-list` (1204 passed, 1 failed). Copies, with the trace, in `.shapeon-failures/2026-12-31-sortable-push2/`.
@@ -70,6 +80,21 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 - **Known:** it is older than the Carousel: with the Carousel section taken off the page it still came, at the table tests.
 
 ## Closed
+
+### 2027-01-01: review: the fixture lost a cause it could not turn into text
+
+- **Where:** the independent review of `test/page-error-cause`, before the pull request; each proven with a probe test against the old fixture.
+- **Status:** Fixed.
+- **Cause:** the page's listener called `String(cause)` and read `cause.stack` bare: a cause with no `toString` (`Object.create(null)`) threw a `TypeError` in the listener, and the cause was not said. It took the stack only from an `Error` of the page's own realm, so the stack of an error made in a frame was left out.
+- **Proof:** with the old fixture the probe got "TypeError: Cannot convert object to primitive value" and no "Caused by"; the frame's error came as one line.
+- **Fix:** the text is made inside `try`, with the kind of the value (`[object Object]`) when that fails; the stack is taken when it is text, whatever made it. The three probes on Chromium, Firefox and WebKit: each says its cause, the frame's with its stack.
+
+### 2027-01-01: WebKit tests timed out in a local run while the screen was locked
+
+- **Where:** `navigation`, `popups` and `quality` specs on every React and Vue project, locally, on `test/page-error-cause`. 13 `react-webkit` tests had failed when the run was stopped, `locator.click` timing out after 30 s; no Chromium or Firefox test failed. Copies in `.shapeon-failures/2027-01-01-cause-locked/`.
+- **Status:** Environment (the screen was locked), with proof.
+- **Cause:** the run's first line, `ioreg`, gave `IOConsoleLocked = Yes`, and the `pmset` log has "Display is turned off" at 23:56:41 with no "on" after it: WebKit takes no input then, as in the entry of 2026-12-31 below. All 58 result folders are WebKit's.
+- **Then:** the three specs again on Chromium and Firefox only; WebKit is covered by the full CI run of the pull request, on Linux.
 
 ### 2026-12-31: review: picked cards, three gaps found before the PR
 
