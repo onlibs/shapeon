@@ -630,6 +630,8 @@ function connectSelect<Item extends ItemData, Props = Attrs>(service: Service, n
 
 function connectSlider<Props = Attrs>(service: Service, given: SliderOptions, words: SliderWords, normalize: Normalize, field: FieldControl | undefined): SliderApi<Props>;
 
+function connectSortableList<Item extends ItemData = ItemData, Props = Attrs>(state: SortableListState<Item>, actions: SortableListActions<Item>, runtime: SortableListRuntime, normalize: Normalize): SortableListApi<Item, Props>;
+
 function connectSteps<Props = Attrs>(id: string, options: StepsOptions & {
     step: number;
     count: number;
@@ -669,6 +671,8 @@ function createCascadeLoader<Item extends CascadeItem>(load: ((item: Item, conte
 function createMoreLoader(): MoreLoader;
 
 function createNumberSpinner(): NumberSpinner;
+
+const createSortableListRuntime: () => SortableListRuntime
 
 function createToastStore<Content>(): ToastStore<Content>;
 
@@ -980,6 +984,75 @@ interface DialogOptions {
     finalFocus?: (() => HTMLElement | null) | undefined;
     dir?: "ltr" | "rtl" | undefined;
 }
+
+const dragAlong: (point: DragPoint, axis: DragAxis, rtl: boolean) => number
+
+type DragAxis = "vertical" | "horizontal";
+
+function dragCopy(item: HTMLElement, host: HTMLElement, from: DragPoint): DragCopy;
+
+interface DragCopy {
+    move(point: DragPoint): void;
+    land(onto: Element | null): void;
+    remove(): void;
+}
+
+function dragEdgeSpeed(distance: number, edge?: number, most?: number): number;
+
+function dragFollow(event: PointerEvent, options: DragFollowOptions): () => void;
+
+interface DragFollowOptions {
+    handle: boolean;
+    onStart(point: DragPoint): void;
+    onMove(point: DragPoint): void;
+    onEnd(drop: boolean): void;
+}
+
+const dragLessMotion: () => boolean
+
+function dragMeasure(elements: Iterable<[
+    string,
+    Element
+]>): Map<string, DOMRect>;
+
+function dragMove<T>(list: readonly T[], from: number, to: number): T[];
+
+function dragOffset(list: Element, point: DragPoint, axis: DragAxis, rtl?: boolean): number;
+
+interface DragPoint {
+    x: number;
+    y: number;
+}
+
+const dragRtl: (element: Element) => boolean
+
+function dragScrollBox(element: Element, axis: DragAxis): Element;
+
+function dragScrollEdge(box: Element, point: DragPoint, axis: DragAxis): boolean;
+
+function dragSlide(before: Map<string, DOMRect>, now: Iterable<[
+    string,
+    Element
+]>): void;
+
+interface DragSlot {
+    start: number;
+    end: number;
+}
+
+function dragSlots(list: Element, items: readonly Element[], axis: DragAxis, rtl?: boolean): DragSlot[];
+
+const dragStartDistance = 4
+
+function dragStartsFrom(target: EventTarget | null, item: Element, handle?: string): boolean;
+
+function dragStep(index: number, count: number, key: string, axis: DragAxis, rtl?: boolean): number | null;
+
+function dragTarget(slots: readonly DragSlot[], from: number | null, start: number): number;
+
+const dragTouchDelay = 250
+
+const dragTouchTolerance = 8
 
 interface DrawerApi<Props = Attrs> {
     open: boolean;
@@ -1939,6 +2012,104 @@ interface SliderWords {
     number: NumberWords | undefined;
 }
 
+interface SortableDrag {
+    key: string;
+    from: number;
+    over: number;
+    mode: "pointer" | "keyboard";
+}
+
+interface SortableItemProps<Item extends ItemData = ItemData> {
+    item: Item;
+}
+
+interface SortableListActions<Item extends ItemData = ItemData> {
+    setDrag(drag: SortableDrag | null): void;
+    commit(order: Item["value"][], move?: SortableMove<Item>): void;
+    announce(text: string): void;
+}
+
+interface SortableListApi<Item extends ItemData = ItemData, Props = Attrs> {
+    items: Item[];
+    value: Item["value"][];
+    dragging: Item | null;
+    formValues: string[];
+    instructions: string;
+    announcement: string;
+    setValue(order: Item["value"][]): void;
+    settle(): void;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getContentProps(): Props;
+    getItemProps(props: SortableItemProps<Item>): Props;
+    getHandleProps(props: SortableItemProps<Item>): Props;
+    getInstructionsProps(): Props;
+    getStatusProps(): Props;
+    getOverlayProps(): Props;
+    getHiddenInputProps(value: string): Props;
+}
+
+interface SortableListChange<Item extends ItemData = ItemData> {
+    items: Item[];
+    move: SortableMove<Item> | null;
+}
+
+function sortableListItems<Item extends ItemData>(items: readonly Item[], value: readonly ItemValue[] | undefined): Item[];
+
+const sortableListOptionKeys: Record<keyof SortableListOptions, true>
+
+interface SortableListOptions<Item extends ItemData = ItemData> {
+    items: readonly Item[];
+    value?: Item["value"][] | undefined;
+    defaultValue?: Item["value"][] | undefined;
+    orientation?: DragAxis | undefined;
+    disabled?: boolean | undefined;
+    canMove?: ((move: SortableMove<Item>) => boolean) | undefined;
+    name?: string | undefined;
+    form?: string | undefined;
+}
+
+interface SortableListRuntime {
+    latest?: {
+        state: SortableListState;
+        actions: SortableListActions;
+    } | undefined;
+    stop?: (() => void) | undefined;
+    copy?: DragCopy | undefined;
+    frame?: number | undefined;
+    point?: DragPoint | undefined;
+    slots?: DragSlot[] | undefined;
+    grab?: number | undefined;
+    before?: Map<string, DOMRect> | undefined;
+    focus?: string | undefined;
+    landing?: {
+        copy: DragCopy;
+        key: string;
+    } | undefined;
+    outside?: (() => void) | undefined;
+    drag?: SortableDrag | null | undefined;
+    said?: string | undefined;
+    order?: string[] | undefined;
+    labelled?: ((on: boolean) => void) | undefined;
+}
+
+interface SortableListState<Item extends ItemData = ItemData> {
+    id: string;
+    value: Item["value"][] | undefined;
+    drag: SortableDrag | null;
+    announcement: string;
+    options: SortableListOptions<Item>;
+    texts: Texts;
+    labelled?: boolean | undefined;
+}
+
+interface SortableMove<Item extends ItemData = ItemData> {
+    value: Item["value"];
+    item: Item;
+    from: number;
+    to: number;
+}
+
 function sortBy(query: DataTableQuery, key: string): DataTableQuery;
 
 type SortDirection = "asc" | "desc";
@@ -2000,6 +2171,8 @@ function stepTime(time: IsoTime | undefined, part: TimePart, delta: 1 | -1, opti
     hour12?: boolean | undefined;
     min?: IsoTime | undefined;
 }): IsoTime;
+
+function stopSortableList(runtime: SortableListRuntime): void;
 
 function submitWhenTyped(service: Service): void;
 
@@ -2140,6 +2313,14 @@ interface Texts {
         item: (index: number, count: number) => string;
         autoplayStart: string;
         autoplayStop: string;
+    };
+    sortableList: {
+        handle: (label: string) => string;
+        instructions: string;
+        picked: (label: string, index: number, count: number) => string;
+        moved: (label: string, index: number, count: number) => string;
+        dropped: (label: string, index: number, count: number) => string;
+        canceled: (label: string, index: number, count: number) => string;
     };
     cascadeSelect: {
         placeholder: string;

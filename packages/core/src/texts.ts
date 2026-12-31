@@ -171,6 +171,17 @@ export interface Texts {
     autoplayStart: string
     autoplayStop: string
   }
+  sortableList: {
+    /** The name of an item's handle: "Move Apples". */
+    handle: (label: string) => string
+    /** Said on a handle: how to move an item with the keys. */
+    instructions: string
+    /** Said when an item is picked up, moved, put down, and when the move is called off; the place is from 0. */
+    picked: (label: string, index: number, count: number) => string
+    moved: (label: string, index: number, count: number) => string
+    dropped: (label: string, index: number, count: number) => string
+    canceled: (label: string, index: number, count: number) => string
+  }
   cascadeSelect: {
     /** Shown while nothing is chosen. */
     placeholder: string
@@ -407,6 +418,16 @@ export const en: Texts = {
     autoplayStart: 'Start slide rotation',
     autoplayStop: 'Stop slide rotation',
   },
+  sortableList: {
+    handle: (label) => `Move ${label}`,
+    instructions:
+      'To pick up an item, press Space or Enter. Move it with the arrow keys, then press Space or Enter to put it down, or Escape to cancel.',
+    picked: (label, index, count) => `Picked up ${label}. Position ${index + 1} of ${count}.`,
+    moved: (label, index, count) => `${label}: position ${index + 1} of ${count}.`,
+    dropped: (label, index, count) => `Dropped ${label} at position ${index + 1} of ${count}.`,
+    canceled: (label, index, count) =>
+      `Move cancelled. ${label} is back at position ${index + 1} of ${count}.`,
+  },
   cascadeSelect: {
     placeholder: 'Choose',
     back: 'Back',
@@ -567,6 +588,16 @@ export const uz: Texts = {
     item: (index, count) => `${count} tadan ${index + 1}-slayd`,
     autoplayStart: 'Slaydlarni aylantirish',
     autoplayStop: 'Aylantirishni to‘xtatish',
+  },
+  sortableList: {
+    handle: (label) => `Ko‘chirish: ${label}`,
+    instructions:
+      'Elementni olish uchun Space yoki Enter tugmasini bosing. Strelkalar bilan ko‘chiring, qo‘yish uchun yana Space yoki Enter, bekor qilish uchun Escape tugmasini bosing.',
+    picked: (label, index, count) => `${label} olindi. ${count} tadan ${index + 1}-o‘rin.`,
+    moved: (label, index, count) => `${label}: ${count} tadan ${index + 1}-o‘rin.`,
+    dropped: (label, index, count) => `${label} qo‘yildi: ${count} tadan ${index + 1}-o‘rin.`,
+    canceled: (label, index, count) =>
+      `Bekor qilindi. ${label} yana ${count} tadan ${index + 1}-o‘rinda.`,
   },
   cascadeSelect: {
     placeholder: 'Tanlang',
@@ -753,6 +784,17 @@ export const ru: Texts = {
     item: (index, count) => `${index + 1} из ${count}`,
     autoplayStart: 'Запустить смену слайдов',
     autoplayStop: 'Остановить смену слайдов',
+  },
+  sortableList: {
+    handle: (label) => `Переместить: ${label}`,
+    instructions:
+      'Чтобы взять элемент, нажмите пробел или Enter. Перемещайте его стрелками, затем нажмите пробел или Enter, чтобы отпустить, или Escape, чтобы отменить.',
+    picked: (label, index, count) => `Элемент «${label}» взят. Позиция ${index + 1} из ${count}.`,
+    moved: (label, index, count) => `«${label}»: позиция ${index + 1} из ${count}.`,
+    dropped: (label, index, count) =>
+      `Элемент «${label}» перемещён на позицию ${index + 1} из ${count}.`,
+    canceled: (label, index, count) =>
+      `Перемещение отменено. Элемент «${label}» снова на позиции ${index + 1} из ${count}.`,
   },
   cascadeSelect: {
     placeholder: 'Выберите',

@@ -193,6 +193,11 @@
       "types": "./dist/slider.d.ts",
       "import": "./dist/slider.js"
     },
+    "./sortable-list": {
+      "@shapeon/source": "./src/sortable-list.ts",
+      "types": "./dist/sortable-list.d.ts",
+      "import": "./dist/sortable-list.js"
+    },
     "./steps": {
       "@shapeon/source": "./src/steps.ts",
       "types": "./dist/steps.d.ts",
@@ -405,6 +410,10 @@
       "./slider": {
         "types": "./dist/slider.d.ts",
         "import": "./dist/slider.js"
+      },
+      "./sortable-list": {
+        "types": "./dist/sortable-list.d.ts",
+        "import": "./dist/sortable-list.js"
       },
       "./steps": {
         "types": "./dist/steps.d.ts",

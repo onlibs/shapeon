@@ -2709,6 +2709,109 @@ interface UseSliderOptions<Value extends SliderValue = SliderValue> extends Slid
 
 type UseSliderReturn = ComputedRef<SliderApi<HTMLAttributes>>;
 
+// @shapeon/vue/sortable-list
+
+interface ItemData<Value extends ItemValue = ItemValue> {
+    value: Value;
+    label: string;
+    disabled?: boolean | undefined;
+}
+
+type ItemValue = string | number;
+
+const SortableList: <Item extends ItemData>(props: SortableListProps<Item>) => GenericResult<SortableListProps<Item>, SortableListSlots<Item>>
+
+interface SortableListApi<Item extends ItemData = ItemData, Props = Attrs> {
+    items: Item[];
+    value: Item["value"][];
+    dragging: Item | null;
+    formValues: string[];
+    instructions: string;
+    announcement: string;
+    setValue(order: Item["value"][]): void;
+    settle(): void;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getContentProps(): Props;
+    getItemProps(props: SortableItemProps<Item>): Props;
+    getHandleProps(props: SortableItemProps<Item>): Props;
+    getInstructionsProps(): Props;
+    getStatusProps(): Props;
+    getOverlayProps(): Props;
+    getHiddenInputProps(value: string): Props;
+}
+
+interface SortableListChange<Item extends ItemData = ItemData> {
+    items: Item[];
+    move: SortableMove<Item> | null;
+}
+
+const SortableListContent: PartComponent<"ul">
+
+type SortableListContentProps = PartProps<"ul">;
+
+const SortableListHandle: PartComponent<"button">
+
+type SortableListHandleProps = PartProps<"button">;
+
+const SortableListItem: PartComponent<"li", {
+    item: ItemData;
+}>
+
+type SortableListItemProps<Item extends ItemData = ItemData> = PartProps<"li", {
+    item: Item;
+}>;
+
+const SortableListLabel: PartComponent<"div">
+
+type SortableListLabelProps = PartProps<"div">;
+
+interface SortableListOptions<Item extends ItemData = ItemData> {
+    items: readonly Item[];
+    value?: Item["value"][] | undefined;
+    defaultValue?: Item["value"][] | undefined;
+    orientation?: DragAxis | undefined;
+    disabled?: boolean | undefined;
+    canMove?: ((move: SortableMove<Item>) => boolean) | undefined;
+    name?: string | undefined;
+    form?: string | undefined;
+}
+
+type SortableListProps<Item extends ItemData = ItemData> = SortableListRootProps<Item> & {
+    label?: string | undefined;
+};
+
+const SortableListRoot: <Item extends ItemData>(props: SortableListRootProps<Item>) => GenericResult<SortableListRootProps<Item>, DefaultSlot>
+
+interface SortableListRootOptions<Item extends ItemData = ItemData> extends Omit<SortableListOptions<Item>, "value">, GivenApi<UseSortableListReturn<Item>> {
+    modelValue?: readonly Item["value"][] | undefined;
+    "onUpdate:modelValue"?: ((value: Item["value"][], details: SortableListChange<Item>) => void) | undefined;
+}
+
+type SortableListRootProps<Item extends ItemData = ItemData> = PartProps<"div", OptionsOrApi<SortableListRootOptions<Item>, UseSortableListReturn<Item>>>;
+
+interface SortableListSlots<Item extends ItemData = ItemData> {
+    label?: (() => VNodeChild) | undefined;
+    item?: ((props: {
+        item: Item;
+    }) => VNodeChild) | undefined;
+}
+
+interface SortableMove<Item extends ItemData = ItemData> {
+    value: Item["value"];
+    item: Item;
+    from: number;
+    to: number;
+}
+
+function useSortableList<Item extends ItemData>(options: MaybeRefOrGetter<UseSortableListOptions<Item>>): UseSortableListReturn<Item>;
+
+interface UseSortableListOptions<Item extends ItemData = ItemData> extends SortableListOptions<Item> {
+    onValueChange?: ((value: Item["value"][], details: SortableListChange<Item>) => void) | undefined;
+}
+
+type UseSortableListReturn<Item extends ItemData = ItemData> = ComputedRef<SortableListApi<Item, HTMLAttributes>>;
+
 // @shapeon/vue/steps
 
 interface StepItem {
@@ -3084,6 +3187,14 @@ interface Texts {
         item: (index: number, count: number) => string;
         autoplayStart: string;
         autoplayStop: string;
+    };
+    sortableList: {
+        handle: (label: string) => string;
+        instructions: string;
+        picked: (label: string, index: number, count: number) => string;
+        moved: (label: string, index: number, count: number) => string;
+        dropped: (label: string, index: number, count: number) => string;
+        canceled: (label: string, index: number, count: number) => string;
     };
     cascadeSelect: {
         placeholder: string;

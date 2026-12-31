@@ -61,6 +61,37 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2026-12-31: the kit page, a disabled sortable item failed the contrast check
+
+- **Where:** `kit.spec.ts:14` "axe finds nothing in light and dark mode, in every theme", `vue-chromium`, in the first run with SortableList on the kit page (feat/sortable-list). Copies in `.shapeon-failures/2026-12-31-sortable-kit-axe/`.
+- **Seen:** `color-contrast` on the disabled item "Uchrashuv" in the six light themes.
+- **Status:** Fixed (in the kit).
+- **Cause:** the kit dimmed a disabled item with `opacity: 0.55`. axe leaves the contrast of a disabled control alone, but an `<li>` is not a control: its dimmed text is checked like any other text.
+- **Fix:** a disabled item's text takes the muted text colour of the theme. Only its handle, a disabled `<button>`, is dimmed.
+
+### 2026-12-31: Firefox, "Page crashed" on the order of a sortable list
+
+- **Where:** the new `sortables.spec.ts`, every test that read the order, `react-firefox` and `vue-firefox`, in its first run on all projects (feat/sortable-list). Copies, with the traces, in `.shapeon-failures/2026-12-31-sortable-firefox/`.
+- **Seen:** `locator.evaluateAll: Page crashed`. Chromium and WebKit passed the same tests; the Firefox tests that did not read the order passed.
+- **Status:** Environment (Playwright's Firefox, not the code), with a workaround in the test.
+- **Cause:** with `DEBUG=pw:browser`, the browser's log shows the content process killed by a segmentation fault (`process … exited on signal 11`) during Juggler's `callFunction`. It comes back on a plain page with no Shapeon code, every time (2 of 2 in each case):
+  - a `<ul>` named by `aria-labelledby` and found by `getByRole('list', { name })`;
+  - one query by that locator, a move of an `<li>` with `insertBefore`, then `evaluateAll` over the `<li>`s by the same locator.
+  - The page does not crash if the list is named by `aria-label`, or with the move left out. A focused element and a region around the list make no difference.
+  - `evaluate` on the list itself, `toHaveCount` and a CSS locator over the same items do not crash.
+  - Playwright 1.65.1, firefox-1572.
+- **Workaround:** the test reads the order with `evaluate` on the list, not `evaluateAll` on its items. A person's Firefox has no Juggler, so the page itself is not affected.
+
+### 2026-12-31: the scroll test of the sortable list expected rows of 36 px
+
+- **Where:** the new `sortables.spec.ts` "held near the edge of a list that scrolls", `react-chromium` and `vue-chromium`, in its first run (feat/sortable-list). Copies in `.shapeon-failures/2026-12-31-sortable-autoscroll/`.
+- **Seen:** the item went 3 and 4 places further than the test expected.
+- **Status:** Fixed (in the playground and the test).
+- **Cause:** the test assumed rows of 36 px with a 4 px gap. In the 160 px high list, a flex column, the rows shrank to their content: 26 px. The proof is that the handle's middle stood 13 px below the top of the list, half of 26 px. With a 30 px step, the engine's own rule gives place 13 for the 334 px the list had scrolled, the place the item went to.
+- **Fix:**
+  - The playground's rows keep their height (`flex: none`), as the kit's already do.
+  - The test measures the step between the first two rows instead of assuming it.
+
 ### 2026-12-31: Firefox, the infinite carousel read as moving after it had landed
 
 - **Where:** `carousels.spec.ts:89` "carousel: infinite › next goes round from the same side…", `vue-firefox`, in the third full push run of `release/0.8.1`. Copies, with the trace, in `.shapeon-failures/2026-12-31-release-081-push3/`.

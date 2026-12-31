@@ -40,6 +40,7 @@ import { RatingGroup } from '@shapeon/vue/rating-group'
 import { Select } from '@shapeon/vue/select'
 import { Skeleton } from '@shapeon/vue/skeleton'
 import { Slider } from '@shapeon/vue/slider'
+import { SortableList } from '@shapeon/vue/sortable-list'
 import { Steps } from '@shapeon/vue/steps'
 import { Switch } from '@shapeon/vue/switch'
 import { Tabs } from '@shapeon/vue/tabs'
@@ -424,6 +425,14 @@ const slides = [
               { value: 'map', label: 'Xarita' },
             ]"
             default-value="list"
+          />
+          <SortableList
+            label="Bugungi ishlar"
+            :items="[
+              { value: 'call', label: 'Mijozga qoʻngʻiroq' },
+              { value: 'report', label: 'Hisobot' },
+              { value: 'meet', label: 'Uchrashuv', disabled: true },
+            ]"
           />
           <Combobox
             label="Hududlar"

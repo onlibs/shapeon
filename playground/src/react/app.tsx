@@ -53,6 +53,7 @@ import { Codes } from './pin-controls'
 import { Popups } from './popup-controls'
 import { Ratings } from './rating-controls'
 import { Sliders } from './slider-controls'
+import { Sortables } from './sortable-controls'
 import { StepsSection } from './steps-controls'
 import { Tables } from './table-controls'
 import { Languages } from './text-controls'
@@ -280,6 +281,7 @@ export function App() {
       <Sliders />
       <Ratings />
       <Toggles />
+      <Sortables />
       <Timers />
       <Carousels />
       <Masks />

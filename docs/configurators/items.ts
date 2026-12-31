@@ -1,6 +1,6 @@
 // The items of the configurators that take a list (Menu, Select, Combobox, Tabs, Accordion, Steps,
-// ToggleGroup, DataTable, CascadeSelect): given to the preview, and written by the code as they
-// are, so the code a reader copies has them.
+// ToggleGroup, DataTable, CascadeSelect, SortableList): given to the preview, and written by the
+// code as they are, so the code a reader copies has them.
 import {
   type Literal,
   literal,
@@ -72,6 +72,13 @@ export const alignments = [
   { value: 'left', label: 'Left' },
   { value: 'center', label: 'Center' },
   { value: 'right', label: 'Right' },
+]
+
+export const tasks = [
+  { value: 'call', label: 'Call the bank' },
+  { value: 'report', label: 'Write the report' },
+  { value: 'meet', label: 'Team meeting' },
+  { value: 'mail', label: 'Answer the mail' },
 ]
 
 export const addressTree = [
