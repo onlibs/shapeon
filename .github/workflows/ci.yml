@@ -37,13 +37,29 @@ jobs:
       - name: Docs (props tables, links, anchors, llms.txt)
         run: pnpm --filter docs build
 
-  # The browser tests: Chromium, Firefox, WebKit and React 18, then the built Next.js and Nuxt
-  # apps. Only by hand (Actions, CI, Run workflow): they run before each push, on the computer of
-  # the one who pushes (SHAPEON_PUSH_TESTS=full git push), and CI keeps to the quick check.
+  # The browser tests on every pull request, in parallel parts, each on its own runner: Chromium,
+  # Firefox and WebKit for React and Vue in eight shards, React 18 in two, and the built Next.js
+  # and Nuxt apps. A failed part is run again alone (Re-run failed jobs).
   e2e:
-    if: github.event_name == 'workflow_dispatch'
+    name: e2e ${{ matrix.part }}
+    if: github.event_name != 'push'
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - "1/8"
+          - "2/8"
+          - "3/8"
+          - "4/8"
+          - "5/8"
+          - "6/8"
+          - "7/8"
+          - "8/8"
+          - "react18 1/2"
+          - "react18 2/2"
+          - ssr
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     # Playwright's image has the three browsers and their system libraries. Its
     # version must equal @playwright/test in playground/package.json.
     container:
@@ -70,16 +86,23 @@ jobs:
             exit 1
           fi
 
-      - name: Browser tests
-        run: pnpm e2e
+      - name: Browser tests ${{ matrix.part }}
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          case "$PART" in
+            ssr) pnpm e2e:ssr ;;
+            react18*) REACT=18 pnpm --filter playground exec playwright test --project=react-chromium --shard="${PART#react18 }" ;;
+            *) pnpm --filter playground exec playwright test --project='react-*' --project='vue-*' --shard="$PART" ;;
+          esac
 
-      - name: Built Next.js and Nuxt apps
-        if: ${{ !cancelled() }}
-        run: pnpm e2e:ssr
-
+      # What failed, a try that passed only on the retry too: its folder keeps the trace.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
+        if: ${{ !cancelled() }}
         with:
-          name: playwright-results
-          path: playground/test-results/
+          name: playwright-results-${{ strategy.job-index }}-${{ github.run_attempt }}
+          path: |
+            playground/test-results/
+            !playground/test-results/.last-run.json
+          if-no-files-found: ignore
           retention-days: 7

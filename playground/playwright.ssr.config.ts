@@ -11,7 +11,9 @@ export default defineConfig({
   ...(process.env.SHAPEON_WORKERS && { workers: Number(process.env.SHAPEON_WORKERS) }),
   testDir: 'tests',
   testMatch: '**/ssr.spec.ts',
-  reporter: 'list',
+  // As in playwright.config.ts: one retry in CI, and a test that needs it is shown as flaky.
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [['list'], ['github']] : 'list',
   projects: apps.map(({ name, port }) => ({
     name,
     use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${port}/` },
