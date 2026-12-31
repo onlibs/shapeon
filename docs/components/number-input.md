@@ -1,5 +1,6 @@
 ---
 description: A number, or null when empty. Limits, steps and Intl formatting such as currency; the form gets the plain number, whatever the screen shows.
+since: 0.2.0
 ---
 
 <script setup>

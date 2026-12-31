@@ -1,5 +1,6 @@
 ---
 description: A board of columns with cards. Drag a card or a column with a mouse, a finger or a pen, or move it with the keys; a screen reader is told each step.
+since: 0.9.0
 ---
 
 <script setup>

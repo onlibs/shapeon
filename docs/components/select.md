@@ -1,5 +1,6 @@
 ---
 description: Choose one item from a list. Sends the item's value with a form, works with the keyboard and screen readers, and comes as one element, as parts or as a hook.
+since: 0.2.0
 ---
 
 <script setup>

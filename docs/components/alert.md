@@ -1,5 +1,6 @@
 ---
 description: A message that stays in the page. Screen readers say it when it appears; errors and warnings at once.
+since: 0.2.0
 ---
 
 <script setup>

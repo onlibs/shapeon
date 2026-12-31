@@ -1,5 +1,6 @@
 ---
 description: A code in boxes, such as one from an SMS. SMS autofill, paste of the whole code, auto submit, and the form gets the whole code.
+since: 0.2.0
 ---
 
 <script setup>

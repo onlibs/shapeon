@@ -1,5 +1,6 @@
 ---
 description: A table of rows, ordered by a column, found by a search, filtered by your own fields and on pages, with the query in the address of the page.
+since: 0.3.0
 ---
 
 <script setup>

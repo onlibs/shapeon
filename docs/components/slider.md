@@ -1,5 +1,6 @@
 ---
 description: Accessible slider for React and Vue. A number or a range, by dragging or with keys. Works in a Field and a form, and writes numbers in the user's language.
+since: 0.4.0
 ---
 
 <script setup>

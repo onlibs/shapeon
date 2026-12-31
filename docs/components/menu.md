@@ -1,5 +1,6 @@
 ---
 description: Accessible menu for React and Vue. Actions behind a button, with groups, checkbox and radio items, and menus inside menus. Works in server components.
+since: 0.2.0
 ---
 
 <script setup>

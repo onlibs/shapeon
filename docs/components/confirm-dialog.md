@@ -1,5 +1,6 @@
 ---
 description: A question before an action, with two buttons. Stays open while the work runs, and stays open with the error when the work fails.
+since: 0.2.0
 ---
 
 # ConfirmDialog

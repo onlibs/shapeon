@@ -1,5 +1,6 @@
 ---
 description: Several choices under one name. The form sends every ticked value, in the order of the items; numbers come back as numbers.
+since: 0.2.0
 ---
 
 # CheckboxGroup

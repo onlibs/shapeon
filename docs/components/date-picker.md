@@ -1,5 +1,6 @@
 ---
 description: Accessible date picker for React and Vue. A day or a range, typed or from a calendar. ISO dates in the value and the form, the text in the user's locale.
+since: 0.2.0
 ---
 
 <script setup>

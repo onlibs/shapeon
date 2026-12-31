@@ -1,5 +1,6 @@
 ---
 description: Accessible password input for React and Vue, with a button that shows it. Works in a Field and a form, and hides it again when sent or reset.
+since: 0.6.0
 ---
 
 # PasswordInput

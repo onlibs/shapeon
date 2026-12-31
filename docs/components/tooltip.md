@@ -1,5 +1,6 @@
 ---
 description: A short hint in plain text on hover and focus. The simple form is the element itself, so it works in server components.
+since: 0.2.0
 ---
 
 <script setup>

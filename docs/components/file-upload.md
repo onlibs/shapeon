@@ -1,5 +1,6 @@
 ---
 description: Accessible file upload for React and Vue. Drop or pick files, limits by kind, number and size with a reason for each refused one, sent with the form.
+since: 0.2.0
 ---
 
 <script setup>

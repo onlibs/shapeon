@@ -1,5 +1,6 @@
 ---
 description: Panels of one page, one at a time. Arrow keys move between tabs, only the open panel is drawn unless keepMounted, and a missing tab falls back to the first.
+since: 0.2.0
 ---
 
 <script setup>

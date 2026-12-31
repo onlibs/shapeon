@@ -71,6 +71,14 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2026-12-31: the docs typecheck and lint failed on a broken docs config
+
+- **Where:** the local gate of `docs/new-badge`, before any commit: `pnpm --filter ./docs typecheck` (`TS1005: ',' expected` from `docs/.vitepress/config.ts:83` on) and `biome check`.
+- **Status:** Fixed.
+- **Cause:** a scripted edit that moved the markdown rule out of the config looked for the end of the `markdown` block with the text `  },` and found it inside the deeper `    },` line: it cut the block one line short and left a stray `},`. `biome check --write`, run next, then rewrote the file it could not parse and broke `themeConfig` too.
+- **Proof:** the two steps played again on a copy of the config from `HEAD`: after the cut the copy has the stray `},` and `logo: { light: … }` as it was; after `biome check --write` (Biome reports parse errors at 60:7 and on) `themeConfig` reads `{light: '/logo.svg', …` and `nav: [text: 'Guide', …`, as in the broken file. So `--write` must not run on a file that does not parse.
+- **Fix:** the config was taken back from `HEAD` and the change made again by exact replacements. Lint, the docs typecheck, `pnpm check` (647 tests) and the docs build pass.
+
 ### 2026-12-31: React, a slide that left the view stayed marked as in view
 
 - **Where:** `parity.spec.ts:228` "React and Vue make the same DOM: carousel round the end", `react-chromium`, shard 1/8 of the CI run of pull request 150. It passed on the retry: marked flaky. Copies, with the trace, in `.shapeon-failures/2026-12-31-ci150/playwright-results-0-1/`.

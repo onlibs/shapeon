@@ -1,5 +1,6 @@
 ---
 description: Accessible steps for React and Vue, for a longer task such as a checkout. Tells screen readers which step is open and done, and keeps what was typed.
+since: 0.6.0
 ---
 
 <script setup>

@@ -1,5 +1,6 @@
 ---
 description: Choose several items from a list. Sends every selected value under one name, keeps them in the order of the items, and stays open while you pick.
+since: 0.2.0
 ---
 
 # MultiSelect

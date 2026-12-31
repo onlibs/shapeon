@@ -1,5 +1,6 @@
 ---
 description: Accessible timer for React and Vue. A countdown, such as “send the code again in 0:30”, or a stopwatch, with buttons to start, pause and reset it.
+since: 0.7.0
 ---
 
 <script setup>

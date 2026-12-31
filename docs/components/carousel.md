@@ -1,5 +1,6 @@
 ---
 description: Accessible carousel for React and Vue on native scroll snapping. Banners, rows of cards, product photos with thumbnails, loops, autoplay that stops.
+since: 0.8.0
 ---
 
 <script setup>

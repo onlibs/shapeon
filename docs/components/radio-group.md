@@ -1,5 +1,6 @@
 ---
 description: One choice from a few, all of them visible. Arrow keys move the choice, the form sends the item's value, and items can carry your own fields.
+since: 0.2.0
 ---
 
 # RadioGroup

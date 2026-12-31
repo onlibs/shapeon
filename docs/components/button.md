@@ -1,5 +1,6 @@
 ---
 description: A button that keeps focus while its work runs and cannot be pressed twice. Renders a button of type button, or a link with as.
+since: 0.2.0
 ---
 
 <script setup>

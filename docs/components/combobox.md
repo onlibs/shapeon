@@ -1,5 +1,6 @@
 ---
 description: Accessible combobox for React and Vue. Choose by typing part of a label. Search that ignores case, marks and apostrophes, and results from a server.
+since: 0.2.0
 ---
 
 <script setup>

@@ -1,5 +1,6 @@
 ---
 description: Accessible star rating for React and Vue, by pointer or arrow keys, in halves if you like. Works in a Field and a form, and asks for a rating if required.
+since: 0.7.0
 ---
 
 <script setup>

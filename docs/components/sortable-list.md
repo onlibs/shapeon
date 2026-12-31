@@ -1,5 +1,6 @@
 ---
 description: A list put in order by hand. Drag an item with a mouse, a finger or a pen, or move it from its handle with the keys; a screen reader is told each step.
+since: 0.9.0
 ---
 
 <script setup>

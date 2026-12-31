@@ -1,5 +1,6 @@
 ---
 description: A grey shape in the place of content that is still loading, that pulses, waves, shimmers or breathes. Screen readers skip it. Only a look, drawn by the kit.
+since: 0.2.2
 ---
 
 <script setup>
