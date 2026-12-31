@@ -133,11 +133,38 @@ A drag that starts on a picked card moves all the picked cards that may move: th
 onMove: (move) => (move.type === 'cards' ? api.saveMany(move) : api.saveMove(move))
 ```
 
+### Adding a card
+
+With `onAdd`, each column has a button under its cards, and with lanes each lane's part of a column has one. It opens a field for the new card's name: <kbd>Enter</kbd> adds the card and leaves the field open for the next one; <kbd>Escape</kbd> or Cancel closes it. One form is open at a time. The board does not make the card: `onAdd` gets `{ text, column, lane }`, the name without the spaces around it and never empty, and the app adds a card to `cards` with a value of its own. A card that `value` does not place comes last in its column, so nothing else is needed.
+
+<Demo name="kanban-add" />
+
+::: code-group
+
+<<< @/snippets/kanban-add.tsx [React]
+
+<<< @/snippets/kanban-add.vue [Vue]
+
+:::
+
+When `onAdd` gives back a promise, the form waits: the field keeps the name and is read-only, the form has `data-pending`, and another press adds nothing. If the promise fails, the name stays in the field and the board says the card was not added; if the form was closed meanwhile, it says only that. A column at its `limit` takes no new card: its button stays, with `aria-disabled` and a name that says the column is full, and a press says so too. A collapsed column or lane has no form, and collapsing it closes its form; the button is off on a disabled board, column or lane.
+
+```ts
+onAdd: async ({ text, column, lane }) => {
+  const card = await api.createCard({ text, column, lane })
+  setCards((all) => [...all, card])
+}
+```
+
+The field is an `<input>` that keeps its own text: give it no `value` (React) or `v-model` (Vue). In your own markup it may be a `<textarea>`: <kbd>Enter</kbd> then adds the card too, and <kbd>Shift</kbd> <kbd>Enter</kbd> starts a new line.
+
 ### Your own markup
 
 The parts are `KanbanRoot`, `KanbanLabel`, `KanbanContent`, `KanbanColumn`, `KanbanColumnHeader`, `KanbanColumnHandle`, `KanbanColumnTitle`, `KanbanColumnCount`, `KanbanColumnToggle`, `KanbanColumnContent`, `KanbanCard` and `KanbanCardHandle`. A column takes its `column` and a card its `card`; the other parts go inside them. `useKanban` gives their attributes for your own elements; then also render the root's parts for screen readers and the copy: `getInstructionsProps`, `getStatusProps` and `getOverlayProps`.
 
 With lanes, the content holds a `KanbanColumnRow` with each `KanbanColumn` and its header only, then each `KanbanLane` with its `lane`. A lane has a `KanbanLaneHeader` (`KanbanLaneToggle`, `KanbanLaneTitle`, `KanbanLaneCount`) and a `KanbanLaneContent` with a `KanbanCell` for each column, given its `column`, each with a `KanbanCellContent` of cards.
+
+With `onAdd`, a `KanbanAdd` goes after the cards of a column, or with lanes of a cell. It holds the `KanbanAddTrigger` button, or once it is open the `KanbanAddForm` with `KanbanAddInput`, `KanbanAddSubmit` and `KanbanAddCancel`; without children it draws them. `canAdd` and `isAdding` tell your own markup which to draw.
 
 ## Accessibility
 
@@ -147,11 +174,12 @@ With lanes, the content holds a `KanbanColumnRow` with each `KanbanColumn` and i
 | <kbd>↓</kbd>, <kbd>↑</kbd> | Moves the card held one place on or back in its column; with lanes, past the end, on to the lane below or above. |
 | <kbd>→</kbd>, <kbd>←</kbd> | Moves the card held to the next column, or the column held one place along; right to left with `dir="rtl"`. |
 | <kbd>Home</kbd>, <kbd>End</kbd> | Moves it to the first or the last place. |
-| <kbd>Escape</kbd> | Puts it back where it was; with nothing held, lets the picked cards go. |
+| <kbd>Escape</kbd> | Puts it back where it was; with nothing held, lets the picked cards go. In the form for a new card, closes it. |
+| <kbd>Enter</kbd> | In the field of a new card: adds it. |
 | <kbd>Shift</kbd> <kbd>Space</kbd> | With `multiple`, on a card's handle: picks the card or lets it go. |
 | <kbd>Tab</kbd> | Puts it back, and moves the focus on. |
 
-Each column is a group named by its title, its cards a list. A handle is a button named after its card or column ("Move card Write the report", "Move column Done") that points at hidden instructions with `aria-describedby`. While something is held, a live region says where it is: picked up, each place it moves to, put down, put back, or sent back by the app, as "Doing, position 2 of 3". What is held by the keys moves itself and keeps the focus on its handle; the copy that follows a pointer is hidden from screen readers. The toggle of a column tells with `aria-expanded` whether its cards show. With lanes, each lane is a group named by its title, the list of each of its parts is named by its column and its lane ("To do Design"), and what is said names the lane too: "Doing, lane Build, position 1 of 2". With `virtual`, each card has `aria-posinset` and `aria-setsize`, so a screen reader says where it is in the whole column. With `multiple`, the instructions also tell how to pick cards; picking one says how many are picked, and a group is said by its count: "2 cards: Doing, positions 2 to 3 of 3". The words are in the texts of the provider, in English, Uzbek and Russian.
+Each column is a group named by its title, its cards a list. A handle is a button named after its card or column ("Move card Write the report", "Move column Done") that points at hidden instructions with `aria-describedby`. While something is held, a live region says where it is: picked up, each place it moves to, put down, put back, or sent back by the app, as "Doing, position 2 of 3". What is held by the keys moves itself and keeps the focus on its handle; the copy that follows a pointer is hidden from screen readers. The toggle of a column tells with `aria-expanded` whether its cards show. The button for a new card is named after its column, "Add a card to To do", and says when the column is full; its field is "New card in To do". Opening the form puts the focus in the field, and closing it gives the focus back to the button; the live region says when a card was added or turned down. With lanes, each lane is a group named by its title, the list of each of its parts is named by its column and its lane ("To do Design"), and what is said names the lane too: "Doing, lane Build, position 1 of 2". With `virtual`, each card has `aria-posinset` and `aria-setsize`, so a screen reader says where it is in the whole column. With `multiple`, the instructions also tell how to pick cards; picking one says how many are picked, and a group is said by its count: "2 cards: Doing, positions 2 to 3 of 3". The words are in the texts of the provider, in English, Uzbek and Russian.
 
 ## Styling
 
@@ -179,6 +207,12 @@ Each column is a group named by its title, its cards a list. A handle is a butto
 | `kanban-card` | `<li>` | `data-value`, `data-dragging`, `data-pending`, `data-disabled`; with `multiple`, `data-selected`; with `virtual`, `aria-posinset` and `aria-setsize` |
 | `kanban-space` | `<li>` | with `virtual`: the empty space of the cards not drawn, `aria-hidden` |
 | `kanban-card-handle` | `<button>` | `data-disabled` |
+| `kanban-add` | `<div>` | `data-open`; `hidden` while it has no form |
+| `kanban-add-trigger` | `<button>` | `aria-expanded`, `data-disabled`; `aria-disabled` while the column is full |
+| `kanban-add-form` | `<form>` | `data-pending` while the app has not answered |
+| `kanban-add-input` | `<input>` | `readonly` while the app has not answered |
+| `kanban-add-submit` | `<button>` | `aria-disabled` while the app has not answered |
+| `kanban-add-cancel` | `<button>` | |
 | `kanban-overlay` | `<div>` | the copy that follows the pointer, with `data-drag-copy`; for picked cards moved together, `data-count` |
 
 The kit sets the width of a column with `--shapeon-kanban-column` (18rem) and the most a column's cards take before they scroll with `--shapeon-kanban-height` (32rem). With lanes, a lane grows with its cards and the page scrolls, unless the board is `virtual`: then each lane's part of a column scrolls at the same height. The name of a lane stays in view while the board scrolls along. With `virtual`, a card's text stays on one line. With `multiple`, a picked card has the accent border and background, and the copy of a group shows how many cards it holds. Cards and columns slide to their new places in 150 ms, and not at all for users who ask for less motion.

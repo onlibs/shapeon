@@ -2,6 +2,7 @@ import {
   Kanban,
   type KanbanColumnValue,
   type KanbanMove,
+  type KanbanNewCard,
   type KanbanPlace,
 } from '@shapeon/react/kanban'
 import { useRef, useState } from 'react'
@@ -57,6 +58,17 @@ const pickTasks = [
   { value: 's', label: 'Sierra', column: 'todo' },
   { value: 't', label: 'Tango', column: 'doing' },
   { value: 'u', label: 'Uniform', column: 'done' },
+]
+
+// Cards added under a column: Doing takes one card in all, and has it.
+const addStages = [
+  { value: 'todo', label: 'To do' },
+  { value: 'doing', label: 'Doing', limit: 1 },
+  { value: 'done', label: 'Done' },
+]
+const addTasks = [
+  { value: 'v', label: 'Victor', column: 'todo', lane: 'ann' },
+  { value: 'w', label: 'Whiskey', column: 'doing', lane: 'bob' },
 ]
 
 /** A place as the state output shows it: `todo:0`, or with a lane `ann/todo:0`. */
@@ -155,6 +167,57 @@ function PickBoard() {
   )
 }
 
+function AddBoard() {
+  const [cards, setCards] = useState(addTasks)
+  const [added, setAdded] = useState<KanbanNewCard | null>(null)
+  const [fail, setFail] = useState(false)
+  // A failing add waits for the answer until the button gives it: a test reads the form in between.
+  const answers = useRef<(() => void)[]>([])
+  return (
+    <>
+      <label>
+        <input type="checkbox" checked={fail} onChange={(event) => setFail(event.target.checked)} />{' '}
+        Adds fail
+      </label>
+      <button
+        type="button"
+        onClick={() => {
+          for (const answer of answers.current.splice(0)) answer()
+        }}
+      >
+        Answer adds
+      </button>
+      <Kanban
+        label="Add board"
+        columns={addStages}
+        cards={cards}
+        lanes={people}
+        onAdd={(card) => {
+          setAdded(card)
+          if (fail)
+            return new Promise((_, reject) => answers.current.push(() => reject(new Error('no'))))
+          setCards((all) => [
+            ...all,
+            {
+              value: `new${all.length}`,
+              label: card.text,
+              column: String(card.column),
+              lane: String(card.lane),
+            },
+          ])
+          return undefined
+        }}
+      />
+      <output data-testid="add-state">
+        {JSON.stringify({
+          cards: cards.map((card) => `${card.lane}/${card.column}:${card.label}`),
+          added,
+        })}
+      </output>
+    </>
+  )
+}
+
 export function Boards() {
   const [board, setBoard] = useState<KanbanColumnValue[]>([])
   const [move, setMove] = useState<KanbanMove | null>(null)
@@ -201,6 +264,7 @@ export function Boards() {
       <TeamBoard />
       <BacklogBoard />
       <PickBoard />
+      <AddBoard />
     </section>
   )
 }

@@ -33,7 +33,8 @@
   --shapeon-dialog-z-index: 100;
 }
 
-.demo form {
+/* The examples' own forms; a form that is a part of a component keeps its own layout. */
+.demo form:not([data-shapeon]) {
   display: grid;
   gap: 12px;
   max-width: 320px;

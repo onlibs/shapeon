@@ -499,3 +499,70 @@ test('kanban multiple: Shift and a click picks the cards between, Escape lets th
     '{"board":["todo:q","doing:t,r,s","done:u"],"move":[["r","s"],["todo:1","todo:2"],["doing:1","doing:2"]],"selected":["r","s"]}',
   )
 })
+
+const adds = (page: Page) => section(page).locator('[data-shapeon~="kanban-root"]').nth(5)
+const addState = (page: Page) => page.getByTestId('add-state')
+const addTrigger = (board: Locator, name: string) =>
+  board.getByRole('button', { name: `Add a card to ${name}`, exact: true })
+const addField = (board: Locator, name: string) =>
+  board.getByRole('textbox', { name: `New card in ${name}`, exact: true })
+
+test('kanban add: a card typed under a lane part of a column, and the field stays for the next', async ({
+  page,
+}) => {
+  const board = adds(page)
+  await board.scrollIntoViewIfNeeded()
+  await addTrigger(board, 'To do, lane Bob').click()
+  const field = addField(board, 'To do, lane Bob')
+  await expect(field).toBeFocused()
+  await page.keyboard.type('X-ray')
+  await page.keyboard.press('Enter')
+  await expect(addState(page)).toContainText(
+    '{"cards":["ann/todo:Victor","bob/doing:Whiskey","bob/todo:X-ray"],"added":{"text":"X-ray","column":"todo","lane":"bob"}}',
+  )
+  await expect(
+    board.locator(
+      '[data-shapeon~="kanban-cell"][data-lane="bob"][data-column="todo"] [data-shapeon~="kanban-card"]',
+    ),
+  ).toHaveText(['X-ray'])
+  await expect(status(board)).toHaveText('Added X-ray to To do, lane Bob.')
+  await expect(field).toHaveValue('')
+  await expect(field).toBeFocused()
+  // Escape closes the form, and gives its button the focus.
+  await page.keyboard.press('Escape')
+  await expect(field).toHaveCount(0)
+  await expect(addTrigger(board, 'To do, lane Bob')).toBeFocused()
+})
+
+test('kanban add: a full column takes no card and says why; a card the app turns down keeps its name', async ({
+  page,
+}) => {
+  const board = adds(page)
+  await board.scrollIntoViewIfNeeded()
+  const full = addTrigger(board, 'Doing, lane Ann: the column is full')
+  await expect(full).toHaveAttribute('aria-disabled', 'true')
+  await expect(addTrigger(board, 'Doing, lane Bob: the column is full')).toBeVisible()
+  // Off but not disabled: it keeps the focus, and Enter on it says why.
+  await full.focus()
+  await page.keyboard.press('Enter')
+  await expect(addField(board, 'Doing, lane Ann')).toHaveCount(0)
+  await expect(status(board)).toHaveText('Doing is full: it takes no more cards.')
+  await page.getByLabel('Adds fail').check()
+  await addTrigger(board, 'Done, lane Ann').click()
+  const field = addField(board, 'Done, lane Ann')
+  await field.fill('Yankee')
+  await page.keyboard.press('Enter')
+  // Waiting for the app, the name stays as it was sent.
+  await expect(field).toHaveAttribute('readonly', '')
+  await expect(board.locator('[data-shapeon~="kanban-add-form"]')).toHaveAttribute(
+    'data-pending',
+    '',
+  )
+  await page.getByRole('button', { name: 'Answer adds' }).click()
+  await expect(status(board)).toHaveText(
+    'The card was not added to Done, lane Ann. Its name is still in the field.',
+  )
+  await expect(field).toHaveValue('Yankee')
+  await expect(field).not.toHaveAttribute('readonly')
+  await expect(addState(page)).toContainText('"cards":["ann/todo:Victor","bob/doing:Whiskey"]')
+})

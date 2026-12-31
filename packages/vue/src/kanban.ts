@@ -22,6 +22,7 @@ import {
   type KanbanLaneData,
   type KanbanLaneView,
   type KanbanMove,
+  type KanbanNewCard,
   type KanbanOptions,
   type KanbanPlace,
   kanbanBoard,
@@ -30,6 +31,7 @@ import {
   kanbanRuntime,
   missingRoot,
   stopKanban,
+  type Texts,
 } from '@shapeon/core'
 import { normalizeProps } from '@zag-js/vue'
 import {
@@ -80,6 +82,7 @@ export type {
   KanbanLaneData,
   KanbanLaneView,
   KanbanMove,
+  KanbanNewCard,
   KanbanOptions,
   KanbanPlace,
 }
@@ -129,6 +132,7 @@ export function useKanban<
   const drag = shallowRef<KanbanDrag | null>(null)
   const pending = shallowRef<string[]>([])
   const announcement = shallowRef('')
+  const adding = shallowRef<string | null>(null)
   const labelled = shallowRef(false)
   const runtime = createKanbanRuntime()
   runtime.labelled = (on) => {
@@ -152,6 +156,7 @@ export function useKanban<
         drag: drag.value,
         pending: pending.value,
         announcement: announcement.value,
+        adding: adding.value,
         options: rest,
         texts: texts.value,
         labelled: labelled.value,
@@ -188,6 +193,9 @@ export function useKanban<
         },
         announce: (text) => {
           announcement.value = text
+        },
+        setAdding: (key) => {
+          adding.value = key
         },
       },
       runtime,
@@ -244,6 +252,7 @@ const rootProps = {
   disabled: optionalBoolean,
   canMove: anyProp,
   onMove: anyProp,
+  onAdd: anyProp,
   collapsed: anyProp,
   defaultCollapsed: anyProp,
   lanes: anyProp,
@@ -419,7 +428,7 @@ const defaultBoard = (
       h(
         KanbanColumn,
         { key: String(column.value), column },
-        { default: () => [defaultHeader(column), h(KanbanColumnContent)] },
+        { default: () => [defaultHeader(column), h(KanbanColumnContent), h(KanbanAdd)] },
       ),
     )
   return [
@@ -452,7 +461,7 @@ const defaultBoard = (
                   h(
                     KanbanCell,
                     { key: String(column.value), column },
-                    { default: () => h(KanbanCellContent) },
+                    { default: () => [h(KanbanCellContent), h(KanbanAdd)] },
                   ),
                 ),
             }),
@@ -817,6 +826,127 @@ export const KanbanCardHandle: PartComponent<'button'> = /* @__PURE__ */ define(
         slots.default,
       )
   },
+)
+
+/** The column, and the lane, of a part of the form for a new card: from a cell, or a column. */
+function useAddPlace(part: string): () => { column: KanbanColumnData; lane?: KanbanLaneData } {
+  const cell = inject(cellKey, null)
+  const column = inject(columnKey, null)
+  const lane = inject(laneKey, null)
+  if (cell && lane) return () => ({ column: cell(), lane: lane() })
+  if (!column) throw missingRoot(part, 'KanbanColumn')
+  return () => ({ column: column() })
+}
+
+/** A part of the form for a new card, from its place, with its words when it has no slot. */
+const addPart = <Tag extends keyof IntrinsicElementAttributes>(
+  name: string,
+  tag: Tag,
+  props: (
+    api: KanbanApi<KanbanColumnData, KanbanCardData, KanbanLaneData, HTMLAttributes>,
+    place: { column: KanbanColumnData; lane?: KanbanLaneData },
+  ) => HTMLAttributes,
+  words?: (texts: Texts['kanban']) => string,
+): PartComponent<Tag> =>
+  define(name, {}, [], (own, { attrs, slots }) => {
+    const api = useKanbanContext(name)
+    const place = useAddPlace(name)
+    const texts = useTexts()
+    return () =>
+      renderPart(
+        tag,
+        own.as,
+        attrs,
+        raw(props(api.value, place())),
+        slots.default ?? (words ? () => words(texts.value.kanban) : undefined),
+      )
+  }) as never
+
+export type KanbanAddProps = PartProps<'div'>
+
+/**
+ * With `onAdd`, under the cards of a column, or with lanes of a cell: a `<div>`, drawn while its
+ * cards are shown. Without a slot, the button, or the form once it is open.
+ */
+export const KanbanAdd: PartComponent<'div'> = /* @__PURE__ */ define(
+  'KanbanAdd',
+  {},
+  [],
+  (props, { attrs, slots }) => {
+    const api = useKanbanContext('KanbanAdd')
+    const place = useAddPlace('KanbanAdd')
+    return () => {
+      const where = place()
+      if (!api.value.canAdd(where)) return null
+      return renderPart(
+        'div',
+        props.as,
+        attrs,
+        raw(api.value.getAddProps(where)),
+        slots.default ?? (() => h(api.value.isAdding(where) ? KanbanAddForm : KanbanAddTrigger)),
+      )
+    }
+  },
+)
+
+export type KanbanAddTriggerProps = PartProps<'button'>
+
+/** The button that opens the form for a new card; off while the column is full. */
+export const KanbanAddTrigger: PartComponent<'button'> = /* @__PURE__ */ addPart(
+  'KanbanAddTrigger',
+  'button',
+  (api, place) => api.getAddTriggerProps(place),
+  (words) => words.addCard,
+)
+
+export type KanbanAddFormProps = PartProps<'form'>
+
+/** The form for a new card: a `<form>`. Without a slot, its field and its two buttons. */
+export const KanbanAddForm: PartComponent<'form'> = /* @__PURE__ */ define(
+  'KanbanAddForm',
+  {},
+  [],
+  (props, { attrs, slots }) => {
+    const api = useKanbanContext('KanbanAddForm')
+    const place = useAddPlace('KanbanAddForm')
+    return () =>
+      renderPart(
+        'form',
+        props.as,
+        attrs,
+        raw(api.value.getAddFormProps(place())),
+        slots.default ?? (() => [h(KanbanAddInput), h(KanbanAddSubmit), h(KanbanAddCancel)]),
+      )
+  },
+)
+
+export type KanbanAddInputProps = PartProps<'input'>
+
+/** The field of the new card's name: an `<input>` that keeps its own text. Give it no `v-model`. */
+export const KanbanAddInput: PartComponent<'input'> = /* @__PURE__ */ addPart(
+  'KanbanAddInput',
+  'input',
+  (api, place) => api.getAddInputProps(place),
+)
+
+export type KanbanAddSubmitProps = PartProps<'button'>
+
+/** The button that adds the card. */
+export const KanbanAddSubmit: PartComponent<'button'> = /* @__PURE__ */ addPart(
+  'KanbanAddSubmit',
+  'button',
+  (api, place) => api.getAddSubmitProps(place),
+  (words) => words.addCardSubmit,
+)
+
+export type KanbanAddCancelProps = PartProps<'button'>
+
+/** The button that closes the form. */
+export const KanbanAddCancel: PartComponent<'button'> = /* @__PURE__ */ addPart(
+  'KanbanAddCancel',
+  'button',
+  (api, place) => api.getAddCancelProps(place),
+  (words) => words.addCardCancel,
 )
 
 /** The columns of the simple form. */

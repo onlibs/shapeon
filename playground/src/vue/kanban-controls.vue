@@ -3,6 +3,7 @@ import {
   Kanban,
   type KanbanColumnValue,
   type KanbanMove,
+  type KanbanNewCard,
   type KanbanPlace,
 } from '@shapeon/vue/kanban'
 import { ref } from 'vue'
@@ -117,6 +118,39 @@ const pickChanged = (next: KanbanColumnValue[], details: { move: KanbanMove | nu
   pick.value = next
   pickMove.value = details.move
 }
+
+// Cards added under a column: Doing takes one card in all, and has it.
+const addStages = [
+  { value: 'todo', label: 'To do' },
+  { value: 'doing', label: 'Doing', limit: 1 },
+  { value: 'done', label: 'Done' },
+]
+const addCards = ref([
+  { value: 'v', label: 'Victor', column: 'todo', lane: 'ann' },
+  { value: 'w', label: 'Whiskey', column: 'doing', lane: 'bob' },
+])
+const added = ref<KanbanNewCard | null>(null)
+const addsFail = ref(false)
+// A failing add waits for the answer until the button gives it: a test reads the form in between.
+const addAnswers: (() => void)[] = []
+const answerAdds = () => {
+  for (const one of addAnswers.splice(0)) one()
+}
+const onAdd = (card: KanbanNewCard) => {
+  added.value = card
+  if (addsFail.value)
+    return new Promise((_, reject) => addAnswers.push(() => reject(new Error('no'))))
+  addCards.value = [
+    ...addCards.value,
+    {
+      value: `new${addCards.value.length}`,
+      label: card.text,
+      column: String(card.column),
+      lane: String(card.lane),
+    },
+  ]
+  return undefined
+}
 </script>
 
 <template>
@@ -172,6 +206,15 @@ const pickChanged = (next: KanbanColumnValue[], details: { move: KanbanMove | nu
     />
     <output data-testid="pick-state">{{
       JSON.stringify({ board: shortBoard(pick), move: shortMove(pickMove), selected: picked })
+    }}</output>
+    <label><input v-model="addsFail" type="checkbox" /> Adds fail</label>
+    <button type="button" @click="answerAdds">Answer adds</button>
+    <Kanban label="Add board" :columns="addStages" :cards="addCards" :lanes="people" @add="onAdd" />
+    <output data-testid="add-state">{{
+      JSON.stringify({
+        cards: addCards.map((card) => `${card.lane}/${card.column}:${card.label}`),
+        added,
+      })
     }}</output>
   </section>
 </template>
