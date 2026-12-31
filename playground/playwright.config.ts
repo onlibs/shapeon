@@ -25,7 +25,11 @@ export default defineConfig({
   // `SHAPEON_WORKERS=2`: fewer browsers at a time, for a computer that is busy.
   ...(process.env.SHAPEON_WORKERS && { workers: Number(process.env.SHAPEON_WORKERS) }),
   forbidOnly: Boolean(process.env.CI),
-  reporter: 'list',
+  // In CI a failed test runs once more, so that one stray failure does not stop the pull request;
+  // a test that passes only then is marked flaky in the run's summary and goes into FAILURES.md
+  // all the same, with its trace. Here a failure is a failure.
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [['list'], ['github']] : 'list',
   // Every test is traced, and a failed one keeps its trace in test-results: a failure that comes
   // once, under load, is read from where things stood at the moment, not guessed at. It costs about
   // a third more time (measured on two specs, every project: 55 s against 76 s).

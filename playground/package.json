@@ -7,6 +7,8 @@
     "typecheck": "vue-tsc --noEmit",
     "e2e": "playwright test --project=react-* --project=vue-* && pnpm e2e:react18",
     "e2e:react18": "REACT=18 playwright test --project=react-chromium",
+    "e2e:failed": "playwright test --last-failed",
+    "e2e:failed:react18": "REACT=18 playwright test --last-failed",
     "e2e:ssr": "playwright test --config playwright.ssr.config.ts"
   },
   "dependencies": {
