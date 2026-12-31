@@ -12,7 +12,7 @@ import FreshPreview from '../.vitepress/theme/FreshPreview'
 
 # Kanban
 
-A board of columns with cards: drag a card to its place, or a column along the board, or move them with the keys from their handles.
+A board of columns with cards: drag a card to its place, or a column along the board, or move them with the keys from their handles. Lanes split the board into rows, such as teams or people.
 
 <Demo name="kanban-basic" />
 
@@ -71,22 +71,46 @@ onMove: (move) => api.saveMove(move) // a failed request puts the card back
 
 The toggle in a column's header hides its cards. `collapsed` (React, with `onCollapsedChange`) or `v-model:collapsed` (Vue) are the values of the collapsed columns; `defaultCollapsed` the ones at first. A card dragged or moved to a collapsed column goes to its end.
 
+### Lanes
+
+`lanes` are rows across the board, such as teams or people. Each card names its `lane`, and each column has a part in every lane.
+
+<Demo name="kanban-lanes" />
+
+::: code-group
+
+<<< @/snippets/kanban-lanes.tsx [React]
+
+<<< @/snippets/kanban-lanes.vue [Vue]
+
+:::
+
+The value then has one entry for each lane's part of each column, `{ column, lane, cards }`, lane after lane. The columns keep one order in every lane: a column dragged along the board moves in all of them. A card whose lane is not in `lanes` is left out, as is one whose column is not in `columns`. `onValueChange` also gets `lanes`: each lane with its parts of the columns, with the items.
+
+A card dragged over another lane goes to that lane's part of the column under the pointer; `data-over` marks the lane and the part. With the keys, <kbd>↓</kbd> past the last card of a part goes on to the top of the same column in the lane below, and <kbd>↑</kbd> past the first goes to the end of the lane above. `move.from` and `move.to` then also have the `lane`.
+
+A `limit` counts a column's cards in all its lanes. A card that only changes lanes stays in its column, so a full column does not stop it. `disabled` on a lane keeps its cards and takes none.
+
+The toggle in a lane's header hides its cards. `collapsedLanes` (React, with `onCollapsedLanesChange`) or `v-model:collapsedLanes` (Vue) are the values of the collapsed lanes; `defaultCollapsedLanes` the ones at first. A collapsed column hides its part in every lane.
+
 ### Your own markup
 
 The parts are `KanbanRoot`, `KanbanLabel`, `KanbanContent`, `KanbanColumn`, `KanbanColumnHeader`, `KanbanColumnHandle`, `KanbanColumnTitle`, `KanbanColumnCount`, `KanbanColumnToggle`, `KanbanColumnContent`, `KanbanCard` and `KanbanCardHandle`. A column takes its `column` and a card its `card`; the other parts go inside them. `useKanban` gives their attributes for your own elements; then also render the root's parts for screen readers and the copy: `getInstructionsProps`, `getStatusProps` and `getOverlayProps`.
+
+With lanes, the content holds a `KanbanColumnRow` with each `KanbanColumn` and its header only, then each `KanbanLane` with its `lane`. A lane has a `KanbanLaneHeader` (`KanbanLaneToggle`, `KanbanLaneTitle`, `KanbanLaneCount`) and a `KanbanLaneContent` with a `KanbanCell` for each column, given its `column`, each with a `KanbanCellContent` of cards.
 
 ## Accessibility
 
 | Key | Does |
 |---|---|
 | <kbd>Space</kbd>, <kbd>Enter</kbd> | On a handle: picks its card or column up, and puts it down. |
-| <kbd>↓</kbd>, <kbd>↑</kbd> | Moves the card held one place on or back in its column. |
+| <kbd>↓</kbd>, <kbd>↑</kbd> | Moves the card held one place on or back in its column; with lanes, past the end, on to the lane below or above. |
 | <kbd>→</kbd>, <kbd>←</kbd> | Moves the card held to the next column, or the column held one place along; right to left with `dir="rtl"`. |
 | <kbd>Home</kbd>, <kbd>End</kbd> | Moves it to the first or the last place. |
 | <kbd>Escape</kbd> | Puts it back where it was. |
 | <kbd>Tab</kbd> | Puts it back, and moves the focus on. |
 
-Each column is a group named by its title, its cards a list. A handle is a button named after its card or column ("Move card Write the report", "Move column Done") that points at hidden instructions with `aria-describedby`. While something is held, a live region says where it is: picked up, each place it moves to, put down, put back, or sent back by the app, as "Doing, position 2 of 3". What is held by the keys moves itself and keeps the focus on its handle; the copy that follows a pointer is hidden from screen readers. The toggle of a column tells with `aria-expanded` whether its cards show. The words are in the texts of the provider, in English, Uzbek and Russian.
+Each column is a group named by its title, its cards a list. A handle is a button named after its card or column ("Move card Write the report", "Move column Done") that points at hidden instructions with `aria-describedby`. While something is held, a live region says where it is: picked up, each place it moves to, put down, put back, or sent back by the app, as "Doing, position 2 of 3". What is held by the keys moves itself and keeps the focus on its handle; the copy that follows a pointer is hidden from screen readers. The toggle of a column tells with `aria-expanded` whether its cards show. With lanes, each lane is a group named by its title, the list of each of its parts is named by its column and its lane ("To do Design"), and what is said names the lane too: "Doing, lane Build, position 1 of 2". The words are in the texts of the provider, in English, Uzbek and Russian.
 
 ## Styling
 
@@ -94,7 +118,8 @@ Each column is a group named by its title, its cards a list. A handle is a butto
 |---|---|---|
 | `kanban-root` | `<div>` | `data-dragging="pointer"` / `"keyboard"`, `data-disabled` |
 | `kanban-label` | `<div>` | |
-| `kanban-content` | `<div>` | |
+| `kanban-content` | `<div>` | `data-lanes` with lanes |
+| `kanban-column-row` | `<div>` | with lanes: the columns' headers |
 | `kanban-column` | `<section>` | `data-value`, `data-dragging`, `data-over`, `data-full`, `data-collapsed`, `data-pending`, `data-disabled` |
 | `kanban-column-header` | `<div>` | |
 | `kanban-column-handle` | `<button>` | `data-disabled` |
@@ -102,11 +127,19 @@ Each column is a group named by its title, its cards a list. A handle is a butto
 | `kanban-column-count` | `<span>` | `data-full` |
 | `kanban-column-toggle` | `<button>` | `aria-expanded` |
 | `kanban-column-content` | `<ul>` | `hidden` while collapsed |
+| `kanban-lane` | `<div>` | `data-value`, `data-over`, `data-collapsed`, `data-disabled` |
+| `kanban-lane-header` | `<div>` | |
+| `kanban-lane-toggle` | `<button>` | `aria-expanded` |
+| `kanban-lane-title` | `<h3>` | |
+| `kanban-lane-count` | `<span>` | |
+| `kanban-lane-content` | `<div>` | `hidden` while collapsed |
+| `kanban-cell` | `<div>` | `data-column`, `data-lane`, `data-over`, `data-dragging` (its column's), `data-full`, `data-collapsed`, `data-disabled` |
+| `kanban-cell-content` | `<ul>` | `hidden` while its column is collapsed |
 | `kanban-card` | `<li>` | `data-value`, `data-dragging`, `data-pending`, `data-disabled` |
 | `kanban-card-handle` | `<button>` | `data-disabled` |
 | `kanban-overlay` | `<div>` | the copy that follows the pointer, with `data-drag-copy` |
 
-The kit sets the width of a column with `--shapeon-kanban-column` (18rem) and the most a column's cards take before they scroll with `--shapeon-kanban-height` (32rem). Cards and columns slide to their new places in 150 ms, and not at all for users who ask for less motion.
+The kit sets the width of a column with `--shapeon-kanban-column` (18rem) and the most a column's cards take before they scroll with `--shapeon-kanban-height` (32rem). With lanes, a lane grows with its cards and the page scrolls; the name of a lane stays in view while the board scrolls along. Cards and columns slide to their new places in 150 ms, and not at all for users who ask for less motion.
 
 ## API
 

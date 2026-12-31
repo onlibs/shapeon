@@ -3029,6 +3029,88 @@ it('kanban: a full column is passed over, a column moves, and one collapses', as
   expect(error).not.toHaveBeenCalled()
 })
 
+const teams = [
+  { value: 'ux', label: 'UX' },
+  { value: 'api', label: 'API' },
+]
+const laneTasks = [
+  { value: 'a', label: 'Alpha', column: 'todo', lane: 'ux' },
+  { value: 'b', label: 'Bravo', column: 'todo', lane: 'api' },
+  { value: 'c', label: 'Charlie', column: 'doing', lane: 'ux' },
+]
+/** With lanes: each lane's title, and the cards of each of its parts. */
+const lanesShown = () =>
+  [...document.querySelectorAll('[data-shapeon~="kanban-lane"]')].map((lane) => [
+    lane.querySelector('h3')?.textContent,
+    [...lane.querySelectorAll('[data-shapeon~="kanban-cell-content"]')].map((cell) =>
+      [...cell.querySelectorAll('li')].map((card) => card.textContent),
+    ),
+  ])
+
+it('kanban: lanes on the server, and a card moved on to the next lane with the keys', async () => {
+  const html = renderToString(
+    <Kanban label="Team" columns={stages} cards={laneTasks} lanes={teams} />,
+  )
+  expect(html.match(/data-shapeon="kanban-lane"/g)).toHaveLength(2)
+  expect(html.match(/data-shapeon="kanban-cell"/g)).toHaveLength(6)
+  expect(html.match(/<section/g)).toHaveLength(3)
+  expect(html).toContain('aria-label="Cards in lane API"')
+  // An empty list of lanes is a board without lanes: every card is in its column.
+  const plain = renderToString(
+    <Kanban label="Team" columns={stages} cards={laneTasks} lanes={[]} />,
+  )
+  expect(plain.match(/<li/g)).toHaveLength(3)
+  expect(plain).not.toContain('data-shapeon="kanban-lane"')
+  const change = vi.fn()
+  const folded = vi.fn()
+  await render(
+    <Kanban
+      label="Team"
+      columns={stages}
+      cards={laneTasks}
+      lanes={teams}
+      onValueChange={change}
+      onCollapsedLanesChange={folded}
+    />,
+  )
+  expect(lanesShown()).toEqual([
+    ['UX', [['Alpha'], ['Charlie'], []]],
+    ['API', [['Bravo'], [], []]],
+  ])
+  await press(cardHandle('Alpha'), ' ')
+  await press(cardHandle('Alpha'), 'ArrowDown')
+  expect(find('[role="status"]').textContent).toBe('Alpha: To do, lane API, position 1 of 2.')
+  expect(document.activeElement).toBe(cardHandle('Alpha'))
+  await press(cardHandle('Alpha'), 'Enter')
+  expect(change.mock.lastCall?.[1].move).toMatchObject({
+    from: { column: 'todo', lane: 'ux', index: 0 },
+    to: { column: 'todo', lane: 'api', index: 0 },
+  })
+  expect(
+    change.mock.lastCall?.[1].lanes.map(
+      ({
+        lane,
+        columns,
+      }: {
+        lane: { value: string }
+        columns: { cards: { value: string }[] }[]
+      }) => [lane.value, columns.map((part) => part.cards.map((card) => card.value))],
+    ),
+  ).toEqual([
+    ['ux', [[], ['c'], []]],
+    ['api', [['a', 'b'], [], []]],
+  ])
+  expect(lanesShown()).toEqual([
+    ['UX', [[], ['Charlie'], []]],
+    ['API', [['Alpha', 'Bravo'], [], []]],
+  ])
+  const toggle = find('button[aria-label="Cards in lane UX"]')
+  await act(async () => toggle.click())
+  expect(folded).toHaveBeenLastCalledWith(['ux'])
+  expect((find(`#${toggle.getAttribute('aria-controls')}`) as HTMLElement).hidden).toBe(true)
+  expect(error).not.toHaveBeenCalled()
+})
+
 let ownBoard:
   | ReturnType<typeof useKanban<(typeof stages)[number], (typeof tasks)[number]>>
   | undefined

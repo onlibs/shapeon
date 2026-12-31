@@ -1,6 +1,7 @@
 /**
  * A board of columns with cards: a card dragged within its column or to another one, a column
- * dragged along the board, with a mouse, a finger or a pen, or moved with the keys.
+ * dragged along the board, with a mouse, a finger or a pen, or moved with the keys. With lanes,
+ * rows across the board, each column has a part in every lane.
  *
  * @packageDocumentation
  */
@@ -18,10 +19,13 @@ import {
   type KanbanColumnValue,
   type KanbanColumnView,
   type KanbanDrag,
+  type KanbanLaneData,
+  type KanbanLaneView,
   type KanbanMove,
   type KanbanOptions,
   type KanbanPlace,
   kanbanBoard,
+  kanbanLanes,
   kanbanRuntime,
   missingRoot,
   stopKanban,
@@ -70,6 +74,8 @@ export type {
   KanbanColumnMove,
   KanbanColumnValue,
   KanbanColumnView,
+  KanbanLaneData,
+  KanbanLaneView,
   KanbanMove,
   KanbanOptions,
   KanbanPlace,
@@ -78,31 +84,41 @@ export type {
 export interface UseKanbanOptions<
   Column extends KanbanColumnData = KanbanColumnData,
   Card extends KanbanCardData = KanbanCardData,
-> extends KanbanOptions<Column, Card> {
+  Lane extends KanbanLaneData = KanbanLaneData,
+> extends KanbanOptions<Column, Card, Lane> {
   /** Called with the new board; `details.move` tells what moved, `null` when a move is put back. */
   onValueChange?:
-    | ((value: KanbanColumnValue[], details: KanbanChange<Column, Card>) => void)
+    | ((value: KanbanColumnValue[], details: KanbanChange<Column, Card, Lane>) => void)
     | undefined
   /** Called with the values of the collapsed columns. */
   onCollapsedChange?: ((collapsed: Column['value'][]) => void) | undefined
+  /** Called with the values of the collapsed lanes. */
+  onCollapsedLanesChange?: ((collapsed: Lane['value'][]) => void) | undefined
 }
 
 /** State and attributes of a board, for your own markup. */
 export type UseKanbanReturn<
   Column extends KanbanColumnData = KanbanColumnData,
   Card extends KanbanCardData = KanbanCardData,
-> = ComputedRef<KanbanApi<Column, Card, HTMLAttributes>>
+  Lane extends KanbanLaneData = KanbanLaneData,
+> = ComputedRef<KanbanApi<Column, Card, Lane, HTMLAttributes>>
 
 /** The board without components: bind the attributes to your own elements with `v-bind`. */
-export function useKanban<Column extends KanbanColumnData, Card extends KanbanCardData>(
-  options: MaybeRefOrGetter<UseKanbanOptions<Column, Card>>,
-): UseKanbanReturn<Column, Card> {
+export function useKanban<
+  Column extends KanbanColumnData,
+  Card extends KanbanCardData,
+  Lane extends KanbanLaneData = KanbanLaneData,
+>(
+  options: MaybeRefOrGetter<UseKanbanOptions<Column, Card, Lane>>,
+): UseKanbanReturn<Column, Card, Lane> {
   const id = `${useId()}-kanban`
   const texts = useTexts()
   const controlled = useControlled(() => toValue(options).value, [])
   const own = shallowRef(toValue(options).defaultValue)
   const folded = useControlled(() => toValue(options).collapsed, [])
   const ownFolded = shallowRef<ItemValue[] | undefined>(toValue(options).defaultCollapsed)
+  const foldedLanes = useControlled(() => toValue(options).collapsedLanes, [])
+  const ownFoldedLanes = shallowRef<ItemValue[] | undefined>(toValue(options).defaultCollapsedLanes)
   const drag = shallowRef<KanbanDrag | null>(null)
   const pending = shallowRef<string[]>([])
   const announcement = shallowRef('')
@@ -112,12 +128,18 @@ export function useKanban<Column extends KanbanColumnData, Card extends KanbanCa
     labelled.value = on
   }
   const api = computed(() => {
-    const { onValueChange: _, onCollapsedChange: _c, ...rest } = toValue(options)
-    return connectKanban<Column, Card, HTMLAttributes>(
+    const {
+      onValueChange: _,
+      onCollapsedChange: _c,
+      onCollapsedLanesChange: _l,
+      ...rest
+    } = toValue(options)
+    return connectKanban<Column, Card, Lane, HTMLAttributes>(
       {
         id,
         value: controlled.value ?? own.value,
         collapsed: folded.value ?? ownFolded.value,
+        collapsedLanes: foldedLanes.value ?? ownFoldedLanes.value,
         drag: drag.value,
         pending: pending.value,
         announcement: announcement.value,
@@ -131,18 +153,22 @@ export function useKanban<Column extends KanbanColumnData, Card extends KanbanCa
         },
         commit: (value, move) => {
           own.value = value
+          const columns = Array.isArray(rest.columns) ? rest.columns : []
+          const cards = Array.isArray(rest.cards) ? rest.cards : []
+          const lanes = Array.isArray(rest.lanes) ? rest.lanes : undefined
           toValue(options).onValueChange?.(value, {
-            columns: kanbanBoard(
-              Array.isArray(rest.columns) ? rest.columns : [],
-              Array.isArray(rest.cards) ? rest.cards : [],
-              value,
-            ),
+            columns: kanbanBoard(columns, cards, value, lanes),
+            lanes: kanbanLanes(columns, cards, value, lanes),
             move: move ?? null,
           })
         },
         setCollapsed: (keys) => {
           ownFolded.value = keys
           toValue(options).onCollapsedChange?.(keys as Column['value'][])
+        },
+        setCollapsedLanes: (keys) => {
+          ownFoldedLanes.value = keys
+          toValue(options).onCollapsedLanesChange?.(keys as Lane['value'][])
         },
         setPending: (keys) => {
           pending.value = keys
@@ -165,6 +191,9 @@ const kanbanKey: InjectionKey<UseKanbanReturn> = /* @__PURE__ */ Symbol('shapeon
 const columnKey: InjectionKey<() => KanbanColumnData> =
   /* @__PURE__ */ Symbol('shapeon-kanban-column')
 const cardKey: InjectionKey<() => KanbanCardData> = /* @__PURE__ */ Symbol('shapeon-kanban-card')
+const laneKey: InjectionKey<() => KanbanLaneData> = /* @__PURE__ */ Symbol('shapeon-kanban-lane')
+/** The column of a lane's part of it. */
+const cellKey: InjectionKey<() => KanbanColumnData> = /* @__PURE__ */ Symbol('shapeon-kanban-cell')
 
 function useKanbanContext(part: string): UseKanbanReturn {
   const api = inject(kanbanKey, null)
@@ -176,6 +205,12 @@ function useColumn(part: string): () => KanbanColumnData {
   const column = inject(columnKey, null)
   if (!column) throw missingRoot(part, 'KanbanColumn')
   return column
+}
+
+function useLane(part: string): () => KanbanLaneData {
+  const lane = inject(laneKey, null)
+  if (!lane) throw missingRoot(part, 'KanbanLane')
+  return lane
 }
 
 /** Attributes without their type: parts only pass them on. */
@@ -194,38 +229,52 @@ const rootProps = {
   onMove: anyProp,
   collapsed: anyProp,
   defaultCollapsed: anyProp,
+  lanes: anyProp,
+  collapsedLanes: anyProp,
+  defaultCollapsedLanes: anyProp,
 }
 
 export interface KanbanRootOptions<
   Column extends KanbanColumnData = KanbanColumnData,
   Card extends KanbanCardData = KanbanCardData,
-> extends Omit<KanbanOptions<Column, Card>, 'value'>,
-    GivenApi<UseKanbanReturn<Column, Card>> {
+  Lane extends KanbanLaneData = KanbanLaneData,
+> extends Omit<KanbanOptions<Column, Card, Lane>, 'value'>,
+    GivenApi<UseKanbanReturn<Column, Card, Lane>> {
   /** The board, for `v-model`. */
   modelValue?: readonly KanbanColumnValue[] | undefined
   /** The second argument tells what moved, or `move: null` when a move is put back. */
   'onUpdate:modelValue'?:
-    | ((value: KanbanColumnValue[], details: KanbanChange<Column, Card>) => void)
+    | ((value: KanbanColumnValue[], details: KanbanChange<Column, Card, Lane>) => void)
     | undefined
   /** The collapsed columns, for `v-model:collapsed`. */
   'onUpdate:collapsed'?: ((collapsed: Column['value'][]) => void) | undefined
+  /** The collapsed lanes, for `v-model:collapsedLanes`. */
+  'onUpdate:collapsedLanes'?: ((collapsed: Lane['value'][]) => void) | undefined
 }
 
 export type KanbanRootProps<
   Column extends KanbanColumnData = KanbanColumnData,
   Card extends KanbanCardData = KanbanCardData,
-> = PartProps<'div', OptionsOrApi<KanbanRootOptions<Column, Card>, UseKanbanReturn<Column, Card>>>
+  Lane extends KanbanLaneData = KanbanLaneData,
+> = PartProps<
+  'div',
+  OptionsOrApi<KanbanRootOptions<Column, Card, Lane>, UseKanbanReturn<Column, Card, Lane>>
+>
 
 /**
  * Holds the state. Renders a `<div>` with what a screen reader is told and the place where the
  * dragged copy goes; without a slot, the board itself.
  */
-export const KanbanRoot: <Column extends KanbanColumnData, Card extends KanbanCardData>(
-  props: KanbanRootProps<Column, Card>,
-) => GenericResult<KanbanRootProps<Column, Card>, DefaultSlot> = /* @__PURE__ */ define(
+export const KanbanRoot: <
+  Column extends KanbanColumnData,
+  Card extends KanbanCardData,
+  Lane extends KanbanLaneData = KanbanLaneData,
+>(
+  props: KanbanRootProps<Column, Card, Lane>,
+) => GenericResult<KanbanRootProps<Column, Card, Lane>, DefaultSlot> = /* @__PURE__ */ define(
   'KanbanRoot',
   rootProps,
-  ['update:modelValue', 'update:collapsed'],
+  ['update:modelValue', 'update:collapsed', 'update:collapsedLanes'],
   (props, { attrs, slots, emit }) => {
     const api = useGiven('KanbanRoot', props, () =>
       useKanban(() => {
@@ -235,6 +284,7 @@ export const KanbanRoot: <Column extends KanbanColumnData, Card extends KanbanCa
           value: modelValue as KanbanColumnValue[] | undefined,
           onValueChange: (value, details) => emit('update:modelValue', value, details),
           onCollapsedChange: (collapsed) => emit('update:collapsed', collapsed),
+          onCollapsedLanesChange: (collapsed) => emit('update:collapsedLanes', collapsed),
         }
       }),
     )
@@ -266,38 +316,102 @@ export const KanbanLabel: PartComponent<'div'> = /* @__PURE__ */ define(
   },
 )
 
-/** A column as the simple form draws it: its header, then its cards. */
-const defaultColumn = (view: KanbanColumnView, content: (card: KanbanCardData) => VNodeChild) =>
-  h(
-    KanbanColumn,
-    { key: String(view.column.value), column: view.column },
-    {
-      default: () => [
-        h(KanbanColumnHeader, null, {
-          default: () => [
-            h(KanbanColumnHandle),
-            h(KanbanColumnTitle, null, { default: () => view.column.label }),
-            h(KanbanColumnCount),
-            h(KanbanColumnToggle),
-          ],
-        }),
-        h(KanbanColumnContent, null, {
-          default: () =>
-            view.cards.map((card) =>
-              h(
-                KanbanCard,
-                { key: String(card.value), card },
-                { default: () => [h(KanbanCardHandle), content(card)] },
-              ),
-            ),
-        }),
-      ],
-    },
+type Content = (card: KanbanCardData) => VNodeChild
+
+/** Cards as the simple form draws them: each with its handle, then its content. */
+const defaultCards = (cards: KanbanCardData[], content: Content) =>
+  cards.map((card) =>
+    h(
+      KanbanCard,
+      { key: String(card.value), card },
+      { default: () => [h(KanbanCardHandle), content(card)] },
+    ),
   )
+
+/** The header of a column as the simple form draws it. */
+const defaultHeader = (column: KanbanColumnData) =>
+  h(KanbanColumnHeader, null, {
+    default: () => [
+      h(KanbanColumnHandle),
+      h(KanbanColumnTitle, null, { default: () => column.label }),
+      h(KanbanColumnCount),
+      h(KanbanColumnToggle),
+    ],
+  })
+
+/**
+ * The board as the simple form draws it: each column with its header and its cards; with lanes,
+ * the columns' headers in a row, then each lane with its part of every column.
+ */
+const defaultBoard = (
+  api: KanbanApi<KanbanColumnData, KanbanCardData, KanbanLaneData, HTMLAttributes>,
+  content: Content,
+): VNodeChild => {
+  if (!api.lanes.length)
+    return api.columns.map(({ column, cards }) =>
+      h(
+        KanbanColumn,
+        { key: String(column.value), column },
+        {
+          default: () => [
+            defaultHeader(column),
+            h(KanbanColumnContent, null, { default: () => defaultCards(cards, content) }),
+          ],
+        },
+      ),
+    )
+  return [
+    h(KanbanColumnRow, null, {
+      default: () =>
+        api.columns.map(({ column }) =>
+          h(
+            KanbanColumn,
+            { key: String(column.value), column },
+            { default: () => defaultHeader(column) },
+          ),
+        ),
+    }),
+    ...api.lanes.map(({ lane, columns }) =>
+      h(
+        KanbanLane,
+        { key: String(lane.value), lane },
+        {
+          default: () => [
+            h(KanbanLaneHeader, null, {
+              default: () => [
+                h(KanbanLaneToggle),
+                h(KanbanLaneTitle, null, { default: () => lane.label }),
+                h(KanbanLaneCount),
+              ],
+            }),
+            h(KanbanLaneContent, null, {
+              default: () =>
+                columns.map(({ column, cards }) =>
+                  h(
+                    KanbanCell,
+                    { key: String(column.value), column },
+                    {
+                      default: () =>
+                        h(KanbanCellContent, null, {
+                          default: () => defaultCards(cards, content),
+                        }),
+                    },
+                  ),
+                ),
+            }),
+          ],
+        },
+      ),
+    ),
+  ]
+}
 
 export type KanbanContentProps = PartProps<'div'>
 
-/** The columns: a `<div>`. Without a slot, each column with its header and its cards. */
+/**
+ * The columns: a `<div>`. Without a slot, each column with its header and its cards; with lanes,
+ * the columns' headers, then each lane.
+ */
 export const KanbanContent: PartComponent<'div'> = /* @__PURE__ */ define(
   'KanbanContent',
   {},
@@ -310,9 +424,22 @@ export const KanbanContent: PartComponent<'div'> = /* @__PURE__ */ define(
         props.as,
         attrs,
         raw(api.value.getContentProps()),
-        slots.default ??
-          (() => api.value.columns.map((view) => defaultColumn(view, (card) => card.label))),
+        slots.default ?? (() => defaultBoard(api.value, (card) => card.label)),
       )
+  },
+)
+
+export type KanbanColumnRowProps = PartProps<'div'>
+
+/** With lanes: the row of the columns' headers, above the lanes. */
+export const KanbanColumnRow: PartComponent<'div'> = /* @__PURE__ */ define(
+  'KanbanColumnRow',
+  {},
+  [],
+  (props, { attrs, slots }) => {
+    const api = useKanbanContext('KanbanColumnRow')
+    return () =>
+      renderPart('div', props.as, attrs, raw(api.value.getColumnRowProps()), slots.default)
   },
 )
 
@@ -341,11 +468,11 @@ const columnPart = <Tag extends keyof IntrinsicElementAttributes>(
   name: string,
   tag: Tag,
   props: (
-    api: KanbanApi<KanbanColumnData, KanbanCardData, HTMLAttributes>,
+    api: KanbanApi<KanbanColumnData, KanbanCardData, KanbanLaneData, HTMLAttributes>,
     column: KanbanColumnData,
   ) => HTMLAttributes,
   fallback?: (
-    api: KanbanApi<KanbanColumnData, KanbanCardData, HTMLAttributes>,
+    api: KanbanApi<KanbanColumnData, KanbanCardData, KanbanLaneData, HTMLAttributes>,
     column: KanbanColumnData,
   ) => VNodeChild,
 ): PartComponent<Tag> =>
@@ -417,6 +544,146 @@ export const KanbanColumnContent: PartComponent<'ul'> = /* @__PURE__ */ columnPa
   (api, column) => api.getColumnContentProps({ column }),
 )
 
+export type KanbanLaneProps<Lane extends KanbanLaneData = KanbanLaneData> = PartProps<
+  'div',
+  { lane: Lane }
+>
+
+/** One lane: a `<div>` with its header and its part of every column. Give it its `lane`. */
+export const KanbanLane: PartComponent<'div', { lane: KanbanLaneData }> = /* @__PURE__ */ define(
+  'KanbanLane',
+  { lane: anyProp },
+  [],
+  (props, { attrs, slots }) => {
+    const api = useKanbanContext('KanbanLane')
+    provide(laneKey, () => props.lane as KanbanLaneData)
+    return () =>
+      renderPart(
+        'div',
+        props.as,
+        attrs,
+        raw(api.value.getLaneProps({ lane: props.lane as KanbanLaneData })),
+        slots.default,
+      )
+  },
+)
+
+/** A part of a lane, from its lane. */
+const lanePart = <Tag extends keyof IntrinsicElementAttributes>(
+  name: string,
+  tag: Tag,
+  props: (
+    api: KanbanApi<KanbanColumnData, KanbanCardData, KanbanLaneData, HTMLAttributes>,
+    lane: KanbanLaneData,
+  ) => HTMLAttributes,
+  fallback?: (
+    api: KanbanApi<KanbanColumnData, KanbanCardData, KanbanLaneData, HTMLAttributes>,
+    lane: KanbanLaneData,
+  ) => VNodeChild,
+): PartComponent<Tag> =>
+  define(name, {}, [], (own, { attrs, slots }) => {
+    const api = useKanbanContext(name)
+    const lane = useLane(name)
+    return () =>
+      renderPart(
+        tag,
+        own.as,
+        attrs,
+        raw(props(api.value, lane())),
+        slots.default ?? (fallback ? () => fallback(api.value, lane()) : undefined),
+      )
+  }) as never
+
+export type KanbanLaneHeaderProps = PartProps<'div'>
+
+/** The top of a lane: its name, its count and its toggle. */
+export const KanbanLaneHeader: PartComponent<'div'> = /* @__PURE__ */ lanePart(
+  'KanbanLaneHeader',
+  'div',
+  (api, lane) => api.getLaneHeaderProps({ lane }),
+)
+
+export type KanbanLaneTitleProps = PartProps<'h3'>
+
+/** The name of a lane: an `<h3>`, which names the lane and its parts of the columns. */
+export const KanbanLaneTitle: PartComponent<'h3'> = /* @__PURE__ */ lanePart(
+  'KanbanLaneTitle',
+  'h3',
+  (api, lane) => api.getLaneTitleProps({ lane }),
+)
+
+export type KanbanLaneCountProps = PartProps<'span'>
+
+/** How many cards a lane has. Without a slot, "3". */
+export const KanbanLaneCount: PartComponent<'span'> = /* @__PURE__ */ lanePart(
+  'KanbanLaneCount',
+  'span',
+  (api, lane) => api.getLaneCountProps({ lane }),
+  (api, lane) => api.laneCountOf(lane),
+)
+
+export type KanbanLaneToggleProps = PartProps<'button'>
+
+/** The button that hides or shows the cards of its lane. */
+export const KanbanLaneToggle: PartComponent<'button'> = /* @__PURE__ */ lanePart(
+  'KanbanLaneToggle',
+  'button',
+  (api, lane) => api.getLaneToggleProps({ lane }),
+)
+
+export type KanbanLaneContentProps = PartProps<'div'>
+
+/** A lane's parts of the columns: a `<div>`, hidden while the lane is collapsed. */
+export const KanbanLaneContent: PartComponent<'div'> = /* @__PURE__ */ lanePart(
+  'KanbanLaneContent',
+  'div',
+  (api, lane) => api.getLaneContentProps({ lane }),
+)
+
+export type KanbanCellProps<Column extends KanbanColumnData = KanbanColumnData> = PartProps<
+  'div',
+  { column: Column }
+>
+
+/** A lane's part of a column: a `<div>`. Give it its `column`; put it in a lane. */
+export const KanbanCell: PartComponent<'div', { column: KanbanColumnData }> =
+  /* @__PURE__ */ define('KanbanCell', { column: anyProp }, [], (props, { attrs, slots }) => {
+    const api = useKanbanContext('KanbanCell')
+    const lane = useLane('KanbanCell')
+    provide(cellKey, () => props.column as KanbanColumnData)
+    return () =>
+      renderPart(
+        'div',
+        props.as,
+        attrs,
+        raw(api.value.getCellProps({ lane: lane(), column: props.column as KanbanColumnData })),
+        slots.default,
+      )
+  })
+
+export type KanbanCellContentProps = PartProps<'ul'>
+
+/** The cards of a lane's part of a column: a `<ul>`, hidden while the column is collapsed. */
+export const KanbanCellContent: PartComponent<'ul'> = /* @__PURE__ */ define(
+  'KanbanCellContent',
+  {},
+  [],
+  (props, { attrs, slots }) => {
+    const api = useKanbanContext('KanbanCellContent')
+    const lane = useLane('KanbanCellContent')
+    const column = inject(cellKey, null)
+    if (!column) throw missingRoot('KanbanCellContent', 'KanbanCell')
+    return () =>
+      renderPart(
+        'ul',
+        props.as,
+        attrs,
+        raw(api.value.getCellContentProps({ lane: lane(), column: column() })),
+        slots.default,
+      )
+  },
+)
+
 export type KanbanCardProps<Card extends KanbanCardData = KanbanCardData> = PartProps<
   'li',
   { card: Card }
@@ -474,9 +741,7 @@ const KanbanColumns = /* @__PURE__ */ define<PartComponent<'div', { content?: un
       const content = props.content as ((props: { card: KanbanCardData }) => VNodeChild) | undefined
       return h(KanbanContent, null, {
         default: () =>
-          api.value.columns.map((view) =>
-            defaultColumn(view, (card) => (content ? content({ card }) : card.label)),
-          ),
+          defaultBoard(api.value, (card) => (content ? content({ card }) : card.label)),
       })
     }
   },
@@ -485,7 +750,8 @@ const KanbanColumns = /* @__PURE__ */ define<PartComponent<'div', { content?: un
 export type KanbanProps<
   Column extends KanbanColumnData = KanbanColumnData,
   Card extends KanbanCardData = KanbanCardData,
-> = KanbanRootProps<Column, Card> & {
+  Lane extends KanbanLaneData = KanbanLaneData,
+> = KanbanRootProps<Column, Card, Lane> & {
   /** The name of the board, shown above it. Or the `label` slot. */
   label?: string | undefined
 }
@@ -504,12 +770,16 @@ export interface KanbanSlots<Card extends KanbanCardData = KanbanCardData> {
  * <Kanban v-model="board" label="Sprint" :columns="stages" :cards="tasks" />
  * ```
  */
-export const Kanban: <Column extends KanbanColumnData, Card extends KanbanCardData>(
-  props: KanbanProps<Column, Card>,
-) => GenericResult<KanbanProps<Column, Card>, KanbanSlots<Card>> = /* @__PURE__ */ define(
+export const Kanban: <
+  Column extends KanbanColumnData,
+  Card extends KanbanCardData,
+  Lane extends KanbanLaneData = KanbanLaneData,
+>(
+  props: KanbanProps<Column, Card, Lane>,
+) => GenericResult<KanbanProps<Column, Card, Lane>, KanbanSlots<Card>> = /* @__PURE__ */ define(
   'Kanban',
   { ...rootProps, label: anyProp },
-  ['update:modelValue', 'update:collapsed'],
+  ['update:modelValue', 'update:collapsed', 'update:collapsedLanes'],
   (props, { attrs, slots, emit }) =>
     () => {
       const { label, ...root } = props as unknown as KanbanProps & { label?: string }
@@ -522,6 +792,8 @@ export const Kanban: <Column extends KanbanColumnData, Card extends KanbanCardDa
           'onUpdate:modelValue': (value: unknown, details: unknown) =>
             emit('update:modelValue', value, details),
           'onUpdate:collapsed': (collapsed: unknown) => emit('update:collapsed', collapsed),
+          'onUpdate:collapsedLanes': (collapsed: unknown) =>
+            emit('update:collapsedLanes', collapsed),
         },
         {
           default: () => [

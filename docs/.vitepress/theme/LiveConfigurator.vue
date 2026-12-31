@@ -8,7 +8,7 @@ import { Field } from '@shapeon/vue/field'
 import { Select } from '@shapeon/vue/select'
 import { Slider } from '@shapeon/vue/slider'
 import { Switch } from '@shapeon/vue/switch'
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, useTemplateRef } from 'vue'
 import {
   type ConfiguratorSchema,
   type Control,
@@ -25,9 +25,11 @@ import {
   type Value,
 } from './configurator'
 import { FRAMEWORKS, framework, setFramework } from './framework'
+import { useOwnHeadings } from './ownHeadings'
 
 const { schema } = defineProps<{ schema: ConfiguratorSchema }>()
 const values = reactive(defaults(schema))
+useOwnHeadings(useTemplateRef<HTMLElement>('root'))
 
 /** A number of a range on its step: no `0.07000000000000001` in the code. */
 const onStep = (control: Control, value: number) => {
@@ -73,7 +75,7 @@ const itemsOf = (control: Control) =>
 </script>
 
 <template>
-  <div class="configurator vp-raw" role="group" aria-label="Configurator">
+  <div ref="root" class="configurator vp-raw" role="group" aria-label="Configurator">
     <div class="stage">
       <!-- The page's theme: the attributes and tokens on an element around the preview. -->
       <div v-if="!schema.component" class="page" v-bind="page" :style="style">

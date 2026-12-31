@@ -393,16 +393,29 @@ export function dragMeasure(elements: Iterable<[string, Element]>): Map<string, 
 
 /**
  * Slides each element from where it stood before the change to where it stands now (FLIP), in
- * 150 ms. Nothing moves for a user who asked for less motion.
+ * 150 ms. An element inside another one that slides goes along with it, and slides only by the
+ * rest. Nothing moves for a user who asked for less motion.
  */
 export function dragSlide(before: Map<string, DOMRect>, now: Iterable<[string, Element]>): void {
   if (dragLessMotion()) return
+  const moved = new Map<Element, [number, number]>()
   for (const [key, element] of now) {
     const was = before.get(key)
-    if (!was || typeof element.animate !== 'function') continue
+    if (!was) continue
     const box = element.getBoundingClientRect()
-    const dx = was.left - box.left
-    const dy = was.top - box.top
+    moved.set(element, [was.left - box.left, was.top - box.top])
+  }
+  for (const [element, [x, y]] of moved) {
+    let dx = x
+    let dy = y
+    for (let up = element.parentElement; up; up = up.parentElement) {
+      const outer = moved.get(up)
+      if (!outer) continue
+      dx -= outer[0]
+      dy -= outer[1]
+      break
+    }
+    if (typeof element.animate !== 'function') continue
     if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue
     element.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], {
       duration: 150,

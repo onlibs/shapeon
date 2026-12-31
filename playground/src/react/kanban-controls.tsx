@@ -1,4 +1,9 @@
-import { Kanban, type KanbanColumnValue, type KanbanMove } from '@shapeon/react/kanban'
+import {
+  Kanban,
+  type KanbanColumnValue,
+  type KanbanMove,
+  type KanbanPlace,
+} from '@shapeon/react/kanban'
 import { useRef, useState } from 'react'
 
 const stages = [
@@ -14,12 +19,61 @@ const tasks = [
   { value: 'e', label: 'Echo', column: 'done' },
 ]
 
+const people = [
+  { value: 'ann', label: 'Ann' },
+  { value: 'bob', label: 'Bob' },
+]
+const teamTasks = [
+  { value: 'l', label: 'Lima', column: 'todo', lane: 'ann' },
+  { value: 'm', label: 'Mike', column: 'todo', lane: 'ann' },
+  { value: 'n', label: 'November', column: 'doing', lane: 'ann' },
+  { value: 'o', label: 'Oscar', column: 'todo', lane: 'bob' },
+  { value: 'p', label: 'Papa', column: 'done', lane: 'bob' },
+]
+
+/** A place as the state output shows it: `todo:0`, or with a lane `ann/todo:0`. */
+const shortPlace = (place: KanbanPlace) =>
+  `${place.lane === undefined ? '' : `${place.lane}/`}${place.column}:${place.index}`
+
 /** A move as the state output shows it. */
 const shortMove = (move: KanbanMove | null) =>
   move &&
   (move.type === 'card'
-    ? [move.value, `${move.from.column}:${move.from.index}`, `${move.to.column}:${move.to.index}`]
+    ? [move.value, shortPlace(move.from), shortPlace(move.to)]
     : [move.value, move.from, move.to])
+
+/** A board as the state output shows it: each part of a column, `ann/todo:l,m` with a lane. */
+const shortBoard = (board: KanbanColumnValue[]) =>
+  board.map(
+    ({ column, lane, cards }) =>
+      `${lane === undefined ? '' : `${lane}/`}${column}:${cards.join(',')}`,
+  )
+
+/** A board with a lane for each person. */
+function TeamBoard() {
+  const [board, setBoard] = useState<KanbanColumnValue[]>([])
+  const [move, setMove] = useState<KanbanMove | null>(null)
+  const [collapsed, setCollapsed] = useState<string[]>([])
+  return (
+    <>
+      <Kanban
+        label="Team"
+        columns={stages}
+        cards={teamTasks}
+        lanes={people}
+        value={board.length ? board : undefined}
+        onValueChange={(next, details) => {
+          setBoard(next)
+          setMove(details.move)
+        }}
+        onCollapsedLanesChange={setCollapsed}
+      />
+      <output data-testid="team-state">
+        {JSON.stringify({ board: shortBoard(board), move: shortMove(move), collapsed })}
+      </output>
+    </>
+  )
+}
 
 export function Boards() {
   const [board, setBoard] = useState<KanbanColumnValue[]>([])
@@ -59,11 +113,12 @@ export function Boards() {
       />
       <output data-testid="kanban-state">
         {JSON.stringify({
-          board: board.map(({ column, cards }) => `${column}:${cards.join(',')}`),
+          board: shortBoard(board),
           move: shortMove(move),
         })}
       </output>
       <Kanban label="Locked board" columns={stages} cards={tasks} disabled />
+      <TeamBoard />
     </section>
   )
 }

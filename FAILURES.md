@@ -71,6 +71,23 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2026-12-31: the core typecheck failed on `Array.prototype.at` in a Kanban test
+
+- **Where:** `pnpm check`, `packages/core` typecheck, `src/kanban.test.ts`, on feat/kanban-swimlanes after the empty-lanes fix.
+- **Seen:** "TS2550: Property 'at' does not exist on type ... Try changing the 'lib' compiler option to 'es2022' or later."
+- **Status:** Fixed.
+- **Cause:** the packages are typed against `lib: ["ES2019", ...]` (`tsconfig.base.json`), which has no `at`. Vitest runs the tests without a typecheck, so the test passed there and failed only in `tsc`.
+- **Fix:** the test reads the board's only commit as `commits[0]`, as the other Kanban tests do.
+
+### 2026-12-31: vue-webkit, 15 drag, key and date tests failed at the end of a local run
+
+- **Where:** a local run of `kanban`, `sortables`, `parity` and `texts` on every React and Vue project (feat/kanban-swimlanes). All 15 failures were on `vue-webkit`, the last project to run, among them the date picker tests of `texts.spec.ts`, which the branch does not touch. They passed on retry (146 passed). Copies in `.shapeon-failures/2026-12-31-lanes-webkit/`.
+- **Seen:** drags that did not move anything (`data-dragging` never set, the board unchanged), and key tests that ran out of their 30 s.
+- **Status:** Environment (the Mac's display went off), with proof.
+- **Cause:** `pmset -g log` has "Display is turned off" at 21:22:35, and the 15 `error-context.md` files were written between 21:23:13 and 21:24:14, after it. WebKit does not take input while the display is off (see the push pitfalls note).
+- **Proof:** the same four specs on `react-webkit` and `vue-webkit`, under `caffeinate -dimsu` and with `--retries=0`: 46 passed, 0 failed.
+- **Lesson:** a local run that takes more than a minute or two is wrapped in `caffeinate -dimsu`.
+
 ### 2026-12-31: the docs typecheck and lint failed on a broken docs config
 
 - **Where:** the local gate of `docs/new-badge`, before any commit: `pnpm --filter ./docs typecheck` (`TS1005: ',' expected` from `docs/.vitepress/config.ts:83` on) and `biome check`.
