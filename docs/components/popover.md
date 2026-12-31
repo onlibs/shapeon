@@ -1,5 +1,6 @@
 ---
 description: Accessible popover for React and Vue. A panel next to a button. Focus goes in and back, Tab keeps the page order, Escape or an outside click closes it.
+since: 0.6.0
 ---
 
 <script setup>

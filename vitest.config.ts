@@ -34,6 +34,7 @@ export default defineConfig({
       'scripts/*.test.mjs',
       'docs/configurators/*.test.ts',
       'docs/builder/*.test.ts',
+      'docs/.vitepress/*.test.ts',
     ],
     environment: 'jsdom',
   },

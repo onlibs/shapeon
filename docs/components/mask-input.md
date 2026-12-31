@@ -1,5 +1,6 @@
 ---
 description: Text in a fixed shape, such as a phone or a card number. The value and the form get only the typed characters; an unfinished mask stops the form.
+since: 0.2.0
 ---
 
 <script setup>

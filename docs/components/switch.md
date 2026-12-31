@@ -1,5 +1,6 @@
 ---
 description: An on-or-off setting that takes effect at once. Always true or false, sends its value with a form, and screen readers hear it as a switch.
+since: 0.2.0
 ---
 
 # Switch

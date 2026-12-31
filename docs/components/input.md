@@ -1,5 +1,6 @@
 ---
 description: A text input with a value and a change handler that give the text, v-model in Vue, and the field's state inside a Field.
+since: 0.2.0
 ---
 
 # Input

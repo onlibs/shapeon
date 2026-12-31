@@ -1,5 +1,6 @@
 ---
 description: A short message from anywhere in the app, in one line. Waits while hovered or focused, queues past five, and reaches keyboard users with Alt+T.
+since: 0.2.0
 ---
 
 <script setup>

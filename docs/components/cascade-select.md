@@ -1,5 +1,6 @@
 ---
 description: Accessible cascade select for React and Vue. Region, district, mahalla. Levels loaded from a server, search at every level, one level at a time on phones.
+since: 0.8.0
 ---
 
 <script setup>

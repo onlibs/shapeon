@@ -1,5 +1,6 @@
 ---
 description: Accessible time input for React and Vue. 14:30 or 02:30 PM typed in parts, or from a list. The value and the form get 14:30; the text follows the locale.
+since: 0.8.0
 ---
 
 <script setup>

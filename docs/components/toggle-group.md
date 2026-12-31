@@ -1,5 +1,6 @@
 ---
 description: Buttons that stay pressed, one of them or several, such as the alignment of a text or bold and italic. One stop for Tab, the arrow keys between the buttons.
+since: 0.7.0
 ---
 
 <script setup>

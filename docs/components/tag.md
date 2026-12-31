@@ -1,5 +1,6 @@
 ---
 description: A short label next to something, such as a status or a category, in one of six colours. Only a look, drawn by the kit.
+since: 0.2.2
 ---
 
 <script setup>

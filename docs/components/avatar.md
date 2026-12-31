@@ -1,5 +1,6 @@
 ---
 description: A photo, or initials when there is none or it fails. The image is in the server's HTML, and the initials work in any language.
+since: 0.2.0
 ---
 
 # Avatar

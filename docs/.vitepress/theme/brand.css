@@ -61,3 +61,18 @@
     height: 320px;
   }
 }
+/* "Since 0.9.0" under a component's title; "New" beside it there, in the sidebar and the list. */
+.vp-doc .page-since {
+  margin: 8px 0 0;
+  color: var(--vp-c-text-2);
+  font-size: 14px;
+}
+.new-badge.VPBadge {
+  margin-left: 6px;
+  vertical-align: middle;
+  transform: none;
+}
+/* The previous and next page links name the page only. */
+.VPDocFooter .new-badge {
+  display: none;
+}

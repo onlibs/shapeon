@@ -1,5 +1,6 @@
 ---
 description: A window over the page. Keeps focus inside and gives it back, closes on Escape, ignores clicks while it closes, and works from server components.
+since: 0.2.0
 ---
 
 # Dialog

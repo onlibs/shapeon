@@ -1,5 +1,6 @@
 ---
 description: How much of a task is done, or that it is running when nobody knows how much. The length comes from CSS, and screen readers hear a text you write.
+since: 0.2.0
 ---
 
 # Progress

@@ -1,5 +1,6 @@
 ---
 description: A box that groups one thing on the page, with a title, a description and actions. Only a look, drawn by the kit.
+since: 0.2.2
 ---
 
 # Card

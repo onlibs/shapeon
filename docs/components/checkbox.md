@@ -1,5 +1,6 @@
 ---
 description: A yes-or-no choice. Always true or false, with a separate partly-checked state, a label that is part of it, and the value it sends with a form.
+since: 0.2.0
 ---
 
 # Checkbox

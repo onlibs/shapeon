@@ -1,5 +1,6 @@
 ---
 description: What a list, a table or a search shows when it has nothing, with a title from the texts, a few words and an action. Only a look, drawn by the kit.
+since: 0.2.2
 ---
 
 # EmptyState

@@ -1,5 +1,6 @@
 ---
 description: Accessible drawer for React and Vue. A panel from an edge of the screen. Keeps focus inside, gives it back, closes on Escape, an outside click or a swipe.
+since: 0.6.0
 ---
 
 <script setup>

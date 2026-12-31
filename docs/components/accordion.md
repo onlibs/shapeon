@@ -1,5 +1,6 @@
 ---
 description: Accessible accordion for React and Vue. Sections that open under their headings, one at a time or several, with arrow keys between the triggers.
+since: 0.4.0
 ---
 
 <script setup>

@@ -1,12 +1,35 @@
-import { readFileSync } from 'node:fs'
-import { defineConfig } from 'vitepress'
+import { readdirSync, readFileSync } from 'node:fs'
+import { type DefaultTheme, defineConfigWithTheme } from 'vitepress'
 import frameworks from '../frameworks.json'
 import { adapterNames, headOf, isComponentPage, site } from './seo'
+import { isNewLink, isVersion, markSince, newBadge, sinceIn } from './since'
 
 /** The version on npm: every @shapeon package has the same one. */
 const version: string = JSON.parse(
   readFileSync(new URL('../../packages/core/package.json', import.meta.url), 'utf8'),
 ).version
+
+if (!isVersion(version))
+  throw new Error(`[docs] packages/core/package.json: "${version}" is not a version like 0.9.0`)
+
+/** The version each component came in, by its page: `since` in the page's frontmatter. */
+const since = new Map<string, string>()
+const componentPages = new URL('../components/', import.meta.url)
+for (const file of readdirSync(componentPages)) {
+  if (!file.endsWith('.md') || file === 'index.md') continue
+  const value = sinceIn(readFileSync(new URL(file, componentPages), 'utf8'))
+  if (!isVersion(value))
+    throw new Error(
+      `[docs] components/${file}: the frontmatter needs since: <the version it came in, like 0.9.0>, not ${JSON.stringify(value)}`,
+    )
+  since.set(file.slice(0, -3), value)
+}
+
+/** A sidebar item, with "New" beside a new component. */
+const marked = (item: DefaultTheme.SidebarItem): DefaultTheme.SidebarItem =>
+  item.link && isNewLink(since, version, item.link)
+    ? { ...item, text: `${item.text} ${newBadge}` }
+    : item
 
 const keys = frameworks.map((item) => item.key)
 // Keys go into a <script> and CSS selectors as they are.
@@ -33,7 +56,7 @@ const title = 'Shapeon'
 const description =
   'Headless, accessible UI components on one framework-free core. Adapters for React and Vue today.'
 
-export default defineConfig({
+export default defineConfigWithTheme<DefaultTheme.Config & { version: string }>({
   title,
   description,
   lang: 'en-US',
@@ -52,6 +75,8 @@ export default defineConfig({
       pageData.titleTemplate = `:title: headless ${adapterNames} component | Shapeon`
   },
   transformHead: ({ pageData }) => headOf(pageData, { title, description, version }),
+  // "Since" under a component's title, "New" in the list of components.
+  markdown: { config: (md) => markSince(md, since, version) },
   head: [
     ['script', {}, frameworkScript],
     ['style', {}, frameworkStyle],
@@ -92,6 +117,8 @@ export default defineConfig({
       },
     ],
     socialLinks: [{ icon: 'github', link: 'https://github.com/onlibs/shapeon' }],
+    // For the <New> mark of a part of a page.
+    version,
     sidebar: {
       '/': [
         {
@@ -163,7 +190,7 @@ export default defineConfig({
             { text: 'Tag', link: '/components/tag' },
             { text: 'Skeleton', link: '/components/skeleton' },
             { text: 'EmptyState', link: '/components/empty-state' },
-          ],
+          ].map(marked),
         },
         {
           text: 'Project',

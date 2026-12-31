@@ -10,6 +10,7 @@ import KitThemes from './KitThemes.vue'
 import { setKitTheme, storedKitTheme } from './kit'
 import LiveConfigurator from './LiveConfigurator.vue'
 import LiveDemo from './LiveDemo.vue'
+import NewMark from './NewMark.vue'
 import '@shapeon/kit/kit.css'
 import './brand.css'
 import './demo.css'
@@ -37,6 +38,7 @@ export default {
     app.component('Configurator', LiveConfigurator)
     app.component('Fw', FrameworkBlock)
     app.component('KitThemes', KitThemes)
+    app.component('New', NewMark)
     // The place at the end of the home page where its live background ends in the word Shapeon.
     app.component('HeroFinale', () => h('div', { class: 'hero-finale', 'aria-hidden': 'true' }))
     if (typeof window === 'undefined') return

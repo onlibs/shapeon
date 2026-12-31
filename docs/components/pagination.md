@@ -1,5 +1,6 @@
 ---
 description: Pages of a long list. Buttons that stay in place, no ellipsis for a single page, and links for search engines with href.
+since: 0.2.0
 ---
 
 <script setup>
