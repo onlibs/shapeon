@@ -340,7 +340,34 @@ function goRound(
  */
 function ownWay({ implementations, ...rest }: Machine): Machine {
   type Action = NonNullable<NonNullable<typeof implementations>['actions']>[string]
+  type Effect = NonNullable<NonNullable<typeof implementations>['effects']>[string]
   const actions = implementations?.actions ?? {}
+  // The engine adds each delivery of its observer to the slides in view as it last read them.
+  // React gives that value back only after a render, so a second delivery before the render
+  // started from the old one and wrote back a slide that had gone out of view, for good: the
+  // observer says nothing more of a slide that stays out. This observer keeps its own record of
+  // the slides it watches, and each delivery writes the whole of it. Like the engine's, it
+  // watches the slides that are there when the carousel starts.
+  const trackSlideIntersections: Effect = ({ scope, prop, context }) => {
+    const row = scope.getById<HTMLElement>(`carousel:${scope.id}:item-group`)
+    if (!row) return
+    const seen = new Map<number, boolean>()
+    const observer = new (scope.getWin().IntersectionObserver)(
+      (entries) => {
+        // Every slide has its index: the engine's props for it give it. The engine only asks
+        // whether the list has a slide, so its order does not count.
+        for (const { target, isIntersecting } of entries)
+          seen.set(Number((target as HTMLElement).dataset.index), isIntersecting)
+        context.set(
+          'slidesInView',
+          [...seen.keys()].filter((index) => seen.get(index)),
+        )
+      },
+      { root: row, threshold: prop('inViewThreshold') },
+    )
+    for (const slide of row.querySelectorAll('[data-part=item]')) observer.observe(slide)
+    return () => observer.disconnect()
+  }
   // The page each row was last scrolled to: where a change of page comes from.
   const last = new WeakMap<Element, number>()
   const scrollToPage: Action = (params) => {
@@ -426,6 +453,7 @@ function ownWay({ implementations, ...rest }: Machine): Machine {
       }),
     implementations: {
       ...implementations,
+      effects: { ...implementations?.effects, trackSlideIntersections },
       actions: {
         ...actions,
         scrollToPage,

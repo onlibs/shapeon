@@ -75,17 +75,26 @@ test('the keyboard reaches the toasts and comes back', async ({ page }) => {
 })
 
 test('one toast tells how some work goes', async ({ page }) => {
+  // The work ends when the test says so: on a busy computer its 400 ms ran out before the toast
+  // was read as loading.
+  await page.evaluate(() => {
+    ;(window as { holdAnswers?: boolean }).holdAnswers = true
+  })
+  const answer = () => page.evaluate(() => window.dispatchEvent(new Event('playground:answer')))
   await button(page, 'Toast work').click()
   const loading = region(page).getByRole('status')
   await expect(loading).toHaveText(/Working/)
   await expect(loading).toHaveAttribute('data-type', 'loading')
   const id = await loading.getAttribute('id')
+  await answer()
   await expect(loading).toHaveText(/Worked 1 time/)
   await expect(loading).toHaveAttribute('id', id ?? '')
   await expect(loading).toHaveAttribute('data-type', 'success')
   await button(page, 'Toast none').click()
   await expect(loading).toHaveCount(0)
   await button(page, 'Toast work').click()
+  await expect(region(page).getByRole('status')).toHaveAttribute('data-type', 'loading')
+  await answer()
   await expect(region(page).getByRole('alert')).toHaveText(/Broken.*No connection/)
 })
 

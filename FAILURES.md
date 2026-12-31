@@ -71,6 +71,23 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2026-12-31: React, a slide that left the view stayed marked as in view
+
+- **Where:** `parity.spec.ts:228` "React and Vue make the same DOM: carousel round the end", `react-chromium`, shard 1/8 of the CI run of pull request 150. It passed on the retry: marked flaky. Copies, with the trace, in `.shapeon-failures/2026-12-31-ci150/playwright-results-0-1/`.
+- **Seen:** in React's DOM the slide "1 of 5" had `data-inview` as well: three slides in view, with two to a page. In Vue's only "2 of 5" and "3 of 5" had it.
+- **Status:** Fixed (in the core).
+- **Cause:** the engine (Zag carousel 1.49) keeps the slides in view as a list, and changes it at every delivery of its IntersectionObserver: it reads the list, adds or takes out the slides of that delivery, and sets it. Its React adapter gives back a value from a ref that is written only at a render (`@zag-js/react` `bindable.mjs`: `valueRef.current = … value` while rendering; `machine.mjs`: `get(key)` returns `ref.current`). A delivery that came before React had rendered the one before it started from the list as it was before that one. So on the first press, after a delivery had taken the first slide out, the next one, made for another slide, started from a list that still had it, and set it with it. The observer says nothing more of a slide that stays out of view, so the mark stayed to the end. The Vue adapter sets the value at once (`v.value = next`): there it cannot happen.
+- **Proof:** a probe that held every delivery and gave them back to back, in one task: after the three presses React had "0,2,3", "0,2,4" and "0,1,2" in view, the last as in CI; Vue had "2,3", "4" and "1,2".
+- **Fix:** the carousel has its own `trackSlideIntersections`: its observer keeps a record of every slide, and each delivery writes the whole list. A new test in `carousels.spec.ts` holds the deliveries until it lets them go, and then gives each entry on its own, back to back in one task, so no machine is too slow or too fast for it. Without the fix it fails on the three React projects (the first reading is "" for "0,1") and passes on the three Vue ones; with it, 6 of 6. The carousel, toast and parity specs on every project: 177 passed. The new test and the toast test 5 times on `react-webkit`, `vue-webkit`, `react-chromium` and `react-firefox`: 40 of 40.
+
+### 2026-12-31: WebKit in CI, the work of a toast ended before the toast was read as loading
+
+- **Where:** `messages.spec.ts:77` "one toast tells how some work goes", `vue-webkit`, shard 8/8 of the CI run of pull request 150, on both tries. Copies, with the traces, in `.shapeon-failures/2026-12-31-ci150/playwright-results-7-1/`.
+- **Seen:** `toHaveAttribute('data-type', 'loading')` got `success` for 5 s.
+- **Status:** Fixed (in the test).
+- **Cause:** the playground's work ends 400 ms after the click, on a timer, and the test checked the loading state on its own clock. In the trace the click went in between 73921 and 74077 ms, so the work ended between 74321 and 74477. The check of the text "Working" passed at 74203, and the first reading of `data-type` came at 74431: `success`. The retry was the same: the click at 83503 to 83643, the check of `data-type` from 83917 on, and it read `success`.
+- **Fix:** the work is held as `slowAnswers` already are: with `holdAnswers` set, it ends at a `playground:answer` event, and the test sends it after it has read the loading toast. The toast test passed 5 times on each of four projects with the carousel test above (40 of 40), and the messages spec on every project.
+
 ### 2026-12-31: WebKit in CI, a finger that moved at once was taken for a hold
 
 - **Where:** `sortables.spec.ts:116` "sortable list: a finger that moves at once scrolls; one that holds still drags", `vue-webkit`, shard 8/8 of the CI run of pull request 147. It passed on the retry: marked flaky. Copies, with the trace, in `.shapeon-failures/2026-12-31-ci147-touch/`.

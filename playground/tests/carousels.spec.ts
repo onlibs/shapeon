@@ -170,6 +170,59 @@ test.describe('carousel: infinite', () => {
     await expect(region.getByRole('group', { name: '3 of 5' })).toBeVisible()
   })
 
+  test('slides in view stay right when the observer delivers twice before a render', async ({
+    page,
+  }) => {
+    // A busy computer can have two deliveries of the observer before React renders. Here the
+    // carousels' observers hold their entries until the test lets them go, and then each entry
+    // comes on its own, back to back in one task: no render between them, on any machine.
+    await page.addInitScript(() => {
+      const held = new Map<IntersectionObserver, IntersectionObserverEntry[]>()
+      const callbacks = new WeakMap<IntersectionObserver, IntersectionObserverCallback>()
+      ;(window as { deliver?: () => void }).deliver = () => {
+        const all = [...held]
+        held.clear()
+        for (const [observer, entries] of all)
+          for (const entry of entries) callbacks.get(observer)?.([entry], observer)
+      }
+      const Real = window.IntersectionObserver
+      window.IntersectionObserver = class extends Real {
+        constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+          const row =
+            options?.root instanceof Element &&
+            options.root.matches('[data-shapeon~="carousel-item-group"]')
+          super((entries, observer) => {
+            if (!row) return callback(entries, observer)
+            held.set(observer, [...(held.get(observer) ?? []), ...entries])
+          }, options)
+          if (row) callbacks.set(this, callback)
+        }
+        // As a real one: what a disconnected observer had not delivered never comes.
+        override disconnect() {
+          held.delete(this)
+          super.disconnect()
+        }
+      }
+    })
+    await page.reload()
+    const region = carousel(page, 'Infinite')
+    // What has come by now goes; the first entries come a frame after the slides are observed.
+    const inView = async () => {
+      await page.evaluate(() => (window as { deliver?: () => void }).deliver?.())
+      return region
+        .locator('[data-shapeon~="carousel-item"][data-inview]')
+        .evaluateAll((all) => all.map((slide) => slide.getAttribute('data-index')).join(','))
+    }
+    // Before the fix, under React, the list kept only the change of the last entry, so each of
+    // these was wrong.
+    await expect.poll(inView).toBe('0,1')
+    for (const want of ['2,3', '4', '1,2']) {
+      await next(region).click()
+      await settled(region)
+      await expect.poll(inView).toBe(want)
+    }
+  })
+
   test('the arrow keys on the indicators go one at a time, round at the ends', async ({ page }) => {
     const region = carousel(page, 'Infinite')
     // WebKit does not focus a button that is clicked.
