@@ -24,7 +24,8 @@ Shapeon grows in stages. Each stage is a set of components that apps need togeth
 | 0.5 The first app | What an app that used the kit every day asked for: a [Select](/components/select#clearing-the-choice), a [Combobox](/components/combobox#clearing-the-value) and [date pickers](/components/date-picker#clearing-the-value) that clear, [tags](/components/tag#removable) that go, several values in a [Combobox](/components/combobox#several-values), a range of so many days, and typed days that cannot be chosen kept and marked. |
 | 0.6 Panels and steps | [Popover](/components/popover), [Drawer](/components/drawer), [PasswordInput](/components/password-input) and [Steps](/components/steps), for the admin pages and the checkout of the first app. A [skill](/guide/ai#a-skill) for AI assistants. |
 | 0.7 Small controls | [RatingGroup](/components/rating-group), [ToggleGroup](/components/toggle-group) and [Timer](/components/timer): a rating for a shop, buttons that stay pressed, and the countdown before a code is sent again. |
-| On npm | 0.7.0 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core`, `@shapeon/kit` and `@shapeon/mcp` |
+| 0.8 Time, slides and places | [TimeInput](/components/time-input), [Carousel](/components/carousel) and [CascadeSelect](/components/cascade-select): a time typed in its parts, pictures of a shop, and places chosen region by region. A [theme builder](/theme), and a configurator on the pages of components. |
+| On npm | 0.8.0 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core`, `@shapeon/kit` and `@shapeon/mcp` |
 
 ## Next
 
@@ -32,7 +33,6 @@ In this order. Each step comes from a real need of the apps that use Shapeon.
 
 | Step | What |
 |---|---|
-| 0.8 | TimeInput, Carousel and CascadeSelect: a time typed in its parts, pictures of a shop, and places chosen region by region. |
 | Flagship components | Components few libraries give, or give only for a fee, so that 1.0 is strong from its first day. First two shared engines of our own: drag and drop that works with a mouse, a finger and the keyboard, and a time engine (a time axis, repeating rules, time zones). On them: a Calendar with day, week, month and year views and events and notes you drag and resize, a resource timeline for work schedules (people, rooms), and a Kanban board. Then, as apps need them: Gantt, a picker of free time slots, and on the DataTable core an editable DataGrid, a tree grid and a pivot table. |
 | Checks by hand | VoiceOver and NVDA on every component. |
 | Release candidate | The API as it will be in 1.0, used every day in real apps. |
