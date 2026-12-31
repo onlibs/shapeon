@@ -296,3 +296,150 @@ test('kanban lanes: a lane and a column fold their cards away', async ({ page })
   await expect(cell(board, 'To do', 'Bob')).toBeVisible()
   await expect(cell(board, 'Done', 'Bob')).toBeHidden()
 })
+
+const backlog = (page: Page) => section(page).locator('[data-shapeon~="kanban-root"]').nth(3)
+const backlogList = (board: Locator) =>
+  column(board, 'Backlog').locator('[data-shapeon~="kanban-column-content"]')
+/** The distance from one card to the next in a list, and where its cards start. */
+const pitchOf = (list: Locator) =>
+  list.evaluate((element) => {
+    const [first, second] = element.querySelectorAll<HTMLElement>('[data-shapeon~="kanban-card"]')
+    if (!first || !second) throw new Error('fewer than two cards drawn')
+    const top = (card: Element) =>
+      card.getBoundingClientRect().top - element.getBoundingClientRect().top + element.scrollTop
+    return { pitch: top(second) - top(first), start: top(first) }
+  })
+
+test('kanban virtual: a long column draws the cards in view, each where it belongs', async ({
+  page,
+}) => {
+  const board = backlog(page)
+  await board.scrollIntoViewIfNeeded()
+  const list = backlogList(board)
+  const drawn = list.locator('[data-shapeon~="kanban-card"]')
+  await expect(card(board, 't1')).toHaveAttribute('aria-posinset', '1')
+  await expect(card(board, 't1')).toHaveAttribute('aria-setsize', '1000')
+  expect(await drawn.count()).toBeLessThan(60)
+  const { pitch, start } = await pitchOf(list)
+  // The list is as tall as all its cards: the spaces stand for the rest.
+  expect(await list.evaluate((element) => element.scrollHeight)).toBeGreaterThan(pitch * 999)
+  await list.evaluate(
+    (element, top) => {
+      element.scrollTop = top
+    },
+    start + 500 * pitch,
+  )
+  await expect(card(board, 't501')).toBeInViewport()
+  await expect(card(board, 't1')).toHaveCount(0)
+  // Card 501 stands where it would with every card drawn, gaps included.
+  const top = await card(board, 't501').evaluate((element) => {
+    const box = element.parentElement as HTMLElement
+    return element.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop
+  })
+  expect(Math.abs(top - (start + 500 * pitch))).toBeLessThan(1)
+})
+
+test('kanban virtual: the keys take a card to the end of a long column, in view, with the focus', async ({
+  page,
+}) => {
+  const board = backlog(page)
+  await board.scrollIntoViewIfNeeded()
+  const handle = cardHandle(board, 'Task 1')
+  await handle.focus()
+  await handle.press(' ')
+  await handle.press('End')
+  await expect(status(board)).toHaveText('Task 1: Backlog, position 1000 of 1000.')
+  await expect(handle).toBeFocused()
+  await expect(card(board, 't1')).toBeInViewport()
+  await expect(card(board, 't1')).toHaveAttribute('aria-posinset', '1000')
+  await handle.press(' ')
+  await expect(page.getByTestId('backlog-state')).toContainText(
+    '"move":["t1","backlog:0","backlog:999"]',
+  )
+  await expect(handle).toBeFocused()
+})
+
+test('kanban virtual: a mouse drops a card in the middle of a long column, scrolled', async ({
+  page,
+}) => {
+  const board = backlog(page)
+  await board.scrollIntoViewIfNeeded()
+  const list = backlogList(board)
+  const { pitch, start } = await pitchOf(list)
+  await list.evaluate(
+    (element, top) => {
+      element.scrollTop = top
+    },
+    start + 500 * pitch,
+  )
+  await expect(card(board, 't503')).toBeInViewport()
+  // A little above the middle of card 503: the card goes before it, at place 502.
+  const target = await middle(card(board, 't503'))
+  await dragTo(page, card(board, 'n1'), {
+    x: target.x,
+    y: target.box.y + target.box.height * 0.3,
+  })
+  await expect(card(board, 'n1')).toHaveAttribute('aria-posinset', '503')
+  await page.mouse.up()
+  await expect(page.getByTestId('backlog-state')).toContainText(
+    '{"sizes":[1001,0],"move":["n1","next:0","backlog:502"]}',
+  )
+  await expect(card(board, 'n1')).toBeInViewport()
+})
+
+test('kanban virtual: the card with the focus, kept far from the others, leaves every place right', async ({
+  page,
+}) => {
+  const board = backlog(page)
+  await board.scrollIntoViewIfNeeded()
+  const list = backlogList(board)
+  const { pitch, start } = await pitchOf(list)
+  // The focus on the first card: it stays drawn, first in the list, when the list scrolls away.
+  await cardHandle(board, 'Task 1').focus()
+  await list.evaluate(
+    (element, top) => {
+      element.scrollTop = top
+    },
+    start + 500 * pitch,
+  )
+  await expect(card(board, 't501')).toBeInViewport()
+  await expect(card(board, 't1')).toHaveCount(1)
+  const top = await card(board, 't501').evaluate((element) => {
+    const box = element.parentElement as HTMLElement
+    return element.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop
+  })
+  expect(Math.abs(top - (start + 500 * pitch))).toBeLessThan(1)
+  const target = await middle(card(board, 't503'))
+  await dragTo(page, card(board, 'n1'), {
+    x: target.x,
+    y: target.box.y + target.box.height * 0.3,
+  })
+  await page.mouse.up()
+  await expect(page.getByTestId('backlog-state')).toContainText(
+    '{"sizes":[1001,0],"move":["n1","next:0","backlog:502"]}',
+  )
+})
+
+test('kanban virtual: a long column folded and opened again shows the cards where it was', async ({
+  page,
+}) => {
+  const board = backlog(page)
+  await board.scrollIntoViewIfNeeded()
+  const list = backlogList(board)
+  const { pitch, start } = await pitchOf(list)
+  await list.evaluate(
+    (element, top) => {
+      element.scrollTop = top
+    },
+    start + 500 * pitch,
+  )
+  await expect(card(board, 't501')).toBeInViewport()
+  const toggle = board.getByRole('button', { name: 'Cards in Backlog', exact: true })
+  await toggle.click()
+  await expect(list).toBeHidden()
+  await toggle.click()
+  await expect(list).toBeVisible()
+  // The browser gives the list back its scroll, and the board draws the cards there, not a space.
+  await expect(card(board, 't501')).toBeInViewport()
+  expect(await list.evaluate((element) => element.scrollTop)).toBeGreaterThan(pitch * 400)
+})

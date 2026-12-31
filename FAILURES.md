@@ -71,6 +71,69 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2026-12-31: review: in Vue a card with the focus was dropped when its list scrolled away
+
+- **Where:** found by the independent review of feat/kanban-virtual, proven by a test.
+- **Status:** Fixed.
+- **Cause:** the Vue `KanbanCards` read `keep` from a cached `computed` of `cardList`. The card with the focus changes with no change of the board, so the cached value stayed as it was before the focus came; once the list scrolled, the card was no longer drawn and the focus fell to the page. React reads it on each render.
+- **Proof:** with the old line back, the e2e test "the card with the focus, kept far from the others" found no card 1 on `vue-chromium` (count 0).
+- **Fix:** the getter given to `useVirtualList` reads `cardList(...).keep` each time.
+
+### 2026-12-31: review: a card whose value read like a space's key shared its key
+
+- **Where:** found by the independent review of feat/kanban-virtual, proven by a test.
+- **Status:** Fixed.
+- **Cause:** cards were keyed by their value and spaces by `space-<at>`, in the same list. A card with the value `space-23` next to the space at 23 gave two children one key.
+- **Proof:** with the old keys back, the React test of a virtual board with such values logged "Encountered two children with the same key, `space-23`".
+- **Fix:** keys `card:<value>` and `space:<at>` in React and Vue.
+
+### 2026-12-31: lint failed on a test renamed by a script
+
+- **Where:** `pnpm check`, `biome check`, `playground/tests/kanban.spec.ts`, on feat/kanban-virtual.
+- **Status:** Fixed.
+- **Cause:** a Python replacement made a test's name longer after the file was formatted, and the line went past the width the formatter allows.
+- **Fix:** `biome check --write` on the file. A scripted edit is formatted again before the gate.
+
+### 2026-12-31: the new test of a folded long column found the list shown, then no first card
+
+- **Where:** the new `kanban.spec.ts` "kanban virtual: a long column folded and opened again", `react-chromium`, `vue-chromium`, `react-firefox`, `vue-firefox`, two runs on feat/kanban-virtual. Copies in `.shapeon-failures/2026-12-31-kanban-virtual-4/` and `-5/`.
+- **Seen:** first `toBeHidden` got a visible list; with that fixed, card 1 was not found once the list was opened again.
+- **Status:** Fixed (both in the test setup, not in the board).
+- **Cause:** (1) the playground's styles give a column's list `display: flex` and, unlike the kit, no `[hidden]` rule for it, so `hidden` did not hide it (an author `display` beats the browser's `[hidden]`). (2) The test expected the list to open at its top. A probe showed what browsers do: while hidden, the list reads `scrollTop` 0 and the board, told by its ResizeObserver, draws the first cards; shown again, the browser gives back `scrollTop` 20000 and the board draws cards 495 and on. The list opens where it was, with its cards, not blank.
+- **Fix:** the playground hides a hidden column list as it does a lane's; the test expects the cards where the list was, and a scroll kept.
+
+### 2026-12-31: review: a card kept out of its place threw off the pitch of a virtual list
+
+- **Where:** found by the independent review of feat/kanban-virtual, proven by tests.
+- **Status:** Fixed.
+- **Cause:** with the focus on a card far from the cards in view, that card is drawn first, before a space. The pitch was taken from the first two drawn cards, here not one after the other, so it fell back to the height of one card, without the gap; in `cardSlots` the same with `start + 1`. Every card not drawn was then placed 4 px per card off.
+- **Proof:** with the old code back, the new e2e test "the card with the focus, kept far from the others" dropped the card at place 541, not 502; the new unit test of `optionPitch` gets 36, not 44.
+- **Fix:** both look for two drawn cards one after the other among all drawn.
+
+### 2026-12-31: 84 WebKit tests failed in a local run while the screen was locked
+
+- **Where:** a local run of `kanban`, `sortables`, `parity`, `quality`, `kit`, `select`, `picks`, `searches` and `tables` on every React and Vue project, under `caffeinate -dimsu`, 22:14 to 22:26 (feat/kanban-virtual). All 84 failures were on `react-webkit` and `vue-webkit`, in specs the branch does not touch too (searches, select, tables); every Chromium and Firefox test passed (279). Copies in `.shapeon-failures/2026-12-31-kanban-virtual-3/`.
+- **Seen:** clicks and drags that changed nothing, as in the earlier entries on a sleeping display.
+- **Status:** Environment (the screen was locked), with proof.
+- **Cause:** `pmset -g log` has "Display is turned off" at 21:58:35 and no "on" after it; `ioreg` gave `IOConsoleLocked = Yes` and an idle time of 30 minutes. `caffeinate` keeps a display awake but does not wake a locked screen (`caffeinate -u` left it off). WebKit takes no input then.
+- **Next:** WebKit is checked by CI on this branch; locally once the screen is unlocked.
+
+### 2026-12-31: the keys took a card to the end of a long column, and it stayed out of view
+
+- **Where:** the new `kanban.spec.ts` "kanban virtual: the keys take a card to the end of a long column", `react-chromium` and `vue-chromium`, on feat/kanban-virtual. Copies in `.shapeon-failures/2026-12-31-kanban-virtual-2/`.
+- **Seen:** `toBeInViewport` got ratio 0. A probe showed the card drawn last in the list, at 39960 px, with the focus, and the list still at `scrollTop` 0.
+- **Status:** Fixed.
+- **Cause:** after a move, `settle` first started the slide (`dragSlide`, a Web Animation that shows each element where it stood before), then called `scrollIntoView` on the moved card. An animated transform counts for `scrollIntoView`, so it saw the card at the top, where it had been, and did not scroll. The probe logged `scrollIntoView` on the card with `scrollTop` 0 before and after. Present since the Kanban base PR for any column that scrolls; the virtual test was the first to move a card past the edge of one.
+- **Fix:** `dragSlide` takes a step that runs once the elements are measured and before they slide. `settle` keeps the focus and scrolls in that step. A unit test checks the order: measure, then the step, then slide; and that the step runs with less motion too.
+
+### 2026-12-31: the virtual Kanban tests found no card past the first ones after a scroll
+
+- **Where:** the three new `kanban.spec.ts` "kanban virtual" tests, `react-chromium` and `vue-chromium`, in their first run. Copies in `.shapeon-failures/2026-12-31-kanban-virtual-1/`.
+- **Seen:** after `scrollTop` was set on the long column, card 501 was not found.
+- **Status:** Fixed.
+- **Cause:** the playground's own styles gave a column's list no height limit and no `overflow`, so the list did not scroll: the page did, and setting `scrollTop` did nothing. A virtual list draws what is in view of the list itself; the kit's list has `max-block-size` and `overflow-y: auto`, a list without the kit did not.
+- **Fix:** as DataTable's viewport does (design rule 94), the board gives a virtual list `max-block-size: var(--shapeon-kanban-height, 32rem)` and `overflow-y: auto` inline, so it scrolls on its own with or without the kit. The playground has no rule of its own for it.
+
 ### 2026-12-31: the core typecheck failed on `Array.prototype.at` in a Kanban test
 
 - **Where:** `pnpm check`, `packages/core` typecheck, `src/kanban.test.ts`, on feat/kanban-swimlanes after the empty-lanes fix.

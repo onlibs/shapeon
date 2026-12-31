@@ -28,6 +28,7 @@ import {
   type KanbanPlace,
   type KanbanRuntime,
   kanbanBoard,
+  kanbanCardItems,
   kanbanLanes,
   kanbanOptionKeys,
   kanbanRuntime,
@@ -54,6 +55,7 @@ import { madeIn, type OptionsOrApi, useGiven } from './internal/given'
 import { isShown } from './internal/input'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 import { useTexts } from './internal/texts'
+import { useVirtualList } from './internal/virtual-list'
 
 export type {
   ItemValue,
@@ -177,6 +179,8 @@ const KanbanCardContext = /* @__PURE__ */ createContext<KanbanCardData | null>(n
 const KanbanLaneContext = /* @__PURE__ */ createContext<KanbanLaneData | null>(null)
 /** The column of a lane's part of it. */
 const KanbanCellContext = /* @__PURE__ */ createContext<KanbanColumnData | null>(null)
+/** The content of a card that the simple form was given. */
+const KanbanRenderContext = /* @__PURE__ */ createContext<RenderCard>(undefined)
 
 function useKanbanContext(part: string): UseKanbanReturn {
   const context = useContext(KanbanContext)
@@ -261,13 +265,52 @@ export const KanbanLabel: PartComponent<'div'> = /* @__PURE__ */ definePart<'div
 type RenderCard = ((card: KanbanCardData) => ReactNode) | undefined
 
 /** Cards as the simple form draws them: each with its handle, then its content. */
-const defaultCards = (cards: KanbanCardData[], renderCard: RenderCard) =>
-  cards.map((card) => (
-    <KanbanCard key={String(card.value)} card={card}>
+/** What the parts that hold cards take: the content of a card, after its handle. */
+export interface KanbanCardsOptions {
+  /** Content of a card, after its handle, when the part draws its cards. Default: its text. */
+  renderCard?: ((card: KanbanCardData) => ReactNode) | undefined
+}
+
+/**
+ * The cards of a column, or of a lane's part of it: all of them, or with `virtual` those in view
+ * and space for the rest.
+ */
+function KanbanCards({
+  part,
+  column,
+  lane,
+  renderCard,
+}: KanbanCardsOptions & { part: string; column: KanbanColumnData; lane?: KanbanLaneData }) {
+  const api = useKanbanContext(part)
+  const given = useContext(KanbanRenderContext)
+  const render = renderCard ?? given
+  const { id, cards, keep } = api.cardList({ column, lane })
+  const drawn = useVirtualList(api.virtual, true, id, cards.length, keep, kanbanCardItems)
+  // The keys of cards stay apart from those of the spaces, whatever the value of a card.
+  const one = (card: KanbanCardData) => (
+    <KanbanCard key={`card:${String(card.value)}`} card={card}>
       <KanbanCardHandle />
-      {renderCard ? renderCard(card) : card.label}
+      {render ? render(card) : card.label}
     </KanbanCard>
-  ))
+  )
+  if (!drawn) return <>{cards.map(one)}</>
+  return (
+    <>
+      {drawn.map((entry) =>
+        'index' in entry ? (
+          one(cards[entry.index] as KanbanCardData)
+        ) : (
+          <li
+            key={`space:${entry.at}`}
+            aria-hidden="true"
+            data-shapeon="kanban-space"
+            style={{ height: `${entry.space}px`, flexShrink: 0 }}
+          />
+        ),
+      )}
+    </>
+  )
+}
 
 /** The header of a column as the simple form draws it. */
 const defaultHeader = (column: KanbanColumnData) => (
@@ -283,13 +326,13 @@ const defaultHeader = (column: KanbanColumnData) => (
  * The board as the simple form draws it: each column with its header and its cards; with lanes,
  * the columns' headers in a row, then each lane with its part of every column.
  */
-function DefaultBoard({ renderCard }: { renderCard?: RenderCard }) {
+function DefaultBoard() {
   const api = useKanbanContext('KanbanContent')
   if (!api.lanes.length)
-    return api.columns.map(({ column, cards }) => (
+    return api.columns.map(({ column }) => (
       <KanbanColumn key={String(column.value)} column={column}>
         {defaultHeader(column)}
-        <KanbanColumnContent>{defaultCards(cards, renderCard)}</KanbanColumnContent>
+        <KanbanColumnContent />
       </KanbanColumn>
     ))
   return (
@@ -309,9 +352,9 @@ function DefaultBoard({ renderCard }: { renderCard?: RenderCard }) {
             <KanbanLaneCount />
           </KanbanLaneHeader>
           <KanbanLaneContent>
-            {columns.map(({ column, cards }) => (
+            {columns.map(({ column }) => (
               <KanbanCell key={String(column.value)} column={column}>
-                <KanbanCellContent>{defaultCards(cards, renderCard)}</KanbanCellContent>
+                <KanbanCellContent />
               </KanbanCell>
             ))}
           </KanbanLaneContent>
@@ -428,17 +471,25 @@ export const KanbanColumnToggle: PartComponent<'button'> = /* @__PURE__ */ defin
   },
 )
 
-export type KanbanColumnContentProps = PartProps<'ul'>
+export type KanbanColumnContentProps = PartProps<'ul', KanbanCardsOptions>
 
-/** The cards of a column: a `<ul>`, hidden while the column is collapsed. */
-export const KanbanColumnContent: PartComponent<'ul'> = /* @__PURE__ */ definePart<'ul'>(
-  'KanbanColumnContent',
-  (props, ref) => {
+/**
+ * The cards of a column: a `<ul>`, hidden while the column is collapsed. Without children it draws
+ * them, each with its handle: with `virtual`, only those in view.
+ */
+export const KanbanColumnContent: PartComponent<'ul', KanbanCardsOptions> =
+  /* @__PURE__ */ definePart<'ul', KanbanCardsOptions>('KanbanColumnContent', (props, ref) => {
+    const { renderCard, ...rest } = props as KanbanCardsOptions & Record<string, unknown>
     const api = useKanbanContext('KanbanColumnContent')
     const column = useColumn('KanbanColumnContent')
-    return renderPart('ul', props, { ...api.getColumnContentProps({ column }) }, ref)
-  },
-)
+    return renderPart(
+      'ul',
+      rest,
+      { ...api.getColumnContentProps({ column }) },
+      ref,
+      <KanbanCards part="KanbanColumnContent" column={column} renderCard={renderCard} />,
+    )
+  })
 
 export type KanbanLaneProps = PartProps<'div', LanePartProps>
 
@@ -539,19 +590,27 @@ export const KanbanCell: PartComponent<'div', ColumnPartProps> = /* @__PURE__ */
   )
 })
 
-export type KanbanCellContentProps = PartProps<'ul'>
+export type KanbanCellContentProps = PartProps<'ul', KanbanCardsOptions>
 
-/** The cards of a lane's part of a column: a `<ul>`, hidden while the column is collapsed. */
-export const KanbanCellContent: PartComponent<'ul'> = /* @__PURE__ */ definePart<'ul'>(
-  'KanbanCellContent',
-  (props, ref) => {
+/**
+ * The cards of a lane's part of a column: a `<ul>`, hidden while the column is collapsed. Without
+ * children it draws them, each with its handle: with `virtual`, only those in view.
+ */
+export const KanbanCellContent: PartComponent<'ul', KanbanCardsOptions> =
+  /* @__PURE__ */ definePart<'ul', KanbanCardsOptions>('KanbanCellContent', (props, ref) => {
+    const { renderCard, ...rest } = props as KanbanCardsOptions & Record<string, unknown>
     const api = useKanbanContext('KanbanCellContent')
     const lane = useLane('KanbanCellContent')
     const column = useContext(KanbanCellContext)
     if (!column) throw missingRoot('KanbanCellContent', 'KanbanCell')
-    return renderPart('ul', props, { ...api.getCellContentProps({ lane, column }) }, ref)
-  },
-)
+    return renderPart(
+      'ul',
+      rest,
+      { ...api.getCellContentProps({ lane, column }) },
+      ref,
+      <KanbanCards part="KanbanCellContent" column={column} lane={lane} renderCard={renderCard} />,
+    )
+  })
 
 export type KanbanCardProps = PartProps<'li', CardPartProps>
 
@@ -609,9 +668,9 @@ export function Kanban<
   return (
     <KanbanRoot {...(root as KanbanRootProps<Column, Card, Lane>)}>
       {isShown(label) && <KanbanLabel>{label}</KanbanLabel>}
-      <KanbanContent>
-        <DefaultBoard renderCard={renderCard as RenderCard} />
-      </KanbanContent>
+      <KanbanRenderContext.Provider value={renderCard as RenderCard}>
+        <KanbanContent />
+      </KanbanRenderContext.Provider>
     </KanbanRoot>
   )
 }

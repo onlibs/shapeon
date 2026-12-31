@@ -1037,7 +1037,7 @@ function dragScrollEdge(box: Element, point: DragPoint, axis: DragAxis): boolean
 function dragSlide(before: Map<string, DOMRect>, now: Iterable<[
     string,
     Element
-]>): void;
+]>, between?: () => void): void;
 
 interface DragSlot {
     start: number;
@@ -1284,6 +1284,7 @@ interface KanbanApi<Column extends KanbanColumnData = KanbanColumnData, Card ext
     dragging: KanbanDragging<Column, Card> | null;
     collapsed: Column["value"][];
     collapsedLanes: Lane["value"][];
+    virtual: VirtualListOptions | undefined;
     instructions: string;
     announcement: string;
     isCollapsed(column: Column): boolean;
@@ -1295,6 +1296,7 @@ interface KanbanApi<Column extends KanbanColumnData = KanbanColumnData, Card ext
     setCollapsed(column: Column, collapsed: boolean): void;
     setLaneCollapsed(lane: Lane, collapsed: boolean): void;
     settle(): void;
+    cardList(props: KanbanCardListProps<Column, Lane>): KanbanCardList<Card>;
     getRootProps(): Props;
     getLabelProps(): Props;
     getContentProps(): Props;
@@ -1326,6 +1328,19 @@ function kanbanBoard<Column extends KanbanColumnData, Card extends KanbanCardDat
 interface KanbanCardData<Value extends ItemValue = ItemValue> extends ItemData<Value> {
     column: ItemValue;
     lane?: ItemValue | undefined;
+}
+
+const kanbanCardItems = ":scope > [data-shapeon~=\"kanban-card\"][aria-posinset]"
+
+interface KanbanCardList<Card extends KanbanCardData = KanbanCardData> {
+    id: string;
+    cards: Card[];
+    keep: number | undefined;
+}
+
+interface KanbanCardListProps<Column extends KanbanColumnData = KanbanColumnData, Lane extends KanbanLaneData = KanbanLaneData> {
+    column: Column;
+    lane?: Lane | undefined;
 }
 
 interface KanbanCardMove<Card extends KanbanCardData = KanbanCardData> {
@@ -1429,6 +1444,7 @@ interface KanbanOptions<Column extends KanbanColumnData = KanbanColumnData, Card
     defaultCollapsed?: Column["value"][] | undefined;
     collapsedLanes?: Lane["value"][] | undefined;
     defaultCollapsedLanes?: Lane["value"][] | undefined;
+    virtual?: VirtualListOption;
 }
 
 interface KanbanPlace {
@@ -1500,6 +1516,7 @@ interface ListBox {
     offset: number;
     viewport: number;
     size: number | undefined;
+    gap?: number | undefined;
 }
 
 const liveRole: (type: string | undefined) => "alert" | "status"
@@ -1550,7 +1567,7 @@ function maskValue(mask: Mask, value: unknown): string;
 
 function matchRows<Row>(rows: readonly Row[], columns: readonly DataTableColumn<Row>[], query: Pick<DataTableQuery, "sort" | "search" | "filters">, locale?: string, index?: readonly string[]): Row[];
 
-function measureList(list: HTMLElement): ListBox;
+function measureList(list: HTMLElement, items?: string): ListBox;
 
 interface MenuApi<Props = Attrs> {
     open: boolean;
@@ -1797,7 +1814,7 @@ function numberWordsFor(texts: Pick<Texts, "locale" | "number">, locale: string 
 
 function openTab<Item extends ItemData>(items: readonly Item[], value: ItemValue | null | undefined): ItemValue | null;
 
-function optionPitch(list: Element): number | undefined;
+function optionPitch(list: Element, items?: string): number | undefined;
 
 function pageItems(page: number, count: number, siblings: number, boundaries: number): PaginationItem[];
 
@@ -2972,7 +2989,7 @@ type VirtualItem = {
 
 const virtualItemHeight = 36
 
-function virtualItems(indexes: readonly number[], count: number, size: number): VirtualItem[];
+function virtualItems(indexes: readonly number[], count: number, size: number, gap?: number): VirtualItem[];
 
 function virtualListItems(settings: VirtualListOptions, count: number, box: ListBox, keep: number | undefined): VirtualItem[];
 

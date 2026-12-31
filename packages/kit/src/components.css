@@ -2019,6 +2019,16 @@
     padding: calc(var(--shapeon-space) * 2);
     list-style: none;
   }
+  /* Drawn in part, a list's cards are one height: one line of text. */
+  :where(
+      [data-shapeon~="kanban-column-content"][data-virtual],
+      [data-shapeon~="kanban-cell-content"][data-virtual]
+    )
+    > :where([data-shapeon~="kanban-card"]) {
+    overflow: hidden;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
   :where([data-shapeon~="kanban-cell-content"][hidden]) {
     display: none;
   }

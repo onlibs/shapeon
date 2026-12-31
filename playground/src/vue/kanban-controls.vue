@@ -32,6 +32,20 @@ const teamTasks = [
   { value: 'p', label: 'Papa', column: 'done', lane: 'bob' },
 ]
 
+// A long column, drawn in part.
+const backlogColumns = [
+  { value: 'backlog', label: 'Backlog' },
+  { value: 'next', label: 'Next' },
+]
+const backlogTasks = [
+  ...Array.from({ length: 1000 }, (_, at) => ({
+    value: `t${at + 1}`,
+    label: `Task ${at + 1}`,
+    column: 'backlog',
+  })),
+  { value: 'n1', label: 'Next one', column: 'next' },
+]
+
 /** A place as the state output shows it: `todo:0`, or with a lane `ann/todo:0`. */
 const shortPlace = (place: KanbanPlace) =>
   `${place.lane === undefined ? '' : `${place.lane}/`}${place.column}:${place.index}`
@@ -72,6 +86,13 @@ const teamChanged = (next: KanbanColumnValue[], details: { move: KanbanMove | nu
   team.value = next
   teamMove.value = details.move
 }
+
+const backlogSizes = ref<number[]>([])
+const backlogMove = ref<KanbanMove | null>(null)
+const backlogChanged = (next: KanbanColumnValue[], details: { move: KanbanMove | null }) => {
+  backlogSizes.value = next.map((part) => part.cards.length)
+  backlogMove.value = details.move
+}
 </script>
 
 <template>
@@ -105,6 +126,16 @@ const teamChanged = (next: KanbanColumnValue[], details: { move: KanbanMove | nu
     />
     <output data-testid="team-state">{{
       JSON.stringify({ board: shortBoard(team), move: shortMove(teamMove), collapsed })
+    }}</output>
+    <Kanban
+      label="Backlog board"
+      :columns="backlogColumns"
+      :cards="backlogTasks"
+      virtual
+      @update:model-value="backlogChanged"
+    />
+    <output data-testid="backlog-state">{{
+      JSON.stringify({ sizes: backlogSizes, move: shortMove(backlogMove) })
     }}</output>
   </section>
 </template>

@@ -1488,6 +1488,7 @@ interface KanbanApi<Column extends KanbanColumnData = KanbanColumnData, Card ext
     dragging: KanbanDragging<Column, Card> | null;
     collapsed: Column["value"][];
     collapsedLanes: Lane["value"][];
+    virtual: VirtualListOptions | undefined;
     instructions: string;
     announcement: string;
     isCollapsed(column: Column): boolean;
@@ -1499,6 +1500,7 @@ interface KanbanApi<Column extends KanbanColumnData = KanbanColumnData, Card ext
     setCollapsed(column: Column, collapsed: boolean): void;
     setLaneCollapsed(lane: Lane, collapsed: boolean): void;
     settle(): void;
+    cardList(props: KanbanCardListProps<Column, Lane>): KanbanCardList<Card>;
     getRootProps(): Props;
     getLabelProps(): Props;
     getContentProps(): Props;
@@ -1546,11 +1548,15 @@ interface KanbanCardMove<Card extends KanbanCardData = KanbanCardData> {
 
 type KanbanCardProps = PartProps<"li", KanbanCardProps>;
 
+interface KanbanCardsOptions {
+    renderCard?: ((card: KanbanCardData) => ReactNode) | undefined;
+}
+
 const KanbanCell: PartComponent<"div", KanbanColumnProps>
 
-const KanbanCellContent: PartComponent<"ul">
+const KanbanCellContent: PartComponent<"ul", KanbanCardsOptions>
 
-type KanbanCellContentProps = PartProps<"ul">;
+type KanbanCellContentProps = PartProps<"ul", KanbanCardsOptions>;
 
 type KanbanCellProps = PartProps<"div", KanbanColumnProps>;
 
@@ -1562,9 +1568,9 @@ interface KanbanChange<Column extends KanbanColumnData = KanbanColumnData, Card 
 
 const KanbanColumn: PartComponent<"section", KanbanColumnProps>
 
-const KanbanColumnContent: PartComponent<"ul">
+const KanbanColumnContent: PartComponent<"ul", KanbanCardsOptions>
 
-type KanbanColumnContentProps = PartProps<"ul">;
+type KanbanColumnContentProps = PartProps<"ul", KanbanCardsOptions>;
 
 const KanbanColumnCount: PartComponent<"span">
 
@@ -1670,6 +1676,7 @@ interface KanbanOptions<Column extends KanbanColumnData = KanbanColumnData, Card
     defaultCollapsed?: Column["value"][] | undefined;
     collapsedLanes?: Lane["value"][] | undefined;
     defaultCollapsedLanes?: Lane["value"][] | undefined;
+    virtual?: VirtualListOption;
 }
 
 interface KanbanPlace {

@@ -883,6 +883,7 @@ fieldset {
   padding: 6px;
   list-style: none;
 }
+[data-shapeon~="kanban-column-content"][hidden],
 [data-shapeon~="kanban-lane-content"][hidden],
 [data-shapeon~="kanban-cell-content"][hidden] {
   display: none;

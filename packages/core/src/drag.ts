@@ -394,10 +394,19 @@ export function dragMeasure(elements: Iterable<[string, Element]>): Map<string, 
 /**
  * Slides each element from where it stood before the change to where it stands now (FLIP), in
  * 150 ms. An element inside another one that slides goes along with it, and slides only by the
- * rest. Nothing moves for a user who asked for less motion.
+ * rest. Nothing moves for a user who asked for less motion. `between` runs once the elements are
+ * measured and before they slide: a slide shows an element where it was, so whatever scrolls to
+ * one, scrolls there; the slide, from the element's own place, is not changed by it.
  */
-export function dragSlide(before: Map<string, DOMRect>, now: Iterable<[string, Element]>): void {
-  if (dragLessMotion()) return
+export function dragSlide(
+  before: Map<string, DOMRect>,
+  now: Iterable<[string, Element]>,
+  between?: () => void,
+): void {
+  if (dragLessMotion()) {
+    between?.()
+    return
+  }
   const moved = new Map<Element, [number, number]>()
   for (const [key, element] of now) {
     const was = before.get(key)
@@ -405,6 +414,7 @@ export function dragSlide(before: Map<string, DOMRect>, now: Iterable<[string, E
     const box = element.getBoundingClientRect()
     moved.set(element, [was.left - box.left, was.top - box.top])
   }
+  between?.()
   for (const [element, [x, y]] of moved) {
     let dx = x
     let dy = y

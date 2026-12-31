@@ -255,4 +255,34 @@ describe('dragSlide', () => {
     expect(moved.slides).toEqual(['translate(-10px, 0px)'])
     expect(still.slides).toEqual([])
   })
+
+  it('runs `between` once the elements are measured, before they slide', () => {
+    const card = placed(300)
+    const order: string[] = []
+    const measure = card.element.getBoundingClientRect
+    card.element.getBoundingClientRect = () => {
+      order.push('measure')
+      return measure()
+    }
+    const animate = card.element.animate
+    card.element.animate = ((...args: Parameters<Element['animate']>) => {
+      order.push('slide')
+      return animate.apply(card.element, args)
+    }) as Element['animate']
+    dragSlide(new Map([['card', new DOMRect(100, 0, 10, 10)]]), [['card', card.element]], () =>
+      order.push('between'),
+    )
+    expect(order).toEqual(['measure', 'between', 'slide'])
+    expect(card.slides).toEqual(['translate(-200px, 0px)'])
+  })
+
+  it('still runs `between` when nothing slides, for less motion', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+    const between = vi.fn()
+    const card = placed(300)
+    dragSlide(new Map([['card', new DOMRect(100, 0, 10, 10)]]), [['card', card.element]], between)
+    expect(between).toHaveBeenCalledOnce()
+    expect(card.slides).toEqual([])
+    vi.unstubAllGlobals()
+  })
 })

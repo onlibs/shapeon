@@ -71,21 +71,27 @@ export function virtualIndexes(options: VirtualOptions): number[] {
   return indexes
 }
 
-/** The rows to draw and the empty space between them, so that the whole scrolls as one. */
+/**
+ * The rows to draw and the empty space between them, so that the whole scrolls as one. In a list
+ * with a `gap` between its rows, a space gets the gap too: it is that much shorter.
+ */
 export function virtualItems(
   indexes: readonly number[],
   count: number,
   size: number,
+  gap: number = 0,
 ): VirtualItem[] {
   const pitch = Math.max(1, Number.isFinite(size) ? size : 1)
+  const less = Number.isFinite(gap) && gap > 0 ? gap : 0
+  const space = (rows: number) => Math.max(0, rows * pitch - less)
   const items: VirtualItem[] = []
   let next = 0
   for (const index of indexes) {
-    if (index > next) items.push({ space: (index - next) * pitch, at: next })
+    if (index > next) items.push({ space: space(index - next), at: next })
     items.push({ index })
     next = index + 1
   }
-  if (count > next) items.push({ space: (count - next) * pitch, at: next })
+  if (count > next) items.push({ space: space(count - next), at: next })
   return items
 }
 
@@ -109,19 +115,28 @@ export function virtualListOf(option: VirtualListOption): VirtualListOptions | u
 /** The height of an item before one is measured. */
 export const virtualItemHeight = 36
 
+/** The items of a list of choices, by their place. */
+const optionItems = '[role="option"][aria-posinset]'
+
 /**
  * The height of an option in a list, from the first two drawn one after the other (by
  * `aria-posinset`), else the height of the first. Read from the layout, not from the screen: a
- * list that opens with a scale animation is not smaller for it.
+ * list that opens with a scale animation is not smaller for it. `items` finds the items of another
+ * kind of list, which also carry `aria-posinset`. An item kept out of its place (the one with the
+ * focus) may come first, away from the others: the two are looked for among all drawn.
  */
-export function optionPitch(list: Element): number | undefined {
-  const options = list.querySelectorAll<HTMLElement>('[role="option"][aria-posinset]')
-  const [first, second] = [options[0], options[1]]
+export function optionPitch(list: Element, items: string = optionItems): number | undefined {
+  const options = [...list.querySelectorAll<HTMLElement>(items)]
+  const first = options[0]
   if (!first) return undefined
-  const next = Number(first.getAttribute('aria-posinset')) + 1
+  const place = (option: HTMLElement) => Number(option.getAttribute('aria-posinset'))
+  const at = options.findIndex(
+    (option, index) => index > 0 && place(option) === place(options[index - 1] as HTMLElement) + 1,
+  )
+  const before = options[at - 1]
   const pitch =
-    second && Number(second.getAttribute('aria-posinset')) === next
-      ? second.offsetTop - first.offsetTop
+    at > 0 && before
+      ? (options[at] as HTMLElement).offsetTop - before.offsetTop
       : first.offsetHeight
   // Less than a few pixels is no item that someone can click: not laid out yet.
   return pitch >= 4 ? pitch : undefined
@@ -133,20 +148,26 @@ export interface ListBox {
   viewport: number
   /** The measured height of an item, if one is drawn. */
   size: number | undefined
+  /** The `gap` between the items of a flex or grid list, which a space gets too. */
+  gap?: number | undefined
 }
 
 /**
  * Reads a list. A list is never taller than the window: before its `max-height` applies (in the
  * first frame of a popup, in some browsers) it is as tall as all its items, and would draw them.
  */
-export function measureList(list: HTMLElement): ListBox {
+export function measureList(list: HTMLElement, items?: string): ListBox {
   const window = list.ownerDocument.defaultView
   const tallest = window && window.innerHeight > 0 ? window.innerHeight : Number.POSITIVE_INFINITY
-  return {
+  const box: ListBox = {
     offset: list.scrollTop,
     viewport: Math.min(list.clientHeight, tallest),
-    size: optionPitch(list),
+    size: optionPitch(list, items),
   }
+  const style = window?.getComputedStyle(list)
+  const gap = style && /flex|grid/.test(style.display) ? Number.parseFloat(style.rowGap) : 0
+  if (gap > 0) box.gap = gap
+  return box
 }
 
 /** Scrolls a list as little as it takes for the item at `index` to be in view, for the keyboard. */
@@ -180,5 +201,5 @@ export function virtualListItems(
     overscan: settings.overscan,
     keep,
   })
-  return virtualItems(indexes, count, size)
+  return virtualItems(indexes, count, size, box.gap)
 }

@@ -92,13 +92,13 @@
   {
     "name": "react/select",
     "path": "packages/react/dist/select.js",
-    "limit": "32.75 kB",
+    "limit": "32.89 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "react/multi-select",
     "path": "packages/react/dist/multi-select.js",
-    "limit": "32.72 kB",
+    "limit": "32.80 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -122,7 +122,7 @@
   {
     "name": "react/data-table",
     "path": "packages/react/dist/data-table.js",
-    "limit": "9.33 kB",
+    "limit": "9.36 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -134,7 +134,7 @@
   {
     "name": "react/combobox",
     "path": "packages/react/dist/combobox.js",
-    "limit": "35.82 kB",
+    "limit": "36.01 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -170,7 +170,7 @@
   {
     "name": "react/kanban",
     "path": "packages/react/dist/kanban.js",
-    "limit": "11.88 kB",
+    "limit": "13.30 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -242,7 +242,7 @@
   {
     "name": "react: everything",
     "path": "packages/react/dist/*.js",
-    "limit": "195.22 kB",
+    "limit": "195.94 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -272,13 +272,13 @@
   {
     "name": "vue/select",
     "path": "packages/vue/dist/select.js",
-    "limit": "33.21 kB",
+    "limit": "33.37 kB",
     "ignore": ["vue"]
   },
   {
     "name": "vue/multi-select",
     "path": "packages/vue/dist/multi-select.js",
-    "limit": "33.14 kB",
+    "limit": "33.23 kB",
     "ignore": ["vue"]
   },
   {
@@ -302,7 +302,7 @@
   {
     "name": "vue/data-table",
     "path": "packages/vue/dist/data-table.js",
-    "limit": "10.02 kB",
+    "limit": "10.04 kB",
     "ignore": ["vue"]
   },
   {
@@ -314,7 +314,7 @@
   {
     "name": "vue/combobox",
     "path": "packages/vue/dist/combobox.js",
-    "limit": "36.29 kB",
+    "limit": "36.44 kB",
     "ignore": ["vue"]
   },
   {
@@ -344,7 +344,7 @@
   {
     "name": "vue/kanban",
     "path": "packages/vue/dist/kanban.js",
-    "limit": "12.63 kB",
+    "limit": "14.18 kB",
     "ignore": ["vue"]
   },
   {
@@ -386,13 +386,13 @@
   {
     "name": "vue: everything",
     "path": "packages/vue/dist/*.js",
-    "limit": "203.01 kB",
+    "limit": "203.93 kB",
     "ignore": ["vue"]
   },
   {
     "name": "kit/kit.css",
     "path": "packages/kit/dist/kit.css",
     "rolldown": false,
-    "limit": "14.20 kB"
+    "limit": "14.27 kB"
   }
 ]

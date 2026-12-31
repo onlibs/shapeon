@@ -2706,6 +2706,34 @@ it('kanban: lanes on the server, and a card moved on to the next lane with the k
   expect(warn).not.toHaveBeenCalled()
 })
 
+it('kanban: virtual draws the cards in view and space for the rest, on the server too', async () => {
+  const many = Array.from({ length: 200 }, (_, at) => ({
+    value: `m${at}`,
+    label: `Card ${at}`,
+    column: 'todo',
+  }))
+  const long = () =>
+    h(
+      Kanban as never,
+      { label: 'Long', columns: stages, cards: many, virtual: true },
+      { card: ({ card }: { card: { label: string } }) => h('b', card.label) },
+    )
+  const html = await renderToString(createSSRApp({ render: long }))
+  const drawn = html.match(/data-shapeon="kanban-card"/g)?.length ?? 0
+  expect(drawn).toBeGreaterThan(5)
+  expect(drawn).toBeLessThan(60)
+  expect(html).toContain('aria-setsize="200"')
+  expect(html).toMatch(/aria-hidden="true" data-shapeon="kanban-space" style="height:\d+px/)
+  expect(html).toContain('<b>Card 0</b>')
+  await render(long)
+  await nextTick()
+  const list = find('[data-shapeon~="kanban-column-content"]')
+  expect(list.hasAttribute('data-virtual')).toBe(true)
+  expect(list.querySelectorAll('[data-shapeon~="kanban-card"]').length).toBe(drawn)
+  expect(list.lastElementChild?.getAttribute('data-shapeon')).toBe('kanban-space')
+  expect(warn).not.toHaveBeenCalled()
+})
+
 it('kanban: a column moves, v-model:collapsed, and the hook given to the root', async () => {
   let own: ReturnType<typeof useKanban<(typeof stages)[number], (typeof tasks)[number]>> | undefined
   const collapsed = ref<string[]>([])
