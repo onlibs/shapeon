@@ -1,5 +1,11 @@
 # @shapeon/kit
 
+## 0.8.2
+
+### Patch Changes
+
+- No change in the code: this release puts the fixed docs online.
+
 ## 0.8.1
 
 No changes in this release.

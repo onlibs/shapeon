@@ -25,7 +25,7 @@ Shapeon grows in stages. Each stage is a set of components that apps need togeth
 | 0.6 Panels and steps | [Popover](/components/popover), [Drawer](/components/drawer), [PasswordInput](/components/password-input) and [Steps](/components/steps), for the admin pages and the checkout of the first app. A [skill](/guide/ai#a-skill) for AI assistants. |
 | 0.7 Small controls | [RatingGroup](/components/rating-group), [ToggleGroup](/components/toggle-group) and [Timer](/components/timer): a rating for a shop, buttons that stay pressed, and the countdown before a code is sent again. |
 | 0.8 Time, slides and places | [TimeInput](/components/time-input), [Carousel](/components/carousel) and [CascadeSelect](/components/cascade-select): a time typed in its parts, pictures of a shop, and places chosen region by region. A [theme builder](/theme), and a configurator on the pages of components. |
-| On npm | 0.8.1 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core`, `@shapeon/kit` and `@shapeon/mcp` |
+| On npm | 0.8.2 as `@shapeon/react`, `@shapeon/vue`, `@shapeon/core`, `@shapeon/kit` and `@shapeon/mcp` |
 
 ## Next
 
