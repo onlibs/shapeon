@@ -213,6 +213,8 @@ h3 {
   font-size: 13px;
 }
 .core {
+  /* Its padding inside its width: else the picture stands out of its card. */
+  box-sizing: border-box;
   inline-size: 100%;
 }
 .core path {
