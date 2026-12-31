@@ -34,7 +34,10 @@ const landed = (region: Locator) =>
             const copy = slide.matches('[data-shapeon~="carousel-item-clone"]')
             return done(`${slide.textContent?.trim()}${copy ? "'" : ''}`)
           }
-          done('none')
+          // A snapping row comes to rest on a slide. Still between two, it is a glide that paused:
+          // on a busy machine WebKit drew no frame for 200 ms in the middle of one, and the row
+          // moves only with the frames. Read again; one that stays between fails as 'between'.
+          done('between')
         }, 150)
       }),
   )
@@ -48,7 +51,9 @@ const landsOn = (region: Locator, slide: string) =>
  */
 const settled = async (region: Locator) => {
   let at = 'moving'
-  await expect.poll(async () => (at = await landed(region)), { timeout: 8000 }).not.toBe('moving')
+  await expect
+    .poll(async () => (at = await landed(region)), { timeout: 8000 })
+    .not.toMatch(/^(moving|between)$/)
   return at
 }
 
