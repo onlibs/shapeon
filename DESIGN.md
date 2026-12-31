@@ -281,7 +281,7 @@ Solishtirildi: Radix Primitives, React Aria Components, Ark UI (Zag), shadcn/ui,
 | SSR | Next va Nuxt'da hydration ogohlantirishi nol, kontent server HTML'ida |
 | API | Ommaviy API hisoboti, kutilmagan o'zgarish CI'dan o'tmaydi |
 
-Qayerda yuradi: repo public, GitHub runner'larida daqiqa hisoblanmaydi. Shuning uchun CI har PR'da `pnpm check`, docs build, uchala brauzer va React 18, SSR'ni yurgizadi. Push'dan oldin (`.githooks/pre-push`, `pnpm install` yoqadi) faqat tez tekshiruv: `pnpm check` va docs build; faqat docs o'zgarsa, faqat docs build. Brauzer testlarini lokalda `SHAPEON_PUSH_TESTS=full git push` yurgizadi.
+Qayerda yuradi: repo public, GitHub runner'larida daqiqa hisoblanmaydi. Shuning uchun CI har PR'da `pnpm check`, docs build, uchala brauzer va React 18, SSR'ni yurgizadi. Brauzer testlari bo'laklarga bo'linib (sharding), har bo'lak o'z runner'ida parallel yuradi: React va Vue sakkiz bo'lak, React 18 ikki, SSR bitta. Testlar ko'paysa, bo'lak qo'shiladi, har biri ~8 daqiqadan oshmasin. CI'da yiqilgan test bir marta qayta yuradi; faqat ikkinchisida o'tgani "flaky" bo'lib run xulosasida chiqadi va baribir `FAILURES.md`ga sababi bilan yoziladi. Push'dan oldin (`.githooks/pre-push`, `pnpm install` yoqadi) faqat tez tekshiruv: `pnpm check` va docs build; faqat docs o'zgarsa, faqat docs build. Lokalda faqat o'zgarishga tegishli spec'lar yurgiziladi, tuzatishdan keyin faqat yiqilganlari (`pnpm --filter playground e2e:failed`). Hammasini lokalda `SHAPEON_PUSH_TESTS=full git push` yurgizadi: faqat macOS'ga xos shubha bo'lsa, chunki CI'da WebKit Linux'da yuradi.
 
 Asboblar Writeon'dagidek: pnpm, Biome, tsdown, Vitest, Playwright, Changesets, size-limit, VitePress.
 

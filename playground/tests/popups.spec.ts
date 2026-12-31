@@ -188,10 +188,27 @@ test('a menu by hand', async ({ page }) => {
 test('a tooltip under the pointer', async ({ page }) => {
   const tooltip = page.getByRole('tooltip')
   const keep = button(page, 'Keep')
+  // The delay is measured on the page's clock, from the pointer's coming to the tooltip's: the
+  // test's own waits run late on a busy machine (in CI a wait of 150 ms took 209, and the check
+  // came after the 400 ms had passed).
+  await keep.evaluate((element) => {
+    const times: number[] = []
+    Object.assign(window, { tooltipTimes: times })
+    element.addEventListener('pointerenter', () => times.push(performance.now()), { once: true })
+    new MutationObserver((_, observer) => {
+      const tip = document.querySelector('[role="tooltip"]')
+      if (!tip || tip.closest('[hidden]')) return
+      times.push(performance.now())
+      observer.disconnect()
+    }).observe(document.body, { childList: true, subtree: true, attributes: true })
+  })
   await keep.hover()
-  await page.waitForTimeout(150)
-  await expect(tooltip).toHaveCount(0)
   await expect(tooltip).toHaveText('Saves the file')
+  const [came = 0, opened = 0] = await page.evaluate(
+    () => (window as unknown as { tooltipTimes: number[] }).tooltipTimes,
+  )
+  // The open delay is 400 ms; a timer may fire late, never early.
+  expect(opened - came).toBeGreaterThanOrEqual(390)
   await expect(keep).toHaveAccessibleDescription('Saves the file')
   await expect.poll(() => isNextTo(keep, tooltip)).toBe(true)
   // The pointer can go over the text.

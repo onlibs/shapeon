@@ -61,6 +61,14 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2026-12-31: WebKit in CI, the tooltip was open at the check for "not yet"
+
+- **Where:** `popups.spec.ts:188` "a tooltip under the pointer", `vue-webkit`, shard 8/8 of the first sharded CI run (pull request 146). It passed on the retry: the run was green, the test was marked flaky. Copies, with the trace, in `.shapeon-failures/2026-12-31-ci146-tooltip/`.
+- **Seen:** `expect(getByRole('tooltip')).toHaveCount(0)` right after `hover()` and `waitForTimeout(150)` got 1 for 5 s.
+- **Status:** Fixed (in the test).
+- **Cause:** the test measured the open delay (400 ms, the engine's default) on its own clock. In the trace the pointer reached "Keep" between 171052 and 171114 ms; `hover()` returned at 171114, the wait of 150 ms took 209, and the first check began at 171429: 315 to 377 ms after the pointer came, and its answer came back after the 400 ms. The tooltip was open by then, and with the pointer still on the button it stays open, so the count never fell to 0.
+- **Fix:** the page measures it: the time of `pointerenter` on the button and of the tooltip's coming into the DOM (a MutationObserver), and the test asks for at least 390 ms between them. A timer can come late, never early, so a slow machine cannot make it fail. 60 of 60 passed (each project, 10 times).
+
 ### 2026-12-31: Firefox, the infinite carousel read as moving after it had landed
 
 - **Where:** `carousels.spec.ts:89` "carousel: infinite › next goes round from the same side…", `vue-firefox`, in the third full push run of `release/0.8.1`. Copies, with the trace, in `.shapeon-failures/2026-12-31-release-081-push3/`.
