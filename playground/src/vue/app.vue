@@ -54,6 +54,7 @@ import Codes from './pin-controls.vue'
 import Popups from './popup-controls.vue'
 import Ratings from './rating-controls.vue'
 import Sliders from './slider-controls.vue'
+import Sortables from './sortable-controls.vue'
 import StepsSection from './steps-controls.vue'
 import Tables from './table-controls.vue'
 import Languages from './text-controls.vue'
@@ -131,6 +132,7 @@ const mount = () => {
     <Sliders />
     <Ratings />
     <Toggles />
+    <Sortables />
     <Timers />
     <Carousels />
     <Masks />

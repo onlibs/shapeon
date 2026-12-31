@@ -53,6 +53,13 @@ import { RatingGroup, RatingGroupRoot, useRatingGroup } from './rating-group'
 import { Select, type UseSelectReturn, useSelect } from './select'
 import { Skeleton } from './skeleton'
 import { Slider, SliderRoot, SliderThumb, useSlider } from './slider'
+import {
+  SortableList,
+  SortableListContent,
+  SortableListLabel,
+  SortableListRoot,
+  useSortableList,
+} from './sortable-list'
 import { Steps, useSteps } from './steps'
 import { Switch, type UseSwitchReturn, useSwitch } from './switch'
 import { Tabs, TabsList, TabsRoot, TabsTrigger, useTabs } from './tabs'
@@ -2795,5 +2802,114 @@ it('timer: limits the engine threw on, and an action it does not know', async ()
   // A countdown that has nothing to count shows its end.
   expect(text('d')).toBe('00:04')
   expect((find('[data-testid="e"] button') as HTMLButtonElement).hidden).toBe(true)
+  expect(error).not.toHaveBeenCalled()
+})
+
+const fruits = [
+  { value: 'apple', label: 'Apple' },
+  { value: 'banana', label: 'Banana' },
+  { value: 'cherry', label: 'Cherry' },
+]
+const handleOf = (text: string) => find(`button[aria-label="Move ${text}"]`) as HTMLButtonElement
+const orderOf = (selector = '[data-shapeon~="sortable-list-content"]') =>
+  [...find(selector).querySelectorAll('li')].map((item) => item.textContent)
+
+it('sortable list: on the server, a list of items with handles that say how to move them', () => {
+  const html = renderToString(<SortableList label="Fruits" items={fruits} name="fruits" />)
+  expect(html).toContain('<ul')
+  expect(html.match(/<li/g)).toHaveLength(3)
+  expect(html).toContain('aria-label="Move Apple"')
+  expect(html).toMatch(/aria-describedby="[^"]+-instructions"/)
+  expect(html).toContain('role="status"')
+  expect(html.match(/type="hidden"/g)).toHaveLength(3)
+  expect(error).not.toHaveBeenCalled()
+})
+
+function Fruits({ change }: { change: (...args: unknown[]) => void }) {
+  const [order, setOrder] = useState<string[]>(['cherry'])
+  return (
+    <form data-testid="form">
+      <SortableList
+        label="Fruits"
+        items={fruits}
+        value={order}
+        name="fruits"
+        onValueChange={(next, details) => {
+          change(next, details)
+          setOrder(next)
+        }}
+      />
+    </form>
+  )
+}
+
+it('sortable list: moved with the keys, said aloud, sent in order, and put back by a reset', async () => {
+  const change = vi.fn()
+  await render(<Fruits change={change} />)
+  expect(orderOf()).toEqual(['Cherry', 'Apple', 'Banana'])
+  const content = find('[data-shapeon~="sortable-list-content"]')
+  const label = find('[data-shapeon~="sortable-list-label"]')
+  expect(content.getAttribute('aria-labelledby')).toBe(label.id)
+  const status = () => find('[role="status"]').textContent
+  await press(handleOf('Cherry'), ' ')
+  expect(status()).toBe('Picked up Cherry. Position 1 of 3.')
+  expect(find('[data-dragging] button')).toBe(handleOf('Cherry'))
+  await press(handleOf('Cherry'), 'ArrowDown')
+  expect(orderOf()).toEqual(['Apple', 'Cherry', 'Banana'])
+  // The item moved under the focus: the focus stays on its handle.
+  expect(document.activeElement).toBe(handleOf('Cherry'))
+  expect(change).not.toHaveBeenCalled()
+  await press(handleOf('Cherry'), 'Enter')
+  expect(change.mock.lastCall?.[0]).toEqual(['apple', 'cherry', 'banana'])
+  expect(change.mock.lastCall?.[1].move).toMatchObject({ value: 'cherry', from: 0, to: 1 })
+  expect(status()).toBe('Dropped Cherry at position 2 of 3.')
+  expect(document.activeElement).toBe(handleOf('Cherry'))
+  const form = find('[data-testid="form"]') as HTMLFormElement
+  expect(new FormData(form).getAll('fruits')).toEqual(['apple', 'cherry', 'banana'])
+  await act(async () => {
+    form.reset()
+    await new Promise((done) => setTimeout(done))
+  })
+  expect(orderOf()).toEqual(['Cherry', 'Apple', 'Banana'])
+  expect(change.mock.lastCall?.[1].move).toBeNull()
+  expect(error).not.toHaveBeenCalled()
+})
+
+it('sortable list: Escape puts it back, and a disabled item has no handle to press', async () => {
+  const change = vi.fn()
+  await render(
+    <SortableList
+      label="Fruits"
+      items={fruits.map((item) => ({ ...item, disabled: item.value === 'banana' }))}
+      onValueChange={change}
+    />,
+  )
+  await press(handleOf('Apple'), ' ')
+  await press(handleOf('Apple'), 'End')
+  expect(orderOf()).toEqual(['Banana', 'Cherry', 'Apple'])
+  await press(handleOf('Apple'), 'Escape')
+  expect(orderOf()).toEqual(['Apple', 'Banana', 'Cherry'])
+  expect(handleOf('Banana').disabled).toBe(true)
+  expect(change).not.toHaveBeenCalled()
+})
+
+let ownList: ReturnType<typeof useSortableList<(typeof fruits)[number]>> | undefined
+function OwnList() {
+  ownList = useSortableList({ items: fruits, defaultValue: ['banana'] })
+  return (
+    <SortableListRoot api={ownList} data-testid="own">
+      <SortableListLabel>Mine</SortableListLabel>
+      <SortableListContent />
+    </SortableListRoot>
+  )
+}
+
+it('sortable list: the hook, given to the root, and its own order', async () => {
+  await render(<OwnList />)
+  expect(orderOf('[data-testid="own"] ul')).toEqual(['Banana', 'Apple', 'Cherry'])
+  expect(find('[data-testid="own"] ul').getAttribute('aria-labelledby')).toBeTruthy()
+  await act(async () => ownList?.setValue(['cherry', 'nowhere', 'cherry']))
+  expect(ownList?.value).toEqual(['cherry', 'apple', 'banana'])
+  expect(orderOf('[data-testid="own"] ul')).toEqual(['Cherry', 'Apple', 'Banana'])
   expect(error).not.toHaveBeenCalled()
 })

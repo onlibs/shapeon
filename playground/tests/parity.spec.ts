@@ -130,6 +130,14 @@ const states: Record<string, (page: Page) => Promise<void>> = {
     await section.getByRole('radio', { name: '4 stars', exact: true }).first().click()
     await expect(page.getByTestId('ratings-state')).toHaveText('{"service":4}')
   },
+  'sortable held with the keys': async (page) => {
+    const section = page.getByRole('region', { name: 'Sortables' })
+    const fruits = section.getByRole('list', { name: 'Fruits', exact: true })
+    await fruits.getByRole('button', { name: 'Move Banana', exact: true }).focus()
+    await page.keyboard.press('Space')
+    await page.keyboard.press('ArrowDown')
+    await expect(fruits.locator('..').getByRole('status')).toHaveText('Banana: position 3 of 4.')
+  },
   'toggles pressed': async (page) => {
     const section = page.getByRole('region', { name: 'Toggles' })
     await section.getByRole('button', { name: 'Italic', exact: true }).click()

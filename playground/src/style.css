@@ -733,6 +733,52 @@ fieldset {
   color: #fff;
 }
 
+/* Sortable list: items of one size, so a test knows where each one stands. */
+[data-shapeon~="sortable-list-content"] {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 320px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-shapeon~="sortable-list-content"][data-orientation="horizontal"] {
+  flex-direction: row;
+  max-width: none;
+}
+[data-shapeon~="sortable-list-item"] {
+  display: flex;
+  /* In a list of a set height, rows keep theirs: the list scrolls. */
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid #c9ccd1;
+  background: #fff;
+}
+[data-orientation="horizontal"] > [data-shapeon~="sortable-list-item"] {
+  width: 96px;
+}
+[data-shapeon~="sortable-list-item"][data-dragging="pointer"] {
+  opacity: 0.3;
+}
+[data-shapeon~="sortable-list-item"][data-dragging="keyboard"] {
+  outline: 2px solid #333;
+}
+[data-shapeon~="sortable-list-handle"] {
+  width: 24px;
+  height: 24px;
+  border: 1px solid #9ca3af;
+  background: #f3f4f6;
+}
+.sortable-scroll [data-shapeon~="sortable-list-content"] {
+  height: 160px;
+  overflow-y: auto;
+}
+
 /* Carousel: the slides of the tests, and the height a column of them shares. */
 .slide {
   display: grid;

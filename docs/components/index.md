@@ -65,6 +65,7 @@ Import each component from its own entry point: `@shapeon/react/<entry>` or `@sh
 | [Timer](./timer) | `timer` | A countdown or a stopwatch. |
 | [Carousel](./carousel) | `carousel` | Slides that scroll: banners, cards, the photos of a product. |
 | [DataTable](./data-table) | `data-table` | Rows ordered, searched, filtered and on pages. |
+| [SortableList](./sortable-list) | `sortable-list` | A list put in order by hand: dragged, or moved with the keys. |
 
 ## Looks
 

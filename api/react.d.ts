@@ -2549,6 +2549,94 @@ interface UseSliderOptions<Value extends SliderValue = SliderValue> extends Slid
 
 type UseSliderReturn = SliderApi<HTMLAttributes<HTMLElement>>;
 
+// @shapeon/react/sortable-list
+
+interface ItemData<Value extends ItemValue = ItemValue> {
+    value: Value;
+    label: string;
+    disabled?: boolean | undefined;
+}
+
+type ItemValue = string | number;
+
+function SortableList<Item extends ItemData>({ label, renderItem, ...root }: SortableListProps<Item>): ReactNode;
+
+interface SortableListApi<Item extends ItemData = ItemData, Props = Attrs> {
+    items: Item[];
+    value: Item["value"][];
+    dragging: Item | null;
+    formValues: string[];
+    instructions: string;
+    announcement: string;
+    setValue(order: Item["value"][]): void;
+    settle(): void;
+    getRootProps(): Props;
+    getLabelProps(): Props;
+    getContentProps(): Props;
+    getItemProps(props: SortableItemProps<Item>): Props;
+    getHandleProps(props: SortableItemProps<Item>): Props;
+    getInstructionsProps(): Props;
+    getStatusProps(): Props;
+    getOverlayProps(): Props;
+    getHiddenInputProps(value: string): Props;
+}
+
+interface SortableListChange<Item extends ItemData = ItemData> {
+    items: Item[];
+    move: SortableMove<Item> | null;
+}
+
+const SortableListContent: PartComponent<"ul">
+
+type SortableListContentProps = PartProps<"ul">;
+
+const SortableListHandle: PartComponent<"button">
+
+type SortableListHandleProps = PartProps<"button">;
+
+const SortableListItem: PartComponent<"li", SortableItemProps>
+
+type SortableListItemProps = PartProps<"li", SortableItemProps>;
+
+const SortableListLabel: PartComponent<"div">
+
+type SortableListLabelProps = PartProps<"div">;
+
+interface SortableListOptions<Item extends ItemData = ItemData> {
+    items: readonly Item[];
+    value?: Item["value"][] | undefined;
+    defaultValue?: Item["value"][] | undefined;
+    orientation?: DragAxis | undefined;
+    disabled?: boolean | undefined;
+    canMove?: ((move: SortableMove<Item>) => boolean) | undefined;
+    name?: string | undefined;
+    form?: string | undefined;
+}
+
+type SortableListProps<Item extends ItemData = ItemData> = SortableListRootProps<Item> & {
+    label?: ReactNode;
+    renderItem?: ((item: Item) => ReactNode) | undefined;
+};
+
+const SortableListRoot: <Item extends ItemData>(props: SortableListRootProps<Item>) => ReactNode
+
+type SortableListRootProps<Item extends ItemData = ItemData> = OptionsOrApi<UseSortableListOptions<Item>, UseSortableListReturn<Item>> & Omit<ComponentPropsWithRef<"div">, keyof UseSortableListOptions | "api">;
+
+interface SortableMove<Item extends ItemData = ItemData> {
+    value: Item["value"];
+    item: Item;
+    from: number;
+    to: number;
+}
+
+function useSortableList<Item extends ItemData>(options: UseSortableListOptions<Item>): UseSortableListReturn<Item>;
+
+interface UseSortableListOptions<Item extends ItemData = ItemData> extends SortableListOptions<Item> {
+    onValueChange?: ((value: Item["value"][], details: SortableListChange<Item>) => void) | undefined;
+}
+
+type UseSortableListReturn<Item extends ItemData = ItemData> = SortableListApi<Item, HTMLAttributes<HTMLElement>>;
+
 // @shapeon/react/steps
 
 interface StepItem {
@@ -2889,6 +2977,14 @@ interface Texts {
         item: (index: number, count: number) => string;
         autoplayStart: string;
         autoplayStop: string;
+    };
+    sortableList: {
+        handle: (label: string) => string;
+        instructions: string;
+        picked: (label: string, index: number, count: number) => string;
+        moved: (label: string, index: number, count: number) => string;
+        dropped: (label: string, index: number, count: number) => string;
+        canceled: (label: string, index: number, count: number) => string;
     };
     cascadeSelect: {
         placeholder: string;

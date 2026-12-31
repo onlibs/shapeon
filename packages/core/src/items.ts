@@ -47,6 +47,7 @@ export function checkItems(component: string, items: readonly { value: ItemValue
   checked.add(items)
   const seen = new Set<string>()
   for (const item of items) {
+    if (!item || typeof item !== 'object') continue
     const key = keyOf(item)
     if (key === '')
       warn(`${component}: an item has an empty value. For "nothing selected" the value is null.`)

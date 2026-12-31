@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 
-const section = (page: Page) => page.getByRole('region', { name: 'Tables' })
+const section = (page: Page) => page.getByRole('region', { name: 'Tables', exact: true })
 const table = (page: Page, name: string) => section(page).getByRole('table', { name, exact: true })
 /** The first cell of each row of the body. */
 const firstCells = (page: Page, name: string) =>

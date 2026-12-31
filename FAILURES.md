@@ -8,6 +8,16 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Open
 
+### 2026-12-31: WebKit, the menu of a right click opened 1022 px to the right of the pointer
+
+- **Where:** `popups.spec.ts:122` "a right click opens the menu of the area", `vue-webkit`, once, in the second full push run of `feat/sortable-list` (1204 passed, 1 failed). Copies, with the trace, in `.shapeon-failures/2026-12-31-sortable-push2/`.
+- **Seen:** `expect.poll(...).toBeLessThan(20)` got 867.54 for 5 s: the menu stood still, in the wrong place.
+- **Status:** Cause not found.
+- **What the trace shows:** the click went to the viewport point (145, 318.68), inside the area (24, 305.69, 1232×109). The page was scrolled to 12288 and not across. The positioner has `--reference-width: 0px` (the menu was placed at a point, as for a right click), `--y: 12614px` (= 12288 + 318.68 + the 8 px gutter: the height is right), `--x: 1011.5px` and `data-placement="bottom-end"`, with the menu 156 px wide. So the point it was placed at had x ≈ 1167.5, not 145: 1022.5 px to the right. The engine (Zag menu 1.49) takes that point from `clientX`/`clientY` of the `contextmenu` event.
+- **Ruled out:** a page that scrolls across, which would add `scrollX` to x only. A probe on the same branch measured `scrollWidth` = `clientWidth` = 1280 on vue-webkit, react-webkit and vue-chromium; only carousel slides reach past the edge, inside their own box. The sortable list code does not touch menus and listens on the window only while a press on its item is followed.
+- **Tried:** the test alone, 15 times each on vue-webkit and react-webkit: 30 of 30 passed.
+- **Next:** CI now runs the browser tests on every pull request, WebKit on Linux. If it comes again, log `clientX` of the `contextmenu` event and the anchor point in the test.
+
 ### 2026-12-30: a double click on a menu item landed outside the menu
 
 - **Where:** `popups.spec.ts:17` "a menu from data, with the pointer", `react-webkit`, in the full push run of `docs/copy-page` after `dev` was merged into it. The branch changes only the docs; the playground and the components are as on `dev`. Copies in `.shapeon-failures/2026-12-30-copy-page-merge/`.
@@ -68,6 +78,45 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 - **Status:** Fixed (in the test).
 - **Cause:** the test measured the open delay (400 ms, the engine's default) on its own clock. In the trace the pointer reached "Keep" between 171052 and 171114 ms; `hover()` returned at 171114, the wait of 150 ms took 209, and the first check began at 171429: 315 to 377 ms after the pointer came, and its answer came back after the 400 ms. The tooltip was open by then, and with the pointer still on the button it stays open, so the count never fell to 0.
 - **Fix:** the page measures it: the time of `pointerenter` on the button and of the tooltip's coming into the DOM (a MutationObserver), and the test asks for at least 390 ms between them. A timer can come late, never early, so a slow machine cannot make it fail. 60 of 60 passed (each project, 10 times).
+
+### 2026-12-31: the data table test read the status of the sortable list
+
+- **Where:** `tables.spec.ts:12` "a data table: pages, a sort by click and by keyboard, a search", all six projects, in the full push run of `feat/sortable-list`. Copies, with the traces, in `.shapeon-failures/2026-12-31-sortable-push/`.
+- **Seen:** `Expected: "4 rows"`, `Received: ""`; the locator resolved to the `role="status"` part of a sortable list.
+- **Status:** Fixed (in the test).
+- **Cause:** `getByRole('region', { name: 'Tables' })` matches names as a part of the text, case ignored. The new playground section "Sortables" has "tables" in it, so the locator found both sections, and `getByRole('status').first()` took the sortable list's empty status, which comes first on the page. Proof: the call log names `data-shapeon="sortable-list-status"` inside the "Tables" region locator.
+- **Fix:** the test asks for the region named exactly "Tables" (`exact: true`); the table tests pass on all six projects (36/36). No other region name the tests use is part of another section's name.
+
+### 2026-12-31: the kit page, a disabled sortable item failed the contrast check
+
+- **Where:** `kit.spec.ts:14` "axe finds nothing in light and dark mode, in every theme", `vue-chromium`, in the first run with SortableList on the kit page (feat/sortable-list). Copies in `.shapeon-failures/2026-12-31-sortable-kit-axe/`.
+- **Seen:** `color-contrast` on the disabled item "Uchrashuv" in the six light themes.
+- **Status:** Fixed (in the kit).
+- **Cause:** the kit dimmed a disabled item with `opacity: 0.55`. axe leaves the contrast of a disabled control alone, but an `<li>` is not a control: its dimmed text is checked like any other text.
+- **Fix:** a disabled item's text takes the muted text colour of the theme. Only its handle, a disabled `<button>`, is dimmed.
+
+### 2026-12-31: Firefox, "Page crashed" on the order of a sortable list
+
+- **Where:** the new `sortables.spec.ts`, every test that read the order, `react-firefox` and `vue-firefox`, in its first run on all projects (feat/sortable-list). Copies, with the traces, in `.shapeon-failures/2026-12-31-sortable-firefox/`.
+- **Seen:** `locator.evaluateAll: Page crashed`. Chromium and WebKit passed the same tests; the Firefox tests that did not read the order passed.
+- **Status:** Environment (Playwright's Firefox, not the code), with a workaround in the test.
+- **Cause:** with `DEBUG=pw:browser`, the browser's log shows the content process killed by a segmentation fault (`process … exited on signal 11`) during Juggler's `callFunction`. It comes back on a plain page with no Shapeon code, every time (2 of 2 in each case):
+  - a `<ul>` named by `aria-labelledby` and found by `getByRole('list', { name })`;
+  - one query by that locator, a move of an `<li>` with `insertBefore`, then `evaluateAll` over the `<li>`s by the same locator.
+  - The page does not crash if the list is named by `aria-label`, or with the move left out. A focused element and a region around the list make no difference.
+  - `evaluate` on the list itself, `toHaveCount` and a CSS locator over the same items do not crash.
+  - Playwright 1.65.1, firefox-1572.
+- **Workaround:** the test reads the order with `evaluate` on the list, not `evaluateAll` on its items. A person's Firefox has no Juggler, so the page itself is not affected.
+
+### 2026-12-31: the scroll test of the sortable list expected rows of 36 px
+
+- **Where:** the new `sortables.spec.ts` "held near the edge of a list that scrolls", `react-chromium` and `vue-chromium`, in its first run (feat/sortable-list). Copies in `.shapeon-failures/2026-12-31-sortable-autoscroll/`.
+- **Seen:** the item went 3 and 4 places further than the test expected.
+- **Status:** Fixed (in the playground and the test).
+- **Cause:** the test assumed rows of 36 px with a 4 px gap. In the 160 px high list, a flex column, the rows shrank to their content: 26 px. The proof is that the handle's middle stood 13 px below the top of the list, half of 26 px. With a 30 px step, the engine's own rule gives place 13 for the 334 px the list had scrolled, the place the item went to.
+- **Fix:**
+  - The playground's rows keep their height (`flex: none`), as the kit's already do.
+  - The test measures the step between the first two rows instead of assuming it.
 
 ### 2026-12-31: Firefox, the infinite carousel read as moving after it had landed
 

@@ -134,6 +134,7 @@
     [data-shapeon~="radio-group-label"],
     [data-shapeon~="checkbox-group-label"],
     [data-shapeon~="rating-group-label"],
+    [data-shapeon~="sortable-list-label"],
     [data-shapeon~="progress-label"]
   ) {
     color: var(--shapeon-color-fg);
@@ -553,6 +554,7 @@
     --shapeon-icon-pause: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Crect x='6' y='5' width='4' height='14' rx='1'/%3E%3Crect x='14' y='5' width='4' height='14' rx='1'/%3E%3C/svg%3E");
     --shapeon-icon-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black' stroke='black' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.95z'/%3E%3C/svg%3E");
     --shapeon-icon-star-outline: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.95z'/%3E%3C/svg%3E");
+    --shapeon-icon-grip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Ccircle cx='9' cy='5' r='1.6'/%3E%3Ccircle cx='15' cy='5' r='1.6'/%3E%3Ccircle cx='9' cy='12' r='1.6'/%3E%3Ccircle cx='15' cy='12' r='1.6'/%3E%3Ccircle cx='9' cy='19' r='1.6'/%3E%3Ccircle cx='15' cy='19' r='1.6'/%3E%3C/svg%3E");
   }
 
   :where(
@@ -1629,6 +1631,107 @@
   }
   :where([data-shapeon~="toggle-group-item"][data-state="on"][data-disabled]):hover {
     background-color: var(--shapeon-color-accent);
+  }
+
+  /* ---- Sortable list ---- */
+
+  :where([data-shapeon~="sortable-list-root"]) {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--shapeon-space) * 2);
+    min-inline-size: 0;
+  }
+  :where([data-shapeon~="sortable-list-content"]) {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--shapeon-space) * 1.5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* A row scrolls along itself: it does not wrap, the places of its items stay in one line. */
+  :where([data-shapeon~="sortable-list-content"][data-orientation="horizontal"]) {
+    flex-direction: row;
+    overflow-x: auto;
+    padding-block: 2px;
+  }
+  :where([data-shapeon~="sortable-list-item"]) {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: calc(var(--shapeon-space) * 2);
+    min-block-size: var(--shapeon-control-md);
+    padding: calc(var(--shapeon-space) * 1.5) calc(var(--shapeon-space) * 3);
+    padding-inline-start: calc(var(--shapeon-space) * 1.5);
+    border: 1px solid var(--shapeon-color-border);
+    border-radius: var(--shapeon-radius-md);
+    background-color: var(--shapeon-color-surface);
+    color: var(--shapeon-color-fg);
+    font-size: var(--shapeon-text-sm);
+    cursor: grab;
+    /* A long press picks it up: no text is selected and no menu shows. */
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  /* Its place in the list while the copy is held: an outline of the room it takes. */
+  :where([data-shapeon~="sortable-list-item"][data-dragging="pointer"]) {
+    border-style: dashed;
+    border-color: var(--shapeon-color-border-strong);
+    background-color: transparent;
+    color: transparent;
+  }
+  :where([data-shapeon~="sortable-list-item"][data-dragging="pointer"]) > * {
+    visibility: hidden;
+  }
+  /* Held with the keys: the item itself moves, lifted and outlined in the accent. */
+  :where([data-shapeon~="sortable-list-item"][data-dragging="keyboard"]) {
+    border-color: var(--shapeon-color-accent);
+    box-shadow: var(--shapeon-shadow-lg);
+  }
+  :where([data-shapeon~="sortable-list-item"][data-drag-copy]) {
+    box-shadow: var(--shapeon-shadow-lg);
+    cursor: grabbing;
+  }
+  /* A disabled item stays readable: its text is muted, its handle dimmed. */
+  :where([data-shapeon~="sortable-list-item"][data-disabled]) {
+    color: var(--shapeon-color-fg-muted);
+    cursor: default;
+  }
+  :where([data-shapeon~="sortable-list-handle"]) {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--shapeon-radius-sm);
+    background: none;
+    color: var(--shapeon-color-fg-muted);
+    cursor: grab;
+    transition:
+      background-color var(--shapeon-duration),
+      color var(--shapeon-duration);
+  }
+  :where([data-shapeon~="sortable-list-handle"]):hover {
+    background-color: var(--shapeon-color-hover);
+    color: var(--shapeon-color-fg);
+  }
+  :where([data-shapeon~="sortable-list-handle"]:disabled) {
+    opacity: 0.45;
+    cursor: default;
+  }
+  :where([data-shapeon~="sortable-list-handle"]:disabled):hover {
+    background: none;
+    color: var(--shapeon-color-fg-muted);
+  }
+  :where([data-shapeon~="sortable-list-handle"]:empty)::before {
+    content: "";
+    inline-size: 1rem;
+    block-size: 1rem;
+    background-color: currentColor;
+    mask: var(--shapeon-icon-grip) center / contain no-repeat;
   }
 
   /* ---- Slider ---- */
