@@ -2307,3 +2307,375 @@ describe('moving events', () => {
     })
   })
 })
+
+describe('events that repeat', () => {
+  const standup: CalendarEventData = {
+    value: 'standup',
+    label: 'Standup',
+    start: '2027-01-04T10:00',
+    end: '2027-01-04T10:15',
+    repeat: 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE',
+  }
+  const options: CalendarOptions = {
+    events: [standup],
+    date: '2027-01-05',
+    timeZone: 'Asia/Tashkent',
+    startOfWeek: 1,
+    hourCycle: 24,
+  }
+  const datesOf = (api: CalendarApi, value = 'standup') =>
+    api.weeks.flatMap((week) =>
+      week.days
+        .filter((one) => one.events.some((event) => event.event.value === value))
+        .map((one) => one.date),
+    )
+
+  it('comes on each of its days, each time with a key of its own, said to repeat', () => {
+    const api = harness({ ...options, onEventChange: () => {} }).api()
+    // The month's weeks run from December 28 to January 31.
+    expect(datesOf(api)).toEqual([
+      '2027-01-04',
+      '2027-01-06',
+      '2027-01-11',
+      '2027-01-13',
+      '2027-01-18',
+      '2027-01-20',
+      '2027-01-25',
+      '2027-01-27',
+    ])
+    const views = api.weeks.flatMap((week) => week.days.flatMap((one) => one.events))
+    expect(new Set(views.map((one) => one.key)).size).toBe(views.length)
+    const first = views[0] as CalendarEventView
+    expect(first.label).toBe('Standup, 10:00 to 10:15, repeats')
+    expect(first.occurrence).toEqual({
+      start: '2027-01-04T10:00',
+      end: '2027-01-04T10:15',
+      allDay: false,
+    })
+    // Not moved yet: the question of "this one or all" comes later.
+    expect(first.movable).toBe(false)
+    const attrs = props(api.getEventProps({ event: first }))
+    expect(attrs['data-repeat']).toBe('')
+    expect(attrs.onPointerDown).toBeUndefined()
+    const once = harness({ ...options, events: [{ ...standup, repeat: undefined }] }).api()
+    expect(datesOf(once)).toEqual(['2027-01-04'])
+    expect(
+      props(once.getEventProps({ event: once.weeks[1]?.days[0]?.events[0] as never }))[
+        'data-repeat'
+      ],
+    ).toBeUndefined()
+  })
+
+  it('tells a click with the time that was clicked, in the forms the app wrote', () => {
+    const onEventClick = vi.fn()
+    const moment = {
+      ...standup,
+      value: 'moment',
+      start: '2027-01-04T05:00:00Z',
+      end: '2027-01-04T05:15:00Z',
+    }
+    const lone = { value: 'lone', label: 'Lone', start: '2027-01-07T09:00' }
+    const api = harness({ ...options, events: [standup, moment, lone], onEventClick }).api()
+    const wednesday = dayOf(api, '2027-01-13').events
+    for (const one of wednesday) props(api.getEventProps({ event: one })).onClick?.({})
+    for (const one of dayOf(api, '2027-01-07').events)
+      props(api.getEventProps({ event: one })).onClick?.({})
+    expect(onEventClick.mock.calls).toEqual([
+      [standup, { start: '2027-01-13T10:00', end: '2027-01-13T10:15', allDay: false }],
+      [moment, { start: '2027-01-13T10:00+05:00', end: '2027-01-13T10:15+05:00', allDay: false }],
+      // An event that does not repeat is told alone, as before.
+      [lone],
+    ])
+  })
+
+  it('leaves out the times it is told to leave out: its own exceptions and the EXDATE lines', () => {
+    const api = harness({
+      ...options,
+      events: [
+        {
+          ...standup,
+          repeat: [
+            'RRULE:FREQ=WEEKLY;BYDAY=MO,WE',
+            'EXDATE;TZID=Asia/Tashkent:20270111T100000',
+            'EXDATE:20270120T050000Z',
+          ],
+          except: ['2027-01-25T10:00', '2027-01-27', new Date('2027-01-18T05:00:00Z'), 'nonsense'],
+        },
+      ],
+    }).api()
+    expect(datesOf(api)).toEqual(['2027-01-04', '2027-01-06', '2027-01-13'])
+    // A thousand exceptions are read, no more.
+    const many = harness({
+      ...options,
+      events: [
+        { ...standup, except: [...Array(1000).fill('2027-01-05T10:00'), '2027-01-04T10:00'] },
+      ],
+    }).api()
+    expect(datesOf(many)[0]).toBe('2027-01-04')
+  })
+
+  it('ends by its count or its last day, and an event of whole days repeats as a bar', () => {
+    const counted = harness({
+      ...options,
+      events: [{ ...standup, repeat: 'FREQ=DAILY;COUNT=3' }],
+    }).api()
+    expect(datesOf(counted)).toEqual(['2027-01-04', '2027-01-05', '2027-01-06'])
+    const until = harness({
+      ...options,
+      events: [{ ...standup, repeat: 'FREQ=DAILY;UNTIL=20270106T050000Z' }],
+    }).api()
+    // It may start until 10:00 in Tashkent on the 6th: that one is the last.
+    expect(datesOf(until)).toEqual(['2027-01-04', '2027-01-05', '2027-01-06'])
+    const early = harness({
+      ...options,
+      events: [{ ...standup, repeat: 'FREQ=DAILY;UNTIL=20270106T045959Z' }],
+    }).api()
+    expect(datesOf(early)).toEqual(['2027-01-04', '2027-01-05'])
+    const trip = harness({
+      ...options,
+      events: [
+        {
+          value: 'trip',
+          label: 'Trip',
+          start: '2027-01-01',
+          end: '2027-01-02',
+          repeat: 'FREQ=WEEKLY;COUNT=3',
+        },
+      ],
+    }).api()
+    const bars = trip.weeks.flatMap((week) => week.days.flatMap((one) => one.events))
+    expect(bars.map((one) => [one.occurrence?.start, one.occurrence?.end, one.span])).toEqual([
+      ['2027-01-01', '2027-01-02', 2],
+      ['2027-01-08', '2027-01-09', 2],
+      ['2027-01-15', '2027-01-16', 2],
+    ])
+    // A day left out is still counted: the count does not reach a fourth week.
+    const left = harness({
+      ...options,
+      events: [
+        {
+          value: 'trip',
+          label: 'Trip',
+          start: '2027-01-01',
+          end: '2027-01-02',
+          repeat: 'FREQ=WEEKLY;COUNT=3',
+          except: ['2027-01-08'],
+        },
+      ],
+    }).api()
+    expect(
+      left.weeks.flatMap((week) =>
+        week.days.flatMap((one) => one.events.map((bar) => bar.occurrence?.start)),
+      ),
+    ).toEqual(['2027-01-01', '2027-01-15'])
+  })
+
+  it('keeps the wall time of its zone when the clocks change, wherever it is seen from', () => {
+    const daily: CalendarEventData = {
+      value: 'daily',
+      label: 'Daily',
+      start: '2027-03-12T09:00',
+      end: '2027-03-12T09:30',
+      timeZone: 'America/New_York',
+      repeat: 'FREQ=DAILY;COUNT=4',
+    }
+    // New York moves its clocks on March 14, 2027: 9:00 there is then an hour earlier in UTC.
+    const there = harness({
+      events: [daily],
+      date: '2027-03-12',
+      timeZone: 'America/New_York',
+      view: 'week',
+      startOfWeek: 1,
+      hourCycle: 24,
+    }).api()
+    const times = (api: CalendarApi) =>
+      api.weeks.flatMap((week) =>
+        week.days.flatMap((one) => one.timed.map((event) => `${one.date} ${event.time}`)),
+      )
+    expect(times(there)).toEqual([
+      '2027-03-12 09:00 to 09:30',
+      '2027-03-13 09:00 to 09:30',
+      '2027-03-14 09:00 to 09:30',
+    ])
+    const here = harness({
+      events: [daily],
+      date: '2027-03-12',
+      timeZone: 'Asia/Tashkent',
+      view: 'week',
+      startOfWeek: 1,
+      hourCycle: 24,
+    }).api()
+    expect(times(here)).toEqual([
+      '2027-03-12 19:00 to 19:30',
+      '2027-03-13 19:00 to 19:30',
+      '2027-03-14 18:00 to 18:30',
+    ])
+  })
+
+  it('reaches across the zones furthest apart, two days off, at both ends of the days asked for', () => {
+    // 00:30 of January 12 in Kiritimati (UTC+14) is 23:30 of January 10 in Pago Pago (UTC-11).
+    const east: CalendarEventData = {
+      value: 'east',
+      label: 'East',
+      start: '2027-01-03T00:30',
+      end: '2027-01-03T01:00',
+      timeZone: 'Pacific/Kiritimati',
+      repeat: 'FREQ=DAILY',
+    }
+    const tenth = day('2027-01-10')
+    expect(
+      calendarPlaced([east], 'Pacific/Pago_Pago', tenth, tenth).map((one) => one.start),
+    ).toEqual([at('2027-01-11T10:30:00Z')])
+    // And 23:30 of January 8 in Pago Pago is 00:30 of January 10 in Kiritimati: no end, no span.
+    const west: CalendarEventData = {
+      value: 'west',
+      label: 'West',
+      start: '2027-01-01T23:30',
+      timeZone: 'Pacific/Pago_Pago',
+      repeat: 'FREQ=DAILY',
+    }
+    expect(
+      calendarPlaced([west], 'Pacific/Kiritimati', tenth, tenth).map((one) => one.start),
+    ).toEqual([at('2027-01-09T10:30:00Z')])
+  })
+
+  it("warns of a time zone it does not know, and uses the event's own", () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const api = harness({
+      ...options,
+      events: [
+        {
+          ...standup,
+          value: 'nowhere',
+          repeat: ['RRULE:FREQ=WEEKLY;BYDAY=MO', 'EXDATE;TZID=Nowhere/Land:20270111T100000'],
+        },
+      ],
+    }).api()
+    expect(datesOf(api, 'nowhere')).toEqual(['2027-01-04', '2027-01-18', '2027-01-25'])
+    expect(error).toHaveBeenCalledWith(
+      expect.stringContaining(
+        'the event "nowhere" repeats with a time zone it does not know, "Nowhere/Land": its own is used',
+      ),
+    )
+  })
+
+  it('counts each time in a year, and a rule that cannot be read shows the event once', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const year = harness({
+      ...options,
+      view: 'year',
+      events: [{ ...standup, repeat: 'FREQ=MONTHLY;BYDAY=1MO' }],
+    }).api()
+    const counts = year.months.flatMap((month) =>
+      month.weeks.flatMap((week) =>
+        week.days.filter((one) => !one.outside && one.count > 0).map((one) => one.date),
+      ),
+    )
+    expect(counts).toEqual([
+      '2027-01-04',
+      '2027-02-01',
+      '2027-03-01',
+      '2027-04-05',
+      '2027-05-03',
+      '2027-06-07',
+      '2027-07-05',
+      '2027-08-02',
+      '2027-09-06',
+      '2027-10-04',
+      '2027-11-01',
+      '2027-12-06',
+    ])
+    const wrong = harness({
+      ...options,
+      events: [{ ...standup, value: 'wrong', repeat: 'FREQ=HOURLY' }],
+    }).api()
+    expect(datesOf(wrong, 'wrong')).toEqual(['2027-01-04'])
+    expect(error).toHaveBeenCalledWith(
+      expect.stringContaining(
+        'the event "wrong" repeats by a rule that cannot be read: FREQ=HOURLY is not supported',
+      ),
+    )
+  })
+
+  it('works its times out again for other days, and when the same event gets another rule', () => {
+    const event: CalendarEventData = { ...standup, repeat: 'FREQ=WEEKLY;BYDAY=MO' }
+    const starts = (from: string, to: string) =>
+      calendarPlaced([event], 'Asia/Tashkent', day(from), day(to)).map((one) => [
+        one.first,
+        one.key,
+      ])
+    const january = starts('2027-01-01', '2027-01-31')
+    expect(january.map(([first]) => first)).toEqual(
+      ['2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25'].map(day),
+    )
+    // The same days again give the same keys; other days give their own times.
+    expect(starts('2027-01-01', '2027-01-31')).toEqual(january)
+    expect(starts('2027-02-01', '2027-02-14').map(([first]) => first)).toEqual(
+      ['2027-02-01', '2027-02-08'].map(day),
+    )
+    event.repeat = 'FREQ=WEEKLY;BYDAY=TU;COUNT=2'
+    expect(starts('2027-01-01', '2027-01-31').map(([first]) => first)).toEqual(
+      ['2027-01-04', '2027-01-05'].map(day),
+    )
+    event.except = ['2027-01-05T10:00']
+    expect(starts('2027-01-01', '2027-01-31').map(([first]) => first)).toEqual([day('2027-01-04')])
+  })
+
+  it('draws a thousand times of one event at most, and soon, whatever it is given', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    // Ten years long, every day, from the first year the engine knows, and a count it never reaches.
+    const events: CalendarEventData[] = [
+      {
+        value: 'long',
+        label: 'Long',
+        start: '2020-01-01',
+        end: '2029-12-31',
+        repeat: 'FREQ=DAILY',
+      },
+      {
+        value: 'rare',
+        label: 'Rare',
+        start: '1000-01-02',
+        repeat: 'FREQ=DAILY;COUNT=50;BYMONTH=2;BYMONTHDAY=30',
+      },
+      ...Array.from({ length: 200 }, (_, at) => ({
+        value: `d${at}`,
+        label: 'Daily',
+        start: '1000-01-01T10:00',
+        repeat: 'FREQ=DAILY',
+      })),
+    ]
+    const started = performance.now()
+    const api = harness({ ...options, view: 'year', events }).api()
+    const placed = calendarPlaced(events, 'Asia/Tashkent', day('2027-01-01'), day('2027-12-31'))
+    const long = placed.filter((one) => one.event.value === 'long')
+    expect(long).toHaveLength(1000)
+    // The first thousand cover every day shown: each lasts longer than the days shown.
+    expect(
+      long.some((one) => one.first <= day('2027-12-31') && one.last >= day('2027-12-31')),
+    ).toBe(true)
+    expect(placed.filter((one) => one.event.value === 'rare')).toHaveLength(0)
+    expect(error).toHaveBeenCalledWith(
+      expect.stringContaining('the event "rare" repeats 50 times by its rule, and only 1 of them'),
+    )
+    expect(placed.filter((one) => one.event.value === 'd0')).toHaveLength(365)
+    expect(api.months).toHaveLength(12)
+    expect(error).toHaveBeenCalledWith(
+      expect.stringContaining('the event "long" repeats more than 1000 times'),
+    )
+    expect(performance.now() - started).toBeLessThan(10_000)
+    // A thousand shown, and more only in the days around: no warning.
+    error.mockClear()
+    const even: CalendarEventData = {
+      value: 'even',
+      label: 'Even',
+      start: '2020-01-01',
+      end: '2021-09-27',
+      repeat: 'FREQ=DAILY',
+    }
+    const shown = calendarPlaced([even], 'Asia/Tashkent', day('2027-01-01'), day('2027-12-31'))
+    expect(shown).toHaveLength(1000)
+    expect(lastOf(shown)?.first).toBe(day('2027-12-31'))
+    expect(error).not.toHaveBeenCalled()
+  })
+})

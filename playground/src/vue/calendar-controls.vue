@@ -3,6 +3,7 @@ import {
   Calendar,
   type CalendarEventChange,
   type CalendarEventData,
+  type CalendarOccurrence,
   type CalendarRange,
   type CalendarViewName,
 } from '@shapeon/vue/calendar'
@@ -29,6 +30,30 @@ const first: CalendarEventData[] = [
   { value: 'night', label: 'Night shift', start: '2027-01-20T22:00', end: '2027-01-21T06:00' },
   { value: 'locked', label: 'Locked', start: '2027-01-22T10:00', disabled: true },
 ]
+
+// Events that repeat: a standup three times a week with one left out, a report on the last Friday
+// of each month, and the rent on the first day of each month.
+const repeating: CalendarEventData[] = [
+  {
+    value: 'standup',
+    label: 'Standup',
+    start: '2027-01-04T10:00',
+    end: '2027-01-04T10:15',
+    repeat: 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR',
+    except: ['2027-01-15T10:00'],
+  },
+  {
+    value: 'report',
+    label: 'Report',
+    start: '2027-01-29T11:00',
+    repeat: ['RRULE:FREQ=MONTHLY;BYDAY=-1FR'],
+  },
+  { value: 'rent', label: 'Rent', start: '2026-12-01', repeat: 'FREQ=MONTHLY' },
+]
+const repeatClicked = ref('')
+function clickRepeating(event: CalendarEventData, occurrence?: CalendarOccurrence) {
+  repeatClicked.value = `${event.value} ${occurrence?.start}`
+}
 
 const date = ref('2027-01-05')
 const view = ref<CalendarViewName>('month')
@@ -69,5 +94,18 @@ function create(range: CalendarRange) {
       @event-create="create"
     />
     <output data-testid="calendar-state">{{ JSON.stringify({ date, view, clicked, changed, created }) }}</output>
+  </section>
+  <section aria-label="Repeating events">
+    <h2>Repeating events</h2>
+    <Calendar
+      :events="repeating"
+      default-date="2027-01-05"
+      time-zone="Asia/Tashkent"
+      :start-of-week="1"
+      :hour-cycle="24"
+      @event-click="clickRepeating"
+      @event-change="() => {}"
+    />
+    <output data-testid="repeat-state">{{ repeatClicked }}</output>
   </section>
 </template>

@@ -81,6 +81,25 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2027-01-02: the first runs of the repeating events unit tests
+
+- **Where:** `calendar.test.ts` "events that repeat", locally, on `feat/calendar-repeat`, while the tests were being written.
+- **Seen:** four wrong expectations, one at a time:
+  1. February days expected in the month of January 2027: the month's weeks end on January 31, as January 1 is a Friday and the week starts on Monday.
+  2. "10:00 to 10:15" expected, "10:00 AM to 10:15 AM" came: English has a 12-hour clock, and the test had no `hourCycle`.
+  3. The same in the test of the clock change.
+  4. After the review, the warning of a count that is not reached did not come for the event "rare": its start `1000-01-01` was never read, as the start of that day in Tashkent is in the year 999 in UTC, before the first year the time engine takes. The test had checked that "rare" draws nothing, which it did for that reason, not for its rule.
+- **Status:** Fixed.
+- **Fix:** the tests expect the weeks the month has, use `hourCycle: 24`, and "rare" starts on `1000-01-02`; its warning now comes, with "only 1 of them are found". The year 1000 bound is the engine's, older than this work.
+
+### 2027-01-02: the repeating events e2e test counted the week of the wrong day
+
+- **Where:** `calendars.spec.ts` "calendar: an event that repeats comes on each of its days…", all six projects, locally, in its first run on `feat/calendar-repeat`. Copies in `.shapeon-failures/2027-01-02-calendar-repeat-week/`.
+- **Seen:** in the week view `toHaveCount(3)` of the Standup buttons got 2.
+- **Status:** Fixed.
+- **Cause:** the test's own expectation. It expected the week of January 5 (Monday 4, Wednesday 6, Friday 8). A click on the Standup of January 13 just before had moved the calendar's day there, as a click on an event does, so the week shown was January 11 to 17: the page snapshot has the column headers "Monday, January 11, 2027" to "Sunday, January 17". Friday 15 is left out by `except`, so 2 is right.
+- **Fix:** the test checks the week of January 13: the column of January 11 is there, Monday and Wednesday have a Standup, Friday 15 has none. It passed in all six projects, and with the whole `calendars.spec.ts` and `parity.spec.ts` (67 of 67).
+
 ### 2027-01-01: the text area drag test does not move the corner in WebKit on Linux (CI)
 
 - **Where:** PR #169, CI shards `e2e 3/8` (react-webkit) and `e2e 7/8` (vue-webkit), "a text area that grows with its text can be dragged by its corner, without a jump": the height stayed 63 after a drag of 60 (`expect(dragged).toBeGreaterThan(start + 40)`), and again on the retry. It passes in WebKit on macOS, and in Chromium and Firefox on Linux. Logs and traces in `.shapeon-failures/2027-01-01-pr169-ci/`.

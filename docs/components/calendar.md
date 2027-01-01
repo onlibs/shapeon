@@ -78,6 +78,37 @@ A year has its twelve months side by side, as many in a row as fit, each with si
 <Calendar events={events} defaultView="year" views={['year', 'day']} />
 ```
 
+### Repeating events
+
+An event with `repeat` happens again by an iCalendar rule, in the form Google Calendar and Outlook give: `FREQ=WEEKLY;BYDAY=MO,WE`, with or without `RRULE:`, or the lines of its recurrence with their `EXDATE` lines, `['RRULE:FREQ=WEEKLY;BYDAY=MO', 'EXDATE;TZID=Asia/Tashkent:20270111T100000']`. Each time is at the wall time of its start, in its own zone: a meeting at 10:00 stays at 10:00 when the clocks change there. Each time lasts exactly as long as the first, as RFC 5545 has it for an event with an end. `except` leaves out times, in the forms of `start`; a day alone leaves out that day.
+
+A rule has `FREQ` (`DAILY`, `WEEKLY`, `MONTHLY` or `YEARLY`) and may have:
+
+- `INTERVAL`, and `COUNT` or `UNTIL`;
+- `BYDAY`, with a place in a month or a year: `2MO`, `-1FR`;
+- `BYMONTHDAY`, `BYMONTH` and `BYSETPOS`;
+- `WKST`.
+
+A rule with anything else is not read, and the event is shown once. The calendar warns in development, also of a time zone it does not know and of a count that is not reached. It draws at most 1000 times of one event in the days shown, and reads at most 1000 exceptions.
+
+Each time is a button of its own, whose name says it repeats. A click tells which time it is: `onEventClick` gets its start and end as the second argument, in the forms of `start` and `end`. An event that repeats is not moved by a drag or the keys.
+
+```tsx
+const events = [
+  {
+    value: 'standup',
+    label: 'Standup',
+    start: '2027-01-04T10:00',
+    end: '2027-01-04T10:15',
+    timeZone: 'Asia/Tashkent',
+    repeat: 'FREQ=WEEKLY;BYDAY=MO,WE,FR',
+    except: ['2027-01-15T10:00'],
+  },
+]
+
+<Calendar events={events} onEventClick={(event, occurrence) => open(event, occurrence?.start)} />
+```
+
 ### Moving events
 
 With `onEventChange`, a drag moves an event to another day or time, and a drag of its edge makes it end earlier or later: the foot of an event in the times, the end of an event of whole days. A drag over empty times, or across empty days, makes the times of a new event for `onEventCreate`. Times move by `snap` minutes, 15 by default. The events stay yours: the calendar tells the new times, and you give them to the event.
@@ -136,7 +167,7 @@ The parts are `CalendarRoot`, `CalendarHeader`, `CalendarTitle`, `CalendarPrevTr
 | <kbd>Escape</kbd> | From an event, back to its day; while it is moved, calls the move off. |
 | <kbd>Tab</kbd> | Leaves the grid; it is one stop, and <kbd>Tab</kbd> back comes to the same day. |
 
-The grid is a `grid` named by the month, with a column header for each day of the week, and hidden instructions with `aria-describedby`. The number of a day is the button the keys move to, named by the whole date and how many events it has, "Tuesday, January 5, 2027, 4 events"; today has `aria-current="date"`. An event is a button named by its name and its time or days, "Planning, 09:00 AM to 10:00 AM"; a bar is named once by all its days. Each name has the words the button shows, in their order, so one who speaks to the page finds it by them. "+2 more" says which day it is for and has `aria-expanded`. The month's title is a live region, so a screen reader says the new month. In a week or a day, the head of each day is a column header with its number as the button the keys move to; the row of whole days is named "all day"; each day's times are a cell, and the words at the side of the rows (the zone, the hours) are only seen. In a year, the grid is a group named by the year, and each month a `grid` named by its month: the arrow keys go on from one month into the next, and the days of the months around are empty cells. The buttons of the views are a group, with the one shown pressed. With `onEventChange`, the instructions also say how the keys move an event; each step is said in a status region, "Planning, Tuesday, January 5, 2027, 09:15 to 10:15", and so is where it was put down, that it stays where it was, or that the app did not take the move. The new event a drag makes is only seen: it is not an event until the app adds it. The words are in the texts of the provider, in English, Uzbek and Russian.
+The grid is a `grid` named by the month, with a column header for each day of the week, and hidden instructions with `aria-describedby`. The number of a day is the button the keys move to, named by the whole date and how many events it has, "Tuesday, January 5, 2027, 4 events"; today has `aria-current="date"`. An event is a button named by its name and its time or days, "Planning, 09:00 AM to 10:00 AM"; a bar is named once by all its days. An event that repeats says so after its time, "Standup, 10:00 to 10:15, repeats". Each name has the words the button shows, in their order, so one who speaks to the page finds it by them. "+2 more" says which day it is for and has `aria-expanded`. The month's title is a live region, so a screen reader says the new month. In a week or a day, the head of each day is a column header with its number as the button the keys move to; the row of whole days is named "all day"; each day's times are a cell, and the words at the side of the rows (the zone, the hours) are only seen. In a year, the grid is a group named by the year, and each month a `grid` named by its month: the arrow keys go on from one month into the next, and the days of the months around are empty cells. The buttons of the views are a group, with the one shown pressed. With `onEventChange`, the instructions also say how the keys move an event; each step is said in a status region, "Planning, Tuesday, January 5, 2027, 09:15 to 10:15", and so is where it was put down, that it stays where it was, or that the app did not take the move. The new event a drag makes is only seen: it is not an event until the app adds it. The words are in the texts of the provider, in English, Uzbek and Russian.
 
 ## Styling
 
@@ -160,7 +191,7 @@ The grid is a `grid` named by the month, with a column header for each day of th
 | `calendar-week` | `<div>` | `data-expanded`; `--shapeon-calendar-slots`, the rows of events it holds |
 | `calendar-day` | `<div>` | `data-date`, `data-weekday`, `data-outside`, `data-today`, `data-focused`; in a year, `data-count` on a day with events |
 | `calendar-day-number` | `<button>` | `data-date`, `data-day`, `aria-current="date"` for today |
-| `calendar-event` | `<button>` | `data-area` (`days` or `times`), `data-all-day`, `data-timed`, `data-starts-before`, `data-ends-after`, `data-colored`, `data-disabled`, `data-movable`, `data-dragging`, `data-pending` (`aria-busy`), `data-draft` for the new event of a drag (`aria-hidden`); on the days `--shapeon-calendar-slot`, its row, and `--shapeon-calendar-span`, its days; in the times `--shapeon-calendar-from` and `--shapeon-calendar-to`, in minutes of the day, `--shapeon-calendar-lane` and `--shapeon-calendar-lanes`; and `--shapeon-calendar-event-color` |
+| `calendar-event` | `<button>` | `data-area` (`days` or `times`), `data-all-day`, `data-timed`, `data-starts-before`, `data-ends-after`, `data-colored`, `data-disabled`, `data-movable`, `data-dragging`, `data-pending` (`aria-busy`), `data-repeat` for a time of an event that repeats, `data-draft` for the new event of a drag (`aria-hidden`); on the days `--shapeon-calendar-slot`, its row, and `--shapeon-calendar-span`, its days; in the times `--shapeon-calendar-from` and `--shapeon-calendar-to`, in minutes of the day, `--shapeon-calendar-lane` and `--shapeon-calendar-lanes`; and `--shapeon-calendar-event-color` |
 | `calendar-event-title` | `<span>` | |
 | `calendar-event-time` | `<span>` | |
 | `calendar-event-resize` | `<span>` | In a `resizable` event; `data-area`; `aria-hidden` |
