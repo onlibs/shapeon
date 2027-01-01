@@ -463,8 +463,20 @@ test('the kit page: a year puts its months side by side, with a dot under each b
   test.skip(!testInfo.project.name.startsWith('vue'), 'the kit page is a Vue page')
   await page.clock.setSystemTime(new Date('2027-01-05T12:00:00+05:00'))
   await page.goto('/kit.html')
-  const calendar = page.locator('[data-shapeon~="calendar-root"][data-view="year"]')
+  // The month of the page becomes a year: a card of its own would slow every check of the page.
+  const calendar = page.locator('[data-shapeon~="calendar-root"]').first()
   await calendar.scrollIntoViewIfNeeded()
+  const year = calendar.getByRole('button', { name: 'Yil', exact: true })
+  await year.click()
+  await expect(calendar).toHaveAttribute('data-view', 'year')
+  // Axe on the year, in the light mode of the kit. The pointer stays on the pressed button: under
+  // it, the button keeps the colours it is pressed with.
+  const { violations } = await new AxeBuilder({ page })
+    .include('[data-shapeon~="calendar-root"][data-view="year"]')
+    .analyze()
+  expect(violations.flatMap(({ id, nodes }) => nodes.map((node) => `${id}: ${node.html}`))).toEqual(
+    [],
+  )
   const months = calendar.getByRole('grid')
   await expect(months).toHaveCount(12)
   const boxes = await months.evaluateAll((all) =>

@@ -2980,7 +2980,8 @@
     font-weight: var(--shapeon-weight-medium);
     cursor: pointer;
   }
-  :where([data-shapeon~="calendar-view-trigger"]):hover {
+  /* The pressed one keeps its colours under the pointer: `:hover` would outweigh it. */
+  :where([data-shapeon~="calendar-view-trigger"]:not([aria-pressed="true"])):hover {
     background-color: color-mix(in oklab, var(--shapeon-color-fg) 7%, transparent);
   }
   :where([data-shapeon~="calendar-view-trigger"][aria-pressed="true"]) {

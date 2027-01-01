@@ -419,14 +419,6 @@ const workingHours = { start: '09:00', end: '18:00' }
         <Card as="section" title="Kalendar" class="wide">
           <Calendar :events="calendarEvents" default-date="2027-01-05" time-zone="Asia/Tashkent" />
         </Card>
-        <Card as="section" title="Yil" class="wide">
-          <Calendar
-            :events="calendarEvents"
-            default-date="2027-01-05"
-            default-view="year"
-            time-zone="Asia/Tashkent"
-          />
-        </Card>
         <Card as="section" title="Hafta" class="wide">
           <Calendar
             :events="weekEvents"
