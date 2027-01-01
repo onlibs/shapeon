@@ -23,6 +23,8 @@ const state = async (page: Page) =>
     date: string
     view: string
     clicked: string | null
+    changed: string | null
+    created: unknown
   }
 const focusedDate = (page: Page) =>
   page.evaluate(() => document.activeElement?.getAttribute('data-date') ?? null)
@@ -201,4 +203,49 @@ test('calendar: a week and a day, with the times of their days, and the keys thr
   await expect(head).toHaveCount(1)
   await section(page).getByRole('button', { name: 'Previous day' }).click()
   await expect.poll(async () => (await state(page)).date).toBe('2027-01-11')
+})
+
+test('calendar: Shift and the arrows move an event, Enter or Space puts it down, Escape calls it off', async ({
+  page,
+}) => {
+  await section(page).getByRole('button', { name: 'Week', exact: true }).click()
+  await expect.poll(async () => (await state(page)).view).toBe('week')
+  const column = (date: string) =>
+    section(page).locator(`[data-shapeon~="calendar-column"][data-date="${date}"]`)
+  const planning = (date: string) => column(date).getByRole('button', { name: /^Planning,/ })
+  const status = section(page).locator('[data-shapeon~="calendar-status"]')
+  await expect(grid(page)).toHaveAccessibleDescription(
+    /Shift with the arrow keys moves it by 15 minutes/,
+  )
+  await planning('2027-01-05').focus()
+  await page.keyboard.press('Shift+ArrowDown')
+  await expect(planning('2027-01-05')).toHaveAttribute('data-dragging', '')
+  await expect(status).toHaveText('Planning, Tuesday, January 5, 2027, 09:15 to 10:15')
+  // Picked up, the arrows go on without Shift; the focus goes with it to the next day.
+  await page.keyboard.press('ArrowRight')
+  await expect(planning('2027-01-06')).toHaveAttribute('data-dragging', '')
+  expect(await focusedName(page)).toBe('Planning, 09:15 to 10:15')
+  await page.keyboard.press('Enter')
+  await expect
+    .poll(async () => (await state(page)).changed)
+    .toBe('plan 2027-01-06T09:15 2027-01-06T10:15')
+  await expect(planning('2027-01-06')).toHaveText('Planning 09:15 to 10:15')
+  await expect(planning('2027-01-06')).not.toHaveAttribute('data-dragging', '')
+  await expect(status).toHaveText('Planning moved to Wednesday, January 6, 2027, 09:15 to 10:15')
+  expect(await focusedName(page)).toBe('Planning, 09:15 to 10:15')
+  // Escape: it stays where it was, and says so.
+  await page.keyboard.press('Shift+ArrowUp')
+  await page.keyboard.press('Escape')
+  await expect(status).toHaveText('Planning stays at Wednesday, January 6, 2027, 09:15 to 10:15')
+  await expect(planning('2027-01-06')).toHaveText('Planning 09:15 to 10:15')
+  // Space puts it down, and does not open it as the key goes up.
+  await page.keyboard.press('Shift+PageDown')
+  await page.keyboard.press('Space')
+  await expect
+    .poll(async () => (await state(page)).changed)
+    .toBe('plan 2027-01-06T09:15 2027-01-06T10:30')
+  expect((await state(page)).clicked).toBeNull()
+  // Enter opens it again, once nothing is held.
+  await page.keyboard.press('Enter')
+  await expect.poll(async () => (await state(page)).clicked).toBe('plan')
 })

@@ -1,10 +1,16 @@
 <script setup lang="ts">
-import { Calendar, type CalendarEventData, type CalendarViewName } from '@shapeon/vue/calendar'
+import {
+  Calendar,
+  type CalendarEventChange,
+  type CalendarEventData,
+  type CalendarRange,
+  type CalendarViewName,
+} from '@shapeon/vue/calendar'
 import { ref } from 'vue'
 
 // January 2027 in Tashkent: a trip across two weeks, a busy Tuesday, an event of another zone,
 // and on Thursday two that overlap, side by side in the week.
-const events: CalendarEventData[] = [
+const first: CalendarEventData[] = [
   { value: 'trip', label: 'Trip', start: '2027-01-08', end: '2027-01-12', color: '#0ea5e9' },
   { value: 'holiday', label: 'Holiday', start: '2027-01-14' },
   { value: 'plan', label: 'Planning', start: '2027-01-05T09:00', end: '2027-01-05T10:00' },
@@ -28,6 +34,23 @@ const date = ref('2027-01-05')
 const view = ref<CalendarViewName>('month')
 const working = { start: '09:00', end: '18:00' }
 const clicked = ref<string | null>(null)
+// The app keeps its events: a move or a new event comes back to it.
+const events = ref(first)
+const changed = ref<string | null>(null)
+const created = ref<CalendarRange | null>(null)
+function change({ event, start, end }: CalendarEventChange) {
+  changed.value = `${event.value} ${start} ${end}`
+  events.value = events.value.map((one) =>
+    one.value === event.value ? { ...one, start, end } : one,
+  )
+}
+function create(range: CalendarRange) {
+  created.value = range
+  events.value = [
+    ...events.value,
+    { value: `new-${events.value.length}`, label: 'New', start: range.start, end: range.end },
+  ]
+}
 </script>
 
 <template>
@@ -42,7 +65,9 @@ const clicked = ref<string | null>(null)
       :start-of-week="1"
       :hour-cycle="24"
       @event-click="(event: CalendarEventData) => (clicked = String(event.value))"
+      @event-change="change"
+      @event-create="create"
     />
-    <output data-testid="calendar-state">{{ JSON.stringify({ date, view, clicked }) }}</output>
+    <output data-testid="calendar-state">{{ JSON.stringify({ date, view, clicked, changed, created }) }}</output>
   </section>
 </template>

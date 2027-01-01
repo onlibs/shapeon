@@ -4,7 +4,12 @@ import { Alert } from '@shapeon/vue/alert'
 import { Avatar } from '@shapeon/vue/avatar'
 import { Breadcrumbs } from '@shapeon/vue/breadcrumbs'
 import { Button } from '@shapeon/vue/button'
-import { Calendar } from '@shapeon/vue/calendar'
+import {
+  Calendar,
+  type CalendarEventChange,
+  type CalendarEventData,
+  type CalendarRange,
+} from '@shapeon/vue/calendar'
 import { Card } from '@shapeon/vue/card'
 import { Carousel } from '@shapeon/vue/carousel'
 import { CascadeSelect } from '@shapeon/vue/cascade-select'
@@ -174,12 +179,24 @@ const calendarEvents = [
   { value: 'demo', label: 'Namoyish', start: '2027-01-05T16:00' },
   { value: 'holiday', label: 'Dam olish kuni', start: '2027-01-14' },
 ]
-// The same week with its times: two events side by side, a night across two days.
-const weekEvents = [
+// The same week with its times: two events side by side, a night across two days. A drag moves
+// an event, or makes a new one: the page keeps them.
+const weekEvents = ref<CalendarEventData[]>([
   ...calendarEvents,
   { value: 'code', label: 'Kod koʻrigi', start: '2027-01-05T09:30', end: '2027-01-05T10:30' },
   { value: 'night', label: 'Tungi navbat', start: '2027-01-06T22:00', end: '2027-01-07T06:00' },
-]
+])
+function moveEvent({ event, start, end }: CalendarEventChange) {
+  weekEvents.value = weekEvents.value.map((one) =>
+    one.value === event.value ? { ...one, start, end } : one,
+  )
+}
+function addEvent({ start, end, allDay }: CalendarRange) {
+  weekEvents.value = [
+    ...weekEvents.value,
+    { value: `new-${weekEvents.value.length}`, label: 'Yangi', start, end, allDay },
+  ]
+}
 const workingHours = { start: '09:00', end: '18:00' }
 </script>
 
@@ -409,6 +426,8 @@ const workingHours = { start: '09:00', end: '18:00' }
             default-view="week"
             time-zone="Asia/Tashkent"
             :working-hours="workingHours"
+            @event-change="moveEvent"
+            @event-create="addEvent"
           />
         </Card>
         <Card as="section" title="Buyurtmalar" class="wide">

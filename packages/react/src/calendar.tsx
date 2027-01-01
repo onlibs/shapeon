@@ -2,7 +2,8 @@
  * A calendar of events: the month, the week or the day of a day, with its events. In a month, an
  * event of several days runs as one bar across them, and the events that do not fit a day are
  * counted in its "+2 more", which shows the whole week. A week or a day has the times of its days,
- * with the events that overlap side by side.
+ * with the events that overlap side by side. With `onEventChange`, a drag or the keys move an
+ * event or change its end; with `onEventCreate`, a drag over empty times makes a new one.
  *
  * @packageDocumentation
  */
@@ -10,10 +11,14 @@
 import {
   type CalendarApi,
   type CalendarDayView,
+  type CalendarDrag,
+  type CalendarEventChange,
   type CalendarEventData,
   type CalendarEventView,
   type CalendarHourView,
   type CalendarOptions,
+  type CalendarPlace,
+  type CalendarRange,
   type CalendarRuntime,
   type CalendarViewName,
   type CalendarWeekdayView,
@@ -27,6 +32,7 @@ import {
   type IsoDate,
   missingRoot,
   splitProps,
+  stopCalendar,
   type CalendarViewTriggerProps as ViewTriggerPartProps,
   type CalendarWeekdayProps as WeekdayPartProps,
   type CalendarWeekProps as WeekPartProps,
@@ -51,10 +57,12 @@ import { useTexts } from './internal/texts'
 
 export type {
   CalendarDayView,
+  CalendarEventChange,
   CalendarEventData,
   CalendarEventView,
   CalendarHourView,
   CalendarOptions,
+  CalendarRange,
   CalendarViewName,
   CalendarWeekdayView,
   CalendarWeekView,
@@ -96,6 +104,9 @@ export function useCalendar<Event extends CalendarEventData>(
     item: null,
   })
   const [expanded, setExpanded] = useState<string[]>([])
+  const [drag, setDrag] = useState<CalendarDrag | null>(null)
+  const [pending, setPending] = useState<ReadonlyMap<string, CalendarPlace>>(() => new Map())
+  const [announcement, announce] = useState('')
   const mounted = useHydrated()
   const runtime = useRef<CalendarRuntime | null>(null)
   if (!runtime.current) runtime.current = createCalendarRuntime()
@@ -110,6 +121,9 @@ export function useCalendar<Event extends CalendarEventData>(
       options: rest,
       texts,
       mounted,
+      drag,
+      pending,
+      announcement,
     },
     {
       setDate: (date) => {
@@ -122,11 +136,21 @@ export function useCalendar<Event extends CalendarEventData>(
       },
       setFocused: (day, item) => setFocus({ day, item }),
       setExpanded,
+      setDrag,
+      setPending,
+      announce,
     },
     runtime.current,
     normalizeProps,
   )
   useIsomorphicLayoutEffect(() => api.settle())
+  // A drag going on when the calendar leaves the page stops with it.
+  useEffect(() => {
+    const own = runtime.current
+    return () => {
+      if (own) stopCalendar(own)
+    }
+  }, [])
   // The line of now moves on with each minute, in the times of a week or a day.
   const [, setMinute] = useState(0)
   const timed = mounted && api.view !== 'month'
@@ -198,6 +222,7 @@ export const CalendarRoot: <Event extends CalendarEventData>(
             </>
           )}
           <div {...api.getInstructionsProps()}>{api.instructions}</div>
+          <div {...api.getStatusProps()}>{api.announcement}</div>
         </>,
       )}
     </CalendarContext.Provider>
@@ -449,7 +474,8 @@ export type CalendarEventProps = PartProps<'button', EventPartProps>
 
 /**
  * One event: a button, on a week from its first day across the days it covers, or in the times of
- * its day. Give it its `event`; without children, its name and its time.
+ * its day. Give it its `event`; without children, its name and its time. A `resizable` one also
+ * has the edge that a drag makes it end earlier or later by.
  */
 export const CalendarEvent: PartComponent<'button', EventPartProps> = /* @__PURE__ */ definePart<
   'button',
@@ -474,7 +500,20 @@ export const CalendarEvent: PartComponent<'button', EventPartProps> = /* @__PURE
         )}
       </>
     )
-  return renderPart('button', rest, { ...api.getEventProps({ event }) }, ref, drawn)
+  // The edge goes after what the event shows, its own or the app's.
+  const shown = event.resizable ? (
+    <>
+      {rest.children !== undefined ? (rest.children as ReactNode) : drawn}
+      <span {...api.getEventResizeProps({ event })} />
+    </>
+  ) : undefined
+  return renderPart(
+    'button',
+    shown ? { ...rest, children: shown } : rest,
+    { ...api.getEventProps({ event }) },
+    ref,
+    drawn,
+  )
 })
 
 export type CalendarMoreProps = PartProps<'button', DayPartProps>

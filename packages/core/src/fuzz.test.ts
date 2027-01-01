@@ -5,7 +5,14 @@
  */
 import { describe, expect, it } from 'vitest'
 import { plain } from './attrs'
-import { type CalendarEventData, connectCalendar, createCalendarRuntime } from './calendar'
+import {
+  type CalendarDrag,
+  type CalendarEventChange,
+  type CalendarEventData,
+  type CalendarState,
+  connectCalendar,
+  createCalendarRuntime,
+} from './calendar'
 import { dataTableQuery, queryFromSearchParams, queryToSearchParams } from './data-table'
 import { formatIsoDate, type IsoDate, parseTypedDate, toCalendarDate } from './date-picker'
 import { editMask, formatMask, isComplete, maskValue, readMask } from './mask-input'
@@ -227,11 +234,25 @@ describe('fuzz: times and events', () => {
                     : hostile(r)) as never,
                 }),
                 ...(r.next() < 0.3 && { views: [hostile(r), 'week'] as never }),
+                ...(r.next() < 0.3 && {
+                  snap: (r.next() < 0.5 ? r.int(-5, 90) : hostile(r)) as never,
+                }),
               },
               texts: r.pick([en, uz, ru]),
               mounted: true,
+              drag: null,
+              pending: new Map(),
+              announcement: '',
             },
-            { setDate: () => {}, setView: () => {}, setFocused: () => {}, setExpanded: () => {} },
+            {
+              setDate: () => {},
+              setView: () => {},
+              setFocused: () => {},
+              setExpanded: () => {},
+              setDrag: () => {},
+              setPending: () => {},
+              announce: () => {},
+            },
             createCalendarRuntime(),
             plain,
           ),
@@ -253,6 +274,122 @@ describe('fuzz: times and events', () => {
           for (const value of Object.values(style ?? {})) expect(typeof value).toBe('number')
         }
       }
+    } finally {
+      console.error = error
+    }
+  })
+
+  it('writes every move by the keys, of hostile events in hostile zones, as times it reads back', () => {
+    const r = random(29)
+    const error = console.error
+    console.error = () => {}
+    let told = 0
+    try {
+      for (let i = 0; i < 80; i++) {
+        const zone = r.pick(zones)
+        const events = Array.from(
+          { length: r.int(1, 12) },
+          (_, at): CalendarEventData => ({
+            value: at,
+            label: `e${at}`,
+            start:
+              r.next() < 0.8
+                ? `2027-01-0${r.int(4, 9)}T${String(r.int(0, 23)).padStart(2, '0')}:${String(r.int(0, 59)).padStart(2, '0')}${r.pick(['', 'Z', '+05:30', '-08:00'])}`
+                : momentish(r),
+            ...(r.next() < 0.7 && { end: momentish(r) }),
+            ...(r.next() < 0.3 && { timeZone: r.next() < 0.7 ? r.pick(zones) : hostile(r) }),
+            ...(r.next() < 0.2 && { allDay: r.next() < 0.5 }),
+          }),
+        )
+        const changes: CalendarEventChange[] = []
+        const state: CalendarState = {
+          id: 'm',
+          date: '2027-01-05',
+          view: r.pick(['month', 'week', 'day'] as const),
+          focused: null,
+          item: null,
+          expanded: [],
+          options: {
+            events,
+            timeZone: zone,
+            snap: r.pick([1, 5, 15, 60, 7]),
+            onEventChange: (change) => {
+              changes.push(change)
+            },
+          },
+          texts: r.pick([en, uz, ru]),
+          mounted: true,
+          drag: null,
+          pending: new Map(),
+          announcement: '',
+        }
+        const actions = {
+          setDate: (date: string) => {
+            state.date = date
+          },
+          setView: () => {},
+          setFocused: () => {},
+          setExpanded: () => {},
+          setDrag: (drag: CalendarDrag | null) => {
+            state.drag = drag
+          },
+          setPending: () => {},
+          announce: () => {},
+        }
+        const runtime = createCalendarRuntime()
+        const draw = () => connectCalendar(state, actions, runtime, plain)
+        const keys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown']
+        const movable = draw()
+          .weeks.flatMap((week) => week.days)
+          .flatMap((day) => [...day.events, ...day.timed])
+          .filter((one) => one.movable)
+        for (const chosen of movable.slice(0, 3)) {
+          const element = document.createElement('div')
+          const press = (key: string, shiftKey: boolean) => {
+            const api = quick(draw)
+            const one = api.weeks
+              .flatMap((week) => week.days)
+              .flatMap((day) => [...day.events, ...day.timed])
+              .find((part) => part.event.value === chosen.event.value)
+            if (!one) return false
+            const attrs = api.getEventProps({ event: one }) as Record<string, unknown>
+            ;(attrs.onKeyDown as (event: unknown) => void)({
+              key,
+              shiftKey,
+              altKey: false,
+              ctrlKey: false,
+              metaKey: false,
+              repeat: false,
+              target: element,
+              currentTarget: element,
+              preventDefault() {},
+              stopPropagation() {},
+            })
+            return true
+          }
+          if (!press(r.pick(keys), true)) continue
+          for (let step = r.int(0, 12); step > 0; step--) if (!press(r.pick(keys), false)) break
+          press('Enter', false)
+          state.drag = null
+        }
+        told += changes.length
+        for (const change of changes) {
+          if (change.allDay) {
+            const first = dayNumber(change.start) as number
+            expect(first).toBeTypeOf('number')
+            expect(dayNumber(change.end)).toBeGreaterThanOrEqual(first)
+            continue
+          }
+          const own = timeZoneOf(change.event.timeZone) ?? zone
+          const start = readMoment(change.start, own)
+          const end = readMoment(change.end, own)
+          expect(start, change.start).toBeDefined()
+          expect(end, change.end).toBeDefined()
+          expect((end?.ms ?? 0) >= (start?.ms ?? 0)).toBe(true)
+        }
+      }
+      // The moves were made: the checks above were not of nothing.
+      expect(told).toBeGreaterThan(60)
     } finally {
       console.error = error
     }

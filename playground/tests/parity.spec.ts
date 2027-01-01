@@ -143,6 +143,16 @@ const states: Record<string, (page: Page) => Promise<void>> = {
     await section.getByRole('button', { name: 'Week', exact: true }).click()
     await expect(section.getByRole('columnheader')).toHaveCount(7)
   },
+  'calendar event held with the keys': async (page) => {
+    const section = page.getByRole('region', { name: 'Calendars', exact: true })
+    await section.getByRole('button', { name: 'Week', exact: true }).click()
+    await section.getByRole('button', { name: /^Planning,/ }).focus()
+    await page.keyboard.press('Shift+ArrowDown')
+    await page.keyboard.press('ArrowRight')
+    await expect(section.locator('[data-shapeon~="calendar-status"]')).toHaveText(
+      'Planning, Wednesday, January 6, 2027, 09:15 to 10:15',
+    )
+  },
   'kanban card held with the keys': async (page) => {
     const section = page.getByRole('region', { name: 'Boards', exact: true })
     const board = section.locator('[data-shapeon~="kanban-root"]').first()

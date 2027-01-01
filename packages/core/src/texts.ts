@@ -86,6 +86,20 @@ export interface Texts {
     event: (label: string, when: string) => string
     /** How the keys work in the calendar, in each view, for screen readers. */
     instructions: { month: string; week: string; day: string }
+    /**
+     * With `onEventChange`, said after `instructions`: how the keys move an event and change its
+     * end, in a month, and in the times of a week or a day, by `minutes`.
+     */
+    moveInstructions: { month: string; times: (minutes: number) => string }
+    /** The name of the new event a drag makes, as it is drawn. */
+    newEvent: string
+    /**
+     * Said when an event is put down at its new times, called off or put down where it was, and
+     * when the app did not take the change: `when` has its day.
+     */
+    dropped: (label: string, when: string) => string
+    canceled: (label: string, when: string) => string
+    failed: (label: string, when: string) => string
   }
   combobox: {
     /** The button that opens the list. */
@@ -518,6 +532,16 @@ export const en: Texts = {
       week: 'The arrow keys move between days, Page Up and Page Down between weeks. Enter goes to the events of a day, Escape back to the day.',
       day: 'The arrow keys, Page Up and Page Down move between days. Enter goes to the events of the day, Escape back to the day.',
     },
+    moveInstructions: {
+      month:
+        'On an event, Shift with the arrow keys moves it by a day or a week, and Shift with Page Up or Page Down makes an event of whole days end a day earlier or later. Enter puts it down, Escape cancels.',
+      times: (minutes) =>
+        `On an event, Shift with the arrow keys moves it by ${minutes} minutes or a day, and Shift with Page Up or Page Down makes it end ${minutes} minutes earlier or later. Enter puts it down, Escape cancels.`,
+    },
+    newEvent: 'New event',
+    dropped: (label, when) => `${label} moved to ${when}`,
+    canceled: (label, when) => `${label} stays at ${when}`,
+    failed: (label, when) => `${label} could not be moved, and is back at ${when}`,
   },
   combobox: {
     trigger: 'Show suggestions',
@@ -734,6 +758,16 @@ export const uz: Texts = {
       week: 'Strelkalar kunlar orasida, Page Up va Page Down haftalar orasida yuradi. Enter kunning tadbirlariga o‘tadi, Escape kunga qaytaradi.',
       day: 'Strelkalar, Page Up va Page Down kunlar orasida yuradi. Enter kunning tadbirlariga o‘tadi, Escape kunga qaytaradi.',
     },
+    moveInstructions: {
+      month:
+        'Tadbirda Shift va strelkalar uni bir kunga yoki bir haftaga suradi, Shift va Page Up yoki Page Down kun bo‘yi tadbirni bir kun oldin yoki keyin tugatadi. Enter qo‘yadi, Escape bekor qiladi.',
+      times: (minutes) =>
+        `Tadbirda Shift va strelkalar uni ${minutes} daqiqaga yoki bir kunga suradi, Shift va Page Up yoki Page Down uni ${minutes} daqiqa oldin yoki keyin tugatadi. Enter qo‘yadi, Escape bekor qiladi.`,
+    },
+    newEvent: 'Yangi tadbir',
+    dropped: (label, when) => `${label} ko‘chirildi: ${when}`,
+    canceled: (label, when) => `${label} joyida qoldi: ${when}`,
+    failed: (label, when) => `${label} ko‘chirilmadi, joyiga qaytdi: ${when}`,
   },
   combobox: {
     trigger: 'Variantlarni ko‘rsatish',
@@ -997,6 +1031,16 @@ export const ru: Texts = {
       week: 'Стрелки переходят между днями, Page Up и Page Down — между неделями. Enter переходит к событиям дня, Escape возвращает к дню.',
       day: 'Стрелки, Page Up и Page Down переходят между днями. Enter переходит к событиям дня, Escape возвращает к дню.',
     },
+    moveInstructions: {
+      month:
+        'На событии Shift со стрелками переносит его на день или неделю, а Shift с Page Up или Page Down заканчивает событие на весь день днём раньше или позже. Enter ставит его, Escape отменяет.',
+      times: (minutes) =>
+        `На событии Shift со стрелками переносит его на ${minutes} мин или на день, а Shift с Page Up или Page Down заканчивает его на ${minutes} мин раньше или позже. Enter ставит его, Escape отменяет.`,
+    },
+    newEvent: 'Новое событие',
+    dropped: (label, when) => `Перенесено: ${label}, ${when}`,
+    canceled: (label, when) => `Осталось на месте: ${label}, ${when}`,
+    failed: (label, when) => `Не удалось перенести: ${label}, снова ${when}`,
   },
   combobox: {
     trigger: 'Показать варианты',

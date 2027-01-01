@@ -296,12 +296,21 @@ const CalendarEvent: PartComponent<"button", {
     event: CalendarEventView;
 }>
 
+interface CalendarEventChange<Event extends CalendarEventData = CalendarEventData> {
+    type: "move" | "resize";
+    event: Event;
+    start: string;
+    end: string;
+    allDay: boolean;
+}
+
 interface CalendarEventData<Value extends ItemValue = ItemValue> extends ItemData<Value> {
     start: string | Date;
     end?: string | Date | undefined;
     allDay?: boolean | undefined;
     timeZone?: string | undefined;
     color?: string | undefined;
+    editable?: boolean | undefined;
 }
 
 type CalendarEventProps = PartProps<"button", {
@@ -323,6 +332,11 @@ interface CalendarEventView<Event extends CalendarEventData = CalendarEventData>
     endsAfter: boolean;
     time: string;
     label: string;
+    movable: boolean;
+    resizable: boolean;
+    dragging: boolean;
+    pending: boolean;
+    draft: boolean;
 }
 
 const CalendarGrid: PartComponent<"div">
@@ -368,6 +382,9 @@ interface CalendarOptions<Event extends CalendarEventData = CalendarEventData> {
     defaultView?: CalendarViewName | undefined;
     views?: readonly CalendarViewName[] | undefined;
     workingHours?: CalendarWorkingHours | undefined;
+    onEventChange?: ((change: CalendarEventChange<Event>) => unknown) | undefined;
+    onEventCreate?: ((range: CalendarRange) => void) | undefined;
+    snap?: number | undefined;
 }
 
 const CalendarPrevTrigger: PartComponent<"button">
@@ -375,6 +392,13 @@ const CalendarPrevTrigger: PartComponent<"button">
 type CalendarPrevTriggerProps = PartProps<"button">;
 
 type CalendarProps<Event extends CalendarEventData = CalendarEventData> = CalendarRootProps<Event>;
+
+interface CalendarRange {
+    start: string;
+    end: string;
+    allDay: boolean;
+    timeZone: string;
+}
 
 const CalendarRoot: <Event extends CalendarEventData>(props: CalendarRootProps<Event>) => GenericResult<CalendarRootProps<Event>, DefaultSlot>
 
@@ -3661,6 +3685,14 @@ interface Texts {
             week: string;
             day: string;
         };
+        moveInstructions: {
+            month: string;
+            times: (minutes: number) => string;
+        };
+        newEvent: string;
+        dropped: (label: string, when: string) => string;
+        canceled: (label: string, when: string) => string;
+        failed: (label: string, when: string) => string;
     };
     combobox: {
         trigger: string;

@@ -117,6 +117,9 @@ interface CalendarActions {
     setView(view: CalendarViewName): void;
     setFocused(day: IsoDate | null, item: string | null): void;
     setExpanded(weeks: string[]): void;
+    setDrag(drag: CalendarDrag | null): void;
+    setPending(pending: ReadonlyMap<string, CalendarPlace>): void;
+    announce(text: string): void;
 }
 
 interface CalendarApi<Event extends CalendarEventData = CalendarEventData, Props = Attrs> {
@@ -131,6 +134,7 @@ interface CalendarApi<Event extends CalendarEventData = CalendarEventData, Props
     hours: CalendarHourView[];
     offset: string;
     instructions: string;
+    announcement: string;
     setDate(date: IsoDate): void;
     setView(view: CalendarViewName): void;
     goToPrev(): void;
@@ -164,9 +168,11 @@ interface CalendarApi<Event extends CalendarEventData = CalendarEventData, Props
     getEventProps(props: CalendarEventProps<Event>): Props;
     getEventTimeProps(props: CalendarEventProps<Event>): Props;
     getEventTitleProps(props: CalendarEventProps<Event>): Props;
+    getEventResizeProps(props: CalendarEventProps<Event>): Props;
     getMoreProps(props: CalendarDayProps<Event>): Props;
     moreText(day: CalendarDayView<Event>): string;
     getInstructionsProps(): Props;
+    getStatusProps(): Props;
 }
 
 function calendarColor(color: unknown): string | undefined;
@@ -198,12 +204,27 @@ interface CalendarDayView<Event extends CalendarEventData = CalendarEventData> {
     label: string;
 }
 
+interface CalendarDrag extends CalendarPlace {
+    type: "move" | "resize" | "create";
+    key: string;
+    by: "pointer" | "keyboard";
+}
+
+interface CalendarEventChange<Event extends CalendarEventData = CalendarEventData> {
+    type: "move" | "resize";
+    event: Event;
+    start: string;
+    end: string;
+    allDay: boolean;
+}
+
 interface CalendarEventData<Value extends ItemValue = ItemValue> extends ItemData<Value> {
     start: string | Date;
     end?: string | Date | undefined;
     allDay?: boolean | undefined;
     timeZone?: string | undefined;
     color?: string | undefined;
+    editable?: boolean | undefined;
 }
 
 interface CalendarEventProps<Event extends CalendarEventData = CalendarEventData> {
@@ -225,12 +246,29 @@ interface CalendarEventView<Event extends CalendarEventData = CalendarEventData>
     endsAfter: boolean;
     time: string;
     label: string;
+    movable: boolean;
+    resizable: boolean;
+    dragging: boolean;
+    pending: boolean;
+    draft: boolean;
 }
 
 interface CalendarHourView {
     hour: number;
     label: string;
 }
+
+function calendarMinuteAt(box: {
+    top: number;
+    height: number;
+}, y: number): number;
+
+function calendarNearest(boxes: readonly {
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+}[], point: DragPoint): number;
 
 const calendarOptionKeys: Record<keyof CalendarOptions, true>
 
@@ -248,14 +286,45 @@ interface CalendarOptions<Event extends CalendarEventData = CalendarEventData> {
     defaultView?: CalendarViewName | undefined;
     views?: readonly CalendarViewName[] | undefined;
     workingHours?: CalendarWorkingHours | undefined;
+    onEventChange?: ((change: CalendarEventChange<Event>) => unknown) | undefined;
+    onEventCreate?: ((range: CalendarRange) => void) | undefined;
+    snap?: number | undefined;
 }
 
-function calendarPlaced<Event extends CalendarEventData>(events: readonly Event[], zone: string, from: number, to: number): Placed<Event>[];
+interface CalendarPlace {
+    allDay: boolean;
+    start: number;
+    end: number;
+    first: number;
+    last: number;
+}
+
+function calendarPlaced<Event extends CalendarEventData>(events: readonly Event[], zone: string, from: number, to: number, moved?: ReadonlyMap<string, CalendarPlace>): Placed<Event>[];
+
+interface CalendarRange {
+    start: string;
+    end: string;
+    allDay: boolean;
+    timeZone: string;
+}
 
 interface CalendarRuntime {
     focusId?: string | undefined;
     scrolled?: CalendarViewName | undefined;
     hidden?: CalendarViewName | undefined;
+    latest?: {
+        state: CalendarState;
+        actions: CalendarActions;
+    } | undefined;
+    stop?: (() => void) | undefined;
+    frame?: number | undefined;
+    point?: DragPoint | undefined;
+    drag?: CalendarDrag | null | undefined;
+    said?: string | undefined;
+    pending?: Map<string, CalendarPlace> | undefined;
+    quiet?: boolean | undefined;
+    outside?: (() => void) | undefined;
+    focusEvent?: string | undefined;
 }
 
 interface CalendarState<Event extends CalendarEventData = CalendarEventData> {
@@ -268,6 +337,9 @@ interface CalendarState<Event extends CalendarEventData = CalendarEventData> {
     options: CalendarOptions<Event>;
     texts: Texts;
     mounted: boolean;
+    drag: CalendarDrag | null;
+    pending: ReadonlyMap<string, CalendarPlace>;
+    announcement: string;
 }
 
 function calendarTimeLayout<Piece extends CalendarTimePiece>(pieces: readonly Piece[], least?: number): {
@@ -2687,6 +2759,8 @@ function stepTime(time: IsoTime | undefined, part: TimePart, delta: 1 | -1, opti
     min?: IsoTime | undefined;
 }): IsoTime;
 
+function stopCalendar(runtime: CalendarRuntime): void;
+
 function stopKanban(runtime: KanbanRuntime): void;
 
 function stopSortableList(runtime: SortableListRuntime): void;
@@ -2782,6 +2856,14 @@ interface Texts {
             week: string;
             day: string;
         };
+        moveInstructions: {
+            month: string;
+            times: (minutes: number) => string;
+        };
+        newEvent: string;
+        dropped: (label: string, when: string) => string;
+        canceled: (label: string, when: string) => string;
+        failed: (label: string, when: string) => string;
     };
     combobox: {
         trigger: string;
