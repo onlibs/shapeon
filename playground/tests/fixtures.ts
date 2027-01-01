@@ -1,8 +1,13 @@
 import { test as base, expect, type Page } from '@playwright/test'
 
 /** Opens the page, and fails the test on any console error or warning. */
-export const test = base.extend<{ page: Page }>({
-  page: async ({ page }, use) => {
+export const test = base.extend<{ page: Page; today: string | undefined }>({
+  /**
+   * The moment the page starts its clock from, for a spec whose calendars open on today: so the
+   * spec does not change with the day it runs on. Time goes on from it and timers run as they do.
+   */
+  today: [undefined, { option: true }],
+  page: async ({ page, today }, use) => {
     const problems: string[] = []
     page.on('console', (message) => {
       if (['error', 'warning'].includes(message.type())) problems.push(message.text())
@@ -26,6 +31,7 @@ export const test = base.extend<{ page: Page }>({
         console.error(`Caused by: ${text}`)
       })
     })
+    if (today) await page.clock.setSystemTime(new Date(today))
     await page.goto('')
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await use(page)

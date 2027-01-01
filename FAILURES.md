@@ -81,6 +81,14 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2027-01-01: every e2e shard but two failed the clearable date picker test on the first day of 2027
+
+- **Where:** CI of PR #160 (`tests/dates.spec.ts:288`, all six projects, react18 too); reproduced locally on `dev`. Log and local results in `.shapeon-failures/2027-01-01-dates-clock/`.
+- **Status:** Fixed.
+- **Cause:** the test empties the range picker "Trip", opens its calendar and picks the 10th, then expects `12/10/2026`. An empty calendar opens on today's month, so the test held only while today was in December 2026: on 1 January 2027 the 10th was `01/10/2027`. Not related to the change under test.
+- **Proof:** on `dev`, locally on 1 January 2027, the test fails in vue-chromium and react-chromium with `Expected: "12/10/2026"`, `Received: "01/10/2027"`; with the fix the whole spec passes in vue and react, chromium and firefox (32 of 32).
+- **Fix:** the e2e fixture takes a `today` option and starts the page's clock from it (`page.clock.setSystemTime`: time goes on from it and timers run as they do; `setFixedTime` would stop `Date.now`, which code that measures time between events needs). `dates.spec.ts` sets it in December 2026.
+
 ### 2027-01-01: Theme Builder import: gaps found before the PR
 
 - **Where:** `feat/theme-builder-import`, found by mutating the new code and by the independent review; each proven by a test that fails with the old code, the UI ones in the browser.
