@@ -85,3 +85,24 @@
 .VPDocFooter .new-badge {
   display: none;
 }
+
+/* On a wide screen the page grows with it, up to 1680px: the examples, tables and code get the
+   room, and the text keeps a line of about 100 characters. Below 1440px nothing changes.
+   VitePress lays the sidebar out as if the screen were at least this wide, so the width follows
+   the screen (100vw) up to its limit. Only pages with the sidebar: the home page and the theme
+   builder keep their own widths, and the navigation stays in line with them. The extra classes
+   outweigh VitePress's own scoped rule for the column. */
+@media (min-width: 1440px) {
+  .Layout:has(.VPContent.has-sidebar) {
+    --vp-layout-max-width: min(100vw, 1680px);
+  }
+
+  .VPContent.has-sidebar .VPDoc.has-aside .content-container {
+    max-width: 1000px;
+  }
+
+  /* The page's Markdown is one element inside .vp-doc. */
+  .vp-doc > div > :is(p, ul, ol, blockquote, .custom-block) {
+    max-width: 45rem;
+  }
+}
