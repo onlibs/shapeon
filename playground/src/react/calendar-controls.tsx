@@ -28,6 +28,26 @@ const first: CalendarEventData[] = [
   { value: 'locked', label: 'Locked', start: '2027-01-22T10:00', disabled: true },
 ]
 
+// Events that repeat: a standup three times a week with one left out, a report on the last Friday
+// of each month, and the rent on the first day of each month.
+const repeating: CalendarEventData[] = [
+  {
+    value: 'standup',
+    label: 'Standup',
+    start: '2027-01-04T10:00',
+    end: '2027-01-04T10:15',
+    repeat: 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR',
+    except: ['2027-01-15T10:00'],
+  },
+  {
+    value: 'report',
+    label: 'Report',
+    start: '2027-01-29T11:00',
+    repeat: ['RRULE:FREQ=MONTHLY;BYDAY=-1FR'],
+  },
+  { value: 'rent', label: 'Rent', start: '2026-12-01', repeat: 'FREQ=MONTHLY' },
+]
+
 export function Calendars() {
   const [date, setDate] = useState('2027-01-05')
   const [view, setView] = useState<CalendarViewName>('month')
@@ -36,37 +56,55 @@ export function Calendars() {
   const [events, setEvents] = useState(first)
   const [changed, setChanged] = useState<string | null>(null)
   const [created, setCreated] = useState<CalendarRange | null>(null)
+  const [repeatClicked, setRepeatClicked] = useState('')
   return (
-    <section aria-label="Calendars">
-      <h2>Calendar</h2>
-      <Calendar
-        events={events}
-        date={date}
-        onDateChange={setDate}
-        view={view}
-        onViewChange={setView}
-        workingHours={{ start: '09:00', end: '18:00' }}
-        onEventClick={(event) => setClicked(String(event.value))}
-        onEventChange={({ event, start, end }) => {
-          setChanged(`${event.value} ${start} ${end}`)
-          setEvents((list) =>
-            list.map((one) => (one.value === event.value ? { ...one, start, end } : one)),
-          )
-        }}
-        onEventCreate={(range) => {
-          setCreated(range)
-          setEvents((list) => [
-            ...list,
-            { value: `new-${list.length}`, label: 'New', start: range.start, end: range.end },
-          ])
-        }}
-        timeZone="Asia/Tashkent"
-        startOfWeek={1}
-        hourCycle={24}
-      />
-      <output data-testid="calendar-state">
-        {JSON.stringify({ date, view, clicked, changed, created })}
-      </output>
-    </section>
+    <>
+      <section aria-label="Calendars">
+        <h2>Calendar</h2>
+        <Calendar
+          events={events}
+          date={date}
+          onDateChange={setDate}
+          view={view}
+          onViewChange={setView}
+          workingHours={{ start: '09:00', end: '18:00' }}
+          onEventClick={(event) => setClicked(String(event.value))}
+          onEventChange={({ event, start, end }) => {
+            setChanged(`${event.value} ${start} ${end}`)
+            setEvents((list) =>
+              list.map((one) => (one.value === event.value ? { ...one, start, end } : one)),
+            )
+          }}
+          onEventCreate={(range) => {
+            setCreated(range)
+            setEvents((list) => [
+              ...list,
+              { value: `new-${list.length}`, label: 'New', start: range.start, end: range.end },
+            ])
+          }}
+          timeZone="Asia/Tashkent"
+          startOfWeek={1}
+          hourCycle={24}
+        />
+        <output data-testid="calendar-state">
+          {JSON.stringify({ date, view, clicked, changed, created })}
+        </output>
+      </section>
+      <section aria-label="Repeating events">
+        <h2>Repeating events</h2>
+        <Calendar
+          events={repeating}
+          defaultDate="2027-01-05"
+          timeZone="Asia/Tashkent"
+          startOfWeek={1}
+          hourCycle={24}
+          onEventClick={(event, occurrence) =>
+            setRepeatClicked(`${event.value} ${occurrence?.start}`)
+          }
+          onEventChange={() => {}}
+        />
+        <output data-testid="repeat-state">{repeatClicked}</output>
+      </section>
+    </>
   )
 }

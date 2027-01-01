@@ -18,6 +18,7 @@ import {
   dragStartsFrom,
 } from './drag'
 import { checkItems, type ItemData, type ItemValue, keyOf } from './items'
+import { type Repeat, type RepeatTime, readRepeat, repeatDays } from './repeat'
 import { type CalendarWords, type Texts, weekStartOf } from './texts'
 import {
   addMonths,
@@ -62,10 +63,31 @@ export interface CalendarEventData<Value extends ItemValue = ItemValue> extends 
   allDay?: boolean | undefined
   /** The time zone its times are written in, as `Asia/Tashkent`. Default: the calendar's. */
   timeZone?: string | undefined
+  /**
+   * It happens again, by an iCalendar rule: `FREQ=WEEKLY;BYDAY=MO,WE`, with or without `RRULE:`;
+   * or the lines of its recurrence as Google Calendar gives them, with `EXDATE` lines:
+   * `['RRULE:FREQ=WEEKLY;BYDAY=MO', 'EXDATE;TZID=Asia/Tashkent:20270111T100000']`. Each time is
+   * at the wall time of its start, in its zone. A rule has `FREQ` (`DAILY`, `WEEKLY`, `MONTHLY` or
+   * `YEARLY`), and may have `INTERVAL`, `COUNT` or `UNTIL`, `BYDAY`, `BYMONTHDAY`, `BYMONTH`,
+   * `BYSETPOS` and `WKST`. A rule with anything else is not read: the event is then shown once.
+   */
+  repeat?: string | readonly string[] | undefined
+  /**
+   * The starts at which an event that repeats does not happen, in the forms of `start`:
+   * `2027-01-12T10:00`. A day alone leaves out that day.
+   */
+  except?: readonly (string | Date)[] | undefined
   /** Its colour, as a CSS colour: `#2563eb`, `rgb(…)`, `oklch(…)` or `var(--brand)`. */
   color?: string | undefined
   /** With `onEventChange`: `false` keeps it where it is, neither moved nor made longer. */
   editable?: boolean | undefined
+}
+
+/** One time of an event that repeats: when it starts and ends, in the forms of `start` and `end`. */
+export interface CalendarOccurrence {
+  start: string
+  end: string
+  allDay: boolean
 }
 
 /** Where an event is: its moments, and its first and last day in the calendar's time zone. */
@@ -164,8 +186,11 @@ export interface CalendarOptions<Event extends CalendarEventData = CalendarEvent
    * `Infinity` shows them all.
    */
   maxEvents?: number | undefined
-  /** Called when an event is clicked, or pressed with Enter or Space. */
-  onEventClick?: ((event: Event) => void) | undefined
+  /**
+   * Called when an event is clicked, or pressed with Enter or Space. For an event that repeats,
+   * the time of it that was clicked comes second.
+   */
+  onEventClick?: ((event: Event, occurrence?: CalendarOccurrence) => void) | undefined
   /**
    * What the calendar shows: a month, a week with the times of its days, a day, or a year with
    * how busy each of its days is. Set it together with the change handler to control it.
@@ -362,6 +387,8 @@ export interface CalendarEventView<Event extends CalendarEventData = CalendarEve
   pending: boolean
   /** It is the new event a drag is making: not one of the app's events yet. */
   draft: boolean
+  /** For an event that repeats: this time of it. */
+  occurrence?: CalendarOccurrence | undefined
 }
 
 /** One day of the month, or of the days of the months around it that fill its first and last weeks. */
@@ -576,6 +603,8 @@ interface Placed<Event extends CalendarEventData> {
   dragging?: boolean
   pending?: boolean
   draft?: boolean
+  /** It is one time of an event that repeats. */
+  repeats?: boolean
 }
 
 type Where = CalendarPlace
@@ -656,9 +685,207 @@ function placeNew(event: CalendarEventData, zone: string): Where | null {
   return { allDay, start: start.ms, end: stop, first, last }
 }
 
+/** The last day the engine knows: 9999-12-31. */
+const lastDayNumber = 2_932_896
+/** The times of one event drawn at most, in the days shown. */
+const occurrenceLimit = 1000
+
+/** A repeat, read once: its rule, and its exceptions and its end in the event's own zone. */
+interface Repeating {
+  repeat: Repeat
+  own: string
+  exceptMs: Set<number>
+  exceptDays: Set<number>
+  /**
+   * The last day it may happen in its zone, and for a timed event the last moment it may start.
+   * A rule with a count ends on the day of its last time, worked out once: the count is then done.
+   */
+  untilDay: number
+  untilMs: number
+  /** The times it had in the days asked for last: a calendar asks for the same days again and again. */
+  last?: { from: number; to: number; out: Where[] }
+}
+
+/**
+ * The repeats read last, by what they were read from: not by the event, which an app may make
+ * anew on each render. The oldest go first, so a huge list of events keeps no more than this.
+ */
+const repeatings = /* @__PURE__ */ new Map<string, Repeating | null>()
+const repeatingsKept = 1000
+
+/** What an event repeats by, as text for a key. */
+function repeatText(event: CalendarEventData): string {
+  const { repeat, except } = event
+  const rule = Array.isArray(repeat)
+    ? repeat
+        .slice(0, 101)
+        .map((line) => (typeof line === 'string' ? line : textOf(line)))
+        .join('\n')
+    : typeof repeat === 'string'
+      ? repeat
+      : textOf(repeat)
+  const left = Array.isArray(except)
+    ? except.slice(0, 1000).map(textOf).join('\u0001')
+    : textOf(except)
+  return `${rule}\u0000${left}`
+}
+
+/** The repeat of an event, or `null` when it does not repeat or its rule cannot be read. */
+function repeatingOf(event: CalendarEventData, zone: string, where: Where): Repeating | null {
+  if (event.repeat === undefined) return null
+  const from = [
+    keyOf(event),
+    zone,
+    textOf(event.start),
+    textOf(event.end),
+    textOf(event.allDay),
+    textOf(event.timeZone),
+    repeatText(event),
+  ].join('\u0000')
+  const known = repeatings.get(from)
+  if (known !== undefined) {
+    // The last used goes to the end, so it is kept the longest.
+    repeatings.delete(from)
+    repeatings.set(from, known)
+    return known
+  }
+  const repeating = readRepeating(event, zone, where)
+  if (repeatings.size >= repeatingsKept) repeatings.delete(repeatings.keys().next().value as string)
+  repeatings.set(from, repeating)
+  return repeating
+}
+
+function readRepeating(event: CalendarEventData, zone: string, where: Where): Repeating | null {
+  const name = `Calendar: the event "${keyOf(event)}"`
+  const read = readRepeat(event.repeat)
+  if ('error' in read) {
+    once(`${name} repeats by a rule that cannot be read: ${read.error}. It is shown once.`)
+    return null
+  }
+  for (const note of read.notes) once(`${name} repeats by a rule in which ${note}.`)
+  const own = timeZoneOf(event.timeZone) ?? zone
+  /** A time of the rule: its moment, if it has one, and its day in the event's zone. */
+  const timeOf = (time: RepeatTime): { ms?: number; day: number } => {
+    if ('day' in time) return { day: time.day }
+    if ('ms' in time) return { ms: time.ms, day: dayInZone(time.ms, own) }
+    const known = time.zone === undefined ? own : timeZoneOf(time.zone)
+    if (!known)
+      once(
+        `${name} repeats with a time zone it does not know, "${String(time.zone).slice(0, 80)}": its own is used.`,
+      )
+    const ms = momentOfWall(time.wall, known ?? own)
+    return { ms, day: dayInZone(ms, own) }
+  }
+  const exceptMs = new Set<number>()
+  const exceptDays = new Set<number>()
+  // An event of whole days leaves out days; one with a time leaves out its starts, or whole days.
+  for (const time of read.except) {
+    const one = timeOf(time)
+    if (one.ms === undefined || where.allDay) exceptDays.add(one.day)
+    else exceptMs.add(one.ms)
+  }
+  if (event.except !== undefined && !Array.isArray(event.except))
+    once(`${name} has \`except\` that is not a list: it is left out.`)
+  const given: readonly unknown[] = Array.isArray(event.except) ? event.except.slice(0, 1000) : []
+  for (const value of given) {
+    const moment = readMoment(value, own)
+    if (!moment) {
+      once(`${name} has an exception that cannot be read: "${textOf(value)}".`)
+      continue
+    }
+    if (moment.dateOnly || where.allDay) exceptDays.add(dayInZone(moment.ms, own))
+    else exceptMs.add(moment.ms)
+  }
+  let untilDay = lastDayNumber
+  let untilMs = Number.POSITIVE_INFINITY
+  if (read.rule.until) {
+    const one = timeOf(read.rule.until)
+    untilDay = one.day
+    if (one.ms !== undefined && !where.allDay) untilMs = one.ms
+  }
+  const { count, ...uncounted } = read.rule
+  if (count !== undefined) {
+    // Counted once from its start; after that its days are those of the rule up to the last.
+    const start = where.allDay ? where.first : dayInZone(where.start, own)
+    const days = repeatDays(read.rule, start, start, lastDayNumber, untilDay)
+    if (days.length < count)
+      once(
+        `${name} repeats ${count} times by its rule, and only ${days.length} of them are found: the rest are left out.`,
+      )
+    untilDay = days[days.length - 1] ?? start
+    read.rule = uncounted
+  }
+  return { repeat: read, own, exceptMs, exceptDays, untilDay, untilMs }
+}
+
+/** The times of an event that repeats which fall on the days from `from` to `to`. */
+function occurrencesOf(
+  event: CalendarEventData,
+  zone: string,
+  from: number,
+  to: number,
+  where: Where,
+  repeating: Repeating,
+): Where[] {
+  const known = repeating.last
+  if (known && known.from === from && known.to === to) return known.out
+  const { rule } = repeating.repeat
+  const own = repeating.own
+  const start = where.allDay ? where.first : dayInZone(where.start, own)
+  const span = where.allDay
+    ? where.last - where.first
+    : Math.ceil((where.end - where.start) / msDay)
+  // Its days in its zone that can reach the days asked for: two more at each side, as two zones
+  // are up to 26 hours apart, so the same moment can be two days off.
+  const low = from - span - 2
+  const high = to + 2
+  const days = repeatDays(rule, start, low, high, repeating.untilDay)
+  const clock = wallTimeOf(where.start, own)
+  const length = where.end - where.start
+  const out: Where[] = []
+  for (const day of days) {
+    let one: Where
+    if (where.allDay) {
+      if (repeating.exceptDays.has(day)) continue
+      const last = day + span
+      if (day > to || last < from) continue
+      one = {
+        allDay: true,
+        start: startOfDayIn(day, own),
+        end: startOfDayIn(last, own),
+        first: day,
+        last,
+      }
+    } else {
+      const { year, month, day: date } = monthOfDay(day)
+      const ms = momentOfWall({ ...clock, year, month, day: date }, own)
+      if (ms > repeating.untilMs || repeating.exceptMs.has(ms) || repeating.exceptDays.has(day))
+        continue
+      // Each time lasts as long as the first, exactly, as RFC 5545 has it for an event with an end.
+      const end = ms + length
+      const first = dayInZone(ms, zone)
+      const last = end > ms ? dayInZone(end - 1, zone) : first
+      if (first > to || last < from) continue
+      one = { allDay: false, start: ms, end, first, last }
+    }
+    // With more than a thousand in the days shown, each lasts longer than those days: the first
+    // thousand cover every day the rest do.
+    if (out.length >= occurrenceLimit) {
+      once(
+        `Calendar: the event "${keyOf(event)}" repeats more than ${occurrenceLimit} times in the days shown: only the first are drawn.`,
+      )
+      break
+    }
+    out.push(one)
+  }
+  repeating.last = { from, to, out }
+  return out
+}
+
 /**
  * The events that fall on the days from `from` to `to`, where the calendar's zone puts them; an
  * event in `moved`, by key, where it says instead: where a drag puts it, or a change that waits.
+ * An event that repeats comes once for each of its times there, each with a key of its own.
  */
 export function calendarPlaced<Event extends CalendarEventData>(
   events: readonly Event[],
@@ -671,7 +898,14 @@ export function calendarPlaced<Event extends CalendarEventData>(
   events.forEach((event, index) => {
     if (!event || typeof event !== 'object') return
     const key = keyOf(event)
-    const where = moved?.get(key) ?? place(event, zone)
+    const movedTo = moved?.get(key)
+    const where = movedTo ?? place(event, zone)
+    const repeating = where && !movedTo ? repeatingOf(event, zone, where) : null
+    if (where && repeating) {
+      for (const one of occurrencesOf(event, zone, from, to, where, repeating))
+        out.push({ ...one, event, key: `${key}\u0000${one.start}`, index, repeats: true })
+      return
+    }
     if (where && where.first <= to && where.last >= from)
       out.push({
         allDay: where.allDay,
@@ -1238,7 +1472,26 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     })
   /** Whether a drag or the keys can move an event now. */
   const movableOf = (one: Placed<Event>) =>
-    canChange && !one.draft && !one.pending && !one.event.disabled && one.event.editable !== false
+    canChange &&
+    !one.draft &&
+    !one.pending &&
+    !one.repeats &&
+    !one.event.disabled &&
+    one.event.editable !== false
+  /** An event for screen readers: its name, when it is, and that it repeats. */
+  const labelOf = (one: Placed<Event>) =>
+    words.event(one.event.label, one.repeats ? `${whenOf(one)}, ${words.repeats}` : whenOf(one))
+  /** The time of an event that repeats, in the forms the app wrote its start and end in. */
+  const occurrenceOf = (one: Placed<Event>): CalendarOccurrence | undefined => {
+    if (!one.repeats) return undefined
+    if (one.allDay) return { start: isoOfDay(one.first), end: isoOfDay(one.last), allDay: true }
+    const own = timeZoneOf(one.event.timeZone) ?? zone
+    return {
+      start: momentText(one.start, own, isWall(one.event.start)),
+      end: momentText(one.end, own, isWall(one.event.end ?? one.event.start)),
+      allDay: false,
+    }
+  }
   /** The id of an event's part on a day, or in a week: a new event's own. */
   const partId = (one: Placed<Event>, at: IsoDate) =>
     one.draft ? `${id}-new-${at}` : `${id}-event-${idPart(one.key)}-${at}`
@@ -1291,12 +1544,13 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
                 : one.end > one.start
                   ? words.range(time(one.start), time(one.end))
                   : time(one.start),
-            label: words.event(one.event.label, whenOf(one)),
+            label: labelOf(one),
             movable,
             resizable: movable && !endsAfter,
             dragging: !!one.dragging || !!one.draft,
             pending: !!one.pending,
             draft: !!one.draft,
+            occurrence: occurrenceOf(one),
           }
         }),
       )
@@ -1345,12 +1599,13 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         startsBefore: one.first < start + segment.column || one.first < gridStart,
         endsAfter,
         time: single ? time(one.start) : '',
-        label: words.event(one.event.label, whenOf(one)),
+        label: labelOf(one),
         movable,
         resizable: movable && one.allDay && !endsAfter,
         dragging: !!one.dragging || !!one.draft,
         pending: !!one.pending,
         draft: !!one.draft,
+        occurrence: occurrenceOf(one),
       }
     })
     const days = Array.from({ length }, (_, column): CalendarDayView<Event> => {
@@ -2250,6 +2505,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         'data-movable': flag(one.movable),
         'data-dragging': flag(one.dragging),
         'data-pending': flag(one.pending),
+        'data-repeat': flag(!!one.occurrence),
         style: {
           ...(one.area === 'times'
             ? {
@@ -2266,7 +2522,9 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
             runtime.quiet = false
             return
           }
-          if (!disabled) options.onEventClick?.(one.event)
+          if (disabled) return
+          if (one.occurrence) options.onEventClick?.(one.event, one.occurrence)
+          else options.onEventClick?.(one.event)
         },
         onPointerDown: one.movable
           ? (pointer: PointerEvent) => {

@@ -265,6 +265,8 @@ interface CalendarEventData<Value extends ItemValue = ItemValue> extends ItemDat
     end?: string | Date | undefined;
     allDay?: boolean | undefined;
     timeZone?: string | undefined;
+    repeat?: string | readonly string[] | undefined;
+    except?: readonly (string | Date)[] | undefined;
     color?: string | undefined;
     editable?: boolean | undefined;
 }
@@ -291,6 +293,7 @@ interface CalendarEventView<Event extends CalendarEventData = CalendarEventData>
     dragging: boolean;
     pending: boolean;
     draft: boolean;
+    occurrence?: CalendarOccurrence | undefined;
 }
 
 const CalendarGrid: PartComponent<"div">
@@ -328,6 +331,12 @@ const CalendarNow: PartComponent<"div">
 
 type CalendarNowProps = PartProps<"div">;
 
+interface CalendarOccurrence {
+    start: string;
+    end: string;
+    allDay: boolean;
+}
+
 interface CalendarOptions<Event extends CalendarEventData = CalendarEventData> {
     events?: readonly Event[] | undefined;
     date?: IsoDate | undefined;
@@ -337,7 +346,7 @@ interface CalendarOptions<Event extends CalendarEventData = CalendarEventData> {
     startOfWeek?: number | undefined;
     hourCycle?: 12 | 24 | undefined;
     maxEvents?: number | undefined;
-    onEventClick?: ((event: Event) => void) | undefined;
+    onEventClick?: ((event: Event, occurrence?: CalendarOccurrence) => void) | undefined;
     view?: CalendarViewName | undefined;
     defaultView?: CalendarViewName | undefined;
     views?: readonly CalendarViewName[] | undefined;
@@ -3412,6 +3421,7 @@ interface Texts {
         range: (from: string, to: string) => string;
         at: (day: string, time: string) => string;
         event: (label: string, when: string) => string;
+        repeats: string;
         instructions: {
             month: string;
             week: string;

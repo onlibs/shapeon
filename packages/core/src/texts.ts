@@ -84,6 +84,8 @@ export interface Texts {
     at: (day: string, time: string) => string
     /** An event, for screen readers: "Standup, 10:00 to 10:15". */
     event: (label: string, when: string) => string
+    /** Said after the time of an event that repeats: "Standup, 10:00 to 10:15, repeats". */
+    repeats: string
     /** How the keys work in the calendar, in each view, for screen readers. */
     instructions: { month: string; week: string; day: string; year: string }
     /**
@@ -531,6 +533,7 @@ export const en: Texts = {
     range: (from, to) => `${from} to ${to}`,
     at: (day, time) => `${day}, ${time}`,
     event: (label, when) => `${label}, ${when}`,
+    repeats: 'repeats',
     instructions: {
       month:
         'The arrow keys move between days, Page Up and Page Down between months. Enter goes to the events of a day, Escape back to the day.',
@@ -758,6 +761,7 @@ export const uz: Texts = {
     range: (from, to) => `${from} – ${to}`,
     at: (day, time) => `${day}, ${time}`,
     event: (label, when) => `${label}, ${when}`,
+    repeats: 'takrorlanadi',
     instructions: {
       month:
         'Strelkalar kunlar orasida, Page Up va Page Down oylar orasida yuradi. Enter kunning tadbirlariga o‘tadi, Escape kunga qaytaradi.',
@@ -1042,6 +1046,7 @@ export const ru: Texts = {
     range: (from, to) => `${from} – ${to}`,
     at: (day, time) => `${day}, ${time}`,
     event: (label, when) => `${label}, ${when}`,
+    repeats: 'повторяется',
     instructions: {
       month:
         'Стрелки переходят между днями, Page Up и Page Down — между месяцами. Enter переходит к событиям дня, Escape возвращает к дню.',

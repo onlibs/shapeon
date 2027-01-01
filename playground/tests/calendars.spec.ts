@@ -284,3 +284,38 @@ test('calendar: Shift and the arrows move an event, Enter or Space puts it down,
   await page.keyboard.press('Enter')
   await expect.poll(async () => (await state(page)).clicked).toBe('plan')
 })
+
+test('calendar: an event that repeats comes on each of its days, one left out, and a click tells its time', async ({
+  page,
+}) => {
+  const region = page.getByRole('region', { name: 'Repeating events' })
+  const cell = (date: string) => region.locator(`[role="gridcell"][data-date="${date}"]`)
+  const standups = region.getByRole('button', { name: 'Standup, 10:00 to 10:15, repeats' })
+  // Mondays, Wednesdays and Fridays from January 4 to 31, but for January 15.
+  await expect(standups).toHaveCount(11)
+  await expect(cell('2027-01-15').getByRole('button', { name: /^Standup/ })).toHaveCount(0)
+  await expect(cell('2027-01-13').getByRole('button', { name: /^Standup/ })).toHaveCount(1)
+  // The last Friday of the month, and the first day of each month from December on.
+  await expect(region.getByRole('button', { name: 'Report, 11:00, repeats' })).toHaveCount(1)
+  await expect(cell('2027-01-29').getByRole('button', { name: /^Report/ })).toHaveCount(1)
+  await expect(
+    cell('2027-01-01').getByRole('button', { name: 'Rent, all day, repeats' }),
+  ).toHaveCount(1)
+  // Each time is its own button, with an id of its own, and is not moved even with `onEventChange`.
+  const ids = await standups.evaluateAll((all) => all.map((one) => one.id))
+  expect(new Set(ids).size).toBe(11)
+  await expect(standups.first()).toHaveAttribute('data-repeat', '')
+  await expect(standups.first()).not.toHaveAttribute('data-movable', '')
+  await cell('2027-01-13')
+    .getByRole('button', { name: /^Standup/ })
+    .click()
+  await expect(page.getByTestId('repeat-state')).toHaveText('standup 2027-01-13T10:00')
+  // The click went to January 13: its week has Monday and Wednesday, and not the Friday left out.
+  await region.getByRole('button', { name: 'Week', exact: true }).click()
+  const column = (date: string) =>
+    region.locator(`[data-shapeon~="calendar-column"][data-date="${date}"]`)
+  await expect(column('2027-01-11')).toBeVisible()
+  await expect(standups).toHaveCount(2)
+  await expect(column('2027-01-13').getByRole('button', { name: /^Standup/ })).toHaveCount(1)
+  await expect(column('2027-01-15').getByRole('button', { name: /^Standup/ })).toHaveCount(0)
+})

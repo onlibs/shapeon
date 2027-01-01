@@ -3008,6 +3008,42 @@ it('calendar: "+2 more" opens the week, a click on an event is told, the buttons
   expect(warn).not.toHaveBeenCalled()
 })
 
+it('calendar: an event that repeats comes on each of its days, and a click tells which time', async () => {
+  const click = vi.fn()
+  const standup = {
+    value: 'standup',
+    label: 'Standup',
+    start: '2027-01-04T10:00',
+    end: '2027-01-04T10:15',
+    repeat: 'FREQ=WEEKLY;BYDAY=MO;COUNT=3',
+  }
+  await render(() =>
+    h(Calendar, {
+      events: [standup],
+      defaultDate: '2027-01-05',
+      timeZone: 'Asia/Tashkent',
+      startOfWeek: 1,
+      hourCycle: 24,
+      onEventClick: click,
+    }),
+  )
+  const events = [...document.querySelectorAll<HTMLElement>('[data-shapeon~="calendar-event"]')]
+  expect(events.map((one) => one.getAttribute('aria-label'))).toEqual([
+    'Standup, 10:00 to 10:15, repeats',
+    'Standup, 10:00 to 10:15, repeats',
+    'Standup, 10:00 to 10:15, repeats',
+  ])
+  expect(events.every((one) => one.hasAttribute('data-repeat'))).toBe(true)
+  expect(new Set(events.map((one) => one.id)).size).toBe(3)
+  events[1]?.click()
+  await nextTick()
+  expect(click).toHaveBeenCalledWith(standup, {
+    start: '2027-01-11T10:00',
+    end: '2027-01-11T10:15',
+    allDay: false,
+  })
+})
+
 it('calendar: a year has its months, each a grid, and a day opens in the day view', async () => {
   const view = vi.fn()
   await render(() =>
