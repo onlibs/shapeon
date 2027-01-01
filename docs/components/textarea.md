@@ -27,6 +27,8 @@ Use `Textarea` for text that can take more than one line: a note, a message, an 
 
 `autoResize` makes the textarea as high as its text: from `rows` lines at least, up to the `max-height` that your CSS gives it. Past that it scrolls.
 
+Its corner can still be dragged, when your CSS gives it `resize` (the kit does). A drag follows the pointer and goes no lower than the text. The height it is dragged to stays as its least, and more text grows it past that; dragged back down to the text, it follows the text again.
+
 ### Controlled and uncontrolled
 
 As with `Input`: `defaultValue` sets the first text, and a form reset returns to it. `value` with `onValueChange` (`v-model` in Vue) keeps the text in your state. Every attribute of `<textarea>` works: `rows`, `maxLength`, `placeholder`, `name`.

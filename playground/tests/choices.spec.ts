@@ -174,6 +174,65 @@ test('a text area grows with its text, up to its max-height', async ({ page }) =
   await expect.poll(height).toBe(start)
 })
 
+test('a text area that grows with its text can be dragged by its corner, without a jump', async ({
+  page,
+}) => {
+  const note = section(page).getByLabel('Note')
+  const height = () => note.evaluate((el) => Math.round(el.getBoundingClientRect().height))
+  // A corner to drag, as the kit has it.
+  await note.evaluate((el) => {
+    el.style.resize = 'vertical'
+  })
+  await page.waitForTimeout(100)
+  const start = await height()
+  // Every height that is laid out, so drawn, while the corner is dragged.
+  const drawn = () =>
+    note.evaluate((el) => {
+      const seen: number[] = []
+      new ResizeObserver(() => seen.push(Math.round(el.getBoundingClientRect().height))).observe(el)
+      ;(el as unknown as { seen: number[] }).seen = seen
+    })
+  const seen = () => note.evaluate((el) => (el as unknown as { seen: number[] }).seen)
+  const drag = async (by: number) => {
+    // In the middle of the screen: room to drag both ways, and the mouse reaches it.
+    await note.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    const box = await note.boundingBox()
+    if (!box) throw new Error('The text area is not on the screen.')
+    const x = box.x + box.width - 3
+    const y = box.y + box.height - 3
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    for (let step = 1; step <= 10; step++) {
+      await page.mouse.move(x, y + (step * by) / 10)
+      await page.waitForTimeout(32)
+    }
+    await page.mouse.up()
+  }
+
+  // Down: it follows the pointer, never back to the height of its text.
+  await drawn()
+  await drag(60)
+  const dragged = await height()
+  expect(dragged).toBeGreaterThan(start + 40)
+  const down = await seen()
+  expect(down.every((value, index) => index === 0 || value >= (down[index - 1] ?? 0))).toBe(true)
+  await page.waitForTimeout(300)
+  expect(await height()).toBe(dragged)
+
+  // More text grows it past that height, and less goes back to it.
+  await note.fill(Array.from({ length: 40 }, (_, i) => i).join('\n'))
+  await expect.poll(height).toBe(160)
+  await note.fill('1')
+  await expect.poll(height).toBe(dragged)
+
+  // Up: no lower than its text, and it stays there.
+  await drawn()
+  await drag(-200)
+  expect(Math.min(...(await seen()))).toBeGreaterThanOrEqual(start)
+  await page.waitForTimeout(300)
+  expect(await height()).toBe(start)
+})
+
 test('works without components', async ({ page }) => {
   const form = section(page)
   await form.getByText('By hand: on').click()

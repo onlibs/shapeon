@@ -81,6 +81,14 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2027-01-01: the new drag test of the text area failed twice while I wrote it
+
+- **Where:** `fix/textarea-resize`, locally, `choices.spec.ts` "a text area that grows with its text can be dragged by its corner, without a jump". (1) all six projects: the height stayed 63 after the drag. (2) react-chromium and vue-chromium: after a drag up, 123 stayed, not 63. Logs in `.shapeon-failures/2027-01-01-textarea-drag-e2e/`.
+- **Status:** Fixed.
+- **Cause:** (1) the test: the text area is at `y` 1140 in a viewport 720 high, so the mouse pressed outside the page. (2) the code: on `pointerdown`, it measured the text at `height: auto` and put the height back. After that layout, Chromium does not make the element smaller during that drag. Firefox and WebKit do.
+- **Proof:** (1) the box of the text area, printed: `y` 1140, viewport 720. (2) a plain text area, 150px high, dragged up by 30 in each engine: with nothing on `pointerdown`, 120 everywhere; with only a `min-height` set there, 120 everywhere; with the measurement there, Chromium stays at 150 and Firefox and WebKit go to 120.
+- **Fix:** (1) the test puts the text area in the middle of the screen before each drag. (2) the code does not measure on `pointerdown`: the least height of a drag is the text's height from the last measurement. The test passes in all six projects; with the measurement put back, it fails in Chromium only.
+
 ### 2027-01-01: a push stopped at the hook: `pnpm: command not found`
 
 - **Where:** `feat/calendar-year`, the push of the CI fix round.

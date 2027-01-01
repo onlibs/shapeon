@@ -301,9 +301,6 @@ importers:
       '@zag-js/accordion':
         specifier: 1.49.0
         version: 1.49.0
-      '@zag-js/auto-resize':
-        specifier: 1.49.0
-        version: 1.49.0
       '@zag-js/carousel':
         specifier: 1.49.0
         version: 1.49.0
@@ -2575,9 +2572,6 @@ packages:
 
   '@zag-js/aria-hidden@1.49.0':
     resolution: {integrity: sha512-9+Zh1va7hR6yNe3ZFoHX5qAJ3vl27ZB4YaOfTQgf2ErIlsICXqjLuN7pZIVIWAXpH8oSfIgdH8VP8xCLpIE0yg==}
-
-  '@zag-js/auto-resize@1.49.0':
-    resolution: {integrity: sha512-CNSftYpfoMw/cnHksLmlQNIp4Pr3xspPjj3yHBpZbVVBa3ghSpDTh0J39UFZjg7T/SJYGnkn4611TmihaTNY2w==}
 
   '@zag-js/carousel@1.49.0':
     resolution: {integrity: sha512-ChR28ro072e8RiiIj8R/Y80SVmZRo/q7Y0vD9GXuPTcs5dIy/tOURG5A2cUa8FRqBD6Htg2LOuyj4qyGNxR/Fg==}
@@ -7142,10 +7136,6 @@ snapshots:
   '@zag-js/anatomy@1.49.0': {}
 
   '@zag-js/aria-hidden@1.49.0':
-    dependencies:
-      '@zag-js/dom-query': 1.49.0
-
-  '@zag-js/auto-resize@1.49.0':
     dependencies:
       '@zag-js/dom-query': 1.49.0
 

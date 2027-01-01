@@ -249,11 +249,13 @@ it('a text area that stops growing is as it was before', async () => {
   vi.stubGlobal('ResizeObserver', Observer)
   const area = document.body.appendChild(document.createElement('textarea'))
   area.style.height = '40px'
+  // jsdom lays nothing out: the text is as high as this.
+  Object.defineProperty(area, 'scrollHeight', { get: () => 30 })
   const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
   const stop = growWithText(area)
   area.value = 'Text'
   await frame()
-  expect(area.style.height).toBe('0px')
+  expect(area.style.height).toBe('30px')
   area.value = 'More text'
   stop?.()
   await frame()
@@ -263,6 +265,156 @@ it('a text area that stops growing is as it was before', async () => {
   await frame()
   expect(area.style.height).toBe('40px')
   area.remove()
+  vi.unstubAllGlobals()
+})
+
+it('a text area keeps the height its corner is dragged to, and grows past it', async () => {
+  const observed: (() => void)[] = []
+  class Observer {
+    constructor(callback: () => void) {
+      observed.push(callback)
+    }
+    observe() {}
+    disconnect() {}
+  }
+  vi.stubGlobal('ResizeObserver', Observer)
+  const area = document.body.appendChild(document.createElement('textarea'))
+  area.style.maxHeight = '300px'
+  // jsdom lays nothing out: the text is as high as this.
+  let text = 60
+  Object.defineProperty(area, 'scrollHeight', { get: () => text })
+  const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+  const press = (button = 0) =>
+    area.dispatchEvent(new MouseEvent('pointerdown', { button, bubbles: true }))
+  const letGo = () => window.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }))
+  const resized = async () => {
+    for (const callback of observed) callback()
+    await frame()
+  }
+  const stop = growWithText(area)
+  await frame()
+  expect(area.style.height).toBe('60px')
+
+  // Held on the corner: no less than the text, and the pointer's height stays.
+  press()
+  expect(area.style.minHeight).toBe('60px')
+  expect(area.style.height).toBe('60px')
+  area.style.height = '150px'
+  await resized()
+  expect(area.style.height).toBe('150px')
+  letGo()
+  expect(area.style.minHeight).toBe('')
+  await frame()
+  expect(area.style.height).toBe('150px')
+
+  // More text grows it past the height of the drag, and less goes back to it.
+  text = 200
+  area.value = 'More'
+  await frame()
+  expect(area.style.height).toBe('200px')
+  text = 400
+  area.value = 'Much more'
+  await frame()
+  expect([area.style.height, area.style.overflowY]).toEqual(['300px', 'auto'])
+  text = 60
+  area.value = 'Less'
+  await frame()
+  expect([area.style.height, area.style.overflowY]).toEqual(['150px', 'hidden'])
+
+  // Dragged back down to the text: the height is the text's again.
+  press()
+  area.style.height = '60px'
+  letGo()
+  await frame()
+  text = 100
+  area.value = 'Again'
+  await frame()
+  expect(area.style.height).toBe('100px')
+  text = 40
+  area.value = 'Short'
+  await frame()
+  expect(area.style.height).toBe('40px')
+
+  // Another button drags nothing: the text still sets the height.
+  press(2)
+  expect(area.style.minHeight).toBe('')
+  text = 120
+  area.value = 'Once more'
+  await frame()
+  expect(area.style.height).toBe('120px')
+
+  // A window that loses focus lets go too.
+  press()
+  area.style.height = '250px'
+  window.dispatchEvent(new Event('blur'))
+  await frame()
+  expect([area.style.height, area.style.minHeight]).toEqual(['250px', ''])
+
+  // So does a menu, which may keep the pointer's letting go to itself.
+  press()
+  area.style.height = '270px'
+  window.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }))
+  expect(area.style.minHeight).toBe('')
+  text = 280
+  area.value = 'Past the menu'
+  await frame()
+  expect(area.style.height).toBe('280px')
+
+  // Not drawn: nothing is measured, and the height stays for when it shows.
+  text = 0
+  area.value = 'Hidden'
+  await frame()
+  expect(area.style.height).toBe('280px')
+
+  stop?.()
+  expect([area.style.height, area.style.minHeight, area.style.overflowY]).toEqual(['', '', ''])
+  area.remove()
+  vi.unstubAllGlobals()
+})
+
+it('a text area that grows twice, or has a value that may not change, keeps its value working', async () => {
+  class Observer {
+    observe() {}
+    disconnect() {}
+  }
+  vi.stubGlobal('ResizeObserver', Observer)
+  const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+  const area = document.body.appendChild(document.createElement('textarea'))
+  let text = 50
+  Object.defineProperty(area, 'scrollHeight', { get: () => text })
+  // The first one stops before the second: the second still measures a value the app sets.
+  const first = growWithText(area)
+  const second = growWithText(area)
+  await frame()
+  expect(area.style.height).toBe('50px')
+  first?.()
+  text = 70
+  area.value = 'Two'
+  await frame()
+  expect([area.value, area.style.height]).toEqual(['Two', '70px'])
+  second?.()
+  area.value = 'Three'
+  expect(area.value).toBe('Three')
+  area.remove()
+
+  // A `value` of its own that may not be changed: no error, and typing still measures.
+  const fixed = document.body.appendChild(document.createElement('textarea'))
+  Object.defineProperty(fixed, 'scrollHeight', { get: () => 90 })
+  let kept = ''
+  Object.defineProperty(fixed, 'value', {
+    configurable: false,
+    get: () => kept,
+    set: (next: string) => {
+      kept = next
+    },
+  })
+  const stop = growWithText(fixed)
+  fixed.value = 'Kept'
+  fixed.dispatchEvent(new Event('input'))
+  await frame()
+  expect([fixed.value, fixed.style.height]).toEqual(['Kept', '90px'])
+  stop?.()
+  fixed.remove()
   vi.unstubAllGlobals()
 })
 

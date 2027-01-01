@@ -248,7 +248,7 @@
   {
     "name": "react: everything",
     "path": "packages/react/dist/*.js",
-    "limit": "211.44 kB",
+    "limit": "211.80 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -398,7 +398,7 @@
   {
     "name": "vue: everything",
     "path": "packages/vue/dist/*.js",
-    "limit": "219.79 kB",
+    "limit": "220.09 kB",
     "ignore": ["vue"]
   },
   {
