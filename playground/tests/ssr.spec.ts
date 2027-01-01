@@ -27,6 +27,10 @@ test('the server sends the content', async ({ request, baseURL }) => {
     'Toshkent / Chilonzor',
     '<option value="chilanzar">',
     'Drop a file here, or',
+    // The month with its events, and no today: the server's day may not be the reader's.
+    'January 2027',
+    'aria-label="Planning, 09:00 AM to 10:00 AM"',
+    'aria-label="Server trip, Friday, January 8, 2027 to Monday, January 11, 2027"',
   ])
     expect(html).toContain(text)
   // Next also sends the props of client components; only one panel is drawn.
@@ -133,4 +137,25 @@ test('hydrates without a mismatch and works', async ({ page }) => {
     'aria-valuetext',
     '60%',
   )
+})
+
+test.describe('with the clock of the browser on January 5, 2027', () => {
+  test.use({ today: '2027-01-05T12:00:00+05:00' })
+
+  test('a calendar drawn on the server hydrates, marks today and takes the keys', async ({
+    page,
+    request,
+    baseURL,
+  }) => {
+    const html = await (await request.get(baseURL ?? '')).text()
+    expect(html).not.toContain('aria-current="date"')
+    const grid = page.getByRole('grid', { name: 'January 2027' })
+    await expect(grid.locator('[aria-current="date"]')).toHaveAttribute('data-date', '2027-01-05')
+    const tuesday = grid.getByRole('button', { name: 'Tuesday, January 5, 2027, 1 event' })
+    await tuesday.click()
+    await page.keyboard.press('ArrowRight')
+    await expect(
+      grid.getByRole('button', { name: 'Wednesday, January 6, 2027', exact: true }),
+    ).toBeFocused()
+  })
 })

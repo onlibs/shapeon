@@ -1,6 +1,6 @@
 import { act, type ComponentProps, createRef, type ReactNode, StrictMode, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { createRoot } from 'react-dom/client'
+import { createRoot, hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Accordion, AccordionItem, AccordionRoot, AccordionTrigger } from './accordion'
@@ -8,6 +8,7 @@ import { Alert } from './alert'
 import { Avatar } from './avatar'
 import { Breadcrumbs } from './breadcrumbs'
 import { Button } from './button'
+import { Calendar, CalendarGrid, CalendarRoot, CalendarTitle, useCalendar } from './calendar'
 import { Card } from './card'
 import { Checkbox, type UseCheckboxReturn, useCheckbox } from './checkbox'
 import { CheckboxGroup, useCheckboxGroup } from './checkbox-group'
@@ -3311,4 +3312,158 @@ it('kanban: the hook, given to the root, with its own board', async () => {
     ['Doing', []],
   ])
   expect(error).not.toHaveBeenCalled()
+})
+
+const meetings = [
+  { value: 'plan', label: 'Planning', start: '2027-01-05T09:00', end: '2027-01-05T10:00' },
+  { value: 'lunch', label: 'Lunch', start: '2027-01-05T12:00' },
+  { value: 'demo', label: 'Demo', start: '2027-01-05T16:00' },
+  { value: 'trip', label: 'Trip', start: '2027-01-08', end: '2027-01-12' },
+]
+// The number of a day takes the keys: the cell holds the events.
+const dayButton = (date: string) =>
+  find(`[role="gridcell"] [data-shapeon~="calendar-day-number"][data-date="${date}"]`)
+const eventButton = (label: string) =>
+  [...document.querySelectorAll<HTMLElement>('[data-shapeon~="calendar-event"]')].find((one) =>
+    one.getAttribute('aria-label')?.startsWith(`${label},`),
+  ) as HTMLElement
+
+it('calendar: on the server, a grid of the month with its days and events', () => {
+  const html = renderToString(
+    <Calendar events={meetings} date="2027-01-05" timeZone="Asia/Tashkent" hourCycle={24} />,
+  )
+  expect(html).toContain('role="grid"')
+  expect(html.match(/role="columnheader"/g)).toHaveLength(7)
+  // January 2027 from Sunday, December 27, to Saturday, February 6.
+  expect(html.match(/role="gridcell"/g)).toHaveLength(42)
+  expect(html).toContain('January 2027')
+  expect(html).toContain('aria-label="Previous month"')
+  expect(html).toContain('aria-label="Planning, 09:00 to 10:00"')
+  // Three events fit the three places of a day.
+  expect(html).toContain('aria-label="Demo, 16:00"')
+  expect(html).not.toContain('calendar-more')
+  expect(html).toMatch(/aria-describedby="[^"]+-instructions"/)
+  expect(error).not.toHaveBeenCalled()
+})
+
+function Month({ change }: { change: (date: string) => void }) {
+  const [date, setDate] = useState('2027-01-05')
+  return (
+    <Calendar
+      events={meetings}
+      date={date}
+      onDateChange={(next) => {
+        change(next)
+        setDate(next)
+      }}
+      timeZone="Asia/Tashkent"
+      maxEvents={2}
+      renderEvent={(event) => <span data-own="">{event.event.label}</span>}
+    />
+  )
+}
+
+it('calendar: the keys move between days and months, and go into the events of a day', async () => {
+  const change = vi.fn()
+  await render(<Month change={change} />)
+  expect(dayButton('2027-01-05').tabIndex).toBe(0)
+  await press(dayButton('2027-01-05'), 'ArrowRight')
+  expect(document.activeElement).toBe(dayButton('2027-01-06'))
+  expect(dayButton('2027-01-06').tabIndex).toBe(0)
+  expect(dayButton('2027-01-05').tabIndex).toBe(-1)
+  await press(dayButton('2027-01-06'), 'ArrowLeft')
+  await press(dayButton('2027-01-05'), 'Enter')
+  expect(document.activeElement).toBe(eventButton('Planning'))
+  expect(eventButton('Planning').textContent).toBe('Planning')
+  await press(eventButton('Planning'), 'ArrowDown')
+  // Two places: Planning, then "+2 more".
+  expect(document.activeElement?.textContent).toBe('+2 more')
+  await press(document.activeElement as HTMLElement, 'Escape')
+  expect(document.activeElement).toBe(dayButton('2027-01-05'))
+  await press(dayButton('2027-01-05'), 'PageDown')
+  expect(change).toHaveBeenLastCalledWith('2027-02-05')
+  expect(find('[data-shapeon~="calendar-title"]').textContent).toBe('February 2027')
+  expect(document.activeElement).toBe(dayButton('2027-02-05'))
+  expect(error).not.toHaveBeenCalled()
+})
+
+it('calendar: "+2 more" opens the week, a click on an event is told, the buttons change the month', async () => {
+  const clicked = vi.fn()
+  const change = vi.fn()
+  await render(
+    <Calendar
+      events={meetings}
+      defaultDate="2027-01-05"
+      onDateChange={change}
+      onEventClick={clicked}
+      timeZone="Asia/Tashkent"
+      maxEvents={2}
+    />,
+  )
+  const more = find('[data-shapeon~="calendar-more"]')
+  expect(more.getAttribute('aria-expanded')).toBe('false')
+  await act(async () => more.click())
+  expect(more.textContent).toBe('Show less')
+  expect(more.getAttribute('aria-expanded')).toBe('true')
+  expect(document.activeElement).toBe(more)
+  await act(async () => eventButton('Demo').click())
+  expect(clicked).toHaveBeenCalledWith(meetings[2])
+  await act(async () => find('[data-shapeon~="calendar-next-trigger"]').click())
+  expect(change).toHaveBeenLastCalledWith('2027-02-05')
+  expect(find('[data-shapeon~="calendar-title"]').textContent).toBe('February 2027')
+  expect(error).not.toHaveBeenCalled()
+})
+
+let ownCalendar: ReturnType<typeof useCalendar> | undefined
+function OwnCalendar() {
+  ownCalendar = useCalendar({
+    events: meetings,
+    defaultDate: '2027-01-05',
+    timeZone: 'Asia/Tashkent',
+  })
+  return (
+    <CalendarRoot api={ownCalendar} data-testid="own-calendar">
+      <CalendarTitle as="h2" />
+      <CalendarGrid />
+    </CalendarRoot>
+  )
+}
+
+it('calendar: the hook, given to a root with parts of its own', async () => {
+  await render(<OwnCalendar />)
+  expect(find('[data-testid="own-calendar"] h2').textContent).toBe('January 2027')
+  expect(find('[role="grid"]').getAttribute('aria-labelledby')).toBe(find('h2').id)
+  await act(async () => ownCalendar?.goToNext())
+  expect(find('h2').textContent).toBe('February 2027')
+  expect(error).not.toHaveBeenCalled()
+})
+
+it('calendar: an id goes on the root, as any attribute', async () => {
+  await render(<Calendar events={meetings} defaultDate="2027-01-05" id="month" />)
+  expect(find('[data-shapeon~="calendar-root"]').id).toBe('month')
+  expect(error).not.toHaveBeenCalled()
+})
+
+it('calendar: hydrates over the HTML of a server on another day, then marks today', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  const box = document.body.appendChild(document.createElement('div'))
+  let hydrated: ReturnType<typeof hydrateRoot> | undefined
+  try {
+    vi.setSystemTime(new Date('2027-01-05T07:00:00Z'))
+    const page = <Calendar events={meetings} date="2027-01-05" timeZone="Asia/Tashkent" />
+    const html = renderToString(page)
+    // The server marks no today: its day may not be the reader's.
+    expect(html).not.toContain('aria-current="date"')
+    vi.setSystemTime(new Date('2027-01-06T07:00:00Z'))
+    box.innerHTML = html
+    await act(async () => {
+      hydrated = hydrateRoot(box, page)
+    })
+    expect(error).not.toHaveBeenCalled()
+    expect(box.querySelector('[aria-current="date"]')?.getAttribute('data-date')).toBe('2027-01-06')
+  } finally {
+    await act(async () => hydrated?.unmount())
+    box.remove()
+    vi.useRealTimers()
+  }
 })

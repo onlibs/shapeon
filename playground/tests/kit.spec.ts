@@ -334,3 +334,61 @@ test('the kit page: the check of a step that is done stands in the middle of its
   expect(Math.abs(offset?.x ?? 99)).toBeLessThanOrEqual(1.5)
   expect(Math.abs(offset?.y ?? 99)).toBeLessThanOrEqual(1.5)
 })
+
+test('the kit page: a calendar bar reaches across its days, and a day grows to hold all it opens', async ({
+  page,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('vue'), 'the kit page is a Vue page')
+  await page.clock.setSystemTime(new Date('2027-01-05T12:00:00+05:00'))
+  await page.goto('/kit.html')
+  const calendar = page.locator('[data-shapeon~="calendar-root"]')
+  const day = (date: string) => calendar.locator(`[role="gridcell"][data-date="${date}"]`)
+  const box = async (element: ReturnType<typeof day>) => {
+    const found = await element.boundingBox()
+    if (!found) throw new Error('not on the screen')
+    return found
+  }
+  await calendar.scrollIntoViewIfNeeded()
+  // The trip is Friday to Sunday in one week: one bar from the first day to the last.
+  const bar = await box(day('2027-01-08').locator('[data-shapeon~="calendar-event"]'))
+  const friday = await box(day('2027-01-08'))
+  const sunday = await box(day('2027-01-10'))
+  expect(Math.abs(bar.x - friday.x - 3)).toBeLessThanOrEqual(1)
+  expect(Math.abs(bar.x + bar.width - (sunday.x + sunday.width - 2))).toBeLessThanOrEqual(1)
+  expect(bar.y).toBeGreaterThan(friday.y)
+  expect(bar.y + bar.height).toBeLessThanOrEqual(friday.y + friday.height)
+  // Four events on Tuesday: two, and the button for the rest under them, all inside the day.
+  const tuesday = day('2027-01-05')
+  const items = tuesday.locator('[data-shapeon~="calendar-event"], [data-shapeon~="calendar-more"]')
+  await expect(items).toHaveCount(3)
+  const more = tuesday.locator('[data-shapeon~="calendar-more"]')
+  const rows = async () => {
+    const all = await items.evaluateAll((found) =>
+      found.map((one) => {
+        const { top, bottom } = one.getBoundingClientRect()
+        return { top, bottom }
+      }),
+    )
+    const cell = await box(tuesday)
+    for (const [at, one] of all.entries()) {
+      expect(one.top).toBeGreaterThan(cell.y)
+      expect(one.bottom).toBeLessThanOrEqual(cell.y + cell.height)
+      // Each under the one before, none over another.
+      if (at) expect(one.top).toBeGreaterThanOrEqual(all[at - 1]?.bottom ?? 0)
+    }
+    return all.length
+  }
+  expect(await rows()).toBe(3)
+  // The name first, cut if it must be; the time at the end of the event.
+  const lunch = items.nth(1)
+  const time = await box(lunch.locator('[data-shapeon~="calendar-event-time"]'))
+  const title = await box(lunch.locator('[data-shapeon~="calendar-event-title"]'))
+  const whole = await box(lunch)
+  expect(title.x).toBeLessThan(time.x)
+  expect(whole.x + whole.width - (time.x + time.width)).toBeLessThanOrEqual(8)
+  const height = (await box(tuesday)).height
+  await more.click()
+  await expect(items).toHaveCount(5)
+  expect(await rows()).toBe(5)
+  expect((await box(tuesday)).height).toBeGreaterThan(height)
+})

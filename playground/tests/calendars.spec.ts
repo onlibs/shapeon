@@ -1,0 +1,142 @@
+import type { Page } from '@playwright/test'
+import { expect, test } from './fixtures'
+
+// The calendar opens on its own day, but marks today: the same today on every run.
+test.use({ today: '2027-01-05T12:00:00+05:00' })
+
+const section = (page: Page) => page.getByRole('region', { name: 'Calendars', exact: true })
+const grid = (page: Page) => section(page).getByRole('grid')
+const day = (page: Page, date: string) =>
+  section(page).locator(`[role="gridcell"][data-date="${date}"]`)
+/** The number of a day: the button the keys move to, named by the whole date. */
+const number = (page: Page, date: string) =>
+  day(page, date).locator('[data-shapeon~="calendar-day-number"]')
+/** The events of a day and its "+2 more", in their order. */
+const items = (page: Page, date: string) =>
+  day(page, date).locator('[data-shapeon~="calendar-event"], [data-shapeon~="calendar-more"]')
+const event = (page: Page, label: string) =>
+  section(page)
+    .getByRole('button', { name: new RegExp(`^${label},`) })
+    .first()
+const state = async (page: Page) =>
+  JSON.parse((await page.getByTestId('calendar-state').textContent()) ?? '{}') as {
+    date: string
+    clicked: string | null
+  }
+const focusedDate = (page: Page) =>
+  page.evaluate(() => document.activeElement?.getAttribute('data-date') ?? null)
+const focusedName = (page: Page) =>
+  page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? null)
+
+test.beforeEach(async ({ page }) => {
+  await grid(page).scrollIntoViewIfNeeded()
+})
+
+test('calendar: the weeks of the month, today marked, bars across days and "+2 more"', async ({
+  page,
+}) => {
+  await expect(section(page).locator('[data-shapeon~="calendar-title"]')).toHaveText('January 2027')
+  await expect(grid(page).getByRole('columnheader')).toHaveText([
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat',
+    'Sun',
+  ])
+  // Monday, December 28, to Sunday, January 31.
+  await expect(grid(page).getByRole('gridcell')).toHaveCount(35)
+  await expect(number(page, '2027-01-05')).toHaveAttribute('aria-current', 'date')
+  await expect(number(page, '2027-01-05')).toHaveAccessibleName(
+    'Tuesday, January 5, 2027, 4 events',
+  )
+  await expect(number(page, '2027-01-05')).toHaveText('5')
+  await expect(day(page, '2026-12-28')).toHaveAttribute('data-outside', '')
+  // Four events on Tuesday and room for three: two, then "+2 more".
+  await expect(items(page, '2027-01-05')).toHaveText(['Planning 09:00', 'Lunch 12:00', '+2 more'])
+  // Nine in the morning in New York is seven in the evening in Tashkent.
+  await expect(event(page, 'Call with New York')).toHaveText('Call with New York 19:00')
+  // The trip covers Friday to Sunday of one week and Monday and Tuesday of the next.
+  const trip = section(page).getByRole('button', { name: /^Trip,/ })
+  await expect(trip).toHaveCount(2)
+  // Where it stands is drawn by the kit: the kit spec measures it.
+  await expect(day(page, '2027-01-08').getByRole('button', { name: /^Trip,/ })).toHaveAttribute(
+    'style',
+    /--shapeon-calendar-span: 3/,
+  )
+  await expect(trip.first()).toHaveAttribute('data-ends-after', '')
+  await expect(trip.nth(1)).toHaveAttribute('data-starts-before', '')
+  // Each part of the bar says the whole trip.
+  await expect(trip.first()).toHaveAccessibleName(
+    'Trip, Friday, January 8, 2027 to Tuesday, January 12, 2027',
+  )
+})
+
+test('calendar: one Tab stop, the arrow keys between days, Enter into the events of a day', async ({
+  page,
+}) => {
+  await number(page, '2027-01-05').click()
+  expect(await focusedDate(page)).toBe('2027-01-05')
+  await page.keyboard.press('ArrowRight')
+  expect(await focusedDate(page)).toBe('2027-01-06')
+  await page.keyboard.press('ArrowDown')
+  expect(await focusedDate(page)).toBe('2027-01-13')
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('Enter')
+  expect(await focusedName(page)).toBe('Planning, 09:00 to 10:00')
+  await page.keyboard.press('ArrowDown')
+  expect(await focusedName(page)).toBe('Lunch, 12:00')
+  await page.keyboard.press('ArrowDown')
+  expect(await focusedName(page)).toBe('Show 2 more events of Tuesday, January 5, 2027')
+  await page.keyboard.press('Escape')
+  expect(await focusedDate(page)).toBe('2027-01-05')
+  // Tab leaves the grid, and Shift+Tab comes back to the same day.
+  await page.keyboard.press('Tab')
+  expect(await grid(page).evaluate((element) => element.contains(document.activeElement))).toBe(
+    false,
+  )
+  await page.keyboard.press('Shift+Tab')
+  expect(await focusedDate(page)).toBe('2027-01-05')
+  await page.keyboard.press('PageDown')
+  await expect.poll(async () => (await state(page)).date).toBe('2027-02-05')
+  await expect(section(page).locator('[data-shapeon~="calendar-title"]')).toHaveText(
+    'February 2027',
+  )
+  expect(await focusedDate(page)).toBe('2027-02-05')
+  await section(page).getByRole('button', { name: 'Previous month' }).click()
+  await expect.poll(async () => (await state(page)).date).toBe('2027-01-05')
+})
+
+test('calendar: "+2 more" opens the week, a click on an event is told, a disabled one is not', async ({
+  page,
+}) => {
+  // By its part: its name changes as it opens.
+  const more = day(page, '2027-01-05').locator('[data-shapeon~="calendar-more"]')
+  await expect(more).toHaveAccessibleName('Show 2 more events of Tuesday, January 5, 2027')
+  await more.click()
+  await expect(more).toHaveText('Show less')
+  await expect(more).toHaveAttribute('aria-expanded', 'true')
+  await expect(more).toBeFocused()
+  await expect(items(page, '2027-01-05')).toHaveText([
+    'Planning 09:00',
+    'Lunch 12:00',
+    'Review 14:00',
+    'Demo 16:00',
+    'Show less',
+  ])
+  // The week makes room for them all: five rows.
+  await expect(section(page).getByRole('row').nth(2)).toHaveAttribute(
+    'style',
+    /--shapeon-calendar-slots: 5/,
+  )
+  await event(page, 'Demo').click()
+  await expect.poll(async () => (await state(page)).clicked).toBe('demo')
+  // Playwright waits for an aria-disabled button to be enabled: the click is forced.
+  await event(page, 'Locked').click({ force: true })
+  await expect.poll(async () => (await state(page)).clicked).toBe('demo')
+  await expect(event(page, 'Locked')).toHaveAttribute('aria-disabled', 'true')
+  await more.click()
+  await expect(more).toHaveText('+2 more')
+})

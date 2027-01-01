@@ -4,12 +4,15 @@
  * write they read back the same. The random is seeded: a failure repeats.
  */
 import { describe, expect, it } from 'vitest'
+import { plain } from './attrs'
+import { type CalendarEventData, connectCalendar, createCalendarRuntime } from './calendar'
 import { dataTableQuery, queryFromSearchParams, queryToSearchParams } from './data-table'
 import { formatIsoDate, type IsoDate, parseTypedDate, toCalendarDate } from './date-picker'
 import { editMask, formatMask, isComplete, maskValue, readMask } from './mask-input'
 import { numberShape } from './numbers'
 import { clip, maxText, safeHref } from './safe'
 import { en, ru, uz, withTexts } from './texts'
+import { dayNumber, isoOfDay, momentOfWall, readMoment, timeZoneOf, wallTimeOf } from './time'
 
 const runs = 1500
 
@@ -133,6 +136,102 @@ describe('fuzz: dates', () => {
       const day = date.toISOString().slice(0, 10) as IsoDate
       for (const [locale, format] of shapes)
         expect(parseTypedDate(formatIsoDate(day, locale, format), locale, format)).toBe(day)
+    }
+  })
+})
+
+describe('fuzz: times and events', () => {
+  const zones = [
+    'UTC',
+    'Asia/Tashkent',
+    'America/New_York',
+    'Asia/Kathmandu',
+    'Australia/Lord_Howe',
+  ]
+  const moments = [
+    ...['2027-01-05', '2027-01-05T09:00', '2027-03-14T02:30', '2027-11-07T01:30', 'T', '-', ':'],
+    ...['2027-01-05T09:00:00.123456789Z', '+05:00', '-14:00', 'z', '9999-12-31', '0999-01-01'],
+    ...['2027-02-29', '2027-13-01', '24:00', '2027-01-05 09:00', '\u0000', '٢٠٢٧'],
+  ]
+  /** Hostile text with real pieces of moments in it. */
+  const momentish = (r: ReturnType<typeof random>) =>
+    r.next() < 0.5 ? r.pick(moments) + (r.next() < 0.5 ? r.pick(moments) : '') : hostile(r)
+
+  it('reads any text as a moment or none, and any text as a day or none', () => {
+    const r = random(11)
+    for (let i = 0; i < runs; i++) {
+      const text = momentish(r)
+      for (const zone of zones) {
+        const moment = quick(() => readMoment(text, zone))
+        if (moment) {
+          expect(Number.isFinite(moment.ms)).toBe(true)
+          expect(typeof moment.dateOnly).toBe('boolean')
+        }
+      }
+      const day = quick(() => dayNumber(text))
+      if (day !== undefined) {
+        expect(Number.isInteger(day)).toBe(true)
+        expect(dayNumber(isoOfDay(day))).toBe(day)
+      }
+      expect(quick(() => timeZoneOf(text)) ?? 'none').toEqual(expect.any(String))
+    }
+  })
+
+  it('gives back the wall time of any moment, in every zone', () => {
+    const r = random(12)
+    for (let i = 0; i < runs; i++) {
+      // From 1000 to 9999, the years the engine takes.
+      const ms = Date.UTC(r.int(1000, 9999), r.int(0, 11), r.int(1, 28), r.int(0, 23), r.int(0, 59))
+      for (const zone of zones) {
+        const wall = wallTimeOf(ms, zone)
+        expect(wallTimeOf(momentOfWall(wall, zone), zone)).toEqual(wall)
+      }
+    }
+  })
+
+  it('draws a month of hostile events without throwing, fast, with no colour that is not one', () => {
+    const r = random(13)
+    const error = console.error
+    console.error = () => {}
+    try {
+      for (let i = 0; i < 60; i++) {
+        const events = Array.from(
+          { length: r.int(0, 40) },
+          (_, at): CalendarEventData => ({
+            value: at,
+            label: hostile(r),
+            start: momentish(r),
+            ...(r.next() < 0.7 && { end: momentish(r) }),
+            ...(r.next() < 0.3 && { timeZone: r.next() < 0.5 ? r.pick(zones) : hostile(r) }),
+            ...(r.next() < 0.4 && { color: r.next() < 0.5 ? 'url(x)' : hostile(r) }),
+            ...(r.next() < 0.2 && { allDay: r.next() < 0.5 }),
+          }),
+        )
+        const api = quick(() =>
+          connectCalendar(
+            {
+              id: 'f',
+              date: r.next() < 0.8 ? '2027-01-05' : (hostile(r) as IsoDate),
+              focused: null,
+              item: null,
+              expanded: [],
+              options: { events, timeZone: r.pick(zones), maxEvents: r.int(0, 5) },
+              texts: r.pick([en, uz, ru]),
+              mounted: true,
+            },
+            { setDate: () => {}, setFocused: () => {}, setExpanded: () => {} },
+            createCalendarRuntime(),
+            plain,
+          ),
+        )
+        for (const event of api.weeks.flatMap((week) => week.days).flatMap((day) => day.events)) {
+          const style = (api.getEventProps({ event }) as { style: Record<string, unknown> }).style
+          const color = String(style['--shapeon-calendar-event-color'] ?? '')
+          expect(color).not.toMatch(/url\(|[;{}]/i)
+        }
+      }
+    } finally {
+      console.error = error
     }
   })
 })

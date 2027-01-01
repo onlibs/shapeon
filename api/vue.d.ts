@@ -242,6 +242,166 @@ interface ButtonOptions {
 
 type ButtonProps = PartProps<"button", ButtonOptions>;
 
+// @shapeon/vue/calendar
+
+const Calendar: <Event extends CalendarEventData>(props: CalendarProps<Event>) => GenericResult<CalendarProps<Event>, CalendarSlots<Event>>
+
+const CalendarDay: PartComponent<"div", {
+    day: CalendarDayView;
+}>
+
+const CalendarDayNumber: PartComponent<"button", {
+    day: CalendarDayView;
+}>
+
+type CalendarDayNumberProps = PartProps<"button", {
+    day: CalendarDayView;
+}>;
+
+type CalendarDayProps = PartProps<"div", {
+    day: CalendarDayView;
+}>;
+
+interface CalendarDayView<Event extends CalendarEventData = CalendarEventData> {
+    date: IsoDate;
+    day: number;
+    weekday: number;
+    outside: boolean;
+    today: boolean;
+    focused: boolean;
+    events: CalendarEventView<Event>[];
+    count: number;
+    more: number;
+    label: string;
+}
+
+const CalendarEvent: PartComponent<"button", {
+    event: CalendarEventView;
+}>
+
+interface CalendarEventData<Value extends ItemValue = ItemValue> extends ItemData<Value> {
+    start: string | Date;
+    end?: string | Date | undefined;
+    allDay?: boolean | undefined;
+    timeZone?: string | undefined;
+    color?: string | undefined;
+}
+
+type CalendarEventProps = PartProps<"button", {
+    event: CalendarEventView;
+}>;
+
+interface CalendarEventView<Event extends CalendarEventData = CalendarEventData> {
+    event: Event;
+    key: string;
+    allDay: boolean;
+    slot: number;
+    span: number;
+    startsBefore: boolean;
+    endsAfter: boolean;
+    time: string;
+    label: string;
+}
+
+const CalendarGrid: PartComponent<"div">
+
+type CalendarGridProps = PartProps<"div">;
+
+const CalendarHeader: PartComponent<"div">
+
+type CalendarHeaderProps = PartProps<"div">;
+
+const CalendarMore: PartComponent<"button", {
+    day: CalendarDayView;
+}>
+
+type CalendarMoreProps = PartProps<"button", {
+    day: CalendarDayView;
+}>;
+
+const CalendarNextTrigger: PartComponent<"button">
+
+type CalendarNextTriggerProps = PartProps<"button">;
+
+interface CalendarOptions<Event extends CalendarEventData = CalendarEventData> {
+    events?: readonly Event[] | undefined;
+    date?: IsoDate | undefined;
+    defaultDate?: IsoDate | undefined;
+    timeZone?: string | undefined;
+    locale?: string | undefined;
+    startOfWeek?: number | undefined;
+    hourCycle?: 12 | 24 | undefined;
+    maxEvents?: number | undefined;
+    onEventClick?: ((event: Event) => void) | undefined;
+}
+
+const CalendarPrevTrigger: PartComponent<"button">
+
+type CalendarPrevTriggerProps = PartProps<"button">;
+
+type CalendarProps<Event extends CalendarEventData = CalendarEventData> = CalendarRootProps<Event>;
+
+const CalendarRoot: <Event extends CalendarEventData>(props: CalendarRootProps<Event>) => GenericResult<CalendarRootProps<Event>, DefaultSlot>
+
+interface CalendarRootOptions<Event extends CalendarEventData = CalendarEventData> extends CalendarOptions<Event>, GivenApi<UseCalendarReturn<Event>> {
+    "onUpdate:date"?: ((date: IsoDate) => void) | undefined;
+}
+
+type CalendarRootProps<Event extends CalendarEventData = CalendarEventData> = PartProps<"div", OptionsOrApi<CalendarRootOptions<Event>, UseCalendarReturn<Event>>>;
+
+interface CalendarSlots<Event extends CalendarEventData = CalendarEventData> {
+    event?: ((props: {
+        event: CalendarEventView<Event>;
+    }) => VNodeChild) | undefined;
+}
+
+const CalendarTitle: PartComponent<"div">
+
+type CalendarTitleProps = PartProps<"div">;
+
+const CalendarTodayTrigger: PartComponent<"button">
+
+type CalendarTodayTriggerProps = PartProps<"button">;
+
+const CalendarWeek: PartComponent<"div", {
+    week: CalendarWeekView;
+}>
+
+const CalendarWeekday: PartComponent<"div", {
+    weekday: CalendarWeekdayView;
+}>
+
+type CalendarWeekdayProps = PartProps<"div", {
+    weekday: CalendarWeekdayView;
+}>;
+
+interface CalendarWeekdayView {
+    weekday: number;
+    short: string;
+    long: string;
+}
+
+type CalendarWeekProps = PartProps<"div", {
+    week: CalendarWeekView;
+}>;
+
+interface CalendarWeekView<Event extends CalendarEventData = CalendarEventData> {
+    key: IsoDate;
+    days: CalendarDayView<Event>[];
+    slots: number;
+    expanded: boolean;
+}
+
+type IsoDate = string;
+
+function useCalendar<Event extends CalendarEventData>(options: MaybeRefOrGetter<UseCalendarOptions<Event>>): UseCalendarReturn<Event>;
+
+interface UseCalendarOptions<Event extends CalendarEventData = CalendarEventData> extends CalendarOptions<Event> {
+    onDateChange?: ((date: IsoDate) => void) | undefined;
+}
+
+type UseCalendarReturn<Event extends CalendarEventData = CalendarEventData> = ComputedRef<CalendarApi<Event, HTMLAttributes>>;
+
 // @shapeon/vue/card
 
 const Card: PartComponent<"div", CardSimpleOptions, CardSlots>
@@ -3408,6 +3568,20 @@ interface Texts {
     number?: NumberWords | undefined;
     breadcrumbs: {
         label: string;
+    };
+    calendar: {
+        prev: string;
+        next: string;
+        today: string;
+        more: (count: number) => string;
+        showMore: (count: number, day: string) => string;
+        less: string;
+        day: (day: string, events: number) => string;
+        allDay: string;
+        range: (from: string, to: string) => string;
+        at: (day: string, time: string) => string;
+        event: (label: string, when: string) => string;
+        instructions: string;
     };
     combobox: {
         trigger: string;

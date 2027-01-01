@@ -2723,6 +2723,239 @@
     object-fit: cover;
   }
 
+  /* ---- Calendar of events: the month, with its events ---- */
+
+  :where([data-shapeon~="calendar-root"]) {
+    --shapeon-calendar-event-height: 1.375rem;
+    --shapeon-calendar-event-gap: 2px;
+    --shapeon-calendar-number-height: 1.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--shapeon-space) * 3);
+    min-inline-size: 0;
+  }
+  :where([data-shapeon~="calendar-header"]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--shapeon-space);
+  }
+  :where([data-shapeon~="calendar-title"]) {
+    margin: 0;
+    margin-inline-start: calc(var(--shapeon-space) * 2);
+    font-size: var(--shapeon-text-lg);
+    font-weight: var(--shapeon-weight-strong);
+  }
+  :where(
+    [data-shapeon~="calendar-prev-trigger"],
+    [data-shapeon~="calendar-next-trigger"],
+    [data-shapeon~="calendar-today-trigger"]
+  ) {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: var(--shapeon-control-sm);
+    block-size: var(--shapeon-control-sm);
+    padding-inline: calc(var(--shapeon-space) * 2);
+    border: 0;
+    border-radius: var(--shapeon-radius-button);
+    background: none;
+    color: var(--shapeon-color-fg);
+    font: inherit;
+    font-size: var(--shapeon-text-lg);
+    font-weight: var(--shapeon-weight-strong);
+    cursor: pointer;
+  }
+  :where([data-shapeon~="calendar-today-trigger"]) {
+    padding-inline: calc(var(--shapeon-space) * 3);
+    border: 1px solid var(--shapeon-color-border-strong);
+    font-size: var(--shapeon-text-sm);
+    font-weight: var(--shapeon-weight-medium);
+  }
+  :where(
+    [data-shapeon~="calendar-prev-trigger"],
+    [data-shapeon~="calendar-next-trigger"],
+    [data-shapeon~="calendar-today-trigger"]
+  ):hover {
+    background-color: var(--shapeon-color-hover);
+  }
+  /* Each row is a grid of its own: a row with a role keeps it only while it is drawn as a box. */
+  :where([data-shapeon~="calendar-grid"]) {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--shapeon-color-border);
+    border-radius: var(--shapeon-radius-lg);
+    background-color: var(--shapeon-color-surface);
+    overflow: hidden;
+  }
+  :where([data-shapeon~="calendar-head"], [data-shapeon~="calendar-week"]) {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  :where([data-shapeon~="calendar-head"]) {
+    border-block-end: 1px solid var(--shapeon-color-border);
+  }
+  :where([data-shapeon~="calendar-weekday"]) {
+    padding: calc(var(--shapeon-space) * 2) var(--shapeon-space);
+    color: var(--shapeon-color-fg-muted);
+    font-size: var(--shapeon-text-xs);
+    font-weight: var(--shapeon-weight-medium);
+    text-align: center;
+  }
+  :where([data-shapeon~="calendar-week"]) + :where([data-shapeon~="calendar-week"]) {
+    border-block-start: 1px solid var(--shapeon-color-border);
+  }
+  /*
+   * A day makes room for its number and as many rows of events as its week holds: the events
+   * stand in it by their row, and a bar reaches across the days after it.
+   */
+  :where([data-shapeon~="calendar-day"]) {
+    position: relative;
+    min-block-size: calc(
+      var(--shapeon-space) *
+      2 +
+      var(--shapeon-calendar-number-height) +
+      var(--shapeon-calendar-slots, 3) *
+      (var(--shapeon-calendar-event-height) + var(--shapeon-calendar-event-gap))
+    );
+    padding: var(--shapeon-space);
+  }
+  :where([data-shapeon~="calendar-day"]) + :where([data-shapeon~="calendar-day"]) {
+    border-inline-start: 1px solid var(--shapeon-color-border);
+  }
+  :where([data-shapeon~="calendar-day"][data-outside]) {
+    background-color: var(--shapeon-color-muted);
+    color: var(--shapeon-color-fg-muted);
+  }
+  /* The button the keys move to: it looks like a number. */
+  :where([data-shapeon~="calendar-day-number"]) {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: var(--shapeon-calendar-number-height);
+    block-size: var(--shapeon-calendar-number-height);
+    padding: 0 calc(var(--shapeon-space) * 1.5);
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: var(--shapeon-text-sm);
+    font-variant-numeric: tabular-nums;
+    cursor: default;
+  }
+  :where([data-shapeon~="calendar-day"][data-today]) :where([data-shapeon~="calendar-day-number"]) {
+    background-color: var(--shapeon-color-accent);
+    color: var(--shapeon-color-accent-fg);
+    font-weight: var(--shapeon-weight-strong);
+  }
+  :where([data-shapeon~="calendar-event"], [data-shapeon~="calendar-more"]) {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: calc(
+      var(--shapeon-space) +
+      var(--shapeon-calendar-number-height) +
+      var(--shapeon-calendar-event-gap) +
+      var(--shapeon-calendar-slot, 0) *
+      (var(--shapeon-calendar-event-height) + var(--shapeon-calendar-event-gap))
+    );
+    inset-inline-start: 2px;
+    display: flex;
+    align-items: center;
+    gap: var(--shapeon-space);
+    block-size: var(--shapeon-calendar-event-height);
+    inline-size: calc(100% - 4px);
+    padding-inline: calc(var(--shapeon-space) * 1.5);
+    border: 0;
+    border-radius: var(--shapeon-radius-sm);
+    background: none;
+    color: var(--shapeon-color-fg);
+    font: inherit;
+    font-size: var(--shapeon-text-xs);
+    text-align: start;
+    white-space: nowrap;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  /* A bar: across the days it covers, with the one pixel of each border between them. */
+  :where([data-shapeon~="calendar-event"]) {
+    --shapeon-calendar-event-color: var(--shapeon-color-accent);
+    inline-size: calc(
+      var(--shapeon-calendar-span, 1) *
+      100% +
+      (var(--shapeon-calendar-span, 1) - 1) *
+      1px -
+      4px
+    );
+    border-inline-start: 3px solid var(--shapeon-calendar-event-color);
+    background-color: color-mix(
+      in oklab,
+      var(--shapeon-calendar-event-color) 16%,
+      var(--shapeon-color-surface)
+    );
+    font-weight: var(--shapeon-weight-medium);
+  }
+  :where([data-shapeon~="calendar-event"]):hover {
+    background-color: color-mix(
+      in oklab,
+      var(--shapeon-calendar-event-color) 26%,
+      var(--shapeon-color-surface)
+    );
+  }
+  /* It goes on from the week before or into the week after: its end there is open. */
+  :where([data-shapeon~="calendar-event"][data-starts-before]) {
+    border-inline-start-width: 0;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+  :where([data-shapeon~="calendar-event"][data-ends-after]) {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+  /* An event of one day with a time: a dot of its colour, its time and its name. */
+  :where([data-shapeon~="calendar-event"][data-timed]) {
+    border-inline-start: 0;
+    background: none;
+    font-weight: inherit;
+  }
+  :where([data-shapeon~="calendar-event"][data-timed])::before {
+    content: "";
+    flex: none;
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-radius: 50%;
+    background-color: var(--shapeon-calendar-event-color);
+  }
+  :where([data-shapeon~="calendar-event"][data-timed]):hover,
+  :where([data-shapeon~="calendar-more"]):hover {
+    background-color: var(--shapeon-color-hover);
+  }
+  :where([data-shapeon~="calendar-event"][data-disabled]) {
+    cursor: default;
+  }
+  /* After the name, at the end: a name too long for the day is cut, its time stays. */
+  :where([data-shapeon~="calendar-event-time"]) {
+    flex: none;
+    margin-inline-start: auto;
+    color: var(--shapeon-color-fg-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  :where([data-shapeon~="calendar-event-title"]) {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  :where([data-shapeon~="calendar-more"]) {
+    color: var(--shapeon-color-fg-muted);
+    font-weight: var(--shapeon-weight-medium);
+  }
+  :where([data-shapeon~="calendar-more"]):hover {
+    color: var(--shapeon-color-fg);
+  }
+  @media (forced-colors: active) {
+    :where([data-shapeon~="calendar-event"]) {
+      border: 1px solid ButtonText;
+    }
+  }
+
   /* ---- Calendar ---- */
 
   :where([data-shapeon~="date-picker-content"]) {

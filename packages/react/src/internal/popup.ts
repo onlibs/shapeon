@@ -43,7 +43,7 @@ export function usePresence(open: boolean): { present: boolean; ref: RefCallback
 const subscribe = () => () => {}
 
 /** False on the server and in the first render over its HTML, where a portal cannot exist. */
-function useHydrated(): boolean {
+export function useHydrated(): boolean {
   return useSyncExternalStore(
     subscribe,
     () => true,

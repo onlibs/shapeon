@@ -34,6 +34,7 @@ import { createToaster, Toaster } from '@shapeon/react/toast'
 import { Tooltip } from '@shapeon/react/tooltip'
 import { useState } from 'react'
 import { cities, langs, manyItems, photo, years } from '../data'
+import { Calendars } from './calendar-controls'
 import { Carousels } from './carousel-controls'
 import { Cascades } from './cascade-controls'
 import { Choices } from './choice-controls'
@@ -284,6 +285,7 @@ export function App() {
       <Toggles />
       <Sortables />
       <Boards />
+      <Calendars />
       <Timers />
       <Carousels />
       <Masks />
