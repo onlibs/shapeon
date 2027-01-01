@@ -9,6 +9,7 @@ import {
   type CalendarState,
   calendarColor,
   calendarPlaced,
+  calendarTimeLayout,
   calendarWeekLayout,
   connectCalendar,
   createCalendarRuntime,
@@ -24,6 +25,7 @@ function harness(options: CalendarOptions, texts = en) {
   const state: CalendarState = {
     id: 'c',
     date: options.date,
+    view: options.view,
     focused: null,
     item: null,
     expanded: [],
@@ -33,10 +35,15 @@ function harness(options: CalendarOptions, texts = en) {
   }
   const runtime = createCalendarRuntime()
   const dates: string[] = []
+  const views: string[] = []
   const actions: CalendarActions = {
     setDate: (date) => {
       state.date = date
       dates.push(date)
+    },
+    setView: (view) => {
+      state.view = view
+      views.push(view)
     },
     setFocused: (focused, item) => {
       state.focused = focused
@@ -47,7 +54,7 @@ function harness(options: CalendarOptions, texts = en) {
     },
   }
   const api = () => connectCalendar(state, actions, runtime, plain) as CalendarApi
-  return { state, runtime, api, dates }
+  return { state, runtime, api, dates, views }
 }
 
 type Handlers = Record<string, (event: unknown) => void> & Record<string, unknown>
@@ -580,6 +587,26 @@ describe('the month', () => {
     }).api()
     expect(api.weeks.flatMap((week) => week.days).flatMap((day) => day.events)).toHaveLength(2)
     expect(() => api.setDate(bare)).not.toThrow()
+    // With no value or name that can be written, an event is left out, in every view.
+    for (const view of ['month', 'week', 'day'] as const) {
+      const without = harness({
+        date: '2027-01-05',
+        timeZone: 'UTC',
+        view,
+        events: [
+          { value: bare, label: 'A', start: '2027-01-05T10:00' },
+          { value: 'b', label: bare, start: '2027-01-05T11:00' },
+          { value: 'c', label: 'C', start: '2027-01-05T12:00' },
+        ],
+      }).api()
+      const shown = without.weeks
+        .flatMap((week) => week.days)
+        .flatMap((day) => [...day.events, ...day.timed])
+      expect(shown.map((one) => one.event.value)).toEqual(['c'])
+    }
+    expect(
+      vi.mocked(console.error).mock.calls.some(([text]) => String(text).includes('`label`')),
+    ).toBe(true)
   })
 
   it('says what it cannot use, and goes on with what it can', () => {
@@ -653,13 +680,24 @@ describe('events on the month', () => {
       const said = wordsOf(String(name))
       return said.some((_, start) => seen.every((word, at) => said[start + at] === word))
     }
-    for (const texts of [en, uz, ru]) {
-      const api = harness({ events, date: '2027-01-05', timeZone: 'Asia/Tashkent' }, texts).api()
+    const night: CalendarEventData = {
+      value: 'night',
+      label: 'Night shift',
+      start: '2027-01-05T22:00',
+      end: '2027-01-06T06:00',
+    }
+    for (const [texts, view] of [en, uz, ru].flatMap((one) =>
+      (['month', 'week', 'day'] as const).map((name) => [one, name] as const),
+    )) {
+      const api = harness(
+        { events: [...events, night], date: '2027-01-05', timeZone: 'Asia/Tashkent', view },
+        texts,
+      ).api()
       const found: string[] = []
       for (const day of api.weeks.flatMap((week) => week.days)) {
         const number = props(api.getDayNumberProps({ day }))['aria-label']
         if (!inName(String(day.day), number)) found.push(`${day.day} / ${String(number)}`)
-        for (const event of day.events) {
+        for (const event of [...day.events, ...day.timed]) {
           const shown = [event.event.label, event.time].join(' ')
           const name = props(api.getEventProps({ event }))['aria-label']
           if (!inName(shown, name)) found.push(`${shown} / ${String(name)}`)
@@ -668,7 +706,7 @@ describe('events on the month', () => {
         const name = props(api.getMoreProps({ day }))['aria-label']
         if (!inName(api.moreText(day), name)) found.push(`${api.moreText(day)} / ${String(name)}`)
       }
-      expect(found, texts.calendar.today).toEqual([])
+      expect(found, `${texts.calendar.today} ${view}`).toEqual([])
     }
   })
 
@@ -881,11 +919,424 @@ describe('the keys', () => {
     expect(calendar.state).toMatchObject({ focused: '2027-01-04', item: null })
   })
 
+  it('take only the keys they know', () => {
+    const calendar = harness(options)
+    for (const key of ['constructor', 'toString', '__proto__', 'hasOwnProperty'])
+      expect(press(dayProps(calendar, '2027-01-20'), key).prevented, key).toBe(false)
+    expect(calendar.dates).toEqual([])
+    expect(calendar.state.focused).toBeNull()
+  })
+
   it('leave keys pressed in an event to the event', () => {
     const calendar = harness(options)
     const cell = document.createElement('div')
     const inner = document.createElement('button')
     press(dayProps(calendar, '2027-01-20'), 'ArrowRight', { target: inner, currentTarget: cell })
     expect(calendar.state.focused).toBeNull()
+  })
+})
+
+describe('the times of a day', () => {
+  const piece = (from: string, to: string, index = 0) => {
+    const minutes = (clock: string) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3))
+    return { from: minutes(from), to: minutes(to), index }
+  }
+  const lanes = (pieces: ReturnType<typeof piece>[]) =>
+    calendarTimeLayout(pieces).map(({ piece: one, lane, lanes: of }) => [one.index, lane, of])
+
+  it('puts the events that overlap side by side, and the others alone', () => {
+    expect(
+      lanes([
+        piece('09:00', '10:00', 0),
+        piece('09:30', '10:30', 1),
+        piece('10:30', '11:00', 2),
+        piece('13:00', '14:00', 3),
+      ]),
+    ).toEqual([
+      [0, 0, 2],
+      [1, 1, 2],
+      [2, 0, 1],
+      [3, 0, 1],
+    ])
+  })
+
+  it('puts an event in the first lane that is free, and keeps the lanes of its group', () => {
+    // C starts when A ends: it takes A's lane, and B is still on, so the group has two lanes.
+    expect(
+      lanes([piece('09:00', '11:00', 1), piece('10:00', '11:00', 2), piece('09:00', '10:00', 0)]),
+    ).toEqual([
+      [1, 0, 2],
+      [0, 1, 2],
+      [2, 1, 2],
+    ])
+  })
+
+  it('gives a short event the room it is drawn in', () => {
+    // Drawn 30 minutes tall, the first reaches past the start of the second.
+    expect(lanes([piece('09:00', '09:05', 0), piece('09:10', '09:20', 1)])).toEqual([
+      [0, 0, 2],
+      [1, 1, 2],
+    ])
+    expect(lanes([piece('09:00', '09:05', 0), piece('09:30', '09:40', 1)])).toEqual([
+      [0, 0, 1],
+      [1, 0, 1],
+    ])
+  })
+})
+
+describe('a week and a day', () => {
+  const events: CalendarEventData[] = [
+    { value: 'plan', label: 'Planning', start: '2027-01-05T09:00', end: '2027-01-05T10:00' },
+    { value: 'sync', label: 'Sync', start: '2027-01-05T09:30', end: '2027-01-05T10:30' },
+    { value: 'lunch', label: 'Lunch', start: '2027-01-05T12:00' },
+    { value: 'trip', label: 'Trip', start: '2027-01-08', end: '2027-01-11' },
+    { value: 'long', label: 'Conference', start: '2027-01-06T10:00', end: '2027-01-07T12:00' },
+    { value: 'night', label: 'Night shift', start: '2027-01-05T22:00', end: '2027-01-06T06:00' },
+  ]
+  const options: CalendarOptions = {
+    events,
+    date: '2027-01-05',
+    timeZone: 'Asia/Tashkent',
+    startOfWeek: 1,
+    hourCycle: 24,
+    view: 'week',
+  }
+  const timed = (api: CalendarApi, date: string) =>
+    dayOf(api, date).timed.map((one) => [
+      one.event.value,
+      one.from,
+      one.to,
+      one.lane,
+      one.lanes,
+      one.time,
+    ])
+
+  it('shows the seven days of the week of its day, with the hours of the day', () => {
+    const api = harness(options).api()
+    expect(api.view).toBe('week')
+    expect(api.views).toEqual(['month', 'week', 'day'])
+    expect(api.title).toBe('January 2027')
+    expect(api.weeks).toHaveLength(1)
+    expect(api.weeks[0]?.days.map((one) => one.date)).toEqual([
+      '2027-01-04',
+      '2027-01-05',
+      '2027-01-06',
+      '2027-01-07',
+      '2027-01-08',
+      '2027-01-09',
+      '2027-01-10',
+    ])
+    expect(api.weeks[0]?.days.some((one) => one.outside)).toBe(false)
+    expect(api.hours).toHaveLength(24)
+    expect(api.hours[9]).toEqual({ hour: 9, label: '09:00' })
+    expect(api.offset).toBe('UTC+5')
+    expect(api.instructions).toContain('between weeks')
+    expect(props(api.getRootProps())['data-view']).toBe('week')
+    expect(props(api.getPrevTriggerProps())['aria-label']).toBe('Previous week')
+    expect(props(api.getNextTriggerProps())['aria-label']).toBe('Next week')
+  })
+
+  it('puts timed events in the times of their day, side by side where they overlap', () => {
+    const api = harness(options).api()
+    expect(timed(api, '2027-01-05')).toEqual([
+      ['plan', 540, 600, 0, 2, '09:00 to 10:00'],
+      ['sync', 570, 630, 1, 2, '09:30 to 10:30'],
+      ['lunch', 720, 720, 0, 1, '12:00'],
+      // It goes on into the night: its time is in its name, as it is all of it.
+      ['night', 1320, 1440, 0, 1, ''],
+    ])
+    expect(timed(api, '2027-01-06')).toEqual([['night', 0, 360, 0, 1, '']])
+    const [before] = dayOf(api, '2027-01-06').timed
+    expect(before).toMatchObject({ area: 'times', startsBefore: true, endsAfter: false })
+    expect(before?.label).toBe(
+      'Night shift, Tuesday, January 5, 2027, 22:00 to Wednesday, January 6, 2027, 06:00',
+    )
+    const style = props(api.getEventProps({ event: dayOf(api, '2027-01-05').timed[1] as never }))
+      .style as unknown as Record<string, unknown>
+    expect(style).toMatchObject({
+      '--shapeon-calendar-from': 570,
+      '--shapeon-calendar-to': 630,
+      '--shapeon-calendar-lane': 1,
+      '--shapeon-calendar-lanes': 2,
+    })
+    expect(props(api.getEventProps({ event: before as never }))['data-area']).toBe('times')
+  })
+
+  it('puts events of whole days, and of a day and more, in the row above the times', () => {
+    const api = harness(options).api()
+    const row = api.weeks[0]?.days.flatMap((one) => one.events.map((event) => event.event.value))
+    expect(row).toEqual(['long', 'trip'])
+    expect(dayOf(api, '2027-01-06').timed).toEqual([
+      expect.objectContaining({ event: expect.objectContaining({ value: 'night' }) }),
+    ])
+    expect(dayOf(api, '2027-01-08').events[0]).toMatchObject({ area: 'days', span: 3 })
+    expect(dayOf(api, '2027-01-05').count).toBe(4)
+    // The row is as tall as its events: one row here, none in a week without them.
+    expect(api.weeks[0]?.slots).toBe(1)
+    const empty = harness({ ...options, date: '2027-02-10' }).api()
+    expect(empty.weeks[0]?.slots).toBe(0)
+    expect(props(empty.getWeekProps({ week: empty.weeks[0] as never }))['aria-label']).toBe(
+      'all day',
+    )
+  })
+
+  it('names a week of two months by both, and a day by its date', () => {
+    const across = harness({ ...options, date: '2026-12-30' }).api()
+    expect(across.title).toBe('December 2026 to January 2027')
+    // The days of January are days of the week shown, not of a month around it.
+    expect(across.weeks[0]?.days.filter((one) => one.outside)).toEqual([])
+    expect(harness({ ...options, date: '2026-12-30' }, uz).api().title).toBe(
+      'Dekabr 2026 – Yanvar 2027',
+    )
+    const day = harness({ ...options, view: 'day' }).api()
+    expect(day.title).toBe('Tuesday, January 5, 2027')
+    expect(day.weeks[0]?.days.map((one) => one.date)).toEqual(['2027-01-05'])
+    expect(props(day.getPrevTriggerProps())['aria-label']).toBe('Previous day')
+  })
+
+  it('goes a week or a day at a time, with the buttons and with Page Up and Page Down', () => {
+    const week = harness(options)
+    week.api().goToNext()
+    expect(week.dates).toEqual(['2027-01-12'])
+    week.api().goToPrev()
+    expect(week.dates).toEqual(['2027-01-12', '2027-01-05'])
+    const numberOf = (calendar: ReturnType<typeof harness>, date: string) =>
+      calendar.api().getDayNumberProps({ day: dayOf(calendar.api(), date) })
+    press(numberOf(week, '2027-01-05'), 'PageDown')
+    expect(week.state).toMatchObject({ date: '2027-01-12', focused: '2027-01-12' })
+    press(numberOf(week, '2027-01-12'), 'PageUp', { shiftKey: true })
+    expect(week.state).toMatchObject({ date: '2026-01-12', focused: '2026-01-12' })
+    // From Sunday, the next day is in the next week, which comes with it.
+    const sunday = harness({ ...options, date: '2027-01-10' })
+    press(numberOf(sunday, '2027-01-10'), 'ArrowRight')
+    expect(sunday.state).toMatchObject({ date: '2027-01-11', focused: '2027-01-11' })
+    const day = harness({ ...options, view: 'day' })
+    press(numberOf(day, '2027-01-05'), 'ArrowRight')
+    expect(day.state).toMatchObject({ date: '2027-01-06', focused: '2027-01-06' })
+    press(numberOf(day, '2027-01-06'), 'PageDown')
+    expect(day.state.date).toBe('2027-01-07')
+    day.api().goToNext()
+    expect(day.state.date).toBe('2027-01-08')
+    // Home and End are the first and last day of its week, in a day too.
+    press(numberOf(day, '2027-01-08'), 'Home')
+    expect(day.state.date).toBe('2027-01-04')
+    press(numberOf(day, '2027-01-04'), 'End')
+    expect(day.state.date).toBe('2027-01-10')
+  })
+
+  it('goes into the events of a day: the row of whole days, then the times', () => {
+    const calendar = harness({ ...options, date: '2027-01-06' })
+    const enter = calendar.api().getDayNumberProps({ day: dayOf(calendar.api(), '2027-01-06') })
+    press(enter, 'Enter')
+    expect(calendar.state.item).toBe('c-event-long-2027-01-04')
+    const next = () => {
+      const key = calendar.state.item as string
+      const event = [
+        ...dayOf(calendar.api(), '2027-01-06').events,
+        ...dayOf(calendar.api(), '2027-01-06').timed,
+      ].find((one) => one.key === key)
+      press(calendar.api().getEventProps({ event: event as never }), 'ArrowDown')
+    }
+    next()
+    expect(calendar.state.item).toBe('c-event-night-2027-01-06')
+    next()
+    expect(calendar.state.item).toBe('c-event-night-2027-01-06')
+  })
+
+  it('opens a view on the day the keys are on', () => {
+    const calendar = harness({ ...options, view: 'month' })
+    const down = (date: string) =>
+      press(calendar.api().getDayNumberProps({ day: dayOf(calendar.api(), date) }), 'ArrowDown')
+    down('2027-01-05')
+    down('2027-01-12')
+    expect(calendar.state.focused).toBe('2027-01-19')
+    calendar.api().setView('day')
+    expect(calendar.views).toEqual(['day'])
+    expect(calendar.state).toMatchObject({ date: '2027-01-19', focused: '2027-01-19', item: null })
+    expect(calendar.api().weeks[0]?.days.map((one) => one.date)).toEqual(['2027-01-19'])
+    calendar.api().setView('day')
+    expect(calendar.views).toEqual(['day'])
+    const triggers = (['month', 'week', 'day'] as const).map(
+      (view) => props(calendar.api().getViewTriggerProps({ view }))['aria-pressed'],
+    )
+    expect(triggers).toEqual([false, false, true])
+    props(calendar.api().getViewTriggerProps({ view: 'week' })).onClick?.({})
+    expect(calendar.state.view).toBe('week')
+  })
+
+  it('offers the views it is given, and starts on the first', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { view: _, ...rest } = options
+    const api = harness({ ...rest, views: ['week', 'day'] }).api()
+    expect(api.view).toBe('week')
+    expect(api.views).toEqual(['week', 'day'])
+    const bad = harness({ ...rest, views: ['year', 'day', 'day'] as never }).api()
+    expect(bad.views).toEqual(['day'])
+    expect(harness({ ...rest, views: 'week' as never }).api().views).toEqual([
+      'month',
+      'week',
+      'day',
+    ])
+    expect(harness({ ...rest, view: 'year' as never }).api().view).toBe('month')
+    // The app may show a view the header does not offer: it is shown, with no button pressed.
+    const other = harness({ ...rest, views: ['week', 'day'], view: 'month' }).api()
+    expect(other.view).toBe('month')
+    expect(
+      other.views.map((view) => props(other.getViewTriggerProps({ view }))['aria-pressed']),
+    ).toEqual([false, false])
+    harness(rest)
+      .api()
+      .setView('year' as never)
+    const said = vi.mocked(console.error).mock.calls.map(([text]) => String(text))
+    expect(said.some((text) => text.includes('`views` is a list'))).toBe(true)
+    expect(said.some((text) => text.includes('not "year"'))).toBe(true)
+    expect(said.some((text) => text.includes('setView takes'))).toBe(true)
+  })
+
+  it('shades the hours around work, and opens the times at its start', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const work = harness({
+      ...options,
+      workingHours: { start: '09:30', end: '18:00' },
+    })
+    const styleOf = (api: CalendarApi, date: string) =>
+      props(api.getColumnProps({ day: dayOf(api, date) }))
+    expect(styleOf(work.api(), '2027-01-05')).toMatchObject({
+      role: 'gridcell',
+      'data-working': '',
+      style: { '--shapeon-calendar-work-from': 570, '--shapeon-calendar-work-to': 1080 },
+    })
+    // Sunday has no work: all of it is shaded.
+    expect(styleOf(work.api(), '2027-01-10')).toMatchObject({
+      style: { '--shapeon-calendar-work-from': 0, '--shapeon-calendar-work-to': 0 },
+    })
+    expect(styleOf(work.api(), '2027-01-10')['data-working']).toBeUndefined()
+    expect(styleOf(harness(options).api(), '2027-01-05').style).toBeUndefined()
+    const sunday = harness({
+      ...options,
+      workingHours: { start: '10:00', end: '24:00', days: [0] },
+    }).api()
+    expect(styleOf(sunday, '2027-01-10').style).toMatchObject({
+      '--shapeon-calendar-work-to': 1440,
+    })
+    for (const wrong of [
+      { start: '18:00', end: '09:00' },
+      { start: '9:00', end: '18:00' },
+      { start: '09:00', end: '24:30' },
+      null,
+      'nine',
+    ])
+      expect(
+        styleOf(harness({ ...options, workingHours: wrong as never }).api(), '2027-01-05').style,
+      ).toBeUndefined()
+    const days = harness({
+      ...options,
+      workingHours: { start: '09:00', end: '18:00', days: [1, 7, 2.5] },
+    }).api()
+    expect(styleOf(days, '2027-01-04')['data-working']).toBe('')
+    const said = vi.mocked(console.error).mock.calls.map(([text]) => String(text))
+    expect(said.some((text) => text.includes('`workingHours` has a `start`'))).toBe(true)
+    expect(said.some((text) => text.includes('`days` of `workingHours`'))).toBe(true)
+
+    // Drawn, the times open at the start of work, once; then they stay where they are put.
+    const grid = document.createElement('div')
+    grid.id = 'c-grid'
+    const times = document.createElement('div')
+    times.id = 'c-times'
+    Object.defineProperty(times, 'offsetHeight', { value: 1440 })
+    grid.append(times)
+    document.body.append(grid)
+    try {
+      work.api().settle()
+      expect(grid.scrollTop).toBe(570)
+      grid.scrollTop = 100
+      work.api().goToNext()
+      work.api().settle()
+      expect(grid.scrollTop).toBe(100)
+      // Back from a month, they open at the start of work again; without its hours, at eight.
+      work.state.view = 'month'
+      work.api().settle()
+      work.state.view = 'day'
+      work.state.options = { ...work.state.options, workingHours: undefined }
+      work.api().settle()
+      expect(grid.scrollTop).toBe(480)
+    } finally {
+      grid.remove()
+    }
+
+    // Drawn hidden, in a closed tab: no size yet. The times open once they are seen, unless one
+    // scrolled them first.
+    const hidden = harness({ ...options, workingHours: { start: '09:30', end: '18:00' } })
+    const box = document.createElement('div')
+    box.id = 'c-grid'
+    const inner = document.createElement('div')
+    inner.id = 'c-times'
+    let height = 0
+    Object.defineProperty(inner, 'offsetHeight', { get: () => height })
+    box.append(inner)
+    document.body.append(box)
+    try {
+      hidden.api().settle()
+      expect(box.scrollTop).toBe(0)
+      height = 1440
+      hidden.api().settle()
+      expect(box.scrollTop).toBe(570)
+      box.scrollTop = 0
+      hidden.api().settle()
+      expect(box.scrollTop).toBe(0)
+      const scrolled = harness({ ...options })
+      height = 0
+      scrolled.api().settle()
+      height = 1440
+      box.scrollTop = 30
+      scrolled.api().settle()
+      expect(box.scrollTop).toBe(30)
+    } finally {
+      box.remove()
+    }
+  })
+
+  it('draws the line of now in the time of the calendar', () => {
+    const api = harness(options).api()
+    expect(dayOf(api, '2027-01-05').today).toBe(true)
+    expect(props(api.getNowProps())).toMatchObject({
+      'aria-hidden': true,
+      style: { '--shapeon-calendar-now': 720 },
+    })
+  })
+
+  it('keeps the wall times on a day the clocks go forward', () => {
+    const api = harness({
+      events: [
+        { value: 'jump', label: 'Jump', start: '2027-03-14T01:00', end: '2027-03-14T04:00' },
+      ],
+      date: '2027-03-14',
+      timeZone: 'America/New_York',
+      view: 'day',
+      hourCycle: 24,
+    }).api()
+    expect(api.offset).toBe('UTC-5')
+    // Two hours long, drawn from one to four, as the clocks on the wall say.
+    expect(timed(api, '2027-03-14')).toEqual([['jump', 60, 240, 0, 1, '01:00 to 04:00']])
+    expect(harness({ ...options, timeZone: 'Asia/Kolkata' }).api().offset).toBe('UTC+5:30')
+  })
+
+  it('never ends an event before it starts on a night the clocks go back', () => {
+    // From 01:30 before the clocks go back to 01:15 after: 45 minutes, and the wall goes back.
+    const api = harness({
+      events: [
+        {
+          value: 'back',
+          label: 'Back',
+          start: '2027-11-07T05:30:00Z',
+          end: '2027-11-07T06:15:00Z',
+        },
+      ],
+      date: '2027-11-07',
+      timeZone: 'America/New_York',
+      view: 'day',
+      hourCycle: 24,
+    }).api()
+    expect(timed(api, '2027-11-07')).toEqual([['back', 90, 90, 0, 1, '01:30 to 01:15']])
   })
 })

@@ -1,7 +1,8 @@
 /**
- * A calendar of events: the month of a day, with the events on its days. An event of several
- * days runs as one bar across them; the events that do not fit a day are counted in its
- * "+2 more", which shows the whole week.
+ * A calendar of events: the month, the week or the day of a day, with its events. In a month, an
+ * event of several days runs as one bar across them, and the events that do not fit a day are
+ * counted in its "+2 more", which shows the whole week. A week or a day has the times of its days,
+ * with the events that overlap side by side, and its events of whole days in a row above them.
  */
 
 import { type Attrs, flag, keysOf, type Normalize, partsOf, warn } from './attrs'
@@ -16,10 +17,13 @@ import {
   isoOfDay,
   localTimeZone,
   monthOfDay,
+  offsetAt,
   readMoment,
+  startOfDayIn,
   startOfWeekOf,
   timeOfDayIn,
   timeZoneOf,
+  wallTimeOf,
   weekdayOfDay,
 } from './time'
 import { formatTime, type TimeShape, timeShapeOf } from './time-input'
@@ -49,6 +53,19 @@ export interface CalendarEventData<Value extends ItemValue = ItemValue> extends 
   timeZone?: string | undefined
   /** Its colour, as a CSS colour: `#2563eb`, `rgb(…)`, `oklch(…)` or `var(--brand)`. */
   color?: string | undefined
+}
+
+/** What a calendar shows: the weeks of a month, the days of a week with their times, or one day. */
+export type CalendarViewName = 'month' | 'week' | 'day'
+
+/** The hours of work, shaded around in a week and a day. */
+export interface CalendarWorkingHours {
+  /** When work starts, as `09:00`. */
+  start: string
+  /** When it ends, as `18:00`: after `start`. */
+  end: string
+  /** The days of the week with work, 0 for Sunday. Default: Monday to Friday. */
+  days?: readonly number[] | undefined
 }
 
 export interface CalendarOptions<Event extends CalendarEventData = CalendarEventData> {
@@ -83,6 +100,23 @@ export interface CalendarOptions<Event extends CalendarEventData = CalendarEvent
   maxEvents?: number | undefined
   /** Called when an event is clicked, or pressed with Enter or Space. */
   onEventClick?: ((event: Event) => void) | undefined
+  /**
+   * What the calendar shows: a month, a week with the times of its days, or a day. Set it
+   * together with the change handler to control it. Default: the first of `views`.
+   */
+  view?: CalendarViewName | undefined
+  /** The view at first, when `view` is not set. */
+  defaultView?: CalendarViewName | undefined
+  /**
+   * The views the header offers, in their order. Default: month, week and day; with one, none.
+   * A `view` it does not offer is shown all the same, with no button pressed.
+   */
+  views?: readonly CalendarViewName[] | undefined
+  /**
+   * The hours of work: in a week and a day, the times around them are shaded, and the times open
+   * at their start (else at 08:00).
+   */
+  workingHours?: CalendarWorkingHours | undefined
 }
 
 export const calendarOptionKeys: Record<keyof CalendarOptions, true> =
@@ -96,6 +130,10 @@ export const calendarOptionKeys: Record<keyof CalendarOptions, true> =
     hourCycle: true,
     maxEvents: true,
     onEventClick: true,
+    view: true,
+    defaultView: true,
+    views: true,
+    workingHours: true,
   }))
 
 /** What a calendar shows, as the adapter keeps it. */
@@ -104,11 +142,16 @@ export interface CalendarState<Event extends CalendarEventData = CalendarEventDa
   id: string
   /** The day the calendar is on: the app's, or the calendar's own while it is not controlled. */
   date: IsoDate | undefined
+  /** What the calendar shows: the app's, or the calendar's own while it is not controlled. */
+  view: CalendarViewName | undefined
   /** The day that the arrow keys move from; `null` for the one the calendar picks. */
   focused: IsoDate | null
   /** An event or a "+2 more" of that day that has the focus, by its id; `null` for the day. */
   item: string | null
-  /** The weeks that show all their events, by the month and their first day: `2027-01/2026-12-28`. */
+  /**
+   * The weeks that show all their events, by the month (or the view) and their first day:
+   * `2027-01/2026-12-28`, `week/2027-01-04`.
+   */
   expanded: readonly string[]
   options: CalendarOptions<Event>
   texts: Texts
@@ -124,6 +167,8 @@ export interface CalendarState<Event extends CalendarEventData = CalendarEventDa
 export interface CalendarActions {
   /** Takes the day the calendar is on. */
   setDate(date: IsoDate): void
+  /** Takes what the calendar shows. */
+  setView(view: CalendarViewName): void
   /** Takes the day the keys move from, and which of its events has the focus. */
   setFocused(day: IsoDate | null, item: string | null): void
   setExpanded(weeks: string[]): void
@@ -133,26 +178,47 @@ export interface CalendarActions {
 export interface CalendarRuntime {
   /** The element that takes the focus once the calendar is drawn: the day or the event keys went to. */
   focusId?: string | undefined
+  /** The view whose times were opened at the start of work: they open so again when the view changes. */
+  scrolled?: CalendarViewName | undefined
+  /** A view whose times were drawn hidden, with no size yet: they open once they are seen. */
+  hidden?: CalendarViewName | undefined
 }
 
 /** A runtime for a new calendar. */
 export const createCalendarRuntime = (): CalendarRuntime => ({})
 
-/** One event on the days of one week: a bar across several days, or an event of one. */
+/**
+ * One event where it is drawn: on the days of a week, as a bar across several days or an event of
+ * one; or in the times of one day of a week or a day view.
+ */
 export interface CalendarEventView<Event extends CalendarEventData = CalendarEventData> {
   event: Event
-  /** Names the event in this week: an event of two weeks has a part in each. */
+  /** Names the event in this week, or this day: an event of two weeks has a part in each. */
   key: string
   allDay: boolean
+  /**
+   * Where it is drawn: on the days, in a row of a week (a month, or the row of whole days above
+   * the times); or in the times of a day.
+   */
+  area: 'days' | 'times'
   /** Its row in the week, from 0 at the top. */
   slot: number
   /** How many days of the week it covers, from its own day on. */
   span: number
-  /** It began before this week, or before the days the calendar shows. */
+  /** In the times: where it starts and ends, in minutes from the start of its day (0 to 1440). */
+  from: number
+  to: number
+  /** In the times: its place side by side with the events it overlaps, from 0, of `lanes`. */
+  lane: number
+  lanes: number
+  /** It began before this week or this day, or before the days the calendar shows. */
   startsBefore: boolean
-  /** It goes on after this week. */
+  /** It goes on after this week, or this day. */
   endsAfter: boolean
-  /** The time it starts, as `10:00`, for an event of one day with a time; else empty. */
+  /**
+   * The time it shows: on the days, when it starts, `10:00`, for an event of one day with a time;
+   * in the times, from when to when, `10:00 – 11:00`, when it is all in its day. Else empty.
+   */
   time: string
   /** The event with its time or its days, for screen readers. */
   label: string
@@ -173,6 +239,8 @@ export interface CalendarDayView<Event extends CalendarEventData = CalendarEvent
   focused: boolean
   /** The events that are drawn from this day on: those that start here, or start the week here. */
   events: CalendarEventView<Event>[]
+  /** In a week or a day: the events in the times of this day, by when they start. */
+  timed: CalendarEventView<Event>[]
   /** How many events are on this day. */
   count: number
   /**
@@ -184,7 +252,7 @@ export interface CalendarDayView<Event extends CalendarEventData = CalendarEvent
   label: string
 }
 
-/** One week of the month: seven days. */
+/** One week of the month, seven days; in a week or a day, its row of whole days. */
 export interface CalendarWeekView<Event extends CalendarEventData = CalendarEventData> {
   /** Its first day. */
   key: IsoDate
@@ -223,6 +291,20 @@ export interface CalendarWeekProps<Event extends CalendarEventData = CalendarEve
   week: CalendarWeekView<Event>
 }
 
+/** An hour on the side of the times of a week or a day. */
+export interface CalendarHourView {
+  /** From 0 to 23. */
+  hour: number
+  /** The hour in the clock of the calendar: `09:00`, `09:00 AM`. */
+  label: string
+}
+
+/** What a button of the views needs: its view. */
+export interface CalendarViewTriggerProps {
+  /** The view it shows, one of `views`. */
+  view: CalendarViewName
+}
+
 /** What a part of the head of the month needs: a day of the week. */
 export interface CalendarWeekdayProps {
   /** The day of the week, one of `weekdays`. */
@@ -233,25 +315,38 @@ export interface CalendarWeekdayProps {
 export interface CalendarApi<Event extends CalendarEventData = CalendarEventData, Props = Attrs> {
   /** The day the calendar is on. */
   date: IsoDate
+  /** What it shows. */
+  view: CalendarViewName
+  /** The views the header offers. */
+  views: CalendarViewName[]
   /** Today, in the calendar's time zone. */
   today: IsoDate
   /** The time zone the events are shown in. */
   timeZone: string
-  /** The month shown: `January 2027`. */
+  /** What is shown: the month, `January 2027`; the months of a week; or the day. */
   title: string
   /** The days of the week, in the order of the head of the month. */
   weekdays: CalendarWeekdayView[]
-  /** The weeks of the month shown, each with its days and their events. */
+  /**
+   * The weeks of the month shown, each with its days and their events; in a week or a day, one,
+   * with its days and the row of their whole-day events.
+   */
   weeks: CalendarWeekView<Event>[]
+  /** In a week or a day: the hours at the side of the times; else none. */
+  hours: CalendarHourView[]
+  /** In a week or a day: the offset of the time zone on the first day, as `UTC+5`; else empty. */
+  offset: string
   /** How the keys work in the calendar, for screen readers. */
   instructions: string
-  /** Shows the month of a day. */
+  /** Shows the month, the week or the day of a day. */
   setDate(date: IsoDate): void
-  /** Shows the month before. */
+  /** Shows a month, a week or a day: of the day the keys are on. */
+  setView(view: CalendarViewName): void
+  /** Shows the month, the week or the day before. */
   goToPrev(): void
-  /** Shows the month after. */
+  /** Shows the month, the week or the day after. */
   goToNext(): void
-  /** Shows the month of today. */
+  /** Shows today. */
   goToToday(): void
   /** Puts the focus on the day the keys move from. */
   focus(): void
@@ -263,9 +358,25 @@ export interface CalendarApi<Event extends CalendarEventData = CalendarEventData
   getPrevTriggerProps(): Props
   getNextTriggerProps(): Props
   getTodayTriggerProps(): Props
+  getViewsProps(): Props
+  getViewTriggerProps(props: CalendarViewTriggerProps): Props
   getGridProps(): Props
   getHeadProps(): Props
   getWeekdayProps(weekday: CalendarWeekdayView): Props
+  /** In a week or a day: the corner of the head, with `offset`. */
+  getCornerProps(): Props
+  /** In a week or a day: the head of a day's column, with its name and its number. */
+  getDayHeaderProps(props: CalendarDayProps<Event>): Props
+  getDayNameProps(props: CalendarDayProps<Event>): Props
+  /** In a week or a day: the words at the side of the row of whole days. */
+  getAllDayLabelProps(): Props
+  /** In a week or a day: the row of the times, the hours at its side, and a day's column. */
+  getTimesProps(): Props
+  getAxisProps(): Props
+  getHourProps(hour: CalendarHourView): Props
+  getColumnProps(props: CalendarDayProps<Event>): Props
+  /** The line of now, in the column of today. */
+  getNowProps(): Props
   getWeekProps(props: CalendarWeekProps<Event>): Props
   getDayProps(props: CalendarDayProps<Event>): Props
   getDayNumberProps(props: CalendarDayProps<Event>): Props
@@ -402,17 +513,18 @@ interface Segment<Event extends CalendarEventData> {
 const isBar = (one: Placed<CalendarEventData>) => one.allDay || one.last > one.first
 
 /**
- * The layout of one week: each event in the first row where none of its days is taken, bars
- * first (earlier, then longer first), then the events of one day by their time. With a limit, a
- * day with more events than it shows keeps its last row for "+2 more", and an event is shown
- * only if its row fits on every day it covers.
+ * The layout of one week (or of `length` days): each event in the first row where none of its
+ * days is taken, bars first (earlier, then longer first), then the events of one day by their
+ * time. With a limit, a day with more events than it shows keeps its last row for "+2 more", and
+ * an event is shown only if its row fits on every day it covers.
  */
 export function calendarWeekLayout<Event extends CalendarEventData>(
   placed: readonly Placed<Event>[],
   weekStart: number,
   limit: number,
+  length = 7,
 ): { segments: Segment<Event>[]; rows: number; counts: number[]; more: number[] } {
-  const weekEnd = weekStart + 6
+  const weekEnd = weekStart + length - 1
   const segments: Segment<Event>[] = placed
     .filter((one) => one.first <= weekEnd && one.last >= weekStart)
     .map((one) => {
@@ -445,11 +557,11 @@ export function calendarWeekLayout<Event extends CalendarEventData>(
     for (let day = segment.column; day < segment.column + segment.span; day++) row[day] = true
     segment.slot = slot
   }
-  const counts = Array.from({ length: 7 }, () => 0)
+  const counts = Array.from({ length }, () => 0)
   for (const segment of segments)
     for (let day = segment.column; day < segment.column + segment.span; day++)
       counts[day] = (counts[day] ?? 0) + 1
-  const more = Array.from({ length: 7 }, () => 0)
+  const more = Array.from({ length }, () => 0)
   if (Number.isFinite(limit)) {
     const fits = counts.map((count) => (count > limit ? limit - 1 : limit))
     for (const segment of segments) {
@@ -465,6 +577,52 @@ export function calendarWeekLayout<Event extends CalendarEventData>(
   return { segments, rows: taken.length, counts, more }
 }
 
+/** A piece of an event in the times of one day, in minutes from its start. */
+export interface CalendarTimePiece {
+  from: number
+  to: number
+  /** Its place in `events`: it orders the pieces that start and end together. */
+  index: number
+}
+
+/**
+ * The layout of the times of one day: the events that overlap stand side by side. Each goes in the
+ * first lane that is free when it starts (earlier first, then longer first); a group of events
+ * that overlap one another shares its number of lanes. An event shorter than `least` minutes
+ * takes that much room, as it is drawn that tall.
+ */
+export function calendarTimeLayout<Piece extends CalendarTimePiece>(
+  pieces: readonly Piece[],
+  least = 30,
+): { piece: Piece; lane: number; lanes: number }[] {
+  const sorted = [...pieces].sort((a, b) => a.from - b.from || b.to - a.to || a.index - b.index)
+  const out: { piece: Piece; lane: number; lanes: number }[] = []
+  let group: { piece: Piece; lane: number; lanes: number }[] = []
+  let ends: number[] = []
+  let groupEnd = Number.NEGATIVE_INFINITY
+  const close = () => {
+    for (const one of group) one.lanes = ends.length
+    group = []
+    ends = []
+  }
+  for (const piece of sorted) {
+    const end = Math.max(piece.to, piece.from + least)
+    // Nothing of the group is still on when it starts: a new group.
+    if (piece.from >= groupEnd) {
+      close()
+      groupEnd = end
+    } else groupEnd = Math.max(groupEnd, end)
+    let lane = ends.findIndex((taken) => taken <= piece.from)
+    if (lane === -1) lane = ends.length
+    ends[lane] = end
+    const laid = { piece, lane, lanes: 1 }
+    group.push(laid)
+    out.push(laid)
+  }
+  close()
+  return out
+}
+
 /** The number of events a day shows: a whole number from 1, or `Infinity`. */
 function limitOf(max: unknown): number {
   if (max === Number.POSITIVE_INFINITY) return max
@@ -477,6 +635,72 @@ const weekStartFrom = (value: unknown, locale: string): number =>
   typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 6
     ? value
     : weekStartOf(locale)
+
+const viewNames: readonly CalendarViewName[] = ['month', 'week', 'day']
+
+const isView = (value: unknown): value is CalendarViewName =>
+  value === 'month' || value === 'week' || value === 'day'
+
+/** An event the calendar can draw: an object with a value and a name it can write. */
+const usable = (event: unknown): boolean =>
+  typeof event === 'object' &&
+  event !== null &&
+  (typeof (event as CalendarEventData).value === 'string' ||
+    typeof (event as CalendarEventData).value === 'number') &&
+  typeof (event as CalendarEventData).label === 'string'
+
+/** The views the header offers: those of the list, each once; all three when there is none. */
+function viewsOf(value: unknown): CalendarViewName[] {
+  if (value === undefined) return [...viewNames]
+  const list = Array.isArray(value) ? value.filter(isView) : []
+  const unique = list.filter((one, at) => list.indexOf(one) === at)
+  if (!Array.isArray(value) || unique.length === 0 || unique.length !== value.length)
+    once('Calendar: `views` is a list of `month`, `week` and `day`, each once.')
+  return unique.length > 0 ? unique : [...viewNames]
+}
+
+const clock = /^(?:([01]\d|2[0-3]):([0-5]\d)|24:00)$/
+
+/** A time of day as `09:00`, in minutes from midnight; `24:00` is the end of the day. */
+function minutesOfClock(value: unknown): number | undefined {
+  const match = typeof value === 'string' ? clock.exec(value) : null
+  if (!match) return undefined
+  return match[1] === undefined ? 1440 : Number(match[1]) * 60 + Number(match[2])
+}
+
+/** The hours of work, read once they make sense: a start before the end, days of the week. */
+function workOf(value: unknown): { from: number; to: number; days: number[] } | undefined {
+  if (value === undefined) return undefined
+  const given: Partial<CalendarWorkingHours> =
+    typeof value === 'object' && value !== null ? value : {}
+  const from = minutesOfClock(given.start)
+  const to = minutesOfClock(given.end)
+  if (from === undefined || to === undefined || from >= to) {
+    once('Calendar: `workingHours` has a `start` and an `end` as `09:00` and `18:00`, in order.')
+    return undefined
+  }
+  const listed = given.days
+  if (listed === undefined) return { from, to, days: [1, 2, 3, 4, 5] }
+  const days = Array.isArray(listed)
+    ? listed.filter(
+        (day) => typeof day === 'number' && Number.isInteger(day) && day >= 0 && day <= 6,
+      )
+    : []
+  if (!Array.isArray(listed) || days.length !== listed.length)
+    once('Calendar: the `days` of `workingHours` are days of the week, from 0 for Sunday to 6.')
+  return { from, to, days }
+}
+
+const two = (value: number) => String(value).padStart(2, '0')
+
+/** An offset from UTC, as `UTC+5`, `UTC+5:30` or `UTC-3`. */
+function offsetText(ms: number): string {
+  const minutes = Math.round(ms / 60_000)
+  if (minutes === 0) return 'UTC'
+  const size = Math.abs(minutes)
+  const rest = size % 60
+  return `UTC${minutes < 0 ? '-' : '+'}${Math.floor(size / 60)}${rest ? `:${two(rest)}` : ''}`
+}
 
 /** A CSS colour that can only be a colour: no `url()`, nothing that ends the declaration. */
 const safeColor =
@@ -547,9 +771,6 @@ const msDay = 86_400_000
 const idPart = (key: string): string =>
   key.replace(/[^A-Za-z0-9-]/gu, (sign) => `_${sign.codePointAt(0)?.toString(16)}_`)
 
-/** The keys that move between days, and how many days each goes. */
-const dayKeys: Record<string, number> = { ArrowUp: -7, ArrowDown: 7 }
-
 export function connectCalendar<Event extends CalendarEventData = CalendarEventData, Props = Attrs>(
   state: CalendarState<Event>,
   actions: CalendarActions,
@@ -559,7 +780,13 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
   const part = partsOf<Props>('calendar', normalize)
   const { options, texts, id } = state
   const words = texts.calendar
-  const events = Array.isArray(options.events) ? options.events : []
+  const listed = Array.isArray(options.events) ? options.events : []
+  // An event is drawn by its value and its name: one whose value or name cannot be written is left out.
+  const events = listed.every(usable) ? listed : listed.filter(usable)
+  if (events !== listed)
+    once(
+      'Calendar: an event has a `value` (a text or a number) and a `label` (a text); one without them is not shown.',
+    )
   checkItems('Calendar events', events)
   let zone = timeZoneOf(options.timeZone)
   if (!zone) {
@@ -590,22 +817,32 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
   if (state.date !== undefined && given === undefined)
     once(`Calendar: \`date\` is a day as \`2027-01-05\`, not "${textOf(state.date)}".`)
   const date = given ?? today
+  const views = viewsOf(options.views)
+  if (state.view !== undefined && !isView(state.view))
+    once(`Calendar: \`view\` is \`month\`, \`week\` or \`day\`, not "${textOf(state.view)}".`)
+  const view: CalendarViewName = isView(state.view) ? state.view : (views[0] as CalendarViewName)
+  const work = workOf(options.workingHours)
   const { year, month } = monthOfDay(date)
   const monthKey = isoOfDay(firstOfMonth(year, month)).slice(0, 7)
   const firstDay = firstOfMonth(year, month)
   const lastDay = firstOfMonth(year, month + 1) - 1
-  const gridStart = startOfWeekOf(firstDay, weekStart)
-  const weekCount = (startOfWeekOf(lastDay, weekStart) - gridStart) / 7 + 1
-  const gridEnd = gridStart + weekCount * 7 - 1
+  // The days of a row: seven in a month and a week, one in a day.
+  const length = view === 'day' ? 1 : 7
+  const gridStart =
+    view === 'month'
+      ? startOfWeekOf(firstDay, weekStart)
+      : view === 'week'
+        ? startOfWeekOf(date, weekStart)
+        : date
+  const weekCount = view === 'month' ? (startOfWeekOf(lastDay, weekStart) - gridStart) / 7 + 1 : 1
+  const gridEnd = gridStart + weekCount * length - 1
   const inGrid = (day: number) => day >= gridStart && day <= gridEnd
   const focusedGiven = state.focused === null ? undefined : dayNumber(state.focused)
-  // The keys start on the day the calendar is on, or the first of the month it shows.
-  const focused =
-    focusedGiven !== undefined && inGrid(focusedGiven)
-      ? focusedGiven
-      : date >= firstDay && date <= lastDay
-        ? date
-        : firstDay
+  // The keys start on the day the calendar is on.
+  const focused = focusedGiven !== undefined && inGrid(focusedGiven) ? focusedGiven : date
+  /** A month, a week or a day before or after: the view's own step. */
+  const stepOf = (day: number, count: number) =>
+    view === 'month' ? addMonths(day, count) : day + count * length
 
   const dateText = (day: number) => {
     const { year: y, month: m, day: d } = monthOfDay(day)
@@ -613,7 +850,17 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
       ? own.date(d, m, y, weekdayOfDay(day))
       : formatOf(locale, 'date').format(new Date(day * msDay))
   }
-  const title = own ? own.title(month, year) : formatOf(locale, 'title').format(firstDay * msDay)
+  const monthTitle = (day: number) => {
+    const { year: y, month: m } = monthOfDay(day)
+    return own ? own.title(m, y) : formatOf(locale, 'title').format(firstOfMonth(y, m) * msDay)
+  }
+  const monthOf = (day: number) => isoOfDay(day).slice(0, 7)
+  const title =
+    view === 'day'
+      ? dateText(date)
+      : view === 'week' && monthOf(gridStart) !== monthOf(gridEnd)
+        ? words.range(monthTitle(gridStart), monthTitle(gridEnd))
+        : monthTitle(date)
   const weekdays: CalendarWeekdayView[] = Array.from({ length: 7 }, (_, at) => {
     const weekday = (weekStart + at) % 7
     // 1970-01-04 was a Sunday.
@@ -628,11 +875,17 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
   const ids = {
     title: `${id}-title`,
     grid: `${id}-grid`,
+    times: `${id}-times`,
     instructions: `${id}-instructions`,
   }
   const dayId = (day: IsoDate) => `${id}-day-${day}`
   const moreId = (day: IsoDate) => `${id}-more-${day}`
   const time = (ms: number) => formatTime(timeOfDayIn(ms, zone), shape)
+  /** The wall time of a moment in the calendar's zone, in minutes from midnight. */
+  const minuteOf = (ms: number) => {
+    const wall = wallTimeOf(ms, zone)
+    return wall.hour * 60 + wall.minute
+  }
   const whenOf = (placed: Placed<Event>) => {
     if (placed.allDay)
       return placed.last === placed.first
@@ -649,6 +902,61 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
   }
 
   const placed = calendarPlaced(events, zone, gridStart, gridEnd)
+  // In a week or a day, an event of whole days, or of a day and more, is a bar above the times.
+  const inRow = (one: Placed<Event>) =>
+    view === 'month' || one.allDay || one.end - one.start >= msDay
+  const rowPlaced = view === 'month' ? placed : placed.filter(inRow)
+  /** The events in the times of each day of a week or a day, by when they start. */
+  const timedOf = new Map<number, CalendarEventView<Event>[]>()
+  if (view !== 'month') {
+    const timePlaced = placed.filter((one) => !inRow(one))
+    for (let day = gridStart; day <= gridEnd; day++) {
+      const open = startOfDayIn(day, zone)
+      const close = startOfDayIn(day + 1, zone)
+      const pieces: (CalendarTimePiece & { one: Placed<Event> })[] = []
+      for (const one of timePlaced) {
+        const from = Math.max(one.start, open)
+        const to = Math.min(one.end, close)
+        const here = one.end === one.start ? one.start >= open && one.start < close : from < to
+        if (!here) continue
+        const start = minuteOf(from)
+        // A clock that goes back in the night can put the end before the start: not less than it.
+        const end = to >= close ? 1440 : Math.max(start, minuteOf(to))
+        pieces.push({ one, from: start, to: end, index: one.index })
+      }
+      const iso = isoOfDay(day)
+      timedOf.set(
+        day,
+        calendarTimeLayout(pieces).map(({ piece, lane, lanes }): CalendarEventView<Event> => {
+          const one = piece.one
+          const startsBefore = one.start < open
+          const endsAfter = one.end > close
+          return {
+            event: one.event,
+            key: `${id}-event-${idPart(one.key)}-${iso}`,
+            allDay: false,
+            area: 'times',
+            slot: 0,
+            span: 1,
+            from: piece.from,
+            to: piece.to,
+            lane,
+            lanes,
+            startsBefore,
+            endsAfter,
+            // What it shows is in its name, in that order: all of it only when it is all here.
+            time:
+              startsBefore || endsAfter
+                ? ''
+                : one.end > one.start
+                  ? words.range(time(one.start), time(one.end))
+                  : time(one.start),
+            label: words.event(one.event.label, whenOf(one)),
+          }
+        }),
+      )
+    }
+  }
   const expanded = new Set(state.expanded)
   /** The ids of the events and the "+2 more" of each shown day, top to bottom: the keys go through them. */
   const itemsOfDay = new Map<IsoDate, string[]>()
@@ -658,70 +966,94 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
   const daysOfItem = new Map<string, IsoDate[]>()
   const eventOf = new Map<string, CalendarEventView<Event>>()
   const weeks: CalendarWeekView<Event>[] = []
+  /** The name of a week in `expanded`: of its month, or of the view. */
+  const rowKey = (key: IsoDate) => `${view === 'month' ? monthKey : view}/${key}`
   for (let week = 0; week < weekCount; week++) {
-    const start = gridStart + week * 7
+    const start = gridStart + week * length
     const key = isoOfDay(start)
-    const open = expanded.has(`${monthKey}/${key}`)
-    const layout = calendarWeekLayout(placed, start, open ? Number.POSITIVE_INFINITY : limit)
-    const closed = open ? calendarWeekLayout(placed, start, limit) : layout
+    const open = expanded.has(rowKey(key))
+    const layout = calendarWeekLayout(
+      rowPlaced,
+      start,
+      open ? Number.POSITIVE_INFINITY : limit,
+      length,
+    )
+    const closed = open ? calendarWeekLayout(rowPlaced, start, limit, length) : layout
     const overflows = closed.more.some((count) => count > 0)
     const drawn = layout.segments.filter((segment) => !segment.hidden)
-    const views = drawn.map((segment): CalendarEventView<Event> => {
+    const shown = drawn.map((segment): CalendarEventView<Event> => {
       const one = segment.placed
       const single = !isBar(one)
       return {
         event: one.event,
         key: `${id}-event-${idPart(one.key)}-${key}`,
         allDay: one.allDay,
+        area: 'days',
         slot: segment.slot,
         span: segment.span,
+        from: 0,
+        to: 0,
+        lane: 0,
+        lanes: 1,
         startsBefore: one.first < start + segment.column || one.first < gridStart,
         endsAfter: one.last > start + segment.column + segment.span - 1,
         time: single ? time(one.start) : '',
         label: words.event(one.event.label, whenOf(one)),
       }
     })
-    const days = Array.from({ length: 7 }, (_, column): CalendarDayView<Event> => {
+    const days = Array.from({ length }, (_, column): CalendarDayView<Event> => {
       const day = start + column
       const date = isoOfDay(day)
       numberOf.set(date, day)
       const here = drawn
-        .map((segment, at) => ({ segment, view: views[at] as CalendarEventView<Event> }))
+        .map((segment, at) => ({ segment, view: shown[at] as CalendarEventView<Event> }))
         .filter(({ segment }) => segment.column <= column && column < segment.column + segment.span)
         .sort((a, b) => a.segment.slot - b.segment.slot)
       const hidden = closed.more[column] ?? 0
-      itemsOfDay.set(date, [...here.map(({ view }) => view.key), ...(hidden ? [moreId(date)] : [])])
-      const count = layout.counts[column] ?? 0
+      const timed = timedOf.get(day) ?? []
+      for (const one of timed) {
+        eventOf.set(one.key, one)
+        daysOfItem.set(one.key, [date])
+      }
+      // Top to bottom: the row of whole days, its "+2 more", then the times.
+      itemsOfDay.set(date, [
+        ...here.map(({ view: one }) => one.key),
+        ...(hidden ? [moreId(date)] : []),
+        ...timed.map((one) => one.key),
+      ])
+      const count = (layout.counts[column] ?? 0) + timed.length
       return {
         date,
         day: monthOfDay(day).day,
         weekday: weekdayOfDay(day),
-        outside: day < firstDay || day > lastDay,
+        outside: view === 'month' && (day < firstDay || day > lastDay),
         today: day === marked,
         focused: day === focused,
-        events: here.filter(({ segment }) => segment.column === column).map(({ view }) => view),
+        events: here.filter(({ segment }) => segment.column === column).map(({ view: one }) => one),
+        timed,
         count,
         more: hidden,
         label: words.day(dateText(day), count),
       }
     })
-    for (const [at, view] of views.entries()) {
+    for (const [at, one] of shown.entries()) {
       const segment = drawn[at] as Segment<Event>
-      eventOf.set(view.key, view)
+      eventOf.set(one.key, one)
       daysOfItem.set(
-        view.key,
+        one.key,
         Array.from({ length: segment.span }, (_, step) => isoOfDay(start + segment.column + step)),
       )
     }
     weeks.push({
       key,
       days,
-      // A closed week keeps the same height whatever it holds; an open one holds all, and its "Show less".
+      // A closed week of a month keeps the same height whatever it holds; the row of whole days
+      // above the times is as tall as its events; an open one holds all, and its "Show less".
       slots: open
         ? layout.rows + (overflows ? 1 : 0)
-        : Number.isFinite(limit)
+        : view === 'month' && Number.isFinite(limit)
           ? limit
-          : layout.rows,
+          : Math.min(limit, layout.rows),
       expanded: open,
     })
     for (const [column, count] of closed.more.entries()) {
@@ -763,11 +1095,12 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     let to: number | undefined
     if (event.key === 'ArrowLeft') to = day - side
     else if (event.key === 'ArrowRight') to = day + side
-    else if (dayKeys[event.key] !== undefined) to = day + (dayKeys[event.key] as number)
+    else if (event.key === 'ArrowUp') to = day - 7
+    else if (event.key === 'ArrowDown') to = day + 7
     else if (event.key === 'Home') to = startOfWeekOf(day, weekStart)
     else if (event.key === 'End') to = startOfWeekOf(day, weekStart) + 6
-    else if (event.key === 'PageUp') to = addMonths(day, event.shiftKey ? -12 : -1)
-    else if (event.key === 'PageDown') to = addMonths(day, event.shiftKey ? 12 : 1)
+    else if (event.key === 'PageUp') to = event.shiftKey ? addMonths(day, -12) : stepOf(day, -1)
+    else if (event.key === 'PageDown') to = event.shiftKey ? addMonths(day, 12) : stepOf(day, 1)
     else if (event.key === 'Enter' || event.key === ' ') {
       const first = itemsOfDay.get(isoOfDay(day))?.[0]
       event.preventDefault()
@@ -817,14 +1150,28 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     actions.setFocused(day, key)
   }
 
+  const hours: CalendarHourView[] =
+    view === 'month'
+      ? []
+      : Array.from({ length: 24 }, (_, hour) => ({
+          hour,
+          label: formatTime(`${two(hour)}:00`, shape),
+        }))
+  // Where the times open: at the start of work, else at eight.
+  const opening = work?.from ?? 8 * 60
+
   const api: CalendarApi<Event, Props> = {
     date: isoOfDay(date),
+    view,
+    views,
     today: isoOfDay(today),
     timeZone: zone,
     title,
     weekdays,
     weeks,
-    instructions: words.instructions,
+    hours,
+    offset: view === 'month' ? '' : offsetText(offsetAt(startOfDayIn(gridStart, zone), zone)),
+    instructions: words.instructions[view],
     setDate(next) {
       if (dayNumber(next) === undefined) {
         once(`Calendar: setDate takes a day as \`2027-01-05\`, not "${textOf(next)}".`)
@@ -832,34 +1179,67 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
       }
       show(dayNumber(next) as number)
     },
-    goToPrev: () => show(addMonths(date, -1)),
-    goToNext: () => show(addMonths(date, 1)),
+    setView(next) {
+      if (!isView(next)) {
+        once(`Calendar: setView takes \`month\`, \`week\` or \`day\`, not "${textOf(next)}".`)
+        return
+      }
+      if (next === view) return
+      // The view opens on the day the keys are on, as they may have gone past the day shown.
+      if (focused !== date) actions.setDate(isoOfDay(focused))
+      actions.setView(next)
+      actions.setFocused(focusedIso, null)
+    },
+    goToPrev: () => show(stepOf(date, -1)),
+    goToNext: () => show(stepOf(date, 1)),
     goToToday: () => show(today),
     focus() {
       document.getElementById(item ?? dayId(focusedIso))?.focus()
     },
     settle() {
+      // A week or a day opens its times at the start of work, once: then they stay where they are.
+      if (view === 'month') runtime.scrolled = undefined
+      else if (runtime.scrolled !== view) {
+        const grid = document.getElementById(ids.grid)
+        const times = document.getElementById(ids.times)
+        // Drawn hidden, in a closed tab or dialog, they have no size: they open once they are seen,
+        // unless one scrolled them first.
+        if (grid && times && times.offsetHeight > 0) {
+          if (runtime.hidden !== view || grid.scrollTop === 0)
+            grid.scrollTop = (times.offsetHeight * opening) / 1440
+          runtime.scrolled = view
+          runtime.hidden = undefined
+        } else if (grid && times) runtime.hidden = view
+      }
       const focusId = runtime.focusId
       runtime.focusId = undefined
       if (focusId !== undefined) document.getElementById(focusId)?.focus()
     },
-    getRootProps: () => part('root', {}),
+    getRootProps: () => part('root', { 'data-view': view }),
     getHeaderProps: () => part('header', {}),
     getTitleProps: () => part('title', { id: ids.title, 'aria-live': 'polite' }),
     getPrevTriggerProps: () =>
       part('prev-trigger', {
         type: 'button',
-        'aria-label': words.prev,
+        'aria-label': words.prev[view],
         onClick: () => api.goToPrev(),
       }),
     getNextTriggerProps: () =>
       part('next-trigger', {
         type: 'button',
-        'aria-label': words.next,
+        'aria-label': words.next[view],
         onClick: () => api.goToNext(),
       }),
     getTodayTriggerProps: () =>
       part('today-trigger', { type: 'button', onClick: () => api.goToToday() }),
+    getViewsProps: () => part('views', { role: 'group', 'aria-label': words.views.label }),
+    getViewTriggerProps: ({ view: one }) =>
+      part('view-trigger', {
+        type: 'button',
+        'aria-pressed': one === view,
+        'data-view': one,
+        onClick: () => api.setView(one),
+      }),
     getGridProps: () =>
       part('grid', {
         id: ids.grid,
@@ -881,9 +1261,22 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         'aria-label': weekday.long,
         'data-weekday': weekday.weekday,
       }),
+    getCornerProps: () => part('corner', { 'aria-hidden': true }),
+    getDayHeaderProps: ({ day }) =>
+      part('day-header', {
+        role: 'columnheader',
+        'data-date': day.date,
+        'data-weekday': day.weekday,
+        'data-today': flag(day.today),
+      }),
+    // The button of the day has its whole name: its short name is only seen.
+    getDayNameProps: () => part('day-name', { 'aria-hidden': true }),
+    getAllDayLabelProps: () => part('all-day-label', { 'aria-hidden': true }),
     getWeekProps: ({ week }) =>
       part('week', {
         role: 'row',
+        // Above the times, the row of whole days: its words at the side are only seen.
+        'aria-label': view === 'month' ? undefined : words.allDay,
         'data-expanded': flag(week.expanded),
         style: { '--shapeon-calendar-slots': week.slots },
       }),
@@ -917,32 +1310,64 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         },
       })
     },
+    getTimesProps: () => part('times', { id: ids.times, role: 'row' }),
+    getAxisProps: () => part('axis', { 'aria-hidden': true }),
+    getHourProps: (hour) =>
+      part('hour', { 'data-hour': hour.hour, style: { '--shapeon-calendar-hour': hour.hour } }),
+    getColumnProps: ({ day }) => {
+      const working = !!work && work.days.includes(day.weekday)
+      return part('column', {
+        role: 'gridcell',
+        'data-date': day.date,
+        'data-today': flag(day.today),
+        'data-working': flag(working),
+        // The hours of work: a day without work has none.
+        ...(work && {
+          style: {
+            '--shapeon-calendar-work-from': working ? work.from : 0,
+            '--shapeon-calendar-work-to': working ? work.to : 0,
+          },
+        }),
+      })
+    },
+    getNowProps: () =>
+      part('now', {
+        'aria-hidden': true,
+        style: { '--shapeon-calendar-now': minuteOf(Date.now()) },
+      }),
     getEventProps: ({ event }) => {
-      const view = eventOf.get(event.key) ?? event
-      const color = calendarColor(view.event.color)
-      const disabled = !!view.event.disabled
+      const one = eventOf.get(event.key) ?? event
+      const color = calendarColor(one.event.color)
+      const disabled = !!one.event.disabled
       return part('event', {
-        id: view.key,
+        id: one.key,
         type: 'button',
-        tabIndex: item === view.key ? 0 : -1,
-        'aria-label': view.label,
+        tabIndex: item === one.key ? 0 : -1,
+        'aria-label': one.label,
         'aria-disabled': disabled || undefined,
-        'data-all-day': flag(view.allDay),
-        'data-timed': flag(!view.allDay && view.time !== ''),
-        'data-starts-before': flag(view.startsBefore),
-        'data-ends-after': flag(view.endsAfter),
+        'data-area': one.area,
+        'data-all-day': flag(one.allDay),
+        'data-timed': flag(one.area === 'days' && !one.allDay && one.time !== ''),
+        'data-starts-before': flag(one.startsBefore),
+        'data-ends-after': flag(one.endsAfter),
         'data-disabled': flag(disabled),
         'data-colored': flag(color),
         style: {
-          '--shapeon-calendar-slot': view.slot,
-          '--shapeon-calendar-span': view.span,
+          ...(one.area === 'times'
+            ? {
+                '--shapeon-calendar-from': one.from,
+                '--shapeon-calendar-to': one.to,
+                '--shapeon-calendar-lane': one.lane,
+                '--shapeon-calendar-lanes': one.lanes,
+              }
+            : { '--shapeon-calendar-slot': one.slot, '--shapeon-calendar-span': one.span }),
           ...(color && { '--shapeon-calendar-event-color': color }),
         },
         onClick: () => {
-          if (!disabled) options.onEventClick?.(view.event)
+          if (!disabled) options.onEventClick?.(one.event)
         },
-        onKeyDown: (keyboard: KeyboardEvent) => onItemKeyDown(keyboard, view.key),
-        onFocus: () => onItemFocus(view.key),
+        onKeyDown: (keyboard: KeyboardEvent) => onItemKeyDown(keyboard, one.key),
+        onFocus: () => onItemFocus(one.key),
       })
     },
     getEventTimeProps: () => part('event-time', { 'aria-hidden': true }),
@@ -952,7 +1377,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
       const week = weekOfDay.get(day.date)
       const open = !!week?.expanded
       const count = open ? 0 : day.more
-      const weekKey = `${monthKey}/${week?.key ?? ''}`
+      const weekKey = rowKey(week?.key ?? '')
       return part('more', {
         id: key,
         type: 'button',

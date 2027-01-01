@@ -21,6 +21,7 @@ const event = (page: Page, label: string) =>
 const state = async (page: Page) =>
   JSON.parse((await page.getByTestId('calendar-state').textContent()) ?? '{}') as {
     date: string
+    view: string
     clicked: string | null
   }
 const focusedDate = (page: Page) =>
@@ -139,4 +140,65 @@ test('calendar: "+2 more" opens the week, a click on an event is told, a disable
   await expect(event(page, 'Locked')).toHaveAttribute('aria-disabled', 'true')
   await more.click()
   await expect(more).toHaveText('+2 more')
+})
+
+test('calendar: a week and a day, with the times of their days, and the keys through them', async ({
+  page,
+}) => {
+  const view = (name: string) => section(page).getByRole('button', { name, exact: true })
+  await expect(view('Month')).toHaveAttribute('aria-pressed', 'true')
+  await view('Week').click()
+  await expect.poll(async () => (await state(page)).view).toBe('week')
+  await expect(view('Week')).toHaveAttribute('aria-pressed', 'true')
+  await expect(section(page).locator('[data-shapeon~="calendar-title"]')).toHaveText('January 2027')
+  const head = grid(page).getByRole('columnheader')
+  await expect(head).toHaveCount(7)
+  await expect(head.first()).toHaveAccessibleName('Monday, January 4, 2027')
+  await expect(head.nth(1)).toHaveText('Tue5')
+  await expect(section(page).locator('[data-shapeon~="calendar-corner"]')).toHaveText('UTC+5')
+  // A row of whole days, named for screen readers, then the times.
+  await expect(grid(page).getByRole('row', { name: 'all day' })).toHaveCount(1)
+  const column = (date: string) =>
+    section(page).locator(`[data-shapeon~="calendar-column"][data-date="${date}"]`)
+  await expect(column('2027-01-05').getByRole('button')).toHaveText([
+    'Planning 09:00 to 10:00',
+    'Lunch 12:00',
+    'Review 14:00',
+    'Demo 16:00',
+  ])
+  // Thursday's two overlap: side by side, a lane each.
+  await expect(column('2027-01-07').getByRole('button', { name: /^Design,/ })).toHaveAttribute(
+    'style',
+    /--shapeon-calendar-lane: 0;.*--shapeon-calendar-lanes: 2/,
+  )
+  await expect(column('2027-01-07').getByRole('button', { name: /^Pairing,/ })).toHaveAttribute(
+    'style',
+    /--shapeon-calendar-lane: 1;.*--shapeon-calendar-lanes: 2/,
+  )
+  // Work is from nine to six, Monday to Friday; Saturday has none.
+  await expect(column('2027-01-05')).toHaveAttribute('data-working', '')
+  await expect(column('2027-01-09')).not.toHaveAttribute('data-working', '')
+  await expect(column('2027-01-05').locator('[data-shapeon~="calendar-now"]')).toHaveCount(1)
+  // The keys: the numbers in the head, Enter into the times of a day, Escape back.
+  const tuesday = head.nth(1).locator('[data-shapeon~="calendar-day-number"]')
+  await tuesday.click()
+  expect(await focusedDate(page)).toBe('2027-01-05')
+  await page.keyboard.press('Enter')
+  expect(await focusedName(page)).toBe('Planning, 09:00 to 10:00')
+  await page.keyboard.press('ArrowDown')
+  expect(await focusedName(page)).toBe('Lunch, 12:00')
+  await page.keyboard.press('Escape')
+  expect(await focusedDate(page)).toBe('2027-01-05')
+  await page.keyboard.press('PageDown')
+  await expect.poll(async () => (await state(page)).date).toBe('2027-01-12')
+  expect(await focusedDate(page)).toBe('2027-01-12')
+  // A day, of the day the keys are on.
+  await view('Day').click()
+  await expect.poll(async () => (await state(page)).view).toBe('day')
+  await expect(section(page).locator('[data-shapeon~="calendar-title"]')).toHaveText(
+    'Tuesday, January 12, 2027',
+  )
+  await expect(head).toHaveCount(1)
+  await section(page).getByRole('button', { name: 'Previous day' }).click()
+  await expect.poll(async () => (await state(page)).date).toBe('2027-01-11')
 })

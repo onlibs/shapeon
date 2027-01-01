@@ -246,9 +246,25 @@ type ButtonProps = PartProps<"button", ButtonOptions>;
 
 const Calendar: <Event extends CalendarEventData>(props: CalendarProps<Event>) => GenericResult<CalendarProps<Event>, CalendarSlots<Event>>
 
+const CalendarColumn: PartComponent<"div", {
+    day: CalendarDayView;
+}>
+
+type CalendarColumnProps = PartProps<"div", {
+    day: CalendarDayView;
+}>;
+
 const CalendarDay: PartComponent<"div", {
     day: CalendarDayView;
 }>
+
+const CalendarDayHeader: PartComponent<"div", {
+    day: CalendarDayView;
+}>
+
+type CalendarDayHeaderProps = PartProps<"div", {
+    day: CalendarDayView;
+}>;
 
 const CalendarDayNumber: PartComponent<"button", {
     day: CalendarDayView;
@@ -270,6 +286,7 @@ interface CalendarDayView<Event extends CalendarEventData = CalendarEventData> {
     today: boolean;
     focused: boolean;
     events: CalendarEventView<Event>[];
+    timed: CalendarEventView<Event>[];
     count: number;
     more: number;
     label: string;
@@ -295,8 +312,13 @@ interface CalendarEventView<Event extends CalendarEventData = CalendarEventData>
     event: Event;
     key: string;
     allDay: boolean;
+    area: "days" | "times";
     slot: number;
     span: number;
+    from: number;
+    to: number;
+    lane: number;
+    lanes: number;
     startsBefore: boolean;
     endsAfter: boolean;
     time: string;
@@ -311,6 +333,11 @@ const CalendarHeader: PartComponent<"div">
 
 type CalendarHeaderProps = PartProps<"div">;
 
+interface CalendarHourView {
+    hour: number;
+    label: string;
+}
+
 const CalendarMore: PartComponent<"button", {
     day: CalendarDayView;
 }>
@@ -323,6 +350,10 @@ const CalendarNextTrigger: PartComponent<"button">
 
 type CalendarNextTriggerProps = PartProps<"button">;
 
+const CalendarNow: PartComponent<"div">
+
+type CalendarNowProps = PartProps<"div">;
+
 interface CalendarOptions<Event extends CalendarEventData = CalendarEventData> {
     events?: readonly Event[] | undefined;
     date?: IsoDate | undefined;
@@ -333,6 +364,10 @@ interface CalendarOptions<Event extends CalendarEventData = CalendarEventData> {
     hourCycle?: 12 | 24 | undefined;
     maxEvents?: number | undefined;
     onEventClick?: ((event: Event) => void) | undefined;
+    view?: CalendarViewName | undefined;
+    defaultView?: CalendarViewName | undefined;
+    views?: readonly CalendarViewName[] | undefined;
+    workingHours?: CalendarWorkingHours | undefined;
 }
 
 const CalendarPrevTrigger: PartComponent<"button">
@@ -345,6 +380,7 @@ const CalendarRoot: <Event extends CalendarEventData>(props: CalendarRootProps<E
 
 interface CalendarRootOptions<Event extends CalendarEventData = CalendarEventData> extends CalendarOptions<Event>, GivenApi<UseCalendarReturn<Event>> {
     "onUpdate:date"?: ((date: IsoDate) => void) | undefined;
+    "onUpdate:view"?: ((view: CalendarViewName) => void) | undefined;
 }
 
 type CalendarRootProps<Event extends CalendarEventData = CalendarEventData> = PartProps<"div", OptionsOrApi<CalendarRootOptions<Event>, UseCalendarReturn<Event>>>;
@@ -355,6 +391,10 @@ interface CalendarSlots<Event extends CalendarEventData = CalendarEventData> {
     }) => VNodeChild) | undefined;
 }
 
+const CalendarTimes: PartComponent<"div">
+
+type CalendarTimesProps = PartProps<"div">;
+
 const CalendarTitle: PartComponent<"div">
 
 type CalendarTitleProps = PartProps<"div">;
@@ -362,6 +402,20 @@ type CalendarTitleProps = PartProps<"div">;
 const CalendarTodayTrigger: PartComponent<"button">
 
 type CalendarTodayTriggerProps = PartProps<"button">;
+
+type CalendarViewName = "month" | "week" | "day";
+
+const CalendarViews: PartComponent<"div">
+
+type CalendarViewsProps = PartProps<"div">;
+
+const CalendarViewTrigger: PartComponent<"button", {
+    view: CalendarViewName;
+}>
+
+type CalendarViewTriggerProps = PartProps<"button", {
+    view: CalendarViewName;
+}>;
 
 const CalendarWeek: PartComponent<"div", {
     week: CalendarWeekView;
@@ -392,12 +446,19 @@ interface CalendarWeekView<Event extends CalendarEventData = CalendarEventData> 
     expanded: boolean;
 }
 
+interface CalendarWorkingHours {
+    start: string;
+    end: string;
+    days?: readonly number[] | undefined;
+}
+
 type IsoDate = string;
 
 function useCalendar<Event extends CalendarEventData>(options: MaybeRefOrGetter<UseCalendarOptions<Event>>): UseCalendarReturn<Event>;
 
 interface UseCalendarOptions<Event extends CalendarEventData = CalendarEventData> extends CalendarOptions<Event> {
     onDateChange?: ((date: IsoDate) => void) | undefined;
+    onViewChange?: ((view: CalendarViewName) => void) | undefined;
 }
 
 type UseCalendarReturn<Event extends CalendarEventData = CalendarEventData> = ComputedRef<CalendarApi<Event, HTMLAttributes>>;
@@ -3570,9 +3631,23 @@ interface Texts {
         label: string;
     };
     calendar: {
-        prev: string;
-        next: string;
+        prev: {
+            month: string;
+            week: string;
+            day: string;
+        };
+        next: {
+            month: string;
+            week: string;
+            day: string;
+        };
         today: string;
+        views: {
+            label: string;
+            month: string;
+            week: string;
+            day: string;
+        };
         more: (count: number) => string;
         showMore: (count: number, day: string) => string;
         less: string;
@@ -3581,7 +3656,11 @@ interface Texts {
         range: (from: string, to: string) => string;
         at: (day: string, time: string) => string;
         event: (label: string, when: string) => string;
-        instructions: string;
+        instructions: {
+            month: string;
+            week: string;
+            day: string;
+        };
     };
     combobox: {
         trigger: string;

@@ -1,7 +1,8 @@
 /**
- * A calendar of events: the month of a day, with the events on its days. An event of several
- * days runs as one bar across them; the events that do not fit a day are counted in its
- * "+2 more", which shows the whole week.
+ * A calendar of events: the month, the week or the day of a day, with its events. In a month, an
+ * event of several days runs as one bar across them, and the events that do not fit a day are
+ * counted in its "+2 more", which shows the whole week. A week or a day has the times of its days,
+ * with the events that overlap side by side.
  *
  * @packageDocumentation
  */
@@ -11,9 +12,12 @@ import {
   type CalendarDayView,
   type CalendarEventData,
   type CalendarEventView,
+  type CalendarHourView,
   type CalendarOptions,
+  type CalendarViewName,
   type CalendarWeekdayView,
   type CalendarWeekView,
+  type CalendarWorkingHours,
   connectCalendar,
   createCalendarRuntime,
   type IsoDate,
@@ -23,11 +27,13 @@ import { normalizeProps } from '@zag-js/vue'
 import {
   type ComputedRef,
   computed,
+  getCurrentScope,
   type HTMLAttributes,
   h,
   type InjectionKey,
   inject,
   type MaybeRefOrGetter,
+  onScopeDispose,
   provide,
   shallowRef,
   toValue,
@@ -52,16 +58,24 @@ export type {
   CalendarDayView,
   CalendarEventData,
   CalendarEventView,
+  CalendarHourView,
   CalendarOptions,
+  CalendarViewName,
   CalendarWeekdayView,
   CalendarWeekView,
+  CalendarWorkingHours,
   IsoDate,
 }
 
 export interface UseCalendarOptions<Event extends CalendarEventData = CalendarEventData>
   extends CalendarOptions<Event> {
-  /** Called with the day the calendar goes to: the month before or after, today, or a day the keys went to. */
+  /**
+   * Called with the day the calendar goes to: the month, the week or the day before or after,
+   * today, or a day the keys went to.
+   */
   onDateChange?: ((date: IsoDate) => void) | undefined
+  /** Called with the view the calendar goes to, from the buttons of the header or `setView`. */
+  onViewChange?: ((view: CalendarViewName) => void) | undefined
 }
 
 /** State and attributes of a calendar, for your own markup. */
@@ -76,17 +90,23 @@ export function useCalendar<Event extends CalendarEventData>(
   const id = `${useId()}-calendar`
   const texts = useTexts()
   const own = shallowRef(toValue(options).defaultDate)
+  const ownView = shallowRef(toValue(options).defaultView)
+  // The line of now moves on with each minute, in the times of a week or a day.
+  const minute = shallowRef(0)
   const focused = shallowRef<IsoDate | null>(null)
   const item = shallowRef<string | null>(null)
   const expanded = shallowRef<string[]>([])
   const mounted = useMounted()
   const runtime = createCalendarRuntime()
   const api = computed(() => {
-    const { onDateChange: _, ...rest } = toValue(options)
+    const { onDateChange: _, onViewChange: _view, ...rest } = toValue(options)
+    // Read to draw again when the minute changes.
+    void minute.value
     return connectCalendar<Event, HTMLAttributes>(
       {
         id,
         date: rest.date !== undefined ? rest.date : own.value,
+        view: rest.view !== undefined ? rest.view : ownView.value,
         focused: focused.value,
         item: item.value,
         expanded: expanded.value,
@@ -98,6 +118,10 @@ export function useCalendar<Event extends CalendarEventData>(
         setDate: (date) => {
           own.value = date
           toValue(options).onDateChange?.(date)
+        },
+        setView: (view) => {
+          ownView.value = view
+          toValue(options).onViewChange?.(view)
         },
         setFocused: (day, key) => {
           focused.value = day
@@ -113,6 +137,29 @@ export function useCalendar<Event extends CalendarEventData>(
   })
   // The focus moves to the day the keys went to once it is drawn.
   watch(api, (now) => now.settle(), { flush: 'post' })
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const stop = () => {
+    clearTimeout(timer)
+    timer = undefined
+  }
+  const next = () => {
+    timer = setTimeout(
+      () => {
+        minute.value++
+        next()
+      },
+      60_000 - (Date.now() % 60_000),
+    )
+  }
+  watch(
+    () => mounted.value && api.value.view !== 'month',
+    (timed) => {
+      stop()
+      if (timed) next()
+    },
+    { immediate: true },
+  )
+  if (getCurrentScope()) onScopeDispose(stop)
   return madeIn(api, null, () => toValue(options))
 }
 
@@ -143,6 +190,10 @@ const rootProps = {
   hourCycle: anyProp,
   maxEvents: anyProp,
   onEventClick: anyProp,
+  view: anyProp,
+  defaultView: anyProp,
+  views: anyProp,
+  workingHours: anyProp,
 }
 
 export interface CalendarRootOptions<Event extends CalendarEventData = CalendarEventData>
@@ -150,6 +201,8 @@ export interface CalendarRootOptions<Event extends CalendarEventData = CalendarE
     GivenApi<UseCalendarReturn<Event>> {
   /** The day the calendar goes to, for `v-model:date`. */
   'onUpdate:date'?: ((date: IsoDate) => void) | undefined
+  /** The view the calendar goes to, for `v-model:view`. */
+  'onUpdate:view'?: ((view: CalendarViewName) => void) | undefined
 }
 
 export type CalendarRootProps<Event extends CalendarEventData = CalendarEventData> = PartProps<
@@ -159,14 +212,14 @@ export type CalendarRootProps<Event extends CalendarEventData = CalendarEventDat
 
 /**
  * Holds the state. Renders a `<div>` with how the keys work for screen readers; without a slot,
- * the header and the month.
+ * the header and the grid.
  */
 export const CalendarRoot: <Event extends CalendarEventData>(
   props: CalendarRootProps<Event>,
 ) => GenericResult<CalendarRootProps<Event>, DefaultSlot> = /* @__PURE__ */ define(
   'CalendarRoot',
   rootProps,
-  ['update:date'],
+  ['update:date', 'update:view'],
   (props, { attrs, slots, emit }) => {
     const api = useGiven('CalendarRoot', props, () =>
       useCalendar(() => {
@@ -174,6 +227,7 @@ export const CalendarRoot: <Event extends CalendarEventData>(
         return {
           ...(options as unknown as CalendarOptions),
           onDateChange: (date) => emit('update:date', date),
+          onViewChange: (view) => emit('update:view', view),
         }
       }),
     )
@@ -211,19 +265,28 @@ function simplePart<Tag extends 'div' | 'button' | 'span'>(
 export type CalendarHeaderProps = PartProps<'div'>
 
 /**
- * The bar above the month. Without a slot: `CalendarTodayTrigger`, `CalendarPrevTrigger`,
- * `CalendarNextTrigger` and `CalendarTitle`.
+ * The bar above the grid. Without a slot: `CalendarTodayTrigger`, `CalendarPrevTrigger`,
+ * `CalendarNextTrigger`, `CalendarTitle`, and `CalendarViews` when there are views to choose.
  */
 export const CalendarHeader: PartComponent<'div'> = /* @__PURE__ */ simplePart(
   'CalendarHeader',
   'div',
   (api) => api.getHeaderProps(),
-  () => [h(CalendarTodayTrigger), h(CalendarPrevTrigger), h(CalendarNextTrigger), h(CalendarTitle)],
+  (api) => [
+    h(CalendarTodayTrigger),
+    h(CalendarPrevTrigger),
+    h(CalendarNextTrigger),
+    h(CalendarTitle),
+    api.views.length > 1 && h(CalendarViews),
+  ],
 )
 
 export type CalendarTitleProps = PartProps<'div'>
 
-/** The month shown, `January 2027`: it names the month for screen readers and says when it changes. */
+/**
+ * What is shown, `January 2027`, or the day of a day: it names the grid for screen readers and
+ * says when it changes.
+ */
 export const CalendarTitle: PartComponent<'div'> = /* @__PURE__ */ simplePart(
   'CalendarTitle',
   'div',
@@ -233,7 +296,7 @@ export const CalendarTitle: PartComponent<'div'> = /* @__PURE__ */ simplePart(
 
 export type CalendarPrevTriggerProps = PartProps<'button'>
 
-/** The button to the month before. Named for screen readers; `‹` without a slot. */
+/** The button to the month, the week or the day before. Named for screen readers; `‹` without a slot. */
 export const CalendarPrevTrigger: PartComponent<'button'> = /* @__PURE__ */ simplePart(
   'CalendarPrevTrigger',
   'button',
@@ -243,7 +306,7 @@ export const CalendarPrevTrigger: PartComponent<'button'> = /* @__PURE__ */ simp
 
 export type CalendarNextTriggerProps = PartProps<'button'>
 
-/** The button to the month after. Named for screen readers; `›` without a slot. */
+/** The button to the month, the week or the day after. Named for screen readers; `›` without a slot. */
 export const CalendarNextTrigger: PartComponent<'button'> = /* @__PURE__ */ simplePart(
   'CalendarNextTrigger',
   'button',
@@ -253,7 +316,7 @@ export const CalendarNextTrigger: PartComponent<'button'> = /* @__PURE__ */ simp
 
 export type CalendarTodayTriggerProps = PartProps<'button'>
 
-/** The button to the month of today. Without a slot, the word of the texts: `Today`. */
+/** The button to today. Without a slot, the word of the texts: `Today`. */
 export const CalendarTodayTrigger: PartComponent<'button'> = /* @__PURE__ */ define(
   'CalendarTodayTrigger',
   {},
@@ -272,21 +335,71 @@ export const CalendarTodayTrigger: PartComponent<'button'> = /* @__PURE__ */ def
   },
 )
 
+export type CalendarViewsProps = PartProps<'div'>
+
+/** The buttons of the views: a group. Without a slot, a `CalendarViewTrigger` for each of `views`. */
+export const CalendarViews: PartComponent<'div'> = /* @__PURE__ */ simplePart(
+  'CalendarViews',
+  'div',
+  (api) => api.getViewsProps(),
+  (api) => api.views.map((view) => h(CalendarViewTrigger, { key: view, view })),
+)
+
+export type CalendarViewTriggerProps = PartProps<'button', { view: CalendarViewName }>
+
+/**
+ * The button of a view, pressed while it is shown. Give it its `view`; without a slot, the word of
+ * the texts: `Week`.
+ */
+export const CalendarViewTrigger: PartComponent<'button', { view: CalendarViewName }> =
+  /* @__PURE__ */ define(
+    'CalendarViewTrigger',
+    { view: anyProp },
+    [],
+    (props, { attrs, slots }) => {
+      const api = useCalendarContext('CalendarViewTrigger')
+      const texts = useTexts()
+      return () => {
+        const view = props.view as CalendarViewName
+        return renderPart(
+          'button',
+          props.as,
+          attrs,
+          raw(api.value.getViewTriggerProps({ view })),
+          slots.default ?? (() => texts.value.calendar.views[view]),
+        )
+      }
+    },
+  )
+
 export type CalendarGridProps = PartProps<'div'>
 
-/** The month: a grid of its weeks. Without a slot, the days of the week, then each week. */
+/**
+ * The grid. Without a slot: in a month, the days of the week, then each week; in a week or a
+ * day, the head of each day, the row of whole days, then the times.
+ */
 export const CalendarGrid: PartComponent<'div'> = /* @__PURE__ */ simplePart(
   'CalendarGrid',
   'div',
   (api) => api.getGridProps(),
-  (api) => [
-    h(
-      'div',
-      raw(api.getHeadProps()),
-      api.weekdays.map((weekday) => h(CalendarWeekday, { key: weekday.weekday, weekday })),
-    ),
-    api.weeks.map((week) => h(CalendarWeek, { key: week.key, week })),
-  ],
+  (api) =>
+    api.view === 'month'
+      ? [
+          h(
+            'div',
+            raw(api.getHeadProps()),
+            api.weekdays.map((weekday) => h(CalendarWeekday, { key: weekday.weekday, weekday })),
+          ),
+          api.weeks.map((week) => h(CalendarWeek, { key: week.key, week })),
+        ]
+      : [
+          h('div', raw(api.getHeadProps()), [
+            h('div', raw(api.getCornerProps()), api.offset),
+            (api.weeks[0]?.days ?? []).map((day) => h(CalendarDayHeader, { key: day.date, day })),
+          ]),
+          api.weeks.map((week) => h(CalendarWeek, { key: week.key, week })),
+          h(CalendarTimes),
+        ],
 )
 
 export type CalendarWeekdayProps = PartProps<'div', { weekday: CalendarWeekdayView }>
@@ -309,18 +422,28 @@ export const CalendarWeekday: PartComponent<'div', { weekday: CalendarWeekdayVie
 
 export type CalendarWeekProps = PartProps<'div', { week: CalendarWeekView }>
 
-/** One week: a row of the grid. Give it its `week`; without a slot, its days. */
+/**
+ * One week: a row of the grid; in a week or a day, the row of whole days above the times. Give it
+ * its `week`; without a slot, its days, after the words at its side in a week or a day.
+ */
 export const CalendarWeek: PartComponent<'div', { week: CalendarWeekView }> =
   /* @__PURE__ */ define('CalendarWeek', { week: anyProp }, [], (props, { attrs, slots }) => {
     const api = useCalendarContext('CalendarWeek')
+    const texts = useTexts()
     return () => {
       const week = props.week as CalendarWeekView
+      const calendar = api.value
       return renderPart(
         'div',
         props.as,
         attrs,
-        raw(api.value.getWeekProps({ week })),
-        slots.default ?? (() => week.days.map((day) => h(CalendarDay, { key: day.date, day }))),
+        raw(calendar.getWeekProps({ week })),
+        slots.default ??
+          (() => [
+            calendar.view !== 'month' &&
+              h('div', raw(calendar.getAllDayLabelProps()), texts.value.calendar.allDay),
+            week.days.map((day) => h(CalendarDay, { key: day.date, day })),
+          ]),
       )
     }
   })
@@ -329,7 +452,8 @@ export type CalendarDayProps = PartProps<'div', { day: CalendarDayView }>
 
 /**
  * One day: a cell of the grid. Give it its `day`; without a slot, its number, which the arrow
- * keys move to, the events drawn from it, and its "+2 more".
+ * keys move to (in a week or a day, it is in the head of the day), the events drawn from it, and
+ * its "+2 more".
  */
 export const CalendarDay: PartComponent<'div', { day: CalendarDayView }> = /* @__PURE__ */ define(
   'CalendarDay',
@@ -346,7 +470,7 @@ export const CalendarDay: PartComponent<'div', { day: CalendarDayView }> = /* @_
         raw(api.value.getDayProps({ day })),
         slots.default ??
           (() => [
-            h(CalendarDayNumber, { day }),
+            api.value.view === 'month' && h(CalendarDayNumber, { day }),
             day.events.map((event) => h(CalendarEvent, { key: event.key, event })),
             day.more > 0 && h(CalendarMore, { day }),
           ]),
@@ -358,8 +482,8 @@ export const CalendarDay: PartComponent<'div', { day: CalendarDayView }> = /* @_
 export type CalendarDayNumberProps = PartProps<'button', { day: CalendarDayView }>
 
 /**
- * The number of a day in its cell: the button the arrow keys move to, named by its whole date.
- * Give it its `day`.
+ * The number of a day, in its cell or the head of its day: the button the arrow keys move to,
+ * named by its whole date. Give it its `day`.
  */
 export const CalendarDayNumber: PartComponent<'button', { day: CalendarDayView }> =
   /* @__PURE__ */ define('CalendarDayNumber', { day: anyProp }, [], (props, { attrs, slots }) => {
@@ -379,8 +503,8 @@ export const CalendarDayNumber: PartComponent<'button', { day: CalendarDayView }
 export type CalendarEventProps = PartProps<'button', { event: CalendarEventView }>
 
 /**
- * One event on a week: a button, from its first day in the week across the days it covers. Give
- * it its `event`; without a slot, its name and its time.
+ * One event: a button, on a week from its first day across the days it covers, or in the times of
+ * its day. Give it its `event`; without a slot, its name and its time.
  */
 export const CalendarEvent: PartComponent<'button', { event: CalendarEventView }> =
   /* @__PURE__ */ define('CalendarEvent', { event: anyProp }, [], (props, { attrs, slots }) => {
@@ -431,6 +555,87 @@ export const CalendarMore: PartComponent<'button', { day: CalendarDayView }> =
     }
   })
 
+export type CalendarDayHeaderProps = PartProps<'div', { day: CalendarDayView }>
+
+/**
+ * In a week or a day, the head of a day: its short name, seen only, and its number. Give it its
+ * `day`.
+ */
+export const CalendarDayHeader: PartComponent<'div', { day: CalendarDayView }> =
+  /* @__PURE__ */ define('CalendarDayHeader', { day: anyProp }, [], (props, { attrs, slots }) => {
+    const api = useCalendarContext('CalendarDayHeader')
+    return () => {
+      const day = props.day as CalendarDayView
+      const calendar = api.value
+      const name = calendar.weekdays.find((one) => one.weekday === day.weekday)?.short
+      return renderPart(
+        'div',
+        props.as,
+        attrs,
+        raw(calendar.getDayHeaderProps({ day })),
+        slots.default ??
+          (() => [
+            h('span', raw(calendar.getDayNameProps({ day })), name),
+            h(CalendarDayNumber, { day }),
+          ]),
+      )
+    }
+  })
+
+export type CalendarTimesProps = PartProps<'div'>
+
+/** In a week or a day, the row of the times: the hours at its side, then a column for each day. */
+export const CalendarTimes: PartComponent<'div'> = /* @__PURE__ */ simplePart(
+  'CalendarTimes',
+  'div',
+  (api) => api.getTimesProps(),
+  (api) => [
+    h(
+      'div',
+      raw(api.getAxisProps()),
+      api.hours.map((hour: CalendarHourView) =>
+        h('div', { key: hour.hour, ...raw(api.getHourProps(hour)) }, hour.label),
+      ),
+    ),
+    (api.weeks[0]?.days ?? []).map((day) => h(CalendarColumn, { key: day.date, day })),
+  ],
+)
+
+export type CalendarColumnProps = PartProps<'div', { day: CalendarDayView }>
+
+/**
+ * The times of one day: a cell of the grid. Give it its `day`; without a slot, its events at
+ * their times, and the line of now on today.
+ */
+export const CalendarColumn: PartComponent<'div', { day: CalendarDayView }> =
+  /* @__PURE__ */ define('CalendarColumn', { day: anyProp }, [], (props, { attrs, slots }) => {
+    const api = useCalendarContext('CalendarColumn')
+    return () => {
+      const day = props.day as CalendarDayView
+      return renderPart(
+        'div',
+        props.as,
+        attrs,
+        raw(api.value.getColumnProps({ day })),
+        slots.default ??
+          (() => [
+            day.timed.map((event) => h(CalendarEvent, { key: event.key, event })),
+            day.today && h(CalendarNow),
+          ]),
+      )
+    }
+  })
+
+export type CalendarNowProps = PartProps<'div'>
+
+/** The line of now, at the time of the calendar's zone: seen only. */
+export const CalendarNow: PartComponent<'div'> = /* @__PURE__ */ simplePart(
+  'CalendarNow',
+  'div',
+  (api) => api.getNowProps(),
+  () => null,
+)
+
 /** The calendar of the simple form, with the app's content of events. */
 const CalendarWhole = /* @__PURE__ */ define<PartComponent<'div', { content?: unknown }>>(
   'CalendarWhole',
@@ -451,7 +656,7 @@ export interface CalendarSlots<Event extends CalendarEventData = CalendarEventDa
 }
 
 /**
- * A whole calendar in one element: the month of a day, with its events.
+ * A whole calendar in one element: the month, the week or the day of a day, with its events.
  *
  * @example
  * ```vue
@@ -463,7 +668,7 @@ export const Calendar: <Event extends CalendarEventData>(
 ) => GenericResult<CalendarProps<Event>, CalendarSlots<Event>> = /* @__PURE__ */ define(
   'Calendar',
   rootProps,
-  ['update:date'],
+  ['update:date', 'update:view'],
   (props, { attrs, slots, emit }) =>
     () =>
       h(
@@ -472,6 +677,7 @@ export const Calendar: <Event extends CalendarEventData>(
           ...props,
           ...attrs,
           'onUpdate:date': (date: unknown) => emit('update:date', date),
+          'onUpdate:view': (view: unknown) => emit('update:view', view),
         },
         { default: () => h(CalendarWhole, { content: slots.event }) },
       ),

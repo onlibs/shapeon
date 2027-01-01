@@ -174,6 +174,13 @@ const calendarEvents = [
   { value: 'demo', label: 'Namoyish', start: '2027-01-05T16:00' },
   { value: 'holiday', label: 'Dam olish kuni', start: '2027-01-14' },
 ]
+// The same week with its times: two events side by side, a night across two days.
+const weekEvents = [
+  ...calendarEvents,
+  { value: 'code', label: 'Kod koʻrigi', start: '2027-01-05T09:30', end: '2027-01-05T10:30' },
+  { value: 'night', label: 'Tungi navbat', start: '2027-01-06T22:00', end: '2027-01-07T06:00' },
+]
+const workingHours = { start: '09:00', end: '18:00' }
 </script>
 
 <template>
@@ -394,6 +401,15 @@ const calendarEvents = [
         </Card>
         <Card as="section" title="Kalendar" class="wide">
           <Calendar :events="calendarEvents" default-date="2027-01-05" time-zone="Asia/Tashkent" />
+        </Card>
+        <Card as="section" title="Hafta" class="wide">
+          <Calendar
+            :events="weekEvents"
+            default-date="2027-01-05"
+            default-view="week"
+            time-zone="Asia/Tashkent"
+            :working-hours="workingHours"
+          />
         </Card>
         <Card as="section" title="Buyurtmalar" class="wide">
           <DataTable

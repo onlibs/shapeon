@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { Calendar, type CalendarEventData } from '@shapeon/vue/calendar'
+import { Calendar, type CalendarEventData, type CalendarViewName } from '@shapeon/vue/calendar'
 import { ref } from 'vue'
 
-// January 2027 in Tashkent: a trip across two weeks, a busy Tuesday, an event of another zone.
+// January 2027 in Tashkent: a trip across two weeks, a busy Tuesday, an event of another zone,
+// and on Thursday two that overlap, side by side in the week.
 const events: CalendarEventData[] = [
   { value: 'trip', label: 'Trip', start: '2027-01-08', end: '2027-01-12', color: '#0ea5e9' },
   { value: 'holiday', label: 'Holiday', start: '2027-01-14' },
@@ -17,11 +18,15 @@ const events: CalendarEventData[] = [
     end: '2027-01-06T09:30',
     timeZone: 'America/New_York',
   },
+  { value: 'design', label: 'Design', start: '2027-01-07T10:00', end: '2027-01-07T11:30' },
+  { value: 'pairing', label: 'Pairing', start: '2027-01-07T10:30', end: '2027-01-07T11:00' },
   { value: 'night', label: 'Night shift', start: '2027-01-20T22:00', end: '2027-01-21T06:00' },
   { value: 'locked', label: 'Locked', start: '2027-01-22T10:00', disabled: true },
 ]
 
 const date = ref('2027-01-05')
+const view = ref<CalendarViewName>('month')
+const working = { start: '09:00', end: '18:00' }
 const clicked = ref<string | null>(null)
 </script>
 
@@ -30,12 +35,14 @@ const clicked = ref<string | null>(null)
     <h2>Calendar</h2>
     <Calendar
       v-model:date="date"
+      v-model:view="view"
+      :working-hours="working"
       :events="events"
       time-zone="Asia/Tashkent"
       :start-of-week="1"
       :hour-cycle="24"
       @event-click="(event: CalendarEventData) => (clicked = String(event.value))"
     />
-    <output data-testid="calendar-state">{{ JSON.stringify({ date, clicked }) }}</output>
+    <output data-testid="calendar-state">{{ JSON.stringify({ date, view, clicked }) }}</output>
   </section>
 </template>
