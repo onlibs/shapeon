@@ -18,7 +18,17 @@ import {
   dragStartsFrom,
 } from './drag'
 import { checkItems, type ItemData, type ItemValue, keyOf } from './items'
-import { type Repeat, type RepeatTime, readRepeat, repeatDays } from './repeat'
+import {
+  isRuleLine,
+  type Repeat,
+  type RepeatRule,
+  type RepeatTime,
+  readRepeat,
+  repeatDays,
+  repeatLines,
+  shiftRule,
+  writeRule,
+} from './repeat'
 import { type CalendarWords, type Texts, weekStartOf } from './texts'
 import {
   addMonths,
@@ -125,6 +135,62 @@ export interface CalendarEventChange<Event extends CalendarEventData = CalendarE
   start: string
   end: string
   allDay: boolean
+  /**
+   * For a time of an event that repeats: which of its times change, and the changes ready to make.
+   * `start` and `end` are then the new times of the time moved.
+   */
+  recurrence?: CalendarRecurrenceChange | undefined
+}
+
+/**
+ * Which times of an event that repeats a change is for: the one moved, it and those after it,
+ * or all of them.
+ */
+export type CalendarRepeatScope = 'this' | 'following' | 'all'
+
+/** Fields to set on an event, or to make a new one with: `{ ...event, ...fields }`. */
+export interface CalendarRepeatFields {
+  start?: string
+  end?: string
+  allDay?: boolean
+  repeat?: string | string[] | undefined
+  except?: (string | Date)[] | undefined
+}
+
+/** A change of a time of an event that repeats, worked out for the app. */
+export interface CalendarRecurrenceChange {
+  scope: CalendarRepeatScope
+  /** The time that was moved, where it was. */
+  occurrence: CalendarOccurrence
+  /**
+   * What to set on the event that repeats, `{ ...event, ...update }`: for `this`, its `except`
+   * with the time moved; for `following`, its `repeat`, which ends before it; for `all`, its new
+   * `start`, `end`, `repeat` and `except`.
+   */
+  update: CalendarRepeatFields
+  /**
+   * A new event to add, with a `value` of the app's own, `{ ...event, ...add, value }`: for
+   * `this`, the time moved, alone; for `following`, the times from it on, a repeat of their own.
+   * None for `all`.
+   */
+  add?: CalendarRepeatFields | undefined
+}
+
+/** The question of which times to change, when a time of an event that repeats is moved. */
+export interface CalendarRepeatQuestion<Event extends CalendarEventData = CalendarEventData> {
+  type: 'move' | 'resize'
+  event: Event
+  /** The time moved, where it was. */
+  occurrence: CalendarOccurrence
+  /** Its new times. */
+  start: string
+  end: string
+  allDay: boolean
+  /**
+   * The answers there are: `this` always; `following` when it is not the first time; `following`
+   * and `all` only when the rule can follow the move (the 31st does not move to a day later).
+   */
+  scopes: CalendarRepeatScope[]
 }
 
 /** The times a drag made for a new event. */
@@ -218,6 +284,24 @@ export interface CalendarOptions<Event extends CalendarEventData = CalendarEvent
    */
   onEventChange?: ((change: CalendarEventChange<Event>) => unknown) | undefined
   /**
+   * When a time of an event that repeats is moved, which times change. `'ask'`, the default: the
+   * calendar asks, with the answers there are. `'this'`, `'following'` or `'all'`: always those; a
+   * move they cannot take goes back. Or a function that asks in the app's own way: it gives the
+   * answer, `null` to call the move off, or a promise of one; until then the time stays where it
+   * went.
+   */
+  repeatScope?:
+    | 'ask'
+    | CalendarRepeatScope
+    | ((
+        question: CalendarRepeatQuestion<Event>,
+      ) =>
+        | CalendarRepeatScope
+        | null
+        | undefined
+        | PromiseLike<CalendarRepeatScope | null | undefined>)
+    | undefined
+  /**
    * Called when a drag over the empty times of a day, or across days, makes the times of a new
    * event. With it, such a drag makes them.
    */
@@ -245,6 +329,7 @@ export const calendarOptionKeys: Record<keyof CalendarOptions, true> =
     views: true,
     workingHours: true,
     onEventChange: true,
+    repeatScope: true,
     onEventCreate: true,
     snap: true,
   }))
@@ -278,8 +363,19 @@ export interface CalendarState<Event extends CalendarEventData = CalendarEventDa
   drag: CalendarDrag | null
   /** The events whose change the app has not answered yet, by key, drawn at their new place. */
   pending: ReadonlyMap<string, CalendarPlace>
+  /** The question asked of a moved time of an event that repeats; `null` for none. */
+  question: CalendarQuestion | null
   /** The words of the status part: what the calendar last said. */
   announcement: string
+}
+
+/** The question the calendar asks of a moved time of an event that repeats: where it went. */
+export interface CalendarQuestion extends CalendarPlace {
+  type: 'move' | 'resize'
+  /** The time, by its key. */
+  key: string
+  by: 'pointer' | 'keyboard'
+  scopes: CalendarRepeatScope[]
 }
 
 /** How the adapter changes what it keeps. */
@@ -293,6 +389,7 @@ export interface CalendarActions {
   setExpanded(weeks: string[]): void
   setDrag(drag: CalendarDrag | null): void
   setPending(pending: ReadonlyMap<string, CalendarPlace>): void
+  setQuestion(question: CalendarQuestion | null): void
   announce(text: string): void
 }
 
@@ -490,6 +587,12 @@ export interface CalendarViewTriggerProps {
   view: CalendarViewName
 }
 
+/** What an answer of the question needs: which times it changes. */
+export interface CalendarQuestionChoiceProps {
+  /** The times it changes, one of the question's `choices`. */
+  scope: CalendarRepeatScope
+}
+
 /** What a part of the head of the month needs: a day of the week. */
 export interface CalendarWeekdayProps {
   /** The day of the week, one of `weekdays`. */
@@ -527,6 +630,11 @@ export interface CalendarApi<Event extends CalendarEventData = CalendarEventData
   instructions: string
   /** What the calendar last said of a drag, for the status part. */
   announcement: string
+  /**
+   * While it asks which times of a moved event that repeats to change: its title, its answers,
+   * and the words of the button that calls the move off; else `null`.
+   */
+  question: CalendarQuestionView | null
   /** Shows the month, the week, the day or the year of a day. */
   setDate(date: IsoDate): void
   /** Shows a month, a week, a day or a year: of the day the keys are on. */
@@ -584,6 +692,18 @@ export interface CalendarApi<Event extends CalendarEventData = CalendarEventData
   getInstructionsProps(): Props
   /** Says what a drag does, for screen readers: hidden. */
   getStatusProps(): Props
+  /** The question of which times to change: a dialog named by its title, with its buttons. */
+  getQuestionProps(): Props
+  getQuestionTitleProps(): Props
+  getQuestionChoiceProps(props: CalendarQuestionChoiceProps): Props
+  getQuestionCancelProps(): Props
+}
+
+/** The question of which times of a moved event that repeats to change, as it is drawn. */
+export interface CalendarQuestionView {
+  title: string
+  choices: { scope: CalendarRepeatScope; label: string }[]
+  cancel: string
 }
 
 /** Where an event falls, read once from what the app gave. */
@@ -882,6 +1002,222 @@ function occurrencesOf(
   return out
 }
 
+/** The event and the start of the key of a time of an event that repeats: `value`, NUL, start. */
+function timeOfKey(key: string): { key: string; start: number } | undefined {
+  const cut = key.lastIndexOf('\u0000')
+  if (cut < 0 || !/^-?\d+$/u.test(key.slice(cut + 1))) return undefined
+  return { key: key.slice(0, cut), start: Number(key.slice(cut + 1)) }
+}
+
+/** The time of an event that repeats which starts at `ms`, if it has one there. */
+function occurrenceAt(event: CalendarEventData, zone: string, ms: number): Where | undefined {
+  const where = place(event, zone)
+  const repeating = where && repeatingOf(event, zone, where)
+  if (!where || !repeating) return undefined
+  const day = dayInZone(ms, zone)
+  return occurrencesOf(event, zone, day, day, where, repeating).find((one) => one.start === ms)
+}
+
+/** The days of about three years: a moved repeat has to happen in them as it did. */
+const followSpan = 1096
+
+/**
+ * Whether the rule `next`, from `nextFrom`, happens as `rule` does from `from`, moved: on its
+ * first two days, moved, and about as many times in three years (one more or less at the edge:
+ * the second Tuesday can come in them when the second Monday does not).
+ */
+function follows(
+  rule: RepeatRule,
+  start: number,
+  from: number,
+  until: number,
+  next: RepeatRule,
+  nextStart: number,
+  nextFrom: number,
+  nextUntil: number,
+): boolean {
+  const before = repeatDays(rule, start, from, from + followSpan, until)
+  const after = repeatDays(next, nextStart, nextFrom, nextFrom + followSpan, nextUntil)
+  return (
+    before[0] === from &&
+    after[0] === nextFrom &&
+    Math.abs(after.length - before.length) <= 1 &&
+    (before.length < 2 || after[1] === (before[1] as number) + nextFrom - from)
+  )
+}
+
+/** A moved time of an event that repeats: the answers there are, and what each changes. */
+interface Recurrence {
+  occurrence: CalendarOccurrence
+  moved: { start: string; end: string; allDay: boolean }
+  scopes: CalendarRepeatScope[]
+  changes: Partial<Record<CalendarRepeatScope, Pick<CalendarRecurrenceChange, 'update' | 'add'>>>
+}
+
+/**
+ * What the app sets for each answer, when the time of `event` at `from` goes to `to`: the one
+ * alone, and, when its rule can follow, it and those after, or all of them, moved as it was.
+ */
+function recurrenceOf(event: CalendarEventData, zone: string, from: Where, to: Where): Recurrence {
+  const own = timeZoneOf(event.timeZone) ?? zone
+  const wall = isWall(event.start)
+  const endWall = isWall(event.end ?? event.start)
+  const whole = from.allDay
+  const times = (where: CalendarPlace) =>
+    whole
+      ? { start: isoOfDay(where.first), end: isoOfDay(where.last), allDay: true }
+      : {
+          start: momentText(where.start, own, wall),
+          end: momentText(where.end, own, endWall),
+          allDay: false,
+        }
+  const occurrence = times(from)
+  const moved = times(to)
+  const listed: readonly (string | Date)[] = Array.isArray(event.except) ? event.except : []
+  const given = listed.slice(0, 1000)
+  const out: Recurrence = {
+    occurrence,
+    moved,
+    scopes: ['this'],
+    changes: {
+      this: {
+        // All of the app's exceptions, also those past the ones the calendar reads.
+        update: { except: [...listed, occurrence.start] },
+        add: { ...moved, repeat: undefined, except: undefined },
+      },
+    },
+  }
+  const where = place(event, zone)
+  const read = readRepeat(event.repeat)
+  const lines = repeatLines(event.repeat)
+  // Past the exceptions it reads, the calendar could not move them all: this time alone changes.
+  if (!where || 'error' in read || !Array.isArray(lines) || listed.length > given.length) return out
+  const { rule } = read
+  const dayOf = (ms: number) => dayInZone(ms, own)
+  const momentOf = (time: RepeatTime) =>
+    'day' in time
+      ? startOfDayIn(time.day, own)
+      : 'ms' in time
+        ? time.ms
+        : momentOfWall(time.wall, timeZoneOf(time.zone) ?? own)
+  const start = whole ? where.first : dayOf(where.start)
+  const was = whole ? from.first : dayOf(from.start)
+  const now = whole ? to.first : dayOf(to.start)
+  const days = now - was
+  const minuteOf = (ms: number) => {
+    const clock = wallTimeOf(ms, own)
+    return clock.hour * 60 + clock.minute
+  }
+  const minutes = whole ? 0 : minuteOf(to.start) - minuteOf(from.start)
+  /** A moment moved as the time was: by its days and its minutes on the clock of its zone. */
+  const shift = (ms: number) => {
+    const clock = wallTimeOf(ms, own)
+    const total = clock.hour * 60 + clock.minute + minutes
+    const day =
+      firstOfMonth(clock.year, clock.month) + clock.day - 1 + days + Math.floor(total / 1440)
+    const inDay = ((total % 1440) + 1440) % 1440
+    return momentOfWall(
+      {
+        ...monthOfDay(day),
+        hour: Math.floor(inDay / 60),
+        minute: inDay % 60,
+        second: clock.second,
+      },
+      own,
+    )
+  }
+  const untilOf = (time: RepeatTime | undefined): RepeatTime | undefined =>
+    time === undefined
+      ? undefined
+      : 'day' in time
+        ? { day: time.day + days }
+        : { ms: shift(momentOf(time)) }
+  const lastOf = (one: RepeatRule) =>
+    one.until === undefined
+      ? lastDayNumber
+      : 'day' in one.until
+        ? one.until.day
+        : dayOf(momentOf(one.until))
+  // Its exceptions, all of them: they move with the times they leave out.
+  const exceptions: { ms?: number; day: number }[] = []
+  for (const time of read.except) {
+    const ms = 'day' in time ? undefined : momentOf(time)
+    if (ms === undefined) exceptions.push({ day: (time as { day: number }).day })
+    else exceptions.push(whole ? { day: dayOf(ms) } : { ms, day: dayOf(ms) })
+  }
+  for (const value of given) {
+    const moment = readMoment(value, own)
+    if (!moment) continue
+    if (moment.dateOnly || whole) exceptions.push({ day: dayOf(moment.ms) })
+    else exceptions.push({ ms: moment.ms, day: dayOf(moment.ms) })
+  }
+  const exceptText = (list: readonly { ms?: number; day: number }[]) => {
+    const texts = list.map((one) =>
+      one.ms === undefined ? isoOfDay(one.day + days) : momentText(shift(one.ms), own, wall),
+    )
+    return texts.length > 0 ? texts : undefined
+  }
+  // The rule is written where it was, with or without `RRULE:`, in a text or a list of lines.
+  const at = lines.findIndex(isRuleLine)
+  const prefix = /^RRULE/iu.test(lines[at] ?? '') ? 'RRULE:' : ''
+  const shape = (next: RepeatRule, keep: boolean): string | string[] => {
+    const line = prefix + writeRule(next)
+    const list = keep ? lines.map((one, index) => (index === at ? line : one)) : [line]
+    return typeof event.repeat === 'string' ? list.join('\n') : list
+  }
+  const shifted = shiftRule(rule, days)
+  if (!shifted) return out
+  const untilMoved = untilOf(rule.until)
+  // It and those after it: the rule ends before it, and a new one starts where it went.
+  if (was > start) {
+    const count = rule.count
+    const before = count === undefined ? 0 : repeatDays(rule, start, start, was - 1).length
+    const ended: RepeatRule =
+      count === undefined
+        ? { ...rule, until: whole ? { day: was - 1 } : { ms: from.start - 1000 } }
+        : { ...rule, count: before }
+    const rest: RepeatRule = {
+      ...shifted,
+      count: count === undefined ? undefined : count - before,
+      until: untilMoved,
+    }
+    if (follows(rule, start, was, lastOf(rule), rest, now, now, lastOf(rest))) {
+      const after = exceptions.filter((one) =>
+        one.ms === undefined ? one.day >= was : one.ms >= from.start,
+      )
+      out.scopes.push('following')
+      out.changes.following = {
+        update: { repeat: shape(ended, true) },
+        add: { ...moved, repeat: shape(rest, false), except: exceptText(after) },
+      }
+    }
+  }
+  // All of them: it starts as much later, or earlier, as the time moved.
+  const next: RepeatRule = { ...shifted, until: untilMoved }
+  if (
+    days === 0 ||
+    follows(rule, start, was, lastOf(rule), next, start + days, now, lastOf(next))
+  ) {
+    const length = whole ? to.last - to.first : to.end - to.start
+    const first = whole ? where.first + days : shift(where.start)
+    const update: CalendarRepeatFields = whole
+      ? { start: isoOfDay(first), end: isoOfDay(first + length), allDay: true }
+      : {
+          start: momentText(first, own, wall),
+          end: momentText(first + length, own, endWall),
+          allDay: false,
+        }
+    // Only its end changed: its rule and its exceptions stay as they are.
+    if (days !== 0 || minutes !== 0) {
+      update.repeat = shape(next, false)
+      update.except = exceptText(exceptions)
+    }
+    out.scopes.push('all')
+    out.changes.all = { update }
+  }
+  return out
+}
+
 /**
  * The events that fall on the days from `from` to `to`, where the calendar's zone puts them; an
  * event in `moved`, by key, where it says instead: where a drag puts it, or a change that waits.
@@ -902,8 +1238,22 @@ export function calendarPlaced<Event extends CalendarEventData>(
     const where = movedTo ?? place(event, zone)
     const repeating = where && !movedTo ? repeatingOf(event, zone, where) : null
     if (where && repeating) {
-      for (const one of occurrencesOf(event, zone, from, to, where, repeating))
-        out.push({ ...one, event, key: `${key}\u0000${one.start}`, index, repeats: true })
+      // Its times a drag moves, or whose change waits, are drawn where they went.
+      const prefix = `${key}\u0000`
+      const left = new Map<string, CalendarPlace>()
+      if (moved) for (const [one, there] of moved) if (one.startsWith(prefix)) left.set(one, there)
+      const add = (there: CalendarPlace, own: string) => {
+        const { allDay, start, end, first, last } = there
+        if (first <= to && last >= from)
+          out.push({ allDay, start, end, first, last, event, key: own, index, repeats: true })
+      }
+      for (const one of occurrencesOf(event, zone, from, to, where, repeating)) {
+        const own = `${prefix}${one.start}`
+        const there = left.get(own)
+        left.delete(own)
+        add(there ?? one, own)
+      }
+      for (const [own, there] of left) add(there, own)
       return
     }
     if (where && where.first <= to && where.last >= from)
@@ -1347,6 +1697,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
   const pending: ReadonlyMap<string, CalendarPlace> =
     state.pending instanceof Map ? state.pending : new Map()
   const drag = state.drag ?? null
+  const question = state.question && typeof state.question.key === 'string' ? state.question : null
   const { year, month } = monthOfDay(date)
   const monthKey = isoOfDay(firstOfMonth(year, month)).slice(0, 7)
   const firstDay = firstOfMonth(year, month)
@@ -1419,7 +1770,10 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     grid: `${id}-grid`,
     times: `${id}-times`,
     instructions: `${id}-instructions`,
+    question: `${id}-question`,
+    questionTitle: `${id}-question-title`,
   }
+  const choiceId = (scope: CalendarRepeatScope | 'cancel') => `${id}-question-${scope}`
   const dayId = (day: IsoDate) => `${id}-day-${day}`
   const moreId = (day: IsoDate) => `${id}-more-${day}`
   const time = (ms: number) => formatTime(timeOfDayIn(ms, zone), shape)
@@ -1475,7 +1829,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     canChange &&
     !one.draft &&
     !one.pending &&
-    !one.repeats &&
+    !question &&
     !one.event.disabled &&
     one.event.editable !== false
   /** An event for screen readers: its name, when it is, and that it repeats. */
@@ -1493,8 +1847,23 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     }
   }
   /** The id of an event's part on a day, or in a week: a new event's own. */
-  const partId = (one: Placed<Event>, at: IsoDate) =>
-    one.draft ? `${id}-new-${at}` : `${id}-event-${idPart(one.key)}-${at}`
+  /** The time each drawn part is of, by the part's key: an event that repeats has many. */
+  const placedOf = new Map<string, Placed<Event>>()
+  const partId = (one: Placed<Event>, at: IsoDate) => {
+    const key = one.draft ? `${id}-new-${at}` : `${id}-event-${idPart(one.key)}-${at}`
+    placedOf.set(key, one)
+    return key
+  }
+  /** The key of the time a drawn part is of: its event's, or, for one that repeats, its time's. */
+  const keyOfPart = (one: CalendarEventView<Event>) =>
+    placedOf.get(one.key)?.key ?? keyOf(one.event)
+  /** Where the time of a drawn part is, before a drag: its event's place, or its time's. */
+  const baseOf = (one: CalendarEventView<Event>): CalendarPlace | null => {
+    const placed = placedOf.get(one.key)
+    if (!placed?.repeats) return place(one.event, zone)
+    const { allDay, start, end, first, last } = placed
+    return { allDay, start, end, first, last }
+  }
   // In a week or a day, an event of whole days, or of a day and more, is a bar above the times.
   const inRow = (one: CalendarPlace) => !timed || one.allDay || one.end - one.start >= msDay
   const rowPlaced = timed ? placed.filter(inRow) : placed
@@ -1740,7 +2109,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
   if (runtime.focusEvent !== undefined) {
     runtime.focusId = undefined
     for (const [key, one] of eventOf)
-      if (!one.draft && keyOf(one.event) === runtime.focusEvent) {
+      if (!one.draft && keyOfPart(one) === runtime.focusEvent) {
         runtime.focusId = key
         break
       }
@@ -1935,7 +2304,20 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
   /** The app's event of a key, as it is now: the events may change during a drag. */
   const eventOfKey = (key: string): Event | undefined => {
     const given = (runtime.latest?.state.options.events ?? events) as readonly Event[]
-    return Array.isArray(given) ? given.find((one) => usable(one) && keyOf(one) === key) : undefined
+    if (!Array.isArray(given)) return undefined
+    const found = given.find((one) => usable(one) && keyOf(one) === key)
+    const time = found ? undefined : timeOfKey(key)
+    return (
+      found ??
+      (time &&
+        given.find((one) => usable(one) && one.repeat !== undefined && keyOf(one) === time.key))
+    )
+  }
+  /** Where the event or the time of a key is now, before a drag. */
+  const placeOfKey = (one: Event, key: string): CalendarPlace | null => {
+    const time = keyOf(one) === key ? undefined : timeOfKey(key)
+    if (!time) return place(one, zone)
+    return occurrenceAt(one, zone, time.start) ?? null
   }
   const changeOf = (one: Event, from: CalendarPlace, to: CalendarPlace) => {
     const own = zoneOfEvent(one)
@@ -1962,26 +2344,29 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     last: where.last,
   })
 
-  /** Puts down, or calls off, a drag: tells the app of a change or of a new event's times. */
-  const finish = (current: CalendarDrag, drop: boolean) => {
+  /**
+   * Puts down, or calls off, a drag: tells the app of a change or of a new event's times. True
+   * when it asks which times of an event that repeats to change: the question takes the focus.
+   */
+  const finish = (current: CalendarDrag, drop: boolean): boolean => {
     setDrag(null)
     runtime.outside?.()
     runtime.outside = undefined
     const now = runtime.latest ?? { state, actions }
     const given = now.state.options as CalendarOptions<Event>
     if (current.type === 'create') {
-      if (!drop) return
+      if (!drop) return false
       given.onEventCreate?.({
         start: current.allDay ? isoOfDay(current.first) : momentText(current.start, zone, true),
         end: current.allDay ? isoOfDay(current.last) : momentText(current.end, zone, true),
         allDay: current.allDay,
         timeZone: zone,
       })
-      return
+      return false
     }
     const one = eventOfKey(current.key)
-    const from = one && place(one, zone)
-    if (!one || !from) return
+    const from = one && placeOfKey(one, current.key)
+    if (!one || !from) return false
     if (!drop || samePlace(current, from) || typeof given.onEventChange !== 'function') {
       say(words.canceled(one.label, fullWhen(from)))
       // The keys took the view along: it comes back to where the event stays.
@@ -1991,12 +2376,39 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
           : inGrid(from.first)
         if (!seen) now.actions.setDate(isoOfDay(from.first))
       }
-      return
+      return false
     }
     const to = placeOf(current)
+    if (keyOf(one) !== current.key) return ask(one, from, current)
+    tell(one, from, to, current.key, changeOf(one, from, to))
+    return false
+  }
+  /** Keeps a time where it went until `release` is called: while the app answers, or is asked. */
+  const hold = (key: string, to: CalendarPlace) => {
+    const now = runtime.latest ?? { state, actions }
+    const waiting = runtime.pending ?? new Map(now.state.pending)
+    runtime.pending = waiting
+    waiting.set(key, to)
+    now.actions.setPending(new Map(waiting))
+    return () => {
+      if (waiting.get(key) !== to) return
+      waiting.delete(key)
+      ;(runtime.latest?.actions ?? now.actions).setPending(new Map(waiting))
+    }
+  }
+  /** Tells the app of a change; a promise it gives back keeps the event where it went. */
+  const tell = (
+    one: Event,
+    from: CalendarPlace,
+    to: CalendarPlace,
+    key: string,
+    change: CalendarEventChange<Event>,
+  ) => {
+    const given = (runtime.latest?.state.options ?? options) as CalendarOptions<Event>
+    if (typeof given.onEventChange !== 'function') return
     let answer: unknown
     try {
-      answer = given.onEventChange(changeOf(one, from, to))
+      answer = given.onEventChange(change)
     } catch (error) {
       say(words.failed(one.label, fullWhen(from)))
       throw error
@@ -2004,14 +2416,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     say(words.dropped(one.label, fullWhen(to)))
     if (!isThenable(answer)) return
     // Until the app answers, the event stays where it went.
-    const waiting = runtime.pending ?? new Map(now.state.pending)
-    runtime.pending = waiting
-    waiting.set(current.key, to)
-    now.actions.setPending(new Map(waiting))
-    const done = () => {
-      waiting.delete(current.key)
-      ;(runtime.latest?.actions ?? now.actions).setPending(new Map(waiting))
-    }
+    const done = hold(key, to)
     try {
       answer.then(done, () => {
         done()
@@ -2020,6 +2425,130 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     } catch {
       done()
     }
+  }
+  /** The change of a moved time of an event that repeats, for an answer; `null` calls it off. */
+  const answer = (
+    one: Event,
+    from: CalendarPlace,
+    to: CalendarPlace,
+    key: string,
+    scope: unknown,
+  ) => {
+    if (scope === null || scope === undefined) {
+      say(words.canceled(one.label, fullWhen(from)))
+      return
+    }
+    const recurrence = recurrenceOf(one, zone, from, to)
+    // Asked of the answers there are, not of what an object has: "toString" is not one.
+    const ready = recurrence.scopes.includes(scope as CalendarRepeatScope)
+      ? recurrence.changes[scope as CalendarRepeatScope]
+      : undefined
+    if (!ready) {
+      once(
+        `Calendar: the event "${keyOf(one)}" cannot change "${textOf(scope).slice(0, 40)}" of its times: it is one of ${recurrence.scopes.join(', ')}.`,
+      )
+      say(words.failed(one.label, fullWhen(from)))
+      return
+    }
+    tell(one, from, to, key, {
+      ...changeOf(one, from, to),
+      recurrence: {
+        scope: scope as CalendarRepeatScope,
+        occurrence: recurrence.occurrence,
+        ...ready,
+      },
+    })
+  }
+  /** Which times change, when a time of an event that repeats is moved: asked, or the app's. */
+  const ask = (one: Event, from: CalendarPlace, current: CalendarDrag): boolean => {
+    const to = placeOf(current)
+    const key = current.key
+    const given = (runtime.latest?.state.options ?? options) as CalendarOptions<Event>
+    const how = given.repeatScope ?? 'ask'
+    const recurrence = recurrenceOf(one, zone, from, to)
+    const type = current.type === 'resize' ? 'resize' : 'move'
+    if (how === 'ask') {
+      hold(key, to)
+      ;(runtime.latest?.actions ?? actions).setQuestion({
+        ...to,
+        type,
+        key,
+        by: current.by,
+        scopes: recurrence.scopes,
+      })
+      runtime.focusId = choiceId(recurrence.scopes[0] ?? 'this')
+      runtime.focusEvent = undefined
+      return true
+    }
+    if (typeof how !== 'function') {
+      answer(one, from, to, key, how)
+      return false
+    }
+    let picked: unknown
+    try {
+      picked = how({
+        type,
+        event: one,
+        occurrence: recurrence.occurrence,
+        ...recurrence.moved,
+        scopes: [...recurrence.scopes],
+      })
+    } catch (error) {
+      say(words.failed(one.label, fullWhen(from)))
+      throw error
+    }
+    if (!isThenable(picked)) {
+      answer(one, from, to, key, picked)
+      return false
+    }
+    // Until the app's own question is answered, the time stays where it went.
+    const release = hold(key, to)
+    try {
+      picked.then(
+        (scope) => {
+          release()
+          if (scope === null || scope === undefined) return answer(one, from, to, key, scope)
+          // The app may have changed the event meanwhile: the answer goes to the event as it is.
+          const now = eventOfKey(key)
+          const was = now && placeOfKey(now, key)
+          if (!now || !was) {
+            say(words.failed(one.label, fullWhen(from)))
+            return
+          }
+          answer(now, was, to, key, scope)
+        },
+        () => {
+          release()
+          say(words.failed(one.label, fullWhen(from)))
+        },
+      )
+    } catch {
+      release()
+    }
+    return false
+  }
+  /** The calendar's question is answered, or called off: `null`. */
+  const reply = (scope: CalendarRepeatScope | null) => {
+    const asked = (runtime.latest?.state.question ?? question) as CalendarQuestion | null
+    if (!asked) return
+    ;(runtime.latest?.actions ?? actions).setQuestion(null)
+    const waiting = runtime.pending
+    if (waiting?.has(asked.key)) {
+      waiting.delete(asked.key)
+      ;(runtime.latest?.actions ?? actions).setPending(new Map(waiting))
+    }
+    const one = eventOfKey(asked.key)
+    const from = one && placeOfKey(one, asked.key)
+    if (!one || !from) return
+    const to = placeOf(asked)
+    // The keys go back to the time where it stays, or to the day it went to.
+    if (scope === null) runtime.focusEvent = asked.key
+    else {
+      const day = isoOfDay(asked.allDay ? asked.first : dayInZone(asked.start, zone))
+      ;(runtime.latest?.actions ?? actions).setFocused(day, null)
+      runtime.focusId = dayId(day)
+    }
+    answer(one, from, to, asked.key, scope)
   }
   /**
    * Follows a press that may become a drag: on an event, to move it or, on its edge, to make it
@@ -2046,9 +2575,9 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     const element = event.currentTarget as HTMLElement | null
     const grid = element?.closest?.(gridPart)
     if (!grid) return
-    const key = one ? keyOf(one.event) : ''
+    const key = one ? ('index' in one ? one.key : keyOfPart(one)) : ''
     const own = one ? zoneOfEvent(one.event) : zone
-    const base = one ? place(one.event, zone) : null
+    const base = one ? ('index' in one ? place(one.event, zone) : baseOf(one)) : null
     if (one && !base) return
     const cells = () =>
       [...grid.querySelectorAll<HTMLElement>(area === 'times' ? columnPart : dayPart)].filter(
@@ -2191,7 +2720,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
       return
     }
     runtime.quiet = false
-    const key = keyOf(one.event)
+    const key = keyOfPart(one)
     const ours = (one: CalendarDrag | null | undefined) =>
       one && one.by === 'keyboard' && one.type !== 'create' && one.key === key ? one : null
     // Two keys can come before the calendar is drawn again: the second goes on from the first.
@@ -2202,8 +2731,8 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         keyboard.stopPropagation()
         // The Space that put it down would click it as it goes up.
         if (keyboard.key === ' ') runtime.quiet = true
-        finish(current, activate)
-        runtime.focusEvent = key
+        // The question, when one is asked, has the focus.
+        if (!finish(current, activate)) runtime.focusEvent = key
         return
       }
       const next = stepped(current, one, keyboard)
@@ -2219,7 +2748,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
       !keyboard.ctrlKey &&
       !keyboard.metaKey
     ) {
-      const base = place(one.event, zone)
+      const base = baseOf(one)
       const next = base && stepped(base, one, keyboard)
       if (next !== undefined) {
         keyboard.preventDefault()
@@ -2260,6 +2789,13 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
           }`
         : words.instructions[view],
     announcement: state.announcement,
+    question: question
+      ? {
+          title: words.question.title(eventOfKey(question.key)?.label ?? ''),
+          choices: question.scopes.map((scope) => ({ scope, label: words.question[scope] })),
+          cancel: words.question.cancel,
+        }
+      : null,
     setDate(next) {
       if (dayNumber(next) === undefined) {
         once(`Calendar: setDate takes a day as \`2027-01-05\`, not "${textOf(next)}".`)
@@ -2308,8 +2844,9 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
       // The event the keys moved is not drawn here: the focus goes to the day, not to the page.
       else if (lost) document.getElementById(dayId(focusedIso))?.focus()
     },
-    getRootProps: () => part('root', { 'data-view': view }),
-    getHeaderProps: () => part('header', {}),
+    getRootProps: () => part('root', { 'data-view': view, 'data-question': flag(!!question) }),
+    // While the calendar asks, the rest of it waits: it takes no clicks and no focus.
+    getHeaderProps: () => part('header', { inert: question ? true : undefined }),
     getTitleProps: () => part('title', { id: ids.title, 'aria-live': 'polite' }),
     getPrevTriggerProps: () =>
       part('prev-trigger', {
@@ -2337,6 +2874,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     getGridProps: () =>
       part('grid', {
         id: ids.grid,
+        inert: question ? true : undefined,
         role: view === 'year' ? 'group' : 'grid',
         'aria-readonly': view === 'year' ? undefined : true,
         'aria-labelledby': ids.title,
@@ -2584,6 +3122,45 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         'aria-live': 'assertive',
         'aria-atomic': 'true',
         style: visuallyHidden,
+      }),
+    getQuestionProps: () =>
+      part('question', {
+        id: ids.question,
+        role: 'dialog',
+        'aria-labelledby': ids.questionTitle,
+        onKeyDown: (keyboard: KeyboardEvent) => {
+          // The Enter that put the time down, held, would answer with the choice that has the focus.
+          if ((keyboard.key === 'Enter' || keyboard.key === ' ') && keyboard.repeat) {
+            keyboard.preventDefault()
+            return
+          }
+          if (keyboard.key !== 'Escape') return
+          keyboard.preventDefault()
+          keyboard.stopPropagation()
+          reply(null)
+        },
+        // The Space that put the time down would click, as it goes up, the choice that has the focus.
+        onKeyUp: (keyboard: KeyboardEvent) => {
+          if (keyboard.key !== ' ' || !runtime.quiet) return
+          keyboard.preventDefault()
+          runtime.quiet = false
+        },
+      }),
+    getQuestionTitleProps: () => part('question-title', { id: ids.questionTitle }),
+    getQuestionChoiceProps: ({ scope }) =>
+      part('question-choice', {
+        id: choiceId(scope),
+        type: 'button',
+        'data-scope': scope,
+        onClick: () => {
+          if (question?.scopes.includes(scope)) reply(scope)
+        },
+      }),
+    getQuestionCancelProps: () =>
+      part('question-cancel', {
+        id: choiceId('cancel'),
+        type: 'button',
+        onClick: () => reply(null),
       }),
   }
   return api

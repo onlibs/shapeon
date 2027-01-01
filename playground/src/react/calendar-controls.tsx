@@ -57,6 +57,9 @@ export function Calendars() {
   const [changed, setChanged] = useState<string | null>(null)
   const [created, setCreated] = useState<CalendarRange | null>(null)
   const [repeatClicked, setRepeatClicked] = useState('')
+  // The app keeps the events that repeat: it sets what a change of their times gives.
+  const [repeatEvents, setRepeatEvents] = useState(repeating)
+  const [repeatChanged, setRepeatChanged] = useState('')
   return (
     <>
       <section aria-label="Calendars">
@@ -93,7 +96,7 @@ export function Calendars() {
       <section aria-label="Repeating events">
         <h2>Repeating events</h2>
         <Calendar
-          events={repeating}
+          events={repeatEvents}
           defaultDate="2027-01-05"
           timeZone="Asia/Tashkent"
           startOfWeek={1}
@@ -101,9 +104,24 @@ export function Calendars() {
           onEventClick={(event, occurrence) =>
             setRepeatClicked(`${event.value} ${occurrence?.start}`)
           }
-          onEventChange={() => {}}
+          onEventChange={({ event, start, end, recurrence }) => {
+            setRepeatChanged(`${recurrence?.scope ?? 'one'} ${start}`)
+            setRepeatEvents((list) => [
+              ...list.map((one) =>
+                one.value !== event.value
+                  ? one
+                  : recurrence
+                    ? { ...one, ...recurrence.update }
+                    : { ...one, start, end },
+              ),
+              ...(recurrence?.add
+                ? [{ ...event, ...recurrence.add, value: `${event.value}-${list.length}` }]
+                : []),
+            ])
+          }}
         />
         <output data-testid="repeat-state">{repeatClicked}</output>
+        <output data-testid="repeat-change">{repeatChanged}</output>
       </section>
     </>
   )

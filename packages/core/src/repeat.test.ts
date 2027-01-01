@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { type RepeatRule, readRepeat, repeatDays, repeatScanLimit } from './repeat'
+import {
+  type RepeatRule,
+  readRepeat,
+  repeatDays,
+  repeatScanLimit,
+  shiftRule,
+  writeRule,
+} from './repeat'
 import { dayNumber, isoOfDay } from './time'
 
 const day = (iso: string) => dayNumber(iso) as number
@@ -333,6 +340,38 @@ describe('repeating, bounded and in parts', () => {
         Number.MAX_SAFE_INTEGER,
       ).map(isoOfDay),
     ).toEqual(['9998-06-01', '9999-06-01'])
+  })
+})
+
+describe('writing a rule, and moving it by days', () => {
+  it('writes what it reads, in the order of RFC 5545', () => {
+    for (const text of [
+      'FREQ=DAILY',
+      'FREQ=WEEKLY;INTERVAL=2;COUNT=10;BYDAY=MO,WE;WKST=SU',
+      'FREQ=MONTHLY;UNTIL=20271231T235959Z;BYDAY=-1FR',
+      'FREQ=MONTHLY;BYMONTHDAY=1,-1',
+      'FREQ=YEARLY;UNTIL=20300101;BYMONTH=1,7;BYDAY=2MO;BYSETPOS=1',
+    ]) {
+      expect(writeRule(rule(text))).toBe(text)
+      expect(rule(writeRule(rule(text)))).toEqual(rule(text))
+    }
+  })
+
+  it('moves weekdays and days of the month, and not past the ends of a month', () => {
+    const write = (text: string, by: number) => {
+      const moved = shiftRule(rule(text), by)
+      return moved && writeRule(moved)
+    }
+    expect(write('FREQ=WEEKLY;BYDAY=SA,SU', 1)).toBe('FREQ=WEEKLY;BYDAY=SU,MO')
+    expect(write('FREQ=WEEKLY;BYDAY=MO', -1)).toBe('FREQ=WEEKLY;BYDAY=SU')
+    expect(write('FREQ=MONTHLY;BYDAY=2MO', 8)).toBe('FREQ=MONTHLY;BYDAY=2TU')
+    expect(write('FREQ=MONTHLY;BYMONTHDAY=30', 1)).toBe('FREQ=MONTHLY;BYMONTHDAY=31')
+    expect(write('FREQ=MONTHLY;BYMONTHDAY=31', 1)).toBeUndefined()
+    expect(write('FREQ=MONTHLY;BYMONTHDAY=1', -1)).toBeUndefined()
+    expect(write('FREQ=MONTHLY;BYMONTHDAY=-1', 1)).toBeUndefined()
+    expect(write('FREQ=MONTHLY;BYMONTHDAY=-2', 1)).toBe('FREQ=MONTHLY;BYMONTHDAY=-1')
+    const same = rule('FREQ=DAILY')
+    expect(shiftRule(same, 0)).toBe(same)
   })
 })
 

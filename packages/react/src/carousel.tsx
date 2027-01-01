@@ -27,9 +27,9 @@ import {
   useEffect,
   useId,
   useState,
-  version,
 } from 'react'
 import { madeIn, type OptionsOrApi, useGiven } from './internal/given'
+import { inert } from './internal/inert'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 import { useTexts } from './internal/texts'
 
@@ -62,12 +62,6 @@ export function useCarousel(options: UseCarouselOptions): UseCarouselReturn {
     options,
   )
 }
-
-/**
- * React 19 takes `inert` for a yes or a no, React 18 for a word it puts on the page as it is: each
- * gets the one that makes a copy inert.
- */
-const inert = (Number.parseInt(version, 10) >= 19 ? true : '') as boolean
 
 const CarouselContext = /* @__PURE__ */ createContext<UseCarouselReturn | null>(null)
 

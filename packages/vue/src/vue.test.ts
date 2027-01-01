@@ -22,6 +22,7 @@ import { Button } from './button'
 import {
   Calendar,
   type CalendarEventChange,
+  type CalendarEventData,
   CalendarGrid,
   CalendarRoot,
   CalendarTitle,
@@ -3280,5 +3281,110 @@ it('calendar: hydrates over the HTML of a server on another day, then marks toda
   } finally {
     vi.useRealTimers()
     error.mockRestore()
+  }
+})
+
+it('calendar: a moved time of an event that repeats asks which times change, then all move', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2027-01-05T07:00:00Z'))
+  try {
+    const told = vi.fn()
+    const events = shallowRef<CalendarEventData[]>([
+      {
+        value: 'standup',
+        label: 'Standup',
+        start: '2027-01-04T10:00',
+        end: '2027-01-04T10:15',
+        repeat: 'FREQ=WEEKLY;BYDAY=MO,WE,FR',
+      },
+    ])
+    await render(() =>
+      h(Calendar, {
+        events: events.value,
+        defaultDate: '2027-01-05',
+        defaultView: 'week',
+        timeZone: 'Asia/Tashkent',
+        hourCycle: 24,
+        startOfWeek: 1,
+        onEventChange: (change: CalendarEventChange) => {
+          told(change)
+          const { recurrence } = change
+          if (!recurrence) return
+          events.value = [
+            ...events.value.map((one) =>
+              one.value === change.event.value ? { ...one, ...recurrence.update } : one,
+            ),
+            ...(recurrence.add ? [{ ...change.event, ...recurrence.add, value: 'new' }] : []),
+          ]
+        },
+      }),
+    )
+    const standupOn = (date: string) =>
+      find(
+        `[data-shapeon~="calendar-column"][data-date="${date}"] [data-shapeon~="calendar-event"]`,
+      )
+    const key = async (element: HTMLElement, name: string, shiftKey = false) => {
+      element.focus()
+      element.dispatchEvent(
+        new KeyboardEvent('keydown', { key: name, shiftKey, bubbles: true, cancelable: true }),
+      )
+      await nextTick()
+      await frame()
+      await nextTick()
+    }
+    const settle = async () => {
+      await nextTick()
+      await frame()
+      await nextTick()
+    }
+    await key(standupOn('2027-01-06'), 'ArrowDown', true)
+    await key(standupOn('2027-01-06'), 'Enter')
+    const dialog = find('[role="dialog"]')
+    expect(dialog.getAttribute('data-shapeon')).toContain('calendar-question')
+    const title = document.getElementById(dialog.getAttribute('aria-labelledby') ?? '')
+    expect(title?.textContent).toBe('Standup repeats: which times to change?')
+    const buttons = [...dialog.querySelectorAll('button')]
+    expect(buttons.map((one) => one.textContent)).toEqual([
+      'This event',
+      'This and following events',
+      'All events',
+      'Cancel',
+    ])
+    expect(document.activeElement).toBe(buttons[0])
+    expect(find('[data-shapeon~="calendar-header"]').hasAttribute('inert')).toBe(true)
+    expect(find('[data-shapeon~="calendar-grid"]').hasAttribute('inert')).toBe(true)
+    expect(standupOn('2027-01-06').getAttribute('aria-busy')).toBe('true')
+    expect(told).not.toHaveBeenCalled()
+    buttons[2]?.click()
+    await settle()
+    expect(told.mock.calls[0]?.[0].recurrence.scope).toBe('all')
+    expect(document.querySelector('[role="dialog"]')).toBe(null)
+    expect(find('[data-shapeon~="calendar-grid"]').hasAttribute('inert')).toBe(false)
+    expect(
+      [...document.querySelectorAll('[data-shapeon~="calendar-event"]')].map((one) =>
+        one.getAttribute('aria-label'),
+      ),
+    ).toEqual([
+      'Standup, 10:15 to 10:30, repeats',
+      'Standup, 10:15 to 10:30, repeats',
+      'Standup, 10:15 to 10:30, repeats',
+    ])
+    expect(document.activeElement?.id).toMatch(/-day-2027-01-06$/)
+    // This one alone: the time leaves its repeat, and a new event takes its place.
+    await key(standupOn('2027-01-08'), 'ArrowUp', true)
+    await key(standupOn('2027-01-08'), 'Enter')
+    find('[data-scope="this"]').click()
+    await settle()
+    expect(
+      [...document.querySelectorAll('[data-shapeon~="calendar-event"]')].map((one) =>
+        one.getAttribute('aria-label'),
+      ),
+    ).toEqual([
+      'Standup, 10:15 to 10:30, repeats',
+      'Standup, 10:15 to 10:30, repeats',
+      'Standup, 10:00 to 10:15',
+    ])
+  } finally {
+    vi.useRealTimers()
   }
 })

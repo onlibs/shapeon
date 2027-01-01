@@ -81,6 +81,61 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2027-01-02: `pnpm check` on the repeat move: a lint rule, the formatter, and the size of kit.css
+
+- **Where:** `pnpm check`, locally, on `feat/calendar-repeat-change`, three runs.
+- **Seen:** first, `noShadowRestrictedNames` on a test variable named `escape` in `calendar.test.ts`, and the formatter on `components.css`. Then `kit/kit.css` over its new limit by 21 B. Then, with the limit at 17.19 kB, over it by 1 B.
+- **Status:** Fixed.
+- **Cause:** the variable shadowed the global `escape`. The new `:where(…):hover` selector of the question was one line longer than the formatter takes. The kit's CSS is measured as it is, not minified (`"rolldown": false`), so the lines the formatter made are 21 B more. The limit of 17.19 kB was read from the size printed, rounded, not from the bytes: the file is 17 191 B.
+- **Fix:** the variable is `off`; the CSS is formatted; the limit is `ceil(17191 / 10) / 100` = 17.20 kB, as the rule says. The next run passed.
+
+### 2027-01-02: the build stopped on a prop without a comment
+
+- **Where:** `pnpm build`, locally, on `feat/calendar-repeat-change`, in `packages/mcp`.
+- **Seen:** "Props without a comment in the sources: scope (packages/react/src/calendar.tsx:396)". The size check after it measured the old build.
+- **Status:** Fixed.
+- **Cause:** the props of `CalendarQuestionChoice` were a type of the React adapter, `{ scope: CalendarRepeatScope }`, with no comment. The MCP server reads each prop's comment from the sources.
+- **Fix:** the core has `CalendarQuestionChoiceProps` with a comment on `scope`, as `CalendarViewTriggerProps` has on `view`, and both adapters use it. The build passed.
+
+### 2027-01-02: "pnpm: No such file or directory" in a run of the specs
+
+- **Where:** a local run of `calendars.spec.ts`, `kit.spec.ts` and `parity.spec.ts`, on `feat/calendar-repeat-change`: exit 127, no test ran.
+- **Status:** Environment.
+- **Cause:** that shell did not load nvm, so pnpm was not on its path. Proof: the log has that line alone. The same command with `nvm use 22.22.3` ran: 105 passed, 177 skipped (the kit page tests run in the Vue projects only).
+
+### 2027-01-02: a rerun of the repeat question tests ran the tests unchanged
+
+- **Where:** `--last-failed` of the 5 failures below, on `feat/calendar-repeat-change`. Copies in `.shapeon-failures/2027-01-02-repeat-question-e2e3/`.
+- **Seen:** the same 5 failures again.
+- **Status:** Fixed.
+- **Cause:** the script that was to change the two tests stopped at its first check, with an `AssertionError` in the same command: the formatter had put the test's parameters on lines of their own, so the text it looked for was not there, and nothing was written. The tests ran as they were.
+- **Fix:** the change was made against the formatted text; the 5 tests then passed.
+
+### 2027-01-02: the kit drag of a repeating time measured its column before it scrolled; WebKit Tab
+
+- **Where:** the new tests "the kit page: a time of an event that repeats, dragged, asks…" (vue-chromium, vue-firefox, vue-webkit) and "calendar: a moved time of an event that repeats asks which times change" (react-webkit, vue-webkit), locally, on `feat/calendar-repeat-change`. Copies in `.shapeon-failures/2027-01-02-repeat-question-e2e2/`.
+- **Seen:** on the kit page, the moved time was 49 px (293 px in WebKit) from where the test had it; in WebKit, "This and following events" was not focused after Tab.
+- **Status:** Fixed.
+- **Cause:** on the kit page the test took the box of Thursday, then scrolled the times to bring Wednesday's time into view: the box was old. The time was where it should be: its name, with 16:00 to 16:30, passed just before. WebKit on macOS does not go to a button with Tab, only with Alt and Tab, as the other specs already take it (`dialog.spec.ts`, `popups.spec.ts`).
+- **Fix:** the test measures the column again after the answer, and uses Alt+Tab in WebKit. The 5 passed, then the whole of the three specs.
+
+### 2027-01-02: a pointer drag of a repeating time did not start on the plain playground page
+
+- **Where:** the new test "calendar: a moved time of an event that repeats asks which times change", all six projects, locally, on `feat/calendar-repeat-change`. Copies in `.shapeon-failures/2027-01-02-repeat-question-pointer/`.
+- **Seen:** no question after the drag; the page said the time had been clicked ("standup 2027-01-06T10:00").
+- **Status:** Fixed.
+- **Cause:** the test's geometry. The plain page has no styles for the calendar, so a day's column is as tall as its one event, 23 px, and the test's hour, a 24th of it, was 0.96 px: the trace has the mouse moved from 353 to 353.96. A drag starts only past 4 px (`dragStartDistance`), so the press was a click.
+- **Fix:** the pointer drag is tested on the kit page, where an hour is 48 px (checked there by another test); the plain page tests the keys, the Space that puts the time down, and each answer.
+
+### 2027-01-02: the first runs of the repeat move unit tests
+
+- **Where:** `calendar.test.ts` "moving a time of an event that repeats", locally, on `feat/calendar-repeat-change`, while the code and tests were being written.
+- **Seen:** the focus was not on the first answer after Enter put a time down; a rule of the second Monday moved to the second Tuesday was not offered "all"; lint `noAssignInExpressions` on `(left ??= new Map())`; after the review, "no cleaning" in the new test of an event of whole days.
+- **Status:** Fixed.
+- **Cause:** the keyboard handler set the focus back to the event after `finish`, over the focus on the question. The check that a moved rule follows the move compared the number of times in 1096 days exactly: at the edge of that span one rule has a time the other has a day later, a difference of 1.
+  The last was the test's own: it looked for the bar on Monday for Enter, after Shift and the right arrow had picked it up, and a bar picked up is drawn on the day it goes to, Tuesday.
+- **Fix:** `finish` says whether it asked, and the focus goes to the event only when it did not; the count may differ by 1; a plain `Map`; the test presses Enter on the bar where it is drawn. The tests caught each, and pass.
+
 ### 2027-01-02: the first runs of the repeating events unit tests
 
 - **Where:** `calendar.test.ts` "events that repeat", locally, on `feat/calendar-repeat`, while the tests were being written.

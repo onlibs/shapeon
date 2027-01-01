@@ -40,6 +40,7 @@ function harness(options: CalendarOptions, texts = en) {
     mounted: true,
     drag: null,
     pending: new Map(),
+    question: null,
     announcement: '',
   }
   const runtime = createCalendarRuntime()
@@ -67,6 +68,9 @@ function harness(options: CalendarOptions, texts = en) {
     },
     setPending: (pending) => {
       state.pending = pending
+    },
+    setQuestion: (question) => {
+      state.question = question
     },
     announce: (text) => {
       state.announcement = text
@@ -2352,11 +2356,11 @@ describe('events that repeat', () => {
       end: '2027-01-04T10:15',
       allDay: false,
     })
-    // Not moved yet: the question of "this one or all" comes later.
-    expect(first.movable).toBe(false)
+    // Each time is moved on its own.
+    expect(first.movable).toBe(true)
     const attrs = props(api.getEventProps({ event: first }))
     expect(attrs['data-repeat']).toBe('')
-    expect(attrs.onPointerDown).toBeUndefined()
+    expect(typeof attrs.onPointerDown).toBe('function')
     const once = harness({ ...options, events: [{ ...standup, repeat: undefined }] }).api()
     expect(datesOf(once)).toEqual(['2027-01-04'])
     expect(
@@ -2677,5 +2681,452 @@ describe('events that repeat', () => {
     expect(shown).toHaveLength(1000)
     expect(lastOf(shown)?.first).toBe(day('2027-12-31'))
     expect(error).not.toHaveBeenCalled()
+  })
+})
+
+describe('moving a time of an event that repeats', () => {
+  const standup: CalendarEventData = {
+    value: 'standup',
+    label: 'Standup',
+    start: '2027-01-04T10:00',
+    end: '2027-01-04T10:15',
+    repeat: 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR',
+  }
+  const changes: CalendarEventChange[] = []
+  const options = (extra: Partial<CalendarOptions> = {}): CalendarOptions => ({
+    events: [standup],
+    date: '2027-01-05',
+    timeZone: 'Asia/Tashkent',
+    startOfWeek: 1,
+    hourCycle: 24,
+    view: 'week',
+    onEventChange: (change) => {
+      changes.push(change)
+    },
+    ...extra,
+  })
+  beforeEach(() => {
+    changes.splice(0)
+  })
+  const timeOn = (api: CalendarApi, date: string, value = 'standup') => {
+    const found = dayOf(api, date).timed.find((one) => one.event.value === value)
+    if (!found) throw new Error(`no ${value} on ${date}`)
+    return found
+  }
+  const key = (
+    calendar: ReturnType<typeof harness>,
+    date: string,
+    name: string,
+    extra: Partial<KeyboardEvent> = {},
+  ) => {
+    const api = calendar.api()
+    return press(api.getEventProps({ event: timeOn(api, date) }), name, extra)
+  }
+  const shift = { shiftKey: true }
+  const choose = (calendar: ReturnType<typeof harness>, scope: 'this' | 'following' | 'all') =>
+    props(calendar.api().getQuestionChoiceProps({ scope })).onClick?.({})
+
+  it('asks which times to change, with the time where it went meanwhile, and the rest waiting', () => {
+    const calendar = harness(options())
+    key(calendar, '2027-01-06', 'ArrowDown', shift)
+    expect(calendar.state.drag).toMatchObject({ key: `standup\u0000${at('2027-01-06T05:00:00Z')}` })
+    key(calendar, '2027-01-06', 'Enter')
+    expect(calendar.state.drag).toBeNull()
+    expect(changes).toEqual([])
+    expect(calendar.state.question).toMatchObject({
+      type: 'move',
+      by: 'keyboard',
+      scopes: ['this', 'following', 'all'],
+    })
+    const api = calendar.api()
+    expect(api.question).toEqual({
+      title: 'Standup repeats: which times to change?',
+      choices: [
+        { scope: 'this', label: 'This event' },
+        { scope: 'following', label: 'This and following events' },
+        { scope: 'all', label: 'All events' },
+      ],
+      cancel: 'Cancel',
+    })
+    const moved = timeOn(api, '2027-01-06')
+    expect([moved.from, moved.pending, moved.movable]).toEqual([615, true, false])
+    // Nothing else moves, and the rest of the calendar waits.
+    expect(timeOn(api, '2027-01-04').movable).toBe(false)
+    expect(props(api.getRootProps())['data-question']).toBe('')
+    expect(props(api.getHeaderProps()).inert).toBe(true)
+    expect(props(api.getGridProps()).inert).toBe(true)
+    expect(calendar.runtime.focusId).toBe('c-question-this')
+    expect(props(api.getQuestionProps())).toMatchObject({
+      role: 'dialog',
+      'aria-labelledby': 'c-question-title',
+    })
+    expect(props(api.getQuestionTitleProps()).id).toBe('c-question-title')
+    choose(calendar, 'this')
+    expect(changes).toEqual([
+      {
+        type: 'move',
+        event: standup,
+        start: '2027-01-06T10:15',
+        end: '2027-01-06T10:30',
+        allDay: false,
+        recurrence: {
+          scope: 'this',
+          occurrence: { start: '2027-01-06T10:00', end: '2027-01-06T10:15', allDay: false },
+          update: { except: ['2027-01-06T10:00'] },
+          add: {
+            start: '2027-01-06T10:15',
+            end: '2027-01-06T10:30',
+            allDay: false,
+            repeat: undefined,
+            except: undefined,
+          },
+        },
+      },
+    ])
+    // \`toEqual\` passes over a key that is undefined: the new event, made as the app makes it,
+    // does not repeat.
+    const alone = { ...standup, ...changes[0]?.recurrence?.add }
+    expect([alone.repeat, alone.except]).toEqual([undefined, undefined])
+    expect(calendar.state.question).toBeNull()
+    expect(calendar.state.pending.size).toBe(0)
+    expect(lastOf(calendar.said)).toBe(
+      'Standup moved to Wednesday, January 6, 2027, 10:15 to 10:30',
+    )
+    // The keys go to the day the time went to.
+    expect(calendar.runtime.focusId).toBe('c-day-2027-01-06')
+    const after = calendar.api()
+    expect(props(after.getGridProps()).inert).toBeUndefined()
+    expect(after.question).toBeNull()
+  })
+
+  it('ends the rule before the time for "this and following", and starts one where it went', () => {
+    const calendar = harness(options())
+    key(calendar, '2027-01-06', 'ArrowRight', shift)
+    key(calendar, '2027-01-07', 'Enter')
+    choose(calendar, 'following')
+    expect(changes[0]?.recurrence).toEqual({
+      scope: 'following',
+      occurrence: { start: '2027-01-06T10:00', end: '2027-01-06T10:15', allDay: false },
+      update: { repeat: 'RRULE:FREQ=WEEKLY;UNTIL=20270106T045959Z;BYDAY=MO,WE,FR' },
+      // A day later: its weekdays move with it.
+      add: {
+        start: '2027-01-07T10:00',
+        end: '2027-01-07T10:15',
+        allDay: false,
+        repeat: 'RRULE:FREQ=WEEKLY;BYDAY=TU,TH,SA',
+        except: undefined,
+      },
+    })
+  })
+
+  it('counts for "this and following", and keeps the lines of the repeat and its exceptions', () => {
+    const daily: CalendarEventData = {
+      ...standup,
+      repeat: ['RRULE:FREQ=DAILY;COUNT=5', 'EXDATE;TZID=Asia/Tashkent:20270108T100000'],
+      except: ['2027-01-05T10:00'],
+    }
+    const calendar = harness(options({ events: [daily] }))
+    key(calendar, '2027-01-06', 'ArrowDown', shift)
+    key(calendar, '2027-01-06', 'Enter')
+    expect(calendar.state.question?.scopes).toEqual(['this', 'following', 'all'])
+    choose(calendar, 'following')
+    expect(changes[0]?.recurrence?.update).toEqual({
+      repeat: ['RRULE:FREQ=DAILY;COUNT=2', 'EXDATE;TZID=Asia/Tashkent:20270108T100000'],
+    })
+    // Three times are left, and the one left out on the 8th moves with them.
+    expect(changes[0]?.recurrence?.add).toEqual({
+      start: '2027-01-06T10:15',
+      end: '2027-01-06T10:30',
+      allDay: false,
+      repeat: ['RRULE:FREQ=DAILY;COUNT=3'],
+      except: ['2027-01-08T10:15'],
+    })
+  })
+
+  it('moves all of them, with their exceptions, and the first time has no "this and following"', () => {
+    const calendar = harness(
+      options({ events: [{ ...standup, except: ['2027-01-15T10:00', '2027-01-11'] }] }),
+    )
+    key(calendar, '2027-01-04', 'ArrowDown', shift)
+    key(calendar, '2027-01-04', 'ArrowDown')
+    key(calendar, '2027-01-04', 'Enter')
+    expect(calendar.state.question?.scopes).toEqual(['this', 'all'])
+    expect(calendar.runtime.focusId).toBe('c-question-this')
+    expect(props(calendar.api().getQuestionChoiceProps({ scope: 'following' })).id).toBe(
+      'c-question-following',
+    )
+    // An answer it does not offer does nothing.
+    choose(calendar, 'following')
+    expect(changes).toEqual([])
+    choose(calendar, 'all')
+    expect(changes[0]).toMatchObject({ start: '2027-01-04T10:30', end: '2027-01-04T10:45' })
+    expect(changes[0]?.recurrence?.update).toEqual({
+      start: '2027-01-04T10:30',
+      end: '2027-01-04T10:45',
+      allDay: false,
+      repeat: 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR',
+      except: ['2027-01-15T10:30', '2027-01-11'],
+    })
+    expect(changes[0]?.recurrence?.add).toBeUndefined()
+  })
+
+  it('offers only this one when the rule cannot follow, and moves a place in the month with it', () => {
+    const last: CalendarEventData = {
+      ...standup,
+      value: 'last',
+      start: '2026-12-31T10:00',
+      end: '2026-12-31T10:15',
+      repeat: 'FREQ=MONTHLY;BYMONTHDAY=31',
+    }
+    const second: CalendarEventData = {
+      ...standup,
+      value: 'second',
+      start: '2027-01-11T12:00',
+      end: '2027-01-11T12:30',
+      repeat: 'FREQ=MONTHLY;BYDAY=2MO',
+    }
+    const month = harness(options({ events: [last], date: '2027-01-31' }))
+    let api = month.api()
+    press(api.getEventProps({ event: timeOn(api, '2027-01-31', 'last') }), 'ArrowLeft', shift)
+    api = month.api()
+    press(api.getEventProps({ event: timeOn(api, '2027-01-30', 'last') }), 'Enter')
+    // The 30th comes in more months than the 31st.
+    expect(month.state.question?.scopes).toEqual(['this'])
+    const week = harness(options({ events: [second], date: '2027-01-11' }))
+    api = week.api()
+    press(api.getEventProps({ event: timeOn(api, '2027-01-11', 'second') }), 'ArrowRight', shift)
+    api = week.api()
+    press(api.getEventProps({ event: timeOn(api, '2027-01-12', 'second') }), 'Enter')
+    expect(week.state.question?.scopes).toEqual(['this', 'all'])
+    choose(week, 'all')
+    expect(changes[0]?.recurrence?.update).toEqual({
+      start: '2027-01-12T12:00',
+      end: '2027-01-12T12:30',
+      allDay: false,
+      repeat: 'FREQ=MONTHLY;BYDAY=2TU',
+      except: undefined,
+    })
+  })
+
+  it('calls the move off with Escape or Cancel, and the keys go back to the time', () => {
+    const calendar = harness(options())
+    key(calendar, '2027-01-06', 'ArrowDown', shift)
+    key(calendar, '2027-01-06', 'Enter')
+    const off = press(calendar.api().getQuestionProps(), 'Escape')
+    expect(off.prevented).toBe(true)
+    expect(changes).toEqual([])
+    expect(calendar.state.question).toBeNull()
+    expect(calendar.state.pending.size).toBe(0)
+    expect(lastOf(calendar.said)).toBe(
+      'Standup stays at Wednesday, January 6, 2027, 10:00 to 10:15',
+    )
+    const api = calendar.api()
+    expect(timeOn(api, '2027-01-06').from).toBe(600)
+    expect(calendar.runtime.focusId).toBe(timeOn(api, '2027-01-06').key)
+    // Another key does nothing to the question.
+    key(calendar, '2027-01-08', 'ArrowDown', shift)
+    key(calendar, '2027-01-08', 'Enter')
+    expect(press(calendar.api().getQuestionProps(), 'Tab').prevented).toBe(false)
+    expect(calendar.state.question).not.toBeNull()
+    props(calendar.api().getQuestionCancelProps()).onClick?.({})
+    expect(calendar.state.question).toBeNull()
+    expect(changes).toEqual([])
+  })
+
+  it('is not answered by the Space that put the time down, nor by a held Enter', () => {
+    const calendar = harness(options())
+    key(calendar, '2027-01-06', 'ArrowDown', shift)
+    key(calendar, '2027-01-06', ' ')
+    expect(calendar.state.question).not.toBeNull()
+    // The key goes up on the choice that has the focus by then: it does not click it.
+    const up = { key: ' ', prevented: false, preventDefault: () => (up.prevented = true) }
+    props(calendar.api().getQuestionProps()).onKeyUp?.(up)
+    expect(up.prevented).toBe(true)
+    // Once: the next Space is the user's.
+    const again = { key: ' ', prevented: false, preventDefault: () => (again.prevented = true) }
+    props(calendar.api().getQuestionProps()).onKeyUp?.(again)
+    expect(again.prevented).toBe(false)
+    expect(press(calendar.api().getQuestionProps(), 'Enter', { repeat: true }).prevented).toBe(true)
+    expect(press(calendar.api().getQuestionProps(), ' ', { repeat: true }).prevented).toBe(true)
+    expect(press(calendar.api().getQuestionProps(), 'Enter').prevented).toBe(false)
+    expect(calendar.state.question).not.toBeNull()
+    expect(changes).toEqual([])
+  })
+
+  it('takes a time into the next week, drawn there, and not where it was', () => {
+    const calendar = harness(options())
+    key(calendar, '2027-01-08', 'ArrowRight', shift)
+    key(calendar, '2027-01-09', 'ArrowRight')
+    key(calendar, '2027-01-10', 'ArrowRight')
+    expect(calendar.dates).toEqual(['2027-01-11'])
+    let api = calendar.api()
+    // Monday the 11th has its own time, and the one moved there.
+    expect(dayOf(api, '2027-01-11').timed.map((one) => one.dragging)).toEqual([false, true])
+    press(api.getEventProps({ event: dayOf(api, '2027-01-11').timed[1] as never }), 'Enter')
+    api = calendar.api()
+    expect(dayOf(api, '2027-01-11').timed.map((one) => one.pending)).toEqual([false, true])
+    choose(calendar, 'this')
+    expect(changes[0]).toMatchObject({ start: '2027-01-11T10:00', end: '2027-01-11T10:15' })
+    expect(changes[0]?.recurrence?.update).toEqual({ except: ['2027-01-08T10:00'] })
+  })
+
+  it('always changes the times the app says, or asks in its own way', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const all = harness(options({ repeatScope: 'all' }))
+    key(all, '2027-01-06', 'ArrowDown', shift)
+    key(all, '2027-01-06', 'Enter')
+    expect(all.state.question).toBeNull()
+    expect(changes.map((one) => one.recurrence?.scope)).toEqual(['all'])
+    // The first time has no "this and following": the move goes back, and the developer is told.
+    const following = harness(options({ repeatScope: 'following' }))
+    key(following, '2027-01-04', 'ArrowDown', shift)
+    key(following, '2027-01-04', 'Enter')
+    expect(changes).toHaveLength(1)
+    expect(lastOf(following.said)).toBe(
+      'Standup could not be moved, and is back at Monday, January 4, 2027, 10:00 to 10:15',
+    )
+    expect(error).toHaveBeenCalledWith(
+      expect.stringContaining('cannot change "following" of its times: it is one of this, all'),
+    )
+    const asked: unknown[] = []
+    const own = harness(
+      options({
+        repeatScope: (question) => {
+          asked.push(question)
+          return null
+        },
+      }),
+    )
+    key(own, '2027-01-06', 'ArrowDown', shift)
+    key(own, '2027-01-06', 'Enter')
+    expect(asked).toEqual([
+      {
+        type: 'move',
+        event: standup,
+        occurrence: { start: '2027-01-06T10:00', end: '2027-01-06T10:15', allDay: false },
+        start: '2027-01-06T10:15',
+        end: '2027-01-06T10:30',
+        allDay: false,
+        scopes: ['this', 'following', 'all'],
+      },
+    ])
+    expect(changes).toHaveLength(1)
+    expect(lastOf(own.said)).toBe('Standup stays at Wednesday, January 6, 2027, 10:00 to 10:15')
+    // A promise keeps the time where it went until it is answered.
+    let answer: (scope: 'this') => void = () => {}
+    const later = harness(
+      options({
+        repeatScope: () =>
+          new Promise<'this'>((resolve) => {
+            answer = resolve
+          }),
+      }),
+    )
+    key(later, '2027-01-06', 'ArrowDown', shift)
+    key(later, '2027-01-06', 'Enter')
+    expect(timeOn(later.api(), '2027-01-06')).toMatchObject({ from: 615, pending: true })
+    answer('this')
+    await Promise.resolve()
+    expect(later.state.pending.size).toBe(0)
+    expect(changes.map((one) => one.recurrence?.scope)).toEqual(['all', 'this'])
+  })
+
+  it('takes only the answers it offers, and answers for the event as it is by then', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const back =
+      'Standup could not be moved, and is back at Wednesday, January 6, 2027, 10:00 to 10:15'
+    // A name every object has is not an answer.
+    for (const scope of ['toString', '__proto__', 'constructor']) {
+      const odd = harness(options({ repeatScope: scope as never }))
+      key(odd, '2027-01-06', 'ArrowDown', shift)
+      key(odd, '2027-01-06', 'Enter')
+      expect(lastOf(odd.said)).toBe(back)
+    }
+    expect(changes).toEqual([])
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('cannot change "toString"'))
+    // The app renames the event while it asks: the change is of the event as it is.
+    let answer: (scope: 'all') => void = () => {}
+    const later = harness(
+      options({
+        repeatScope: () =>
+          new Promise<'all'>((resolve) => {
+            answer = resolve
+          }),
+      }),
+    )
+    key(later, '2027-01-06', 'ArrowDown', shift)
+    key(later, '2027-01-06', 'Enter')
+    const renamed = { ...standup, label: 'Daily', except: ['2027-01-08T10:00'] }
+    later.state.options = { ...later.state.options, events: [renamed] }
+    later.api()
+    answer('all')
+    await Promise.resolve()
+    expect(changes[0]?.event).toBe(renamed)
+    expect(changes[0]?.recurrence?.update.except).toEqual(['2027-01-08T10:15'])
+    // Taken away meanwhile: nothing changes.
+    let gone: (scope: 'this') => void = () => {}
+    const away = harness(
+      options({
+        repeatScope: () =>
+          new Promise<'this'>((resolve) => {
+            gone = resolve
+          }),
+      }),
+    )
+    key(away, '2027-01-06', 'ArrowDown', shift)
+    key(away, '2027-01-06', 'Enter')
+    away.state.options = { ...away.state.options, events: [] }
+    away.api()
+    gone('this')
+    await Promise.resolve()
+    expect(changes).toHaveLength(1)
+    expect(lastOf(away.said)).toBe(back)
+    error.mockRestore()
+  })
+
+  it('ends the days of an event of whole days on the day before, and starts them where it went', () => {
+    const cleaning: CalendarEventData = {
+      value: 'cleaning',
+      label: 'Cleaning',
+      start: '2027-01-04',
+      allDay: true,
+      repeat: 'FREQ=WEEKLY;BYDAY=MO',
+    }
+    const calendar = harness(options({ events: [cleaning], date: '2027-01-12' }))
+    const bar = (date: string) => {
+      const found = dayOf(calendar.api(), date).events[0]
+      if (!found) throw new Error(`no cleaning on ${date}`)
+      return found
+    }
+    press(calendar.api().getEventProps({ event: bar('2027-01-11') }), 'ArrowRight', shift)
+    // Picked up, it is drawn where it goes.
+    press(calendar.api().getEventProps({ event: bar('2027-01-12') }), 'Enter')
+    choose(calendar, 'following')
+    expect(changes[0]).toMatchObject({
+      start: '2027-01-12',
+      end: '2027-01-12',
+      allDay: true,
+      recurrence: {
+        scope: 'following',
+        occurrence: { start: '2027-01-11', end: '2027-01-11', allDay: true },
+        update: { repeat: 'FREQ=WEEKLY;UNTIL=20270110;BYDAY=MO' },
+        add: {
+          start: '2027-01-12',
+          end: '2027-01-12',
+          allDay: true,
+          repeat: 'FREQ=WEEKLY;BYDAY=TU',
+        },
+      },
+    })
+  })
+
+  it('keeps every exception of the app, and past those it reads changes this time alone', () => {
+    const many = Array.from({ length: 1001 }, () => '2031-01-01')
+    const calendar = harness(options({ events: [{ ...standup, except: many }] }))
+    key(calendar, '2027-01-06', 'ArrowDown', shift)
+    key(calendar, '2027-01-06', 'Enter')
+    expect(calendar.api().question?.choices.map((one) => one.scope)).toEqual(['this'])
+    choose(calendar, 'this')
+    expect(changes[0]?.recurrence?.update.except).toEqual([...many, '2027-01-06T10:00'])
   })
 })

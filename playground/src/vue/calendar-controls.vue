@@ -51,6 +51,24 @@ const repeating: CalendarEventData[] = [
   { value: 'rent', label: 'Rent', start: '2026-12-01', repeat: 'FREQ=MONTHLY' },
 ]
 const repeatClicked = ref('')
+// The app keeps the events that repeat: it sets what a change of their times gives.
+const repeatEvents = ref(repeating)
+const repeatChanged = ref('')
+function changeRepeating({ event, start, end, recurrence }: CalendarEventChange) {
+  repeatChanged.value = `${recurrence?.scope ?? 'one'} ${start}`
+  repeatEvents.value = [
+    ...repeatEvents.value.map((one) =>
+      one.value !== event.value
+        ? one
+        : recurrence
+          ? { ...one, ...recurrence.update }
+          : { ...one, start, end },
+    ),
+    ...(recurrence?.add
+      ? [{ ...event, ...recurrence.add, value: `${event.value}-${repeatEvents.value.length}` }]
+      : []),
+  ]
+}
 function clickRepeating(event: CalendarEventData, occurrence?: CalendarOccurrence) {
   repeatClicked.value = `${event.value} ${occurrence?.start}`
 }
@@ -98,14 +116,15 @@ function create(range: CalendarRange) {
   <section aria-label="Repeating events">
     <h2>Repeating events</h2>
     <Calendar
-      :events="repeating"
+      :events="repeatEvents"
       default-date="2027-01-05"
       time-zone="Asia/Tashkent"
       :start-of-week="1"
       :hour-cycle="24"
       @event-click="clickRepeating"
-      @event-change="() => {}"
+      @event-change="changeRepeating"
     />
     <output data-testid="repeat-state">{{ repeatClicked }}</output>
+    <output data-testid="repeat-change">{{ repeatChanged }}</output>
   </section>
 </template>

@@ -185,11 +185,28 @@ const weekEvents = ref<CalendarEventData[]>([
   ...calendarEvents,
   { value: 'code', label: 'Kod koʻrigi', start: '2027-01-05T09:30', end: '2027-01-05T10:30' },
   { value: 'night', label: 'Tungi navbat', start: '2027-01-06T22:00', end: '2027-01-07T06:00' },
+  {
+    value: 'sync',
+    label: 'Kelishuv',
+    start: '2027-01-04T15:00',
+    end: '2027-01-04T15:30',
+    repeat: 'FREQ=WEEKLY;BYDAY=MO,WE,FR',
+  },
 ])
-function moveEvent({ event, start, end }: CalendarEventChange) {
-  weekEvents.value = weekEvents.value.map((one) =>
-    one.value === event.value ? { ...one, start, end } : one,
-  )
+// A time of an event that repeats changes the times the question was answered for.
+function moveEvent({ event, start, end, recurrence }: CalendarEventChange) {
+  weekEvents.value = [
+    ...weekEvents.value.map((one) =>
+      one.value !== event.value
+        ? one
+        : recurrence
+          ? { ...one, ...recurrence.update }
+          : { ...one, start, end },
+    ),
+    ...(recurrence?.add
+      ? [{ ...event, ...recurrence.add, value: `${event.value}-${weekEvents.value.length}` }]
+      : []),
+  ]
 }
 function addEvent({ start, end, allDay }: CalendarRange) {
   weekEvents.value = [

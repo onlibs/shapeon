@@ -102,6 +102,17 @@ export interface Texts {
     dropped: (label: string, when: string) => string
     canceled: (label: string, when: string) => string
     failed: (label: string, when: string) => string
+    /**
+     * The question when a time of an event that repeats is moved: its title, its answers, and the
+     * button that calls the move off.
+     */
+    question: {
+      title: (label: string) => string
+      this: string
+      following: string
+      all: string
+      cancel: string
+    }
   }
   combobox: {
     /** The button that opens the list. */
@@ -551,6 +562,13 @@ export const en: Texts = {
     dropped: (label, when) => `${label} moved to ${when}`,
     canceled: (label, when) => `${label} stays at ${when}`,
     failed: (label, when) => `${label} could not be moved, and is back at ${when}`,
+    question: {
+      title: (label) => `${label} repeats: which times to change?`,
+      this: 'This event',
+      following: 'This and following events',
+      all: 'All events',
+      cancel: 'Cancel',
+    },
   },
   combobox: {
     trigger: 'Show suggestions',
@@ -779,6 +797,13 @@ export const uz: Texts = {
     dropped: (label, when) => `${label} ko‘chirildi: ${when}`,
     canceled: (label, when) => `${label} joyida qoldi: ${when}`,
     failed: (label, when) => `${label} ko‘chirilmadi, joyiga qaytdi: ${when}`,
+    question: {
+      title: (label) => `${label} takrorlanadi: qaysi vaqtlarini o‘zgartirish kerak?`,
+      this: 'Shu tadbir',
+      following: 'Shu va keyingi tadbirlar',
+      all: 'Barcha tadbirlar',
+      cancel: 'Bekor qilish',
+    },
   },
   combobox: {
     trigger: 'Variantlarni ko‘rsatish',
@@ -1064,6 +1089,13 @@ export const ru: Texts = {
     dropped: (label, when) => `Перенесено: ${label}, ${when}`,
     canceled: (label, when) => `Осталось на месте: ${label}, ${when}`,
     failed: (label, when) => `Не удалось перенести: ${label}, снова ${when}`,
+    question: {
+      title: (label) => `${label} повторяется: какие повторы изменить?`,
+      this: 'Это событие',
+      following: 'Это и последующие события',
+      all: 'Все события',
+      cancel: 'Отмена',
+    },
   },
   combobox: {
     trigger: 'Показать варианты',

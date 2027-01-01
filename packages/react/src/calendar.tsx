@@ -21,12 +21,19 @@ import {
   type CalendarOccurrence,
   type CalendarOptions,
   type CalendarPlace,
+  type CalendarQuestion as CalendarQuestionState,
+  type CalendarQuestionView,
   type CalendarRange,
+  type CalendarRecurrenceChange,
+  type CalendarRepeatFields,
+  type CalendarRepeatQuestion,
+  type CalendarRepeatScope,
   type CalendarRuntime,
   type CalendarViewName,
   type CalendarWeekdayView,
   type CalendarWeekView,
   type CalendarWorkingHours,
+  type CalendarQuestionChoiceProps as ChoicePartProps,
   calendarOptionKeys,
   connectCalendar,
   createCalendarRuntime,
@@ -55,6 +62,7 @@ import {
   useState,
 } from 'react'
 import { madeIn, type OptionsOrApi, useGiven } from './internal/given'
+import { inert } from './internal/inert'
 import { definePart, type PartComponent, type PartProps, renderPart } from './internal/part'
 import { useHydrated } from './internal/popup'
 import { useTexts } from './internal/texts'
@@ -68,7 +76,13 @@ export type {
   CalendarMonthView,
   CalendarOccurrence,
   CalendarOptions,
+  CalendarQuestionState,
+  CalendarQuestionView,
   CalendarRange,
+  CalendarRecurrenceChange,
+  CalendarRepeatFields,
+  CalendarRepeatQuestion,
+  CalendarRepeatScope,
   CalendarViewName,
   CalendarWeekdayView,
   CalendarWeekView,
@@ -112,6 +126,7 @@ export function useCalendar<Event extends CalendarEventData>(
   const [expanded, setExpanded] = useState<string[]>([])
   const [drag, setDrag] = useState<CalendarDrag | null>(null)
   const [pending, setPending] = useState<ReadonlyMap<string, CalendarPlace>>(() => new Map())
+  const [question, setQuestion] = useState<CalendarQuestionState | null>(null)
   const [announcement, announce] = useState('')
   const mounted = useHydrated()
   const runtime = useRef<CalendarRuntime | null>(null)
@@ -129,6 +144,7 @@ export function useCalendar<Event extends CalendarEventData>(
       mounted,
       drag,
       pending,
+      question,
       announcement,
     },
     {
@@ -144,6 +160,7 @@ export function useCalendar<Event extends CalendarEventData>(
       setExpanded,
       setDrag,
       setPending,
+      setQuestion,
       announce,
     },
     runtime.current,
@@ -175,7 +192,18 @@ export function useCalendar<Event extends CalendarEventData>(
     next()
     return () => clearTimeout(timer)
   }, [timed])
-  return madeIn(api, undefined, options)
+  // While the calendar asks, its header and grid wait: inert in the words of this React.
+  const waiting = <Props extends { inert?: unknown }>(props: Props): Props =>
+    props.inert ? { ...props, inert } : props
+  return madeIn(
+    {
+      ...api,
+      getHeaderProps: () => waiting(api.getHeaderProps()),
+      getGridProps: () => waiting(api.getGridProps()),
+    },
+    undefined,
+    options,
+  )
 }
 
 const CalendarContext = /* @__PURE__ */ createContext<UseCalendarReturn | null>(null)
@@ -227,6 +255,7 @@ export const CalendarRoot: <Event extends CalendarEventData>(
               <CalendarGrid />
             </>
           )}
+          {api.question && <CalendarQuestion />}
           <div {...api.getInstructionsProps()}>{api.instructions}</div>
           <div {...api.getStatusProps()}>{api.announcement}</div>
         </>,
@@ -322,6 +351,76 @@ export const CalendarViews: PartComponent<'div'> = /* @__PURE__ */ definePart<'d
       { ...api.getViewsProps() },
       ref,
       api.views.map((view) => <CalendarViewTrigger key={view} view={view} />),
+    )
+  },
+)
+
+export type CalendarQuestionProps = PartProps<'div'>
+
+/**
+ * The question of which times to change, when a time of an event that repeats is moved: a dialog,
+ * drawn while it is asked. Without children, `CalendarQuestionTitle`, a `CalendarQuestionChoice`
+ * for each answer there is, and `CalendarQuestionCancel`.
+ */
+export const CalendarQuestion: PartComponent<'div'> = /* @__PURE__ */ definePart<'div'>(
+  'CalendarQuestion',
+  (props, ref) => {
+    const api = useCalendarContext('CalendarQuestion')
+    if (!api.question) return null
+    return renderPart(
+      'div',
+      props,
+      { ...api.getQuestionProps() },
+      ref,
+      <>
+        <CalendarQuestionTitle />
+        {api.question.choices.map((choice) => (
+          <CalendarQuestionChoice key={choice.scope} scope={choice.scope} />
+        ))}
+        <CalendarQuestionCancel />
+      </>,
+    )
+  },
+)
+
+export type CalendarQuestionTitleProps = PartProps<'div'>
+
+/** The title of the question, which names it. Without children, the words of the texts. */
+export const CalendarQuestionTitle: PartComponent<'div'> = /* @__PURE__ */ definePart<'div'>(
+  'CalendarQuestionTitle',
+  (props, ref) => {
+    const api = useCalendarContext('CalendarQuestionTitle')
+    return renderPart('div', props, { ...api.getQuestionTitleProps() }, ref, api.question?.title)
+  },
+)
+
+export type CalendarQuestionChoiceProps = PartProps<'button', ChoicePartProps>
+
+/**
+ * An answer of the question: which times change. Give it its `scope`; without children, the words
+ * of the texts: `This event`.
+ */
+export const CalendarQuestionChoice: PartComponent<'button', ChoicePartProps> =
+  /* @__PURE__ */ definePart<'button', ChoicePartProps>('CalendarQuestionChoice', (props, ref) => {
+    const { scope, ...rest } = props as ChoicePartProps & Record<string, unknown>
+    const api = useCalendarContext('CalendarQuestionChoice')
+    const label = api.question?.choices.find((one) => one.scope === scope)?.label
+    return renderPart('button', rest, { ...api.getQuestionChoiceProps({ scope }) }, ref, label)
+  })
+
+export type CalendarQuestionCancelProps = PartProps<'button'>
+
+/** The button that calls the move off. Without children, the word of the texts: `Cancel`. */
+export const CalendarQuestionCancel: PartComponent<'button'> = /* @__PURE__ */ definePart<'button'>(
+  'CalendarQuestionCancel',
+  (props, ref) => {
+    const api = useCalendarContext('CalendarQuestionCancel')
+    return renderPart(
+      'button',
+      props,
+      { ...api.getQuestionCancelProps() },
+      ref,
+      api.question?.cancel,
     )
   },
 )

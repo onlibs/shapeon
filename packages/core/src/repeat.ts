@@ -203,13 +203,8 @@ function readExcept(line: string, out: RepeatTime[]): string | undefined {
   return undefined
 }
 
-/**
- * A repeat as the app gives it: one rule, `FREQ=WEEKLY;BYDAY=MO`, with or without `RRULE:`, or the
- * lines of an iCalendar event's recurrence, as Google Calendar gives them:
- * `['RRULE:FREQ=WEEKLY;BYDAY=MO', 'EXDATE;TZID=Asia/Tashkent:20270105T100000']`. A text with no
- * rule that can be read is an error: the event is then shown once.
- */
-export function readRepeat(value: unknown): Repeat | { error: string } {
+/** The lines of a repeat as the app gives it, unfolded and trimmed, or what is wrong with it. */
+export function repeatLines(value: unknown): string[] | { error: string } {
   let lines: string[]
   if (typeof value === 'string') lines = [value]
   else if (Array.isArray(value)) {
@@ -231,6 +226,21 @@ export function readRepeat(value: unknown): Repeat | { error: string } {
     .map((line) => line.trim())
     .filter(Boolean)
   if (unfolded.length > lineLimit) return { error: `it has more than ${lineLimit} lines` }
+  return unfolded
+}
+
+/** Whether a line is the rule: `RRULE:…`, `RRULE;X-NAME=1:…`, or a bare `FREQ=…`. */
+export const isRuleLine = (line: string): boolean => /^(?:RRULE[;:]|FREQ=)/iu.test(line)
+
+/**
+ * A repeat as the app gives it: one rule, `FREQ=WEEKLY;BYDAY=MO`, with or without `RRULE:`, or the
+ * lines of an iCalendar event's recurrence, as Google Calendar gives them:
+ * `['RRULE:FREQ=WEEKLY;BYDAY=MO', 'EXDATE;TZID=Asia/Tashkent:20270105T100000']`. A text with no
+ * rule that can be read is an error: the event is then shown once.
+ */
+export function readRepeat(value: unknown): Repeat | { error: string } {
+  const unfolded = repeatLines(value)
+  if (!Array.isArray(unfolded)) return unfolded
   let rule: RepeatRule | undefined
   const except: RepeatTime[] = []
   const notes: string[] = []
@@ -401,6 +411,62 @@ export function repeatDays(
       if (day >= from) out.push(day)
     }
     if (counted && count >= (rule.count as number)) break
+  }
+  return out
+}
+
+const two = (value: number) => String(value).padStart(2, '0')
+
+/** A time of a rule as iCalendar writes it: `20270105`, `20270105T050000Z`, `20270105T100000`. */
+export function writeRepeatTime(time: RepeatTime): string {
+  if ('day' in time) {
+    const { year, month, day } = monthOfDay(time.day)
+    return `${year}${two(month)}${two(day)}`
+  }
+  if ('ms' in time) {
+    const at = new Date(time.ms)
+    return `${at.getUTCFullYear()}${two(at.getUTCMonth() + 1)}${two(at.getUTCDate())}T${two(at.getUTCHours())}${two(at.getUTCMinutes())}${two(at.getUTCSeconds())}Z`
+  }
+  const { year, month, day, hour, minute, second } = time.wall
+  return `${year}${two(month)}${two(day)}T${two(hour)}${two(minute)}${two(second)}`
+}
+
+/** A rule as iCalendar writes it, without `RRULE:`: `FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE`. */
+export function writeRule(rule: RepeatRule): string {
+  const parts = [`FREQ=${rule.frequency.toUpperCase()}`]
+  if (rule.interval !== 1) parts.push(`INTERVAL=${rule.interval}`)
+  if (rule.count !== undefined) parts.push(`COUNT=${rule.count}`)
+  else if (rule.until) parts.push(`UNTIL=${writeRepeatTime(rule.until)}`)
+  if (rule.byMonth) parts.push(`BYMONTH=${rule.byMonth.join(',')}`)
+  if (rule.byMonthDay) parts.push(`BYMONTHDAY=${rule.byMonthDay.join(',')}`)
+  if (rule.byDay)
+    parts.push(
+      `BYDAY=${rule.byDay.map((one) => `${one.nth || ''}${weekdays[one.weekday]}`).join(',')}`,
+    )
+  if (rule.bySetPos) parts.push(`BYSETPOS=${rule.bySetPos.join(',')}`)
+  if (rule.weekStart !== 1) parts.push(`WKST=${weekdays[rule.weekStart]}`)
+  return parts.join(';')
+}
+
+/**
+ * The rule of an event moved by `days`: its weekdays and its days of the month move with it;
+ * its place in the month or year, its months and its places in the set stay. `undefined` when a
+ * day of the month would leave the month: the 31st a day later.
+ */
+export function shiftRule(rule: RepeatRule, days: number): RepeatRule | undefined {
+  if (days === 0) return rule
+  const out: RepeatRule = { ...rule }
+  if (rule.byDay)
+    out.byDay = rule.byDay.map((one) => ({
+      weekday: (((one.weekday + days) % 7) + 7) % 7,
+      nth: one.nth,
+    }))
+  if (rule.byMonthDay) {
+    const moved = rule.byMonthDay.map((one) => one + days)
+    if (moved.some((one, at) => Math.sign(one) !== Math.sign(rule.byMonthDay?.[at] ?? 0)))
+      return undefined
+    if (moved.some((one) => Math.abs(one) > 31)) return undefined
+    out.byMonthDay = moved
   }
   return out
 }

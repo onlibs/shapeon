@@ -32,13 +32,13 @@
   {
     "name": "react/number-input",
     "path": "packages/react/dist/number-input.js",
-    "limit": "6.99 kB",
+    "limit": "7.02 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "react/password-input",
     "path": "packages/react/dist/password-input.js",
-    "limit": "4.30 kB",
+    "limit": "4.34 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -68,7 +68,7 @@
   {
     "name": "react/confirm-dialog",
     "path": "packages/react/dist/confirm-dialog.js",
-    "limit": "20.12 kB",
+    "limit": "20.16 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -92,19 +92,19 @@
   {
     "name": "react/select",
     "path": "packages/react/dist/select.js",
-    "limit": "33.64 kB",
+    "limit": "33.71 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "react/multi-select",
     "path": "packages/react/dist/multi-select.js",
-    "limit": "33.59 kB",
+    "limit": "33.65 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "react/date-picker",
     "path": "packages/react/dist/date-picker.js",
-    "limit": "45.10 kB",
+    "limit": "45.15 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -122,25 +122,25 @@
   {
     "name": "react/data-table",
     "path": "packages/react/dist/data-table.js",
-    "limit": "10.15 kB",
+    "limit": "10.18 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "react/file-upload",
     "path": "packages/react/dist/file-upload.js",
-    "limit": "16.42 kB",
+    "limit": "16.46 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "react/combobox",
     "path": "packages/react/dist/combobox.js",
-    "limit": "36.75 kB",
+    "limit": "36.83 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "react/toast",
     "path": "packages/react/dist/toast.js",
-    "limit": "6.22 kB",
+    "limit": "6.28 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -164,31 +164,31 @@
   {
     "name": "react/slider",
     "path": "packages/react/dist/slider.js",
-    "limit": "16.99 kB",
+    "limit": "17.04 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "react/calendar",
     "path": "packages/react/dist/calendar.js",
-    "limit": "19.51 kB",
+    "limit": "21.96 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "react/kanban",
     "path": "packages/react/dist/kanban.js",
-    "limit": "16.73 kB",
+    "limit": "16.76 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "react/sortable-list",
     "path": "packages/react/dist/sortable-list.js",
-    "limit": "8.56 kB",
+    "limit": "8.60 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "react/rating-group",
     "path": "packages/react/dist/rating-group.js",
-    "limit": "12.30 kB",
+    "limit": "12.35 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -200,19 +200,19 @@
   {
     "name": "react/timer",
     "path": "packages/react/dist/timer.js",
-    "limit": "10.46 kB",
+    "limit": "10.50 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "react/carousel",
     "path": "packages/react/dist/carousel.js",
-    "limit": "17.40 kB",
+    "limit": "17.44 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "react/steps",
     "path": "packages/react/dist/steps.js",
-    "limit": "4.76 kB",
+    "limit": "4.81 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -224,13 +224,13 @@
   {
     "name": "react/pagination",
     "path": "packages/react/dist/pagination.js",
-    "limit": "4.42 kB",
+    "limit": "4.47 kB",
     "ignore": ["react", "react-dom"]
   },
   {
     "name": "react/breadcrumbs",
     "path": "packages/react/dist/breadcrumbs.js",
-    "limit": "3.71 kB",
+    "limit": "3.75 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -248,7 +248,7 @@
   {
     "name": "react: everything",
     "path": "packages/react/dist/*.js",
-    "limit": "214.73 kB",
+    "limit": "217.43 kB",
     "ignore": ["react", "react-dom"]
   },
   {
@@ -260,7 +260,7 @@
   {
     "name": "vue/password-input",
     "path": "packages/vue/dist/password-input.js",
-    "limit": "5.13 kB",
+    "limit": "5.17 kB",
     "ignore": ["vue"]
   },
   {
@@ -278,43 +278,43 @@
   {
     "name": "vue/select",
     "path": "packages/vue/dist/select.js",
-    "limit": "34.16 kB",
+    "limit": "34.19 kB",
     "ignore": ["vue"]
   },
   {
     "name": "vue/multi-select",
     "path": "packages/vue/dist/multi-select.js",
-    "limit": "34.01 kB",
+    "limit": "34.05 kB",
     "ignore": ["vue"]
   },
   {
     "name": "vue/date-picker",
     "path": "packages/vue/dist/date-picker.js",
-    "limit": "45.32 kB",
+    "limit": "45.39 kB",
     "ignore": ["vue"]
   },
   {
     "name": "vue/cascade-select",
     "path": "packages/vue/dist/cascade-select.js",
-    "limit": "34.45 kB",
+    "limit": "34.53 kB",
     "ignore": ["vue"]
   },
   {
     "name": "vue/time-input",
     "path": "packages/vue/dist/time-input.js",
-    "limit": "33.55 kB",
+    "limit": "33.58 kB",
     "ignore": ["vue"]
   },
   {
     "name": "vue/data-table",
     "path": "packages/vue/dist/data-table.js",
-    "limit": "10.84 kB",
+    "limit": "10.90 kB",
     "ignore": ["vue"]
   },
   {
     "name": "vue/file-upload",
     "path": "packages/vue/dist/file-upload.js",
-    "limit": "16.96 kB",
+    "limit": "17.02 kB",
     "ignore": ["vue"]
   },
   {
@@ -326,7 +326,7 @@
   {
     "name": "vue/toast",
     "path": "packages/vue/dist/toast.js",
-    "limit": "6.92 kB",
+    "limit": "6.97 kB",
     "ignore": ["vue"]
   },
   {
@@ -344,31 +344,31 @@
   {
     "name": "vue/slider",
     "path": "packages/vue/dist/slider.js",
-    "limit": "17.20 kB",
+    "limit": "17.24 kB",
     "ignore": ["vue"]
   },
   {
     "name": "vue/calendar",
     "path": "packages/vue/dist/calendar.js",
-    "limit": "20.08 kB",
+    "limit": "22.49 kB",
     "ignore": ["vue"]
   },
   {
     "name": "vue/kanban",
     "path": "packages/vue/dist/kanban.js",
-    "limit": "17.62 kB",
+    "limit": "17.68 kB",
     "ignore": ["vue"]
   },
   {
     "name": "vue/sortable-list",
     "path": "packages/vue/dist/sortable-list.js",
-    "limit": "9.28 kB",
+    "limit": "9.31 kB",
     "ignore": ["vue"]
   },
   {
     "name": "vue/rating-group",
     "path": "packages/vue/dist/rating-group.js",
-    "limit": "12.67 kB",
+    "limit": "12.71 kB",
     "ignore": ["vue"]
   },
   {
@@ -380,31 +380,31 @@
   {
     "name": "vue/timer",
     "path": "packages/vue/dist/timer.js",
-    "limit": "10.59 kB",
+    "limit": "10.62 kB",
     "ignore": ["vue"]
   },
   {
     "name": "vue/carousel",
     "path": "packages/vue/dist/carousel.js",
-    "limit": "17.69 kB",
+    "limit": "17.78 kB",
     "ignore": ["vue"]
   },
   {
     "name": "vue/steps",
     "path": "packages/vue/dist/steps.js",
-    "limit": "5.60 kB",
+    "limit": "5.65 kB",
     "ignore": ["vue"]
   },
   {
     "name": "vue: everything",
     "path": "packages/vue/dist/*.js",
-    "limit": "222.97 kB",
+    "limit": "225.54 kB",
     "ignore": ["vue"]
   },
   {
     "name": "kit/kit.css",
     "path": "packages/kit/dist/kit.css",
     "rolldown": false,
-    "limit": "17.05 kB"
+    "limit": "17.20 kB"
   }
 ]

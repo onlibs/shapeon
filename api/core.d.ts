@@ -119,6 +119,7 @@ interface CalendarActions {
     setExpanded(weeks: string[]): void;
     setDrag(drag: CalendarDrag | null): void;
     setPending(pending: ReadonlyMap<string, CalendarPlace>): void;
+    setQuestion(question: CalendarQuestion | null): void;
     announce(text: string): void;
 }
 
@@ -136,6 +137,7 @@ interface CalendarApi<Event extends CalendarEventData = CalendarEventData, Props
     offset: string;
     instructions: string;
     announcement: string;
+    question: CalendarQuestionView | null;
     setDate(date: IsoDate): void;
     setView(view: CalendarViewName): void;
     goToPrev(): void;
@@ -177,6 +179,10 @@ interface CalendarApi<Event extends CalendarEventData = CalendarEventData, Props
     moreText(day: CalendarDayView<Event>): string;
     getInstructionsProps(): Props;
     getStatusProps(): Props;
+    getQuestionProps(): Props;
+    getQuestionTitleProps(): Props;
+    getQuestionChoiceProps(props: CalendarQuestionChoiceProps): Props;
+    getQuestionCancelProps(): Props;
 }
 
 function calendarColor(color: unknown): string | undefined;
@@ -220,6 +226,7 @@ interface CalendarEventChange<Event extends CalendarEventData = CalendarEventDat
     start: string;
     end: string;
     allDay: boolean;
+    recurrence?: CalendarRecurrenceChange | undefined;
 }
 
 interface CalendarEventData<Value extends ItemValue = ItemValue> extends ItemData<Value> {
@@ -310,6 +317,7 @@ interface CalendarOptions<Event extends CalendarEventData = CalendarEventData> {
     views?: readonly CalendarViewName[] | undefined;
     workingHours?: CalendarWorkingHours | undefined;
     onEventChange?: ((change: CalendarEventChange<Event>) => unknown) | undefined;
+    repeatScope?: "ask" | CalendarRepeatScope | ((question: CalendarRepeatQuestion<Event>) => CalendarRepeatScope | null | undefined | PromiseLike<CalendarRepeatScope | null | undefined>) | undefined;
     onEventCreate?: ((range: CalendarRange) => void) | undefined;
     snap?: number | undefined;
 }
@@ -324,12 +332,59 @@ interface CalendarPlace {
 
 function calendarPlaced<Event extends CalendarEventData>(events: readonly Event[], zone: string, from: number, to: number, moved?: ReadonlyMap<string, CalendarPlace>): Placed<Event>[];
 
+interface CalendarQuestion extends CalendarPlace {
+    type: "move" | "resize";
+    key: string;
+    by: "pointer" | "keyboard";
+    scopes: CalendarRepeatScope[];
+}
+
+interface CalendarQuestionChoiceProps {
+    scope: CalendarRepeatScope;
+}
+
+interface CalendarQuestionView {
+    title: string;
+    choices: {
+        scope: CalendarRepeatScope;
+        label: string;
+    }[];
+    cancel: string;
+}
+
 interface CalendarRange {
     start: string;
     end: string;
     allDay: boolean;
     timeZone: string;
 }
+
+interface CalendarRecurrenceChange {
+    scope: CalendarRepeatScope;
+    occurrence: CalendarOccurrence;
+    update: CalendarRepeatFields;
+    add?: CalendarRepeatFields | undefined;
+}
+
+interface CalendarRepeatFields {
+    start?: string;
+    end?: string;
+    allDay?: boolean;
+    repeat?: string | string[] | undefined;
+    except?: (string | Date)[] | undefined;
+}
+
+interface CalendarRepeatQuestion<Event extends CalendarEventData = CalendarEventData> {
+    type: "move" | "resize";
+    event: Event;
+    occurrence: CalendarOccurrence;
+    start: string;
+    end: string;
+    allDay: boolean;
+    scopes: CalendarRepeatScope[];
+}
+
+type CalendarRepeatScope = "this" | "following" | "all";
 
 interface CalendarRuntime {
     focusId?: string | undefined;
@@ -362,6 +417,7 @@ interface CalendarState<Event extends CalendarEventData = CalendarEventData> {
     mounted: boolean;
     drag: CalendarDrag | null;
     pending: ReadonlyMap<string, CalendarPlace>;
+    question: CalendarQuestion | null;
     announcement: string;
 }
 
@@ -2892,6 +2948,13 @@ interface Texts {
         dropped: (label: string, when: string) => string;
         canceled: (label: string, when: string) => string;
         failed: (label: string, when: string) => string;
+        question: {
+            title: (label: string) => string;
+            this: string;
+            following: string;
+            all: string;
+            cancel: string;
+        };
     };
     combobox: {
         trigger: string;

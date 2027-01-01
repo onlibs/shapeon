@@ -583,6 +583,59 @@ test('the kit page: a drag moves an event, its foot makes it longer, and empty t
   await expect(event(column('2027-01-09'), 'Yangi')).toHaveAccessibleName(/^Yangi, 14:00 . 15:30$/)
 })
 
+test('the kit page: a time of an event that repeats, dragged, asks over the calendar which times change', async ({
+  page,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('vue'), 'the kit page is a Vue page')
+  await page.clock.setSystemTime(new Date('2027-01-05T12:00:00+05:00'))
+  await page.goto('/kit.html')
+  const calendar = page.locator('[data-shapeon~="calendar-root"][data-view="week"]')
+  const column = (date: string) =>
+    calendar.locator(`[data-shapeon~="calendar-column"][data-date="${date}"]`)
+  const sync = (date: string) => column(date).getByRole('button', { name: /^Kelishuv,/ })
+  const box = async (element: Locator) => {
+    const found = await element.boundingBox()
+    if (!found) throw new Error('not on the screen')
+    return found
+  }
+  await calendar.scrollIntoViewIfNeeded()
+  const wednesday = await box(column('2027-01-06'))
+  const thursday = await box(column('2027-01-07'))
+  const hour = wednesday.height / 24
+  await sync('2027-01-06').scrollIntoViewIfNeeded()
+  // Wednesday's time, taken by its middle to Thursday, an hour later.
+  const time = await box(sync('2027-01-06'))
+  const from = { x: time.x + time.width / 2, y: time.y + time.height / 2 }
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(thursday.x + thursday.width / 2, from.y + hour, { steps: 10 })
+  await page.mouse.up()
+  const question = calendar.getByRole('dialog', {
+    name: 'Kelishuv takrorlanadi: qaysi vaqtlarini o‘zgartirish kerak?',
+  })
+  await expect(question).toBeVisible()
+  await expect(question.getByRole('button', { name: 'Shu tadbir' })).toBeFocused()
+  // It waits where it went, and the question stands over the middle of the calendar.
+  await expect(sync('2027-01-07')).toHaveAttribute('aria-busy', 'true')
+  const root = await box(calendar)
+  const asked = await box(question)
+  expect(Math.abs(asked.x + asked.width / 2 - (root.x + root.width / 2))).toBeLessThanOrEqual(2)
+  expect(asked.y).toBeGreaterThanOrEqual(root.y)
+  expect(asked.y + asked.height).toBeLessThanOrEqual(root.y + root.height)
+  // The calendar under it waits.
+  await expect(calendar.locator('[data-shapeon~="calendar-grid"]')).toHaveAttribute('inert', '')
+  await question.getByRole('button', { name: 'Barcha tadbirlar' }).click()
+  await expect(question).toHaveCount(0)
+  // All of them a day later and an hour later: Tuesday, Thursday and Saturday at four.
+  for (const date of ['2027-01-05', '2027-01-07', '2027-01-09'])
+    await expect(sync(date)).toHaveAccessibleName(/^Kelishuv, 16:00 . 16:30/)
+  await expect(sync('2027-01-04')).toHaveCount(0)
+  // Measured again: the times scrolled to bring Wednesday's into view.
+  const moved = await box(sync('2027-01-07'))
+  const day = await box(column('2027-01-07'))
+  expect(Math.abs(moved.y - day.y - 16 * hour)).toBeLessThanOrEqual(1.5)
+})
+
 /** Finger events sent at once: each call to the page takes longer than a hold on a busy machine. */
 async function finger(target: Locator, steps: [string, { x: number; y: number }][]) {
   await target.evaluate((element, steps) => {

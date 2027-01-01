@@ -242,6 +242,7 @@ describe('fuzz: times and events', () => {
               mounted: true,
               drag: null,
               pending: new Map(),
+              question: null,
               announcement: '',
             },
             {
@@ -251,6 +252,7 @@ describe('fuzz: times and events', () => {
               setExpanded: () => {},
               setDrag: () => {},
               setPending: () => {},
+              setQuestion: () => {},
               announce: () => {},
             },
             createCalendarRuntime(),
@@ -321,6 +323,7 @@ describe('fuzz: times and events', () => {
           mounted: true,
           drag: null,
           pending: new Map(),
+          question: null,
           announcement: '',
         }
         const actions = {
@@ -334,6 +337,7 @@ describe('fuzz: times and events', () => {
             state.drag = drag
           },
           setPending: () => {},
+          setQuestion: () => {},
           announce: () => {},
         }
         const runtime = createCalendarRuntime()

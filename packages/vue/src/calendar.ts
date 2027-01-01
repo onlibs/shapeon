@@ -20,11 +20,18 @@ import {
   type CalendarOccurrence,
   type CalendarOptions,
   type CalendarPlace,
+  type CalendarQuestion as CalendarQuestionState,
+  type CalendarQuestionView,
   type CalendarRange,
+  type CalendarRecurrenceChange,
+  type CalendarRepeatFields,
+  type CalendarRepeatQuestion,
+  type CalendarRepeatScope,
   type CalendarViewName,
   type CalendarWeekdayView,
   type CalendarWeekView,
   type CalendarWorkingHours,
+  type CalendarQuestionChoiceProps as ChoicePartProps,
   connectCalendar,
   createCalendarRuntime,
   type IsoDate,
@@ -71,7 +78,13 @@ export type {
   CalendarMonthView,
   CalendarOccurrence,
   CalendarOptions,
+  CalendarQuestionState,
+  CalendarQuestionView,
   CalendarRange,
+  CalendarRecurrenceChange,
+  CalendarRepeatFields,
+  CalendarRepeatQuestion,
+  CalendarRepeatScope,
   CalendarViewName,
   CalendarWeekdayView,
   CalendarWeekView,
@@ -110,6 +123,7 @@ export function useCalendar<Event extends CalendarEventData>(
   const expanded = shallowRef<string[]>([])
   const drag = shallowRef<CalendarDrag | null>(null)
   const pending = shallowRef<ReadonlyMap<string, CalendarPlace>>(new Map())
+  const question = shallowRef<CalendarQuestionState | null>(null)
   const announcement = shallowRef('')
   const mounted = useMounted()
   const runtime = createCalendarRuntime()
@@ -130,6 +144,7 @@ export function useCalendar<Event extends CalendarEventData>(
         mounted: mounted.value,
         drag: drag.value,
         pending: pending.value,
+        question: question.value,
         announcement: announcement.value,
       },
       {
@@ -153,6 +168,9 @@ export function useCalendar<Event extends CalendarEventData>(
         },
         setPending: (next) => {
           pending.value = next
+        },
+        setQuestion: (next) => {
+          question.value = next
         },
         announce: (text) => {
           announcement.value = text
@@ -271,6 +289,7 @@ export const CalendarRoot: <Event extends CalendarEventData>(
       const calendar = api.value
       return renderPart('div', props.as, attrs, raw(calendar.getRootProps()), () => [
         slots.default ? slots.default() : [h(CalendarHeader), h(CalendarGrid)],
+        calendar.question ? h(CalendarQuestion) : null,
         h('div', raw(calendar.getInstructionsProps()), calendar.instructions),
         h('div', raw(calendar.getStatusProps()), calendar.announcement),
       ])
@@ -379,6 +398,87 @@ export const CalendarViews: PartComponent<'div'> = /* @__PURE__ */ simplePart(
   'div',
   (api) => api.getViewsProps(),
   (api) => api.views.map((view) => h(CalendarViewTrigger, { key: view, view })),
+)
+
+export type CalendarQuestionProps = PartProps<'div'>
+
+/**
+ * The question of which times to change, when a time of an event that repeats is moved: a dialog,
+ * drawn while it is asked. Without a slot, `CalendarQuestionTitle`, a `CalendarQuestionChoice` for
+ * each answer there is, and `CalendarQuestionCancel`.
+ */
+export const CalendarQuestion: PartComponent<'div'> = /* @__PURE__ */ define(
+  'CalendarQuestion',
+  {},
+  [],
+  (props, { attrs, slots }) => {
+    const api = useCalendarContext('CalendarQuestion')
+    return () => {
+      const asked = api.value.question
+      if (!asked) return null
+      return renderPart(
+        'div',
+        props.as,
+        attrs,
+        raw(api.value.getQuestionProps()),
+        slots.default ??
+          (() => [
+            h(CalendarQuestionTitle),
+            ...asked.choices.map((choice) =>
+              h(CalendarQuestionChoice, { key: choice.scope, scope: choice.scope }),
+            ),
+            h(CalendarQuestionCancel),
+          ]),
+      )
+    }
+  },
+)
+
+export type CalendarQuestionTitleProps = PartProps<'div'>
+
+/** The title of the question, which names it. Without a slot, the words of the texts. */
+export const CalendarQuestionTitle: PartComponent<'div'> = /* @__PURE__ */ simplePart(
+  'CalendarQuestionTitle',
+  'div',
+  (api) => api.getQuestionTitleProps(),
+  (api) => api.question?.title,
+)
+
+export type CalendarQuestionChoiceProps = PartProps<'button', ChoicePartProps>
+
+/**
+ * An answer of the question: which times change. Give it its `scope`; without a slot, the words of
+ * the texts: `This event`.
+ */
+export const CalendarQuestionChoice: PartComponent<'button', ChoicePartProps> =
+  /* @__PURE__ */ define(
+    'CalendarQuestionChoice',
+    { scope: anyProp },
+    [],
+    (props, { attrs, slots }) => {
+      const api = useCalendarContext('CalendarQuestionChoice')
+      return () => {
+        const scope = props.scope as CalendarRepeatScope
+        return renderPart(
+          'button',
+          props.as,
+          attrs,
+          raw(api.value.getQuestionChoiceProps({ scope })),
+          slots.default ??
+            (() => api.value.question?.choices.find((one) => one.scope === scope)?.label),
+        )
+      }
+    },
+  )
+
+export type CalendarQuestionCancelProps = PartProps<'button'>
+
+/** The button that calls the move off. Without a slot, the word of the texts: `Cancel`. */
+export const CalendarQuestionCancel: PartComponent<'button'> = /* @__PURE__ */ simplePart(
+  'CalendarQuestionCancel',
+  'button',
+  (api) => api.getQuestionCancelProps(),
+  (api) => api.question?.cancel,
 )
 
 export type CalendarViewTriggerProps = PartProps<'button', { view: CalendarViewName }>
