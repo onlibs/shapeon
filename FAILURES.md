@@ -81,6 +81,31 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2027-01-01: the text area drag test does not move the corner in WebKit on Linux (CI)
+
+- **Where:** PR #169, CI shards `e2e 3/8` (react-webkit) and `e2e 7/8` (vue-webkit), "a text area that grows with its text can be dragged by its corner, without a jump": the height stayed 63 after a drag of 60 (`expect(dragged).toBeGreaterThan(start + 40)`), and again on the retry. It passes in WebKit on macOS, and in Chromium and Firefox on Linux. Logs and traces in `.shapeon-failures/2027-01-01-pr169-ci/`.
+- **Status:** Environment.
+- **Known:** the trace has the mouse pressed 3px inside the bottom right corner and moved down by 60. The DOM snapshots have `min-height: 63px` on the text area during the press, so the `pointerdown` reached it and our code saw it. The browser still did not resize it.
+- **Cause:** in that browser the corner of any text area does not follow the test's mouse, with or without our code. Its scroll bars are 0px thick, and WebKit sizes the resize corner by the thickness of a scroll bar, so there is no corner to grab.
+- **Proof:** the test now drags a plain text area with none of our code first. In the next CI run (head 0734400), both WebKit projects printed "a plain text area's corner did not follow the mouse (60 → 60); scroll bars are 0px thick here." The same plain text area grows in Chromium and Firefox on Linux, and in all three engines on macOS, where the whole test passes.
+- **Fix:** none in the code. Where the plain text area does not move, the test is skipped with that reason, and it prints what it saw. Where it moves, the test runs in full: Chromium and Firefox in CI, WebKit on macOS.
+
+### 2027-01-01: the plain text area of the drag test shrank in Firefox
+
+- **Where:** `fix/textarea-resize`, locally, react-firefox and vue-firefox, the drag test: the plain text area went from 60 to 15 after a drag down of 40 (`expect(followed.height).toBeGreaterThan(80)`). Logs in `.shapeon-failures/2027-01-01-textarea-drag-e2e/run5/`.
+- **Status:** Fixed.
+- **Cause:** the test put the plain text area at the end of the page. It cannot scroll to the middle of the screen there, so a drag down of 40 took the mouse below the viewport, and Firefox read that as a drag up.
+- **Proof:** with the plain text area fixed 100px from the top of the screen, the same drag makes it taller in all six projects.
+- **Fix:** the plain text area is `position: fixed` near the top.
+
+### 2027-01-01: the new drag test of the text area failed twice while I wrote it
+
+- **Where:** `fix/textarea-resize`, locally, `choices.spec.ts` "a text area that grows with its text can be dragged by its corner, without a jump". (1) all six projects: the height stayed 63 after the drag. (2) react-chromium and vue-chromium: after a drag up, 123 stayed, not 63. Logs in `.shapeon-failures/2027-01-01-textarea-drag-e2e/`.
+- **Status:** Fixed.
+- **Cause:** (1) the test: the text area is at `y` 1140 in a viewport 720 high, so the mouse pressed outside the page. (2) the code: on `pointerdown`, it measured the text at `height: auto` and put the height back. After that layout, Chromium does not make the element smaller during that drag. Firefox and WebKit do.
+- **Proof:** (1) the box of the text area, printed: `y` 1140, viewport 720. (2) a plain text area, 150px high, dragged up by 30 in each engine: with nothing on `pointerdown`, 120 everywhere; with only a `min-height` set there, 120 everywhere; with the measurement there, Chromium stays at 150 and Firefox and WebKit go to 120.
+- **Fix:** (1) the test puts the text area in the middle of the screen before each drag. (2) the code does not measure on `pointerdown`: the least height of a drag is the text's height from the last measurement. The test passes in all six projects; with the measurement put back, it fails in Chromium only.
+
 ### 2027-01-01: a push stopped at the hook: `pnpm: command not found`
 
 - **Where:** `feat/calendar-year`, the push of the CI fix round.
