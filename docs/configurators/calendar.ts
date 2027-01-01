@@ -4,12 +4,24 @@ import { listCode, meetings } from './items'
 
 const lists = listCode('events', meetings)
 
-/** The configurator of the Calendar page: where a week starts, the clock, the events of a day. */
+/** The configurator of the Calendar page: the view, where a week starts, the clock, the events of a day. */
 export const calendar = {
   component: 'Calendar',
   from: 'calendar',
   className: 'month',
   controls: [
+    {
+      kind: 'select',
+      name: 'view',
+      label: 'View',
+      options: [
+        { value: 'month', label: 'Month' },
+        { value: 'week', label: 'Week' },
+        { value: 'day', label: 'Day' },
+      ],
+      default: 'month',
+      target: { prop: 'defaultView' },
+    },
     {
       kind: 'select',
       name: 'startOfWeek',

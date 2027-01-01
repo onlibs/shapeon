@@ -54,12 +54,14 @@ export interface Texts {
     label: string
   }
   calendar: {
-    /** The button to the month before. */
-    prev: string
-    /** The button to the month after. */
-    next: string
-    /** The button to the month of today. */
+    /** The button to the month, the week or the day before. */
+    prev: { month: string; week: string; day: string }
+    /** The button to the month, the week or the day after. */
+    next: { month: string; week: string; day: string }
+    /** The button to today. */
     today: string
+    /** The buttons of the views, and the name of their group. */
+    views: { label: string; month: string; week: string; day: string }
     /** The text of the button of a day whose events do not all fit: "+2 more". */
     more: (count: number) => string
     /**
@@ -71,7 +73,10 @@ export interface Texts {
     less: string
     /** A day, for screen readers: "Tuesday, January 5, 2027, 3 events". */
     day: (day: string, events: number) => string
-    /** The time of an event of a whole day, for screen readers: "all day". */
+    /**
+     * The time of an event of a whole day, for screen readers: "all day". In a week, it also
+     * names the row of such events, with its first letter up.
+     */
     allDay: string
     /** From one time or day to another, for screen readers: "10:00 to 11:00". */
     range: (from: string, to: string) => string
@@ -79,8 +84,8 @@ export interface Texts {
     at: (day: string, time: string) => string
     /** An event, for screen readers: "Standup, 10:00 to 10:15". */
     event: (label: string, when: string) => string
-    /** How the keys work in the calendar, for screen readers. */
-    instructions: string
+    /** How the keys work in the calendar, in each view, for screen readers. */
+    instructions: { month: string; week: string; day: string }
   }
   combobox: {
     /** The button that opens the list. */
@@ -493,9 +498,10 @@ export const en: Texts = {
   locale: 'en-US',
   breadcrumbs: { label: 'Breadcrumb' },
   calendar: {
-    prev: 'Previous month',
-    next: 'Next month',
+    prev: { month: 'Previous month', week: 'Previous week', day: 'Previous day' },
+    next: { month: 'Next month', week: 'Next week', day: 'Next day' },
     today: 'Today',
+    views: { label: 'View', month: 'Month', week: 'Week', day: 'Day' },
     more: (count) => `+${count} more`,
     showMore: (count, day) =>
       `Show ${count === 1 ? '1 more event' : `${count} more events`} of ${day}`,
@@ -506,8 +512,12 @@ export const en: Texts = {
     range: (from, to) => `${from} to ${to}`,
     at: (day, time) => `${day}, ${time}`,
     event: (label, when) => `${label}, ${when}`,
-    instructions:
-      'The arrow keys move between days, Page Up and Page Down between months. Enter goes to the events of a day, Escape back to the day.',
+    instructions: {
+      month:
+        'The arrow keys move between days, Page Up and Page Down between months. Enter goes to the events of a day, Escape back to the day.',
+      week: 'The arrow keys move between days, Page Up and Page Down between weeks. Enter goes to the events of a day, Escape back to the day.',
+      day: 'The arrow keys, Page Up and Page Down move between days. Enter goes to the events of the day, Escape back to the day.',
+    },
   },
   combobox: {
     trigger: 'Show suggestions',
@@ -706,9 +716,10 @@ export const uz: Texts = {
   },
   breadcrumbs: { label: 'Sahifa yo‘li' },
   calendar: {
-    prev: 'Oldingi oy',
-    next: 'Keyingi oy',
+    prev: { month: 'Oldingi oy', week: 'Oldingi hafta', day: 'Oldingi kun' },
+    next: { month: 'Keyingi oy', week: 'Keyingi hafta', day: 'Keyingi kun' },
     today: 'Bugun',
+    views: { label: 'Ko‘rinish', month: 'Oy', week: 'Hafta', day: 'Kun' },
     more: (count) => `yana ${count} ta`,
     showMore: (count, day) => `Yana ${count} ta tadbirni ko‘rsatish: ${day}`,
     less: 'Kamroq ko‘rsatish',
@@ -717,8 +728,12 @@ export const uz: Texts = {
     range: (from, to) => `${from} – ${to}`,
     at: (day, time) => `${day}, ${time}`,
     event: (label, when) => `${label}, ${when}`,
-    instructions:
-      'Strelkalar kunlar orasida, Page Up va Page Down oylar orasida yuradi. Enter kunning tadbirlariga o‘tadi, Escape kunga qaytaradi.',
+    instructions: {
+      month:
+        'Strelkalar kunlar orasida, Page Up va Page Down oylar orasida yuradi. Enter kunning tadbirlariga o‘tadi, Escape kunga qaytaradi.',
+      week: 'Strelkalar kunlar orasida, Page Up va Page Down haftalar orasida yuradi. Enter kunning tadbirlariga o‘tadi, Escape kunga qaytaradi.',
+      day: 'Strelkalar, Page Up va Page Down kunlar orasida yuradi. Enter kunning tadbirlariga o‘tadi, Escape kunga qaytaradi.',
+    },
   },
   combobox: {
     trigger: 'Variantlarni ko‘rsatish',
@@ -962,9 +977,10 @@ export const ru: Texts = {
   },
   breadcrumbs: { label: 'Навигационная цепочка' },
   calendar: {
-    prev: 'Предыдущий месяц',
-    next: 'Следующий месяц',
+    prev: { month: 'Предыдущий месяц', week: 'Предыдущая неделя', day: 'Предыдущий день' },
+    next: { month: 'Следующий месяц', week: 'Следующая неделя', day: 'Следующий день' },
     today: 'Сегодня',
+    views: { label: 'Вид', month: 'Месяц', week: 'Неделя', day: 'День' },
     more: (count) => `ещё ${count}`,
     showMore: (count, day) =>
       `${day}: показать ещё ${count} ${forCount(count, 'событие', 'события', 'событий')}`,
@@ -975,8 +991,12 @@ export const ru: Texts = {
     range: (from, to) => `${from} – ${to}`,
     at: (day, time) => `${day}, ${time}`,
     event: (label, when) => `${label}, ${when}`,
-    instructions:
-      'Стрелки переходят между днями, Page Up и Page Down — между месяцами. Enter переходит к событиям дня, Escape возвращает к дню.',
+    instructions: {
+      month:
+        'Стрелки переходят между днями, Page Up и Page Down — между месяцами. Enter переходит к событиям дня, Escape возвращает к дню.',
+      week: 'Стрелки переходят между днями, Page Up и Page Down — между неделями. Enter переходит к событиям дня, Escape возвращает к дню.',
+      day: 'Стрелки, Page Up и Page Down переходят между днями. Enter переходит к событиям дня, Escape возвращает к дню.',
+    },
   },
   combobox: {
     trigger: 'Показать варианты',

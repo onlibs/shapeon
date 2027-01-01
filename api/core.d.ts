@@ -114,19 +114,25 @@ interface ButtonOptions {
 
 interface CalendarActions {
     setDate(date: IsoDate): void;
+    setView(view: CalendarViewName): void;
     setFocused(day: IsoDate | null, item: string | null): void;
     setExpanded(weeks: string[]): void;
 }
 
 interface CalendarApi<Event extends CalendarEventData = CalendarEventData, Props = Attrs> {
     date: IsoDate;
+    view: CalendarViewName;
+    views: CalendarViewName[];
     today: IsoDate;
     timeZone: string;
     title: string;
     weekdays: CalendarWeekdayView[];
     weeks: CalendarWeekView<Event>[];
+    hours: CalendarHourView[];
+    offset: string;
     instructions: string;
     setDate(date: IsoDate): void;
+    setView(view: CalendarViewName): void;
     goToPrev(): void;
     goToNext(): void;
     goToToday(): void;
@@ -138,9 +144,20 @@ interface CalendarApi<Event extends CalendarEventData = CalendarEventData, Props
     getPrevTriggerProps(): Props;
     getNextTriggerProps(): Props;
     getTodayTriggerProps(): Props;
+    getViewsProps(): Props;
+    getViewTriggerProps(props: CalendarViewTriggerProps): Props;
     getGridProps(): Props;
     getHeadProps(): Props;
     getWeekdayProps(weekday: CalendarWeekdayView): Props;
+    getCornerProps(): Props;
+    getDayHeaderProps(props: CalendarDayProps<Event>): Props;
+    getDayNameProps(props: CalendarDayProps<Event>): Props;
+    getAllDayLabelProps(): Props;
+    getTimesProps(): Props;
+    getAxisProps(): Props;
+    getHourProps(hour: CalendarHourView): Props;
+    getColumnProps(props: CalendarDayProps<Event>): Props;
+    getNowProps(): Props;
     getWeekProps(props: CalendarWeekProps<Event>): Props;
     getDayProps(props: CalendarDayProps<Event>): Props;
     getDayNumberProps(props: CalendarDayProps<Event>): Props;
@@ -175,6 +192,7 @@ interface CalendarDayView<Event extends CalendarEventData = CalendarEventData> {
     today: boolean;
     focused: boolean;
     events: CalendarEventView<Event>[];
+    timed: CalendarEventView<Event>[];
     count: number;
     more: number;
     label: string;
@@ -196,11 +214,21 @@ interface CalendarEventView<Event extends CalendarEventData = CalendarEventData>
     event: Event;
     key: string;
     allDay: boolean;
+    area: "days" | "times";
     slot: number;
     span: number;
+    from: number;
+    to: number;
+    lane: number;
+    lanes: number;
     startsBefore: boolean;
     endsAfter: boolean;
     time: string;
+    label: string;
+}
+
+interface CalendarHourView {
+    hour: number;
     label: string;
 }
 
@@ -216,17 +244,24 @@ interface CalendarOptions<Event extends CalendarEventData = CalendarEventData> {
     hourCycle?: 12 | 24 | undefined;
     maxEvents?: number | undefined;
     onEventClick?: ((event: Event) => void) | undefined;
+    view?: CalendarViewName | undefined;
+    defaultView?: CalendarViewName | undefined;
+    views?: readonly CalendarViewName[] | undefined;
+    workingHours?: CalendarWorkingHours | undefined;
 }
 
 function calendarPlaced<Event extends CalendarEventData>(events: readonly Event[], zone: string, from: number, to: number): Placed<Event>[];
 
 interface CalendarRuntime {
     focusId?: string | undefined;
+    scrolled?: CalendarViewName | undefined;
+    hidden?: CalendarViewName | undefined;
 }
 
 interface CalendarState<Event extends CalendarEventData = CalendarEventData> {
     id: string;
     date: IsoDate | undefined;
+    view: CalendarViewName | undefined;
     focused: IsoDate | null;
     item: string | null;
     expanded: readonly string[];
@@ -235,7 +270,25 @@ interface CalendarState<Event extends CalendarEventData = CalendarEventData> {
     mounted: boolean;
 }
 
+function calendarTimeLayout<Piece extends CalendarTimePiece>(pieces: readonly Piece[], least?: number): {
+    piece: Piece;
+    lane: number;
+    lanes: number;
+}[];
+
+interface CalendarTimePiece {
+    from: number;
+    to: number;
+    index: number;
+}
+
 type CalendarView = "day" | "month" | "year";
+
+type CalendarViewName = "month" | "week" | "day";
+
+interface CalendarViewTriggerProps {
+    view: CalendarViewName;
+}
 
 interface CalendarWeekdayProps {
     weekday: CalendarWeekdayView;
@@ -247,7 +300,7 @@ interface CalendarWeekdayView {
     long: string;
 }
 
-function calendarWeekLayout<Event extends CalendarEventData>(placed: readonly Placed<Event>[], weekStart: number, limit: number): {
+function calendarWeekLayout<Event extends CalendarEventData>(placed: readonly Placed<Event>[], weekStart: number, limit: number, length?: number): {
     segments: Segment<Event>[];
     rows: number;
     counts: number[];
@@ -274,6 +327,12 @@ interface CalendarWords {
     weekdaysShort: readonly string[];
     title: (month: number, year: number) => string;
     date: (day: number, month: number, year: number, weekday: number) => string;
+}
+
+interface CalendarWorkingHours {
+    start: string;
+    end: string;
+    days?: readonly number[] | undefined;
 }
 
 interface CarouselApi<Props = Attrs> {
@@ -2693,9 +2752,23 @@ interface Texts {
         label: string;
     };
     calendar: {
-        prev: string;
-        next: string;
+        prev: {
+            month: string;
+            week: string;
+            day: string;
+        };
+        next: {
+            month: string;
+            week: string;
+            day: string;
+        };
         today: string;
+        views: {
+            label: string;
+            month: string;
+            week: string;
+            day: string;
+        };
         more: (count: number) => string;
         showMore: (count: number, day: string) => string;
         less: string;
@@ -2704,7 +2777,11 @@ interface Texts {
         range: (from: string, to: string) => string;
         at: (day: string, time: string) => string;
         event: (label: string, when: string) => string;
-        instructions: string;
+        instructions: {
+            month: string;
+            week: string;
+            day: string;
+        };
     };
     combobox: {
         trigger: string;

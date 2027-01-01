@@ -3438,6 +3438,59 @@ it('calendar: the hook, given to a root with parts of its own', async () => {
   expect(error).not.toHaveBeenCalled()
 })
 
+it('calendar: the buttons of the views show a week and a day, with their times and the line of now', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+  // Noon in Tashkent.
+  vi.setSystemTime(new Date('2027-01-05T07:00:00Z'))
+  try {
+    const changed = vi.fn()
+    await render(
+      <Calendar
+        events={meetings}
+        defaultDate="2027-01-05"
+        timeZone="Asia/Tashkent"
+        hourCycle={24}
+        startOfWeek={1}
+        onViewChange={changed}
+      />,
+    )
+    const trigger = (name: string) =>
+      [...document.querySelectorAll<HTMLElement>('[data-shapeon~="calendar-view-trigger"]')].find(
+        (one) => one.textContent === name,
+      ) as HTMLElement
+    expect(trigger('Month').getAttribute('aria-pressed')).toBe('true')
+    await act(async () => trigger('Week').click())
+    expect(changed).toHaveBeenLastCalledWith('week')
+    expect(trigger('Week').getAttribute('aria-pressed')).toBe('true')
+    expect(document.querySelectorAll('[role="columnheader"]')).toHaveLength(7)
+    expect(find('[data-shapeon~="calendar-corner"]').textContent).toBe('UTC+5')
+    const column = find('[data-shapeon~="calendar-column"][data-date="2027-01-05"]')
+    expect(column.getAttribute('role')).toBe('gridcell')
+    expect(eventButton('Planning').textContent).toBe('Planning 09:00 to 10:00')
+    expect(column.contains(eventButton('Planning'))).toBe(true)
+    const now = () =>
+      find('[data-shapeon~="calendar-now"]').style.getPropertyValue('--shapeon-calendar-now')
+    expect(now()).toBe('720')
+    await act(async () => {
+      vi.advanceTimersByTime(60_000)
+    })
+    expect(now()).toBe('721')
+    // The keys are on the number in the head of each day.
+    const head = (date: string) =>
+      find(`[role="columnheader"] [data-shapeon~="calendar-day-number"][data-date="${date}"]`)
+    expect(head('2027-01-05').tabIndex).toBe(0)
+    await press(head('2027-01-05'), 'PageDown')
+    expect(document.activeElement).toBe(head('2027-01-12'))
+    await act(async () => trigger('Day').click())
+    expect(changed).toHaveBeenLastCalledWith('day')
+    expect(document.querySelectorAll('[role="columnheader"]')).toHaveLength(1)
+    expect(find('[data-shapeon~="calendar-title"]').textContent).toBe('Tuesday, January 12, 2027')
+    expect(error).not.toHaveBeenCalled()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 it('calendar: an id goes on the root, as any attribute', async () => {
   await render(<Calendar events={meetings} defaultDate="2027-01-05" id="month" />)
   expect(find('[data-shapeon~="calendar-root"]').id).toBe('month')

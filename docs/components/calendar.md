@@ -1,5 +1,5 @@
 ---
-description: A month of events on a time engine of our own. Bars across days, a time zone for each event, a busy day that opens, and a grid you move through with the keys.
+description: Events by month, week or day on a time engine of our own. Bars across days, times side by side, a zone for each event, and keys through it all.
 since: 0.10.0
 ---
 
@@ -12,7 +12,7 @@ import FreshPreview from '../.vitepress/theme/FreshPreview'
 
 # Calendar
 
-The events of a month, on a time engine of our own (no date library). An event of several days is one bar across them, an event has its own time zone, and a day with more events than fit shows "+2 more".
+The events of a month, a week or a day, on a time engine of our own (no date library). In a month, an event of several days is one bar across them and a day with more events than fit shows "+2 more"; a week and a day have the times of their days, with the events that overlap side by side. An event has its own time zone.
 
 <Demo name="calendar-basic" />
 
@@ -32,7 +32,7 @@ Use `Calendar` to show events by their days: meetings, bookings, shifts, the day
 
 ### Try the options
 
-Choose where a week starts, the clock and how many events a day shows, and copy the code: only what differs from the defaults is written.
+Choose the view, where a week starts, the clock and how many events a day shows, and copy the code: only what differs from the defaults is written.
 
 <Configurator :schema="calendar" v-slot="{ props }">
   <FreshPreview :of="Calendar" :events="meetings" default-date="2027-01-05" v-bind="props" />
@@ -50,7 +50,25 @@ An event of one day is a line with a dot of its colour, its name and its time. A
 
 ### The month shown
 
-`date` (React, with `onDateChange`) or `v-model:date` (Vue) is the day the calendar is on, as `2027-01-05`: its month is shown. `defaultDate` is the day at first; without either, today. The buttons of the header go to the month before, the month after and today, as do `goToPrev`, `goToNext` and `goToToday`; the arrow keys go on past the days shown into the next month.
+`date` (React, with `onDateChange`) or `v-model:date` (Vue) is the day the calendar is on, as `2027-01-05`: its month is shown. `defaultDate` is the day at first; without either, today. The buttons of the header go to the month before, the month after and today (in a week or a day, the week or the day), as do `goToPrev`, `goToNext` and `goToToday`; the arrow keys go on past the days shown into the next month.
+
+### A week and a day
+
+`view` (React, with `onViewChange`) or `v-model:view` (Vue) is what the calendar shows: `month`, `week` or `day`; `defaultView` is the view at first. The header has a button for each of `views`, in their order, all three by default; the first is the view at first, and with one there are no buttons. A `view` that `views` does not offer is shown all the same, with no button pressed. A view opens on the day the keys are on.
+
+```tsx
+<Calendar events={events} defaultView="week" views={['week', 'day']} />
+```
+
+A week and a day have a column for each day, with its hours at the side, and the offset of the time zone in the corner (`UTC+5`). An event with a time stands in the column of its day from its start to its end; events that overlap share the width of the day, side by side. An event that goes past midnight has a part in each day, and its name says all of it. Events of whole days, and events of a day or more, are bars in a row above the times. The line of now is on today, and moves with each minute.
+
+`workingHours` shades the times around work, and the times open at its start (else at 08:00):
+
+```ts
+workingHours: { start: '09:00', end: '18:00', days: [1, 2, 3, 4, 5] }
+```
+
+`days` are the days of the week with work, 0 for Sunday, Monday to Friday by default; a day without work is shaded all day. In the kit, the grid of a week is 40rem tall (`--shapeon-calendar-height`) and scrolls its times under the heads of the days.
 
 ### Time zones
 
@@ -74,7 +92,7 @@ The calendar is drawn on the server, with its days and events. The browser's tim
 
 ### Your own markup
 
-The parts are `CalendarRoot`, `CalendarHeader`, `CalendarTitle`, `CalendarPrevTrigger`, `CalendarNextTrigger`, `CalendarTodayTrigger`, `CalendarGrid`, `CalendarWeekday`, `CalendarWeek`, `CalendarDay`, `CalendarDayNumber`, `CalendarEvent` and `CalendarMore`. Without children, the root draws the header and the grid, the grid its weeks, a week its days, and a day its number, its events and its "+2 more". A week takes its `week`, a day and its number their `day`, and an event its `event`, from the `weeks` of the calendar. `renderEvent` (React) or the `event` slot (Vue) draws the content of each event; keep its name and time in it, in that order, as the name for screen readers has them. `useCalendar` gives the attributes for your own elements; then also render `getInstructionsProps` with the `instructions` in it.
+The parts are `CalendarRoot`, `CalendarHeader`, `CalendarTitle`, `CalendarPrevTrigger`, `CalendarNextTrigger`, `CalendarTodayTrigger`, `CalendarViews`, `CalendarViewTrigger`, `CalendarGrid`, `CalendarWeekday`, `CalendarWeek`, `CalendarDay`, `CalendarDayNumber`, `CalendarEvent`, `CalendarMore`, and for a week and a day `CalendarDayHeader`, `CalendarTimes`, `CalendarColumn` and `CalendarNow`. Without children, the root draws the header and the grid, the grid its weeks, a week its days, and a day its number, its events and its "+2 more". In a week or a day, the grid draws the head of each day (its name and number), the row of whole days as a week, then the times, with a column for each day, its events at their times and the line of now. A week takes its `week`, a day, its number, its head and its column their `day`, a view button its `view`, and an event its `event`, from the `weeks` of the calendar; `day.timed` are the events in its times. `renderEvent` (React) or the `event` slot (Vue) draws the content of each event; keep its name and time in it, in that order, as the name for screen readers has them. `useCalendar` gives the attributes for your own elements; then also render `getInstructionsProps` with the `instructions` in it.
 
 ## Accessibility
 
@@ -83,36 +101,47 @@ The parts are `CalendarRoot`, `CalendarHeader`, `CalendarTitle`, `CalendarPrevTr
 | <kbd>←</kbd>, <kbd>→</kbd> | The day before or after; right to left with `dir="rtl"`. |
 | <kbd>↑</kbd>, <kbd>↓</kbd> | The same day of the week before or after. On an event: the one above or below. |
 | <kbd>Home</kbd>, <kbd>End</kbd> | The first or last day of the week. On an event: the first or last of the day. |
-| <kbd>Page Up</kbd>, <kbd>Page Down</kbd> | The month before or after; with <kbd>Shift</kbd>, the year. |
-| <kbd>Enter</kbd>, <kbd>Space</kbd> | On a day: goes to its events. On an event: tells `onEventClick`. On "+2 more": shows the week. |
+| <kbd>Page Up</kbd>, <kbd>Page Down</kbd> | The month, the week or the day before or after, as the view; with <kbd>Shift</kbd>, the year. |
+| <kbd>Enter</kbd>, <kbd>Space</kbd> | On a day: goes to its events, those of whole days first, then those in its times. On an event: tells `onEventClick`. On "+2 more": shows the week. |
 | <kbd>Escape</kbd> | From an event, back to its day. |
 | <kbd>Tab</kbd> | Leaves the grid; it is one stop, and <kbd>Tab</kbd> back comes to the same day. |
 
-The grid is a `grid` named by the month, with a column header for each day of the week, and hidden instructions with `aria-describedby`. The number of a day is the button the keys move to, named by the whole date and how many events it has, "Tuesday, January 5, 2027, 4 events"; today has `aria-current="date"`. An event is a button named by its name and its time or days, "Planning, 09:00 AM to 10:00 AM"; a bar is named once by all its days. Each name has the words the button shows, in their order, so one who speaks to the page finds it by them. "+2 more" says which day it is for and has `aria-expanded`. The month's title is a live region, so a screen reader says the new month. The words are in the texts of the provider, in English, Uzbek and Russian.
+The grid is a `grid` named by the month, with a column header for each day of the week, and hidden instructions with `aria-describedby`. The number of a day is the button the keys move to, named by the whole date and how many events it has, "Tuesday, January 5, 2027, 4 events"; today has `aria-current="date"`. An event is a button named by its name and its time or days, "Planning, 09:00 AM to 10:00 AM"; a bar is named once by all its days. Each name has the words the button shows, in their order, so one who speaks to the page finds it by them. "+2 more" says which day it is for and has `aria-expanded`. The month's title is a live region, so a screen reader says the new month. In a week or a day, the head of each day is a column header with its number as the button the keys move to; the row of whole days is named "all day"; each day's times are a cell, and the words at the side of the rows (the zone, the hours) are only seen. The buttons of the views are a group, with the one shown pressed. The words are in the texts of the provider, in English, Uzbek and Russian.
 
 ## Styling
 
 | Part | Element | States |
 |---|---|---|
-| `calendar-root` | `<div>` | |
+| `calendar-root` | `<div>` | `data-view` |
 | `calendar-header` | `<div>` | |
 | `calendar-title` | `<div>` | `aria-live="polite"` |
 | `calendar-prev-trigger` | `<button>` | |
 | `calendar-next-trigger` | `<button>` | |
 | `calendar-today-trigger` | `<button>` | |
+| `calendar-views` | `<div>` | `role="group"` |
+| `calendar-view-trigger` | `<button>` | `aria-pressed`, `data-view` |
 | `calendar-grid` | `<div>` | `role="grid"` |
 | `calendar-head` | `<div>` | `role="row"` |
 | `calendar-weekday` | `<div>` | `data-weekday` (0 for Sunday) |
+| `calendar-corner` | `<div>` | In a week or a day; `aria-hidden` |
+| `calendar-day-header` | `<div>` | `data-date`, `data-weekday`, `data-today` |
+| `calendar-day-name` | `<span>` | `aria-hidden` |
+| `calendar-all-day-label` | `<div>` | `aria-hidden` |
 | `calendar-week` | `<div>` | `data-expanded`; `--shapeon-calendar-slots`, the rows of events it holds |
 | `calendar-day` | `<div>` | `data-date`, `data-weekday`, `data-outside`, `data-today`, `data-focused` |
 | `calendar-day-number` | `<button>` | `data-date`, `data-day`, `aria-current="date"` for today |
-| `calendar-event` | `<button>` | `data-all-day`, `data-timed`, `data-starts-before`, `data-ends-after`, `data-colored`, `data-disabled`; `--shapeon-calendar-slot`, its row, `--shapeon-calendar-span`, its days, and `--shapeon-calendar-event-color` |
+| `calendar-event` | `<button>` | `data-area` (`days` or `times`), `data-all-day`, `data-timed`, `data-starts-before`, `data-ends-after`, `data-colored`, `data-disabled`; on the days `--shapeon-calendar-slot`, its row, and `--shapeon-calendar-span`, its days; in the times `--shapeon-calendar-from` and `--shapeon-calendar-to`, in minutes of the day, `--shapeon-calendar-lane` and `--shapeon-calendar-lanes`; and `--shapeon-calendar-event-color` |
 | `calendar-event-title` | `<span>` | |
 | `calendar-event-time` | `<span>` | |
 | `calendar-more` | `<button>` | `data-expanded`; `--shapeon-calendar-slot` |
+| `calendar-times` | `<div>` | `role="row"` |
+| `calendar-axis` | `<div>` | `aria-hidden` |
+| `calendar-hour` | `<div>` | `data-hour`; `--shapeon-calendar-hour` |
+| `calendar-column` | `<div>` | `role="gridcell"`, `data-date`, `data-today`, `data-working`; `--shapeon-calendar-work-from` and `--shapeon-calendar-work-to`, in minutes |
+| `calendar-now` | `<div>` | `aria-hidden`; `--shapeon-calendar-now`, in minutes |
 | `calendar-instructions` | `<div>` | `hidden` |
 
-The weeks are rows of seven days. An event stands in its day by its row, `--shapeon-calendar-slot`, and a bar reaches across `--shapeon-calendar-span` days; a day makes room for `--shapeon-calendar-slots` rows. The kit sets their sizes with `--shapeon-calendar-event-height` (1.375rem), `--shapeon-calendar-event-gap` (2px) and `--shapeon-calendar-number-height` (1.75rem). Days of the months around are muted, and the number of today is on the accent. A bar is tinted with its colour, with a stripe of it at its start; an event of one day has a dot of its colour, and its time stays at its end while a long name is cut.
+The weeks are rows of seven days. An event stands in its day by its row, `--shapeon-calendar-slot`, and a bar reaches across `--shapeon-calendar-span` days; a day makes room for `--shapeon-calendar-slots` rows. The kit sets their sizes with `--shapeon-calendar-event-height` (1.375rem), `--shapeon-calendar-event-gap` (2px) and `--shapeon-calendar-number-height` (1.75rem). Days of the months around are muted, and the number of today is on the accent. A bar is tinted with its colour, with a stripe of it at its start; an event of one day has a dot of its colour, and its time stays at its end while a long name is cut. In a week, an hour is `--shapeon-calendar-hour-height` (3rem) tall, the side is `--shapeon-calendar-axis-width` (4.25rem) wide, and the head of the days `--shapeon-calendar-head-height` (3.75rem); an event is at least half an hour tall, and the line of now is in the danger colour.
 
 ## API
 

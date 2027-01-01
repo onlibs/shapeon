@@ -341,7 +341,7 @@ test('the kit page: a calendar bar reaches across its days, and a day grows to h
   test.skip(!testInfo.project.name.startsWith('vue'), 'the kit page is a Vue page')
   await page.clock.setSystemTime(new Date('2027-01-05T12:00:00+05:00'))
   await page.goto('/kit.html')
-  const calendar = page.locator('[data-shapeon~="calendar-root"]')
+  const calendar = page.locator('[data-shapeon~="calendar-root"][data-view="month"]')
   const day = (date: string) => calendar.locator(`[role="gridcell"][data-date="${date}"]`)
   const box = async (element: ReturnType<typeof day>) => {
     const found = await element.boundingBox()
@@ -391,4 +391,67 @@ test('the kit page: a calendar bar reaches across its days, and a day grows to h
   await expect(items).toHaveCount(5)
   expect(await rows()).toBe(5)
   expect((await box(tuesday)).height).toBeGreaterThan(height)
+})
+
+test('the kit page: a week puts events at their times, side by side, under a head that stays', async ({
+  page,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('vue'), 'the kit page is a Vue page')
+  await page.clock.setSystemTime(new Date('2027-01-05T12:00:00+05:00'))
+  await page.goto('/kit.html')
+  const calendar = page.locator('[data-shapeon~="calendar-root"][data-view="week"]')
+  const grid = calendar.getByRole('grid')
+  const column = (date: string) =>
+    calendar.locator(`[data-shapeon~="calendar-column"][data-date="${date}"]`)
+  const event = (name: string) => calendar.getByRole('button', { name: new RegExp(`^${name},`) })
+  const box = async (element: ReturnType<typeof column>) => {
+    const found = await element.boundingBox()
+    if (!found) throw new Error('not on the screen')
+    return found
+  }
+  await calendar.scrollIntoViewIfNeeded()
+  const tuesday = await box(column('2027-01-05'))
+  const hour = tuesday.height / 24
+  // Each hour as tall as the kit makes it: nothing squeezes the times to fit the grid.
+  expect(hour).toBeCloseTo(48, 0)
+  // The times open at the start of work: nine is at the top, under the head and the row of whole days.
+  const head = await box(calendar.locator('[data-shapeon~="calendar-head"]'))
+  const row = await box(calendar.locator('[data-shapeon~="calendar-week"]'))
+  const plan = await box(event('Reja'))
+  expect(Math.abs(plan.y - (row.y + row.height))).toBeLessThanOrEqual(2)
+  // From nine to ten: an hour tall, at its hour of the column.
+  expect(Math.abs(plan.y - tuesday.y - 9 * hour)).toBeLessThanOrEqual(1.5)
+  expect(Math.abs(plan.height - hour)).toBeLessThanOrEqual(1.5)
+  // The review of the code overlaps it: each in half of the day, side by side.
+  const code = await box(event('Kod koʻrigi'))
+  expect(Math.abs(code.y - tuesday.y - 9.5 * hour)).toBeLessThanOrEqual(1.5)
+  expect(plan.x).toBeLessThan(code.x)
+  expect(plan.x + plan.width).toBeLessThanOrEqual(code.x + 1)
+  expect(code.x + code.width).toBeLessThanOrEqual(tuesday.x + tuesday.width)
+  expect(Math.abs(plan.width - tuesday.width / 2)).toBeLessThanOrEqual(4)
+  // The night is in two days: to the end of Wednesday, and from the start of Thursday.
+  const night = event('Tungi navbat')
+  await expect(night).toHaveCount(2)
+  const thursday = await box(column('2027-01-07'))
+  const late = await box(night.first())
+  expect(Math.abs(late.y + late.height - (tuesday.y + tuesday.height))).toBeLessThanOrEqual(1.5)
+  expect(Math.abs((await box(night.nth(1))).y - thursday.y)).toBeLessThanOrEqual(1.5)
+  // Now, at noon: a line in the column of today only.
+  const now = calendar.locator('[data-shapeon~="calendar-now"]')
+  await expect(now).toHaveCount(1)
+  const line = await box(now)
+  expect(Math.abs(line.y - tuesday.y - 12 * hour)).toBeLessThanOrEqual(2)
+  expect(Math.abs(line.x - tuesday.x)).toBeLessThanOrEqual(2)
+  // The trip is a bar of whole days above the times, from Friday to Sunday.
+  const trip = await box(event('Samarqand safari'))
+  const friday = await box(column('2027-01-08'))
+  const sunday = await box(column('2027-01-10'))
+  expect(trip.y).toBeGreaterThanOrEqual(row.y)
+  expect(trip.y + trip.height).toBeLessThanOrEqual(row.y + row.height)
+  expect(Math.abs(trip.x - friday.x - 3)).toBeLessThanOrEqual(1.5)
+  expect(Math.abs(trip.x + trip.width - (sunday.x + sunday.width - 2))).toBeLessThanOrEqual(1.5)
+  // Down to the evening: the head stays where it was, and the hours go under it.
+  await grid.evaluate((element) => element.scrollBy(0, element.clientHeight))
+  expect((await box(calendar.locator('[data-shapeon~="calendar-head"]'))).y).toBeCloseTo(head.y, 0)
+  expect((await box(event('Reja'))).y).toBeLessThan(head.y)
 })

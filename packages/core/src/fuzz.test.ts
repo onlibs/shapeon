@@ -189,7 +189,7 @@ describe('fuzz: times and events', () => {
     }
   })
 
-  it('draws a month of hostile events without throwing, fast, with no colour that is not one', () => {
+  it('draws a month, a week or a day of hostile events without throwing, fast, with no colour that is not one', () => {
     const r = random(13)
     const error = console.error
     console.error = () => {}
@@ -212,22 +212,45 @@ describe('fuzz: times and events', () => {
             {
               id: 'f',
               date: r.next() < 0.8 ? '2027-01-05' : (hostile(r) as IsoDate),
+              view:
+                r.next() < 0.9 ? r.pick(['month', 'week', 'day'] as const) : (hostile(r) as never),
               focused: null,
               item: null,
               expanded: [],
-              options: { events, timeZone: r.pick(zones), maxEvents: r.int(0, 5) },
+              options: {
+                events,
+                timeZone: r.pick(zones),
+                maxEvents: r.int(0, 5),
+                ...(r.next() < 0.3 && {
+                  workingHours: (r.next() < 0.5
+                    ? { start: hostile(r), end: hostile(r), days: [hostile(r), r.int(-2, 9)] }
+                    : hostile(r)) as never,
+                }),
+                ...(r.next() < 0.3 && { views: [hostile(r), 'week'] as never }),
+              },
               texts: r.pick([en, uz, ru]),
               mounted: true,
             },
-            { setDate: () => {}, setFocused: () => {}, setExpanded: () => {} },
+            { setDate: () => {}, setView: () => {}, setFocused: () => {}, setExpanded: () => {} },
             createCalendarRuntime(),
             plain,
           ),
         )
-        for (const event of api.weeks.flatMap((week) => week.days).flatMap((day) => day.events)) {
+        const days = api.weeks.flatMap((week) => week.days)
+        for (const event of days.flatMap((day) => [...day.events, ...day.timed])) {
           const style = (api.getEventProps({ event }) as { style: Record<string, unknown> }).style
           const color = String(style['--shapeon-calendar-event-color'] ?? '')
           expect(color).not.toMatch(/url\(|[;{}]/i)
+          if (event.area === 'times') {
+            expect(event.from).toBeGreaterThanOrEqual(0)
+            expect(event.to).toBeLessThanOrEqual(1440)
+            expect(event.to).toBeGreaterThanOrEqual(event.from)
+            expect(event.lane).toBeLessThan(event.lanes)
+          }
+        }
+        for (const day of days) {
+          const style = (api.getColumnProps({ day }) as { style?: Record<string, unknown> }).style
+          for (const value of Object.values(style ?? {})) expect(typeof value).toBe('number')
         }
       }
     } finally {

@@ -81,6 +81,22 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2027-01-01: review: Calendar week and day views, three gaps found before the PR
+
+- **Where:** the independent review of `feat/calendar-week`; each proven by a test that fails with the old code.
+- **Status:** Fixed.
+- **Cause:** (1) An event whose `value` or `label` has no `toString`, such as `Object.create(null)`, threw while its key or its name was written (`checkItems`, the warnings, the texts' templates): the whole calendar with it, in every view. (2) The keys between days were looked up in a plain object: a synthetic key as `constructor` found a function of its prototype, and the day became `NaN`. (3) A week drawn hidden (a closed tab or dialog) has no size: its times "opened" at 00:00, were marked as opened, and never went to the start of work.
+- **Proof:** "takes any value in an event or a day without throwing" (now with `value` and `label` in every view), "take only the keys they know" and "shades the hours around work, and opens the times at its start" (now with a hidden grid) failed before the fix; with either condition of the new scroll taken back, the last fails again.
+- **Fix:** an event with no value (a text or a number) or no name (a text) is left out, with one warning; only ArrowUp and ArrowDown move by a week; hidden times wait for a size, and once seen open at the start of work unless one scrolled them first. Declined, with reasons in the pull request: a name for "+2 more" that starts with "+2" (the name has "2 more" in the order shown; `+` is not a word, as axe reads it); Home and End in a day staying on the day (they are the first and last day of its week, as in a month and a week, and as the docs say); a `view` that `views` does not offer falling back to the first (the app that sets it knows; it is shown with no button pressed, now documented).
+
+### 2027-01-01: Calendar week view: the first e2e run of its specs
+
+- **Where:** `feat/calendar-week`, locally, react-chromium and vue-chromium: `tests/parity.spec.ts` ("menu open, with a menu in it") and the new week test of `tests/kit.spec.ts`. Logs in `.shapeon-failures/2027-01-01-calendar-week-e2e-first/`.
+- **Status:** Fixed.
+- **Cause:** (1) The parity state finds the menu by `getByRole('button', { name: 'View' })`, a name that matches in part: the new playground event "Interview", shown in the month on Thursday, matched it too (strict mode: two elements). (2) In a week, the grid was still a flex column with a `max-block-size`: its rows shrank to fit it. The times were 552px instead of 24 hours of 48px, and the head 53px instead of 60, so the row of whole days, sticky at 60px, left a gap of 7px and the events were not at their hours. Measured in the test: times 552, head 53, the row 7px under the head.
+- **Fix:** (1) The event is "Pairing": no name in the playground holds "View". (2) In a week and a day the grid is a block: each row keeps its own height. The test now also checks that an hour is 48px tall.
+- **Proof:** the kit test failed on the old CSS with the gap of 7px, and passes with the fix; the parity state passes with the new name.
+
 ### 2027-01-01: review: Calendar month view, five gaps found before the PR
 
 - **Where:** the independent review of `feat/calendar-month`; each proven by a test that fails with the old code.
