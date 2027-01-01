@@ -11,7 +11,7 @@ import { Checkbox } from '@shapeon/vue/checkbox'
 import { Combobox } from '@shapeon/vue/combobox'
 import { DataTable } from '@shapeon/vue/data-table'
 import { DatePicker } from '@shapeon/vue/date-picker'
-import { Dialog } from '@shapeon/vue/dialog'
+import { Dialog, DialogClose } from '@shapeon/vue/dialog'
 import { Field } from '@shapeon/vue/field'
 import { Input } from '@shapeon/vue/input'
 import { Kanban } from '@shapeon/vue/kanban'
@@ -27,22 +27,26 @@ import { Slider } from '@shapeon/vue/slider'
 import { Switch } from '@shapeon/vue/switch'
 import { Tabs } from '@shapeon/vue/tabs'
 import { Tag } from '@shapeon/vue/tag'
+import { Textarea } from '@shapeon/vue/textarea'
 import { ToggleGroup } from '@shapeon/vue/toggle-group'
 import { Tooltip } from '@shapeon/vue/tooltip'
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { orders } from '../snippets/data'
 import { checks } from './contrast'
 import {
   BUTTON_SHAPES,
+  CSS_LIMIT,
   DEFAULT,
   decode,
   encode,
   FONTS,
+  fromCss,
+  kitCss,
   NEUTRALS,
   PRESETS,
   RANGES,
-  SAFE_FONT,
   SHADOWS,
+  safeFont,
   same,
   TAG_SHAPES,
   type Theme,
@@ -89,7 +93,7 @@ const setCustomFont = (value: string) => {
   customFont.value = value
   // The model's own rule (read() holds it for the address too); an empty field is the kit's font.
   if (value.trim() === '') theme.font = DEFAULT.font
-  else if (SAFE_FONT.test(value)) theme.font = value
+  else if (safeFont(value)) theme.font = value
 }
 
 const setTone = (tone: Tone, value: string) => {
@@ -99,8 +103,12 @@ const setAccent = (value: string) => {
   if (/^#[\da-f]{6}$/i.test(value)) theme.accent = value.toLowerCase()
 }
 
-// The result: the CSS, the contrast, and the theme on the page.
-const output = computed(() => themeCss(theme))
+// The result: the CSS, the contrast, and the theme on the page. The page always wears the theme's
+// CSS; what is shown, copied and downloaded is that or the same tokens as a kit's tokens.css.
+const format = ref<'theme' | 'kit'>('theme')
+const pageCss = computed(() => themeCss(theme))
+const output = computed(() => (format.value === 'kit' ? kitCss(theme) : pageCss.value))
+const fileName = computed(() => (format.value === 'kit' ? 'tokens.css' : 'theme.css'))
 const failing = computed(() => checks(theme).filter((check) => check.ratio < check.least))
 const total = computed(() => checks(theme).length)
 
@@ -117,8 +125,58 @@ const useTheme = (next: Theme) => {
 const presetChoice = computed(() => PRESETS.find((one) => same(one.theme, theme))?.value ?? null)
 const choosePreset = (value: string | null) => {
   const chosen = PRESETS.find((one) => one.value === value)
-  if (chosen) useTheme(chosen.theme)
+  if (!chosen) return
+  useTheme(chosen.theme)
+  imported.value = null
 }
+
+// Import: the CSS of a theme, the builder's or one's own, read back into the controls. The text
+// is only read, never shown as CSS or put in the address: the theme made from it is.
+const importOpen = ref(false)
+const importText = ref('')
+const importError = ref('')
+const imported = ref<{ theme: Theme; found: number; left: [string, string][] } | null>(null)
+// The note tells of the imported theme, so it shows while the theme is still that one.
+const importNote = computed(() =>
+  imported.value && same(imported.value.theme, theme) ? imported.value : null,
+)
+const importField = ref<HTMLElement | null>(null)
+const openImport = () => {
+  // Emptied first, so the next import is announced even when it says the same.
+  importSaid.value = ''
+  importError.value = ''
+  importOpen.value = true
+}
+/** An error is said where the text is: focus goes back to it, and the field names the error. */
+const refuse = async (message: string) => {
+  importError.value = message
+  await nextTick()
+  importField.value?.querySelector('textarea')?.focus()
+}
+const importSaid = ref('')
+watch(importText, () => {
+  importError.value = ''
+})
+const importCss = () => {
+  const text = importText.value
+  if (text.trim() === '') return
+  if (text.length > CSS_LIMIT) {
+    refuse(`Longer than a theme: at most ${CSS_LIMIT.toLocaleString('en')} characters.`)
+    return
+  }
+  const result = fromCss(text)
+  if (result.found === 0) {
+    refuse('No Shapeon tokens in it: a theme sets variables that start with --shapeon-.')
+    return
+  }
+  useTheme(result.theme)
+  imported.value = { theme: structuredClone(result.theme), found: result.found, left: result.left }
+  importSaid.value = `Theme imported: ${result.found - result.left.length} of ${result.found} values kept.`
+  importText.value = ''
+  importOpen.value = false
+}
+/** A value of the pasted CSS as the note shows it: one line, and not too long. */
+const shown = (value: string) => (value.length > 60 ? `${value.slice(0, 59)}…` : value)
 onMounted(() => {
   useTheme(decode(new URLSearchParams(location.hash.slice(1)).get('theme') ?? ''))
   style = document.createElement('style')
@@ -128,11 +186,11 @@ onMounted(() => {
   schemeBefore = document.documentElement.style.colorScheme
 })
 watch(
-  [output, mode],
+  [pageCss, mode],
   () => {
     if (!style) return
     // textContent, never HTML: and the CSS is made only of values the model has checked.
-    style.textContent = output.value
+    style.textContent = pageCss.value
     // The site's dark mode sets `color-scheme` on <html> with a class, which beats the kit's
     // zero-specificity mode rule: set on the element itself, the preview's mode holds, for the
     // popups in <body> too.
@@ -185,14 +243,17 @@ const download = () => {
   const url = URL.createObjectURL(new Blob([output.value], { type: 'text/css' }))
   const link = document.createElement('a')
   link.href = url
-  link.download = 'theme.css'
+  link.download = fileName.value
   // In the page while it is clicked, and the address kept a moment: Safari reads it after.
   document.body.append(link)
   link.click()
   link.remove()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
-const reset = () => useTheme(DEFAULT)
+const reset = () => {
+  useTheme(DEFAULT)
+  imported.value = null
+}
 
 // What the preview shows.
 const cities = [
@@ -246,6 +307,23 @@ const capital = (value: string) => value[0]?.toUpperCase() + value.slice(1)
           :model-value="presetChoice"
           @update:model-value="choosePreset"
         />
+        <Button data-size="sm" class="start" @click="openImport">Import CSS</Button>
+        <Dialog
+          v-model:open="importOpen"
+          class="theme-import"
+          title="Import a theme"
+          description="Paste the CSS of a theme: one the builder wrote, the tokens.css of your kit, or your own. The controls take its --shapeon- tokens."
+        >
+          <div ref="importField">
+            <Field label="CSS" :error="importError">
+              <Textarea v-model="importText" rows="10" spellcheck="false" placeholder=":root { --shapeon-accent: #2563eb; }" />
+            </Field>
+          </div>
+          <div class="theme-import-actions">
+            <DialogClose>Cancel</DialogClose>
+            <Button data-variant="primary" :disabled="importText.trim() === ''" @click="importCss">Import</Button>
+          </div>
+        </Dialog>
       </section>
 
       <section>
@@ -428,12 +506,29 @@ const capital = (value: string) => value[0]?.toUpperCase() + value.slice(1)
           }}
         </span>
         <Button data-size="sm" data-variant="ghost" @click="reset">Start again</Button>
+        <span class="hidden" aria-live="polite">{{ importSaid }}</span>
       </div>
       <ul v-if="failing.length" class="faint">
         <li v-for="check in failing" :key="check.mode + check.label">
           {{ check.mode }}: {{ check.label }} — {{ check.ratio.toFixed(2) }}:1, needs {{ check.least }}:1
         </li>
       </ul>
+      <div v-if="importNote" class="imported">
+        <p>
+          Imported {{ importNote.found }} {{ importNote.found === 1 ? 'value' : 'values' }}.
+          <template v-if="importNote.left.length">
+            {{ importNote.left.length }} not kept: no control makes them, the builder holds them in
+            its range or drops their <code>!important</code>, or the token was set before.
+          </template>
+          <template v-else>Every one is kept.</template>
+        </p>
+        <ul v-if="importNote.left.length">
+          <li v-for="([name, value], i) in importNote.left" :key="i">
+            <code>--shapeon-{{ name }}: {{ shown(value) }}</code>
+          </li>
+        </ul>
+        <Button data-size="sm" data-variant="ghost" @click="imported = null">Hide</Button>
+      </div>
 
       <div class="preview" :style="{ colorScheme: mode }">
         <Card as="section" title="Sign up" description="Fields, choices and buttons.">
@@ -521,11 +616,29 @@ const capital = (value: string) => value[0]?.toUpperCase() + value.slice(1)
       <div class="out">
         <div class="bar">
           <strong>Your theme</strong>
+          <ToggleGroup
+            data-size="sm"
+            aria-label="Write it as"
+            :items="[
+              { value: 'theme', label: 'theme.css' },
+              { value: 'kit', label: 'tokens.css of a kit' },
+            ]"
+            :model-value="format"
+            @update:model-value="(next: string | null) => next && (format = next as 'theme' | 'kit')"
+          />
           <span class="said" aria-live="polite">{{ copied }}</span>
           <Button data-size="sm" :disabled="!output" @click="copyCss">Copy CSS</Button>
-          <Button data-size="sm" :disabled="!output" @click="download">Download theme.css</Button>
+          <Button data-size="sm" :disabled="!output" @click="download">Download {{ fileName }}</Button>
           <Button data-size="sm" @click="copyLink">Copy link</Button>
         </div>
+        <p v-if="format === 'theme'" class="note">
+          Put it after <code>@shapeon/kit/kit.css</code>. Your own CSS outside a layer still wins over it.
+        </p>
+        <p v-else class="note">
+          The <code>tokens.css</code> of your own kit: in the layer <code>shapeon</code>, every selector
+          in <code>:where()</code>. Import it after the Shapeon kit, as
+          <a href="/guide/own-kit">Build your own kit</a> shows.
+        </p>
         <pre v-if="output"><code>{{ output }}</code></pre>
         <p v-else class="empty">Nothing differs from the kit yet. Change something on the left.</p>
       </div>
@@ -570,6 +683,19 @@ const capital = (value: string) => value[0]?.toUpperCase() + value.slice(1)
 .theme-page div:has(> .builder) > :is(p, ul) a {
   color: var(--vp-c-brand-1);
   text-decoration: underline;
+}
+/* The import dialog is put in <body>, out of reach of the scoped styles. */
+.theme-import {
+  inline-size: min(40rem, calc(100vw - 32px));
+}
+.theme-import textarea {
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 12.5px;
+}
+.theme-import-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 .theme-page div:has(> .builder) > p code {
   padding: 1px 5px;
@@ -754,6 +880,50 @@ const capital = (value: string) => value[0]?.toUpperCase() + value.slice(1)
 .out {
   display: grid;
   gap: 10px;
+}
+.note {
+  margin: 0;
+  color: var(--vp-c-text-2);
+  font-size: 13px;
+}
+.note a {
+  color: var(--vp-c-brand-1);
+  text-decoration: underline;
+}
+.note code,
+.imported code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--vp-code-bg);
+  font-size: 0.9em;
+}
+.imported {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--vp-c-default-soft);
+  font-size: 13px;
+}
+.imported p,
+.imported ul {
+  margin: 0;
+}
+.imported ul {
+  padding-inline-start: 16px;
+  list-style: disc;
+}
+.start {
+  justify-self: start;
+}
+.hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .out .bar strong {
   flex: 1;

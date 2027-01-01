@@ -449,14 +449,226 @@ export function changed(theme: Theme): [string, [string, string][]][] {
   })
 }
 
+const block = (selector: string, tokens: [string, string][], indent = '') =>
+  `${indent}${selector} {\n${tokens.map(([name, value]) => `${indent}  --shapeon-${name}: ${value};`).join('\n')}\n${indent}}\n`
+
 /** The CSS of a theme: what to put after the kit's CSS. Empty when nothing differs. */
 export function themeCss(theme: Theme): string {
-  const blocks = changed(theme).map(
-    ([selector, tokens]) =>
-      `${selector} {\n${tokens.map(([name, value]) => `  --shapeon-${name}: ${value};`).join('\n')}\n}\n`,
-  )
+  const blocks = changed(theme).map(([selector, tokens]) => block(selector, tokens))
   if (blocks.length === 0) return ''
   return `/* A Shapeon theme: put it after @shapeon/kit/kit.css. */\n${blocks.join('')}`
+}
+
+/**
+ * The same tokens as the `tokens.css` of an own kit (docs/guide/own-kit.md): in the layer
+ * `shapeon`, every selector in `:where()`, so the kit's themes and the app's CSS still win.
+ */
+export function kitCss(theme: Theme): string {
+  const blocks = changed(theme).map(([selector, tokens]) =>
+    block(selector === SCOPES.root ? ':where(:root)' : selector, tokens, '  '),
+  )
+  if (blocks.length === 0) return ''
+  return `/* The tokens.css of your own kit: import it after the CSS of the Shapeon kit. */\n@layer shapeon {\n${blocks.join('')}}\n`
+}
+
+// Reading a theme's CSS -------------------------------------------------------------------------
+
+/** The most CSS `fromCss` reads: a theme is a few kilobytes, the kit's whole tokens.css under ten. */
+export const CSS_LIMIT = 50_000
+/** A longer value is no token the builder writes, and is not looked into. */
+const VALUE_LIMIT = 300
+
+/**
+ * The `--shapeon-` declarations of some CSS, in order, with comments left out: name without the
+ * prefix, and the value on one line, `!important` and all. Every character is looked at once and
+ * every pattern is bounded, so no text can make it slow.
+ */
+export function declarations(text: string): [string, string][] {
+  const plain: string[] = []
+  let from = 0
+  let quote = ''
+  for (let at = 0; at < text.length; at++) {
+    const char = text[at]
+    if (quote) {
+      // As in a browser: a string ends at its quote or at the end of the line.
+      if (char === '\\') at++
+      else if (char === quote || char === '\n') quote = ''
+    } else if (char === '"' || char === "'") {
+      quote = char
+    } else if (char === '/' && text[at + 1] === '*') {
+      plain.push(text.slice(from, at))
+      const close = text.indexOf('*/', at + 2)
+      // A comment that never ends hides the rest, as in a browser.
+      from = close === -1 ? text.length : close + 2
+      at = from - 1
+    }
+  }
+  plain.push(text.slice(from))
+  return Array.from(
+    plain.join(' ').matchAll(/--shapeon-([a-z\d-]{1,40})\s*:([^;{}]*)/g),
+    (match) => [match[1] ?? '', (match[2] ?? '').replace(/\s+/g, ' ').trim()],
+  )
+}
+
+/** A value tidied to compare and to read: lower case, #rgb as #rrggbb, spaces only where needed. */
+const tidy = (value: string) =>
+  value
+    .toLowerCase()
+    .replace(/#([\da-f])([\da-f])([\da-f])\b/g, '#$1$1$2$2$3$3')
+    .replace(/ ?([(,/]) ?/g, '$1')
+    .replace(/ \)/g, ')')
+
+const NUMBER = /(\d+(?:\.\d+)?|\.\d+)/.source
+const round = (n: number, places: number) => Math.round(n * 10 ** places) / 10 ** places
+
+/** A value as the builder would write it: lengths in rem, times in ms, a zero length bare. */
+const normal = (value: string) =>
+  tidy(value).replace(
+    new RegExp(`(^|[ (,/])${NUMBER}(px|rem|ms|s)(?![\\w%])`, 'g'),
+    (_, before: string, digits: string, unit: string) => {
+      const n = Number(digits)
+      if (unit === 'ms' || unit === 's')
+        return `${before}${round(unit === 's' ? n * 1000 : n, 4)}ms`
+      if (n === 0) return `${before}0`
+      return `${before}${round(unit === 'px' ? n / 16 : n, 4)}rem`
+    },
+  )
+
+const numberOf = (value: string | undefined) =>
+  value && new RegExp(`^${NUMBER}$`).test(value) ? Number(value) : undefined
+const pxOf = (value: string | undefined) => {
+  const found = value === '0' ? ['', '0', 'px'] : value?.match(new RegExp(`^${NUMBER}(px|rem)$`))
+  return found ? round(Number(found[1]) * (found[2] === 'rem' ? 16 : 1), 2) : undefined
+}
+const msOf = (value: string | undefined) => {
+  // A bare 0 is a length, not a time: a transition given it is dropped.
+  const found = value?.match(new RegExp(`^${NUMBER}(ms|s)$`))
+  return found ? round(Number(found[1]) * (found[2] === 's' ? 1000 : 1), 2) : undefined
+}
+
+/** Every token the builder writes, as it writes it for this theme, by name. */
+const written = (theme: Theme) =>
+  new Map<string, string>([
+    ...Object.entries(tokensOf(theme)).map(([name, value]): [string, string] => [name, css(value)]),
+    ...componentTokensOf(theme).map(([, name, value]): [string, string] => [name, value]),
+  ])
+
+/**
+ * The tokens the kit makes from others and the builder leaves to it, with the kit's values
+ * (model.test.ts keeps them in step with tokens.css): CSS that gives one of them the kit's own
+ * value changes nothing, so an import keeps it. A Map, so no name can reach Object's own keys.
+ */
+export const KIT_MADE = new Map<string, string>([
+  ['color-accent', 'var(--shapeon-accent)'],
+  ['color-accent-fg', 'var(--shapeon-accent-fg)'],
+  ['color-accent-text', 'var(--shapeon-accent-text)'],
+  ['color-accent-soft', 'color-mix(in oklab, var(--shapeon-accent) 13%, transparent)'],
+  ['color-focus', 'var(--shapeon-accent)'],
+  ['radius-control', 'var(--shapeon-radius-md)'],
+  ['input-bg', 'var(--shapeon-color-surface)'],
+  ['input-border', 'var(--shapeon-color-border-strong)'],
+])
+
+export interface Imported {
+  theme: Theme
+  /** How many `--shapeon-` declarations the CSS has. */
+  found: number
+  /**
+   * The declarations the theme does not keep: no control of the builder makes them, the builder
+   * holds them in its range or drops their `!important`, or another declaration came first.
+   */
+  left: [string, string][]
+}
+
+/**
+ * A theme from its CSS: one the builder wrote, a kit's tokens.css, or one written by hand. Each
+ * token is read back into the control that makes it, and the theme then passes `read`, as one
+ * from the address does, so the CSS it writes is made only of checked values. Where a token is
+ * set twice, as in a block for dark mode, the first is read.
+ */
+export function fromCss(text: string): Imported {
+  const found = declarations(text.slice(0, CSS_LIMIT))
+  const given = new Map<string, string>()
+  for (const [name, value] of found) {
+    // The value is read without its `!important`; the builder writes none, so it is named below.
+    if (!given.has(name) && value.length <= VALUE_LIMIT) {
+      given.set(name, value.replace(/ ?!important$/i, ''))
+    }
+  }
+  const tidied = (name: string) => {
+    const value = given.get(name)
+    return value === undefined ? undefined : tidy(value)
+  }
+  const kit = written(DEFAULT)
+  /** A colour of the builder: the kit's own is null, one hex is kept, anything else is not. */
+  const colorOf = (name: string) => {
+    const value = tidied(name)
+    if (value === undefined) return undefined
+    if (normal(value) === normal(kit.get(name) ?? '')) return null
+    return /^#[\da-f]{6}$/.test(value) ? value : undefined
+  }
+  const raw: Record<string, unknown> = {
+    accent: colorOf('accent'),
+    tones: Object.fromEntries(TONES.map((tone) => [tone, colorOf(`color-${tone}`)])),
+    font: given.get('font'),
+    text: pxOf(tidied('text-md')),
+    weightMedium: numberOf(tidied('weight-medium')),
+    weightStrong: numberOf(tidied('weight-strong')),
+    radiusSm: pxOf(tidied('radius-sm')),
+    radiusMd: pxOf(tidied('radius-md')),
+    radiusLg: pxOf(tidied('radius-lg')),
+    control: pxOf(tidied('control-md')),
+    padding: pxOf(tidied('control-padding')),
+    space: pxOf(tidied('space')),
+    duration: msOf(tidied('duration')),
+    sliderThumb: pxOf(tidied('slider-thumb')),
+    ratingSize: pxOf(tidied('rating-size')),
+    kanbanColumn: pxOf(tidied('kanban-column')),
+    kanbanHeight: pxOf(tidied('kanban-height')),
+    skeletonDuration: msOf(tidied('skeleton-duration')),
+  }
+  const strength = numberOf(tidied('skeleton-strength'))
+  if (strength !== undefined) raw.skeletonStrength = round(strength * 100, 2)
+  const hover = tidied('color-hover')?.match(
+    new RegExp(`^color-mix\\(in oklab,var\\(--shapeon-color-fg\\) ${NUMBER}%,transparent\\)$`),
+  )
+  if (hover) raw.hover = Number(hover[1])
+  const round999 = normal('999px')
+  const button = tidied('radius-button')
+  if (button !== undefined) {
+    raw.buttonShape = normal(button) === round999 ? 'pill' : 'control'
+  }
+  const tag = tidied('radius-tag')
+  if (tag !== undefined) raw.tagShape = normal(tag) === round999 ? 'pill' : 'small'
+
+  // The shadows are read from the middle one; the others follow from it.
+  const shadow = tidied('shadow-md')
+  const hard = shadow?.match(new RegExp(`^${NUMBER}px \\1px 0 var\\(--shapeon-color-fg\\)$`))
+  const soft = shadow?.match(
+    new RegExp(`^0 4px 12px rgb\\(0 0 0/${NUMBER}%\\),0 1px 3px rgb\\(0 0 0/${NUMBER}%\\)$`),
+  )
+  if (shadow === 'none') raw.shadow = 'none'
+  else if (hard) Object.assign(raw, { shadow: 'hard', depth: round(Number(hard[1]) / 3, 2) })
+  else if (soft) Object.assign(raw, { shadow: 'soft', depth: round(Number(soft[1]) / 8, 2) })
+
+  // The greys are one palette: the one whose every grey is there, or is the kit's and left out.
+  const greys = Object.keys(PALETTES.kit)
+  raw.neutral = NEUTRALS.find((neutral) => {
+    const made = written({ ...DEFAULT, neutral })
+    return greys.every((name) => {
+      const value = tidied(name)
+      const own = made.get(name) ?? ''
+      return value === undefined ? own === kit.get(name) : normal(value) === normal(own)
+    })
+  })
+
+  const theme = read(raw)
+  const made = written(theme)
+  const left = found.filter(([name, value]) => {
+    const own = made.get(name) ?? KIT_MADE.get(name)
+    return own === undefined || value.length > VALUE_LIMIT || normal(value) !== normal(own)
+  })
+  return { theme, found: found.length, left }
 }
 
 // The address -----------------------------------------------------------------------------------
@@ -466,6 +678,23 @@ export function themeCss(theme: Theme): string {
  * letter or digit: nothing that ends a value, no line break, and never empty.
  */
 export const SAFE_FONT = /^(?=.*[A-Za-z0-9])[\w ,"'.-]{1,160}$/
+
+/**
+ * A font stack the builder writes: SAFE_FONT, with every quote closed. An open one would run the
+ * string to the end of the line and take the next declaration with it.
+ */
+export function safeFont(font: string): boolean {
+  if (!SAFE_FONT.test(font)) return false
+  let quote = ''
+  for (const char of font) {
+    if (quote) {
+      if (char === quote) quote = ''
+    } else if (char === '"' || char === "'") {
+      quote = char
+    }
+  }
+  return quote === ''
+}
 
 const number = (value: unknown, [least, most]: readonly [number, number], fallback: number) =>
   typeof value === 'number' && Number.isFinite(value)
@@ -503,7 +732,7 @@ export function read(input: unknown): Theme {
       warning: color(tones.warning),
       info: color(tones.info),
     },
-    font: typeof given.font === 'string' && SAFE_FONT.test(given.font) ? given.font : DEFAULT.font,
+    font: typeof given.font === 'string' && safeFont(given.font) ? given.font : DEFAULT.font,
     shadow: oneOf(given.shadow, SHADOWS, DEFAULT.shadow),
     buttonShape: oneOf(given.buttonShape, BUTTON_SHAPES, DEFAULT.buttonShape),
     tagShape: oneOf(given.tagShape, TAG_SHAPES, DEFAULT.tagShape),
