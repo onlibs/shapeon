@@ -4,20 +4,26 @@ import {
   type CalendarActions,
   type CalendarApi,
   type CalendarDayView,
+  type CalendarEventChange,
   type CalendarEventData,
+  type CalendarEventView,
   type CalendarOptions,
   type CalendarState,
   calendarColor,
+  calendarMinuteAt,
+  calendarNearest,
   calendarPlaced,
   calendarTimeLayout,
   calendarWeekLayout,
   connectCalendar,
   createCalendarRuntime,
+  stopCalendar,
 } from './calendar'
 import { en, ru, uz } from './texts'
 import { dayNumber, localTimeZone } from './time'
 
 const day = (iso: string) => dayNumber(iso) as number
+const lastOf = <T>(list: readonly T[]): T | undefined => list[list.length - 1]
 const at = (iso: string) => Date.parse(iso)
 
 /** A calendar as an adapter keeps it: each action changes the state, and it is drawn again. */
@@ -32,10 +38,14 @@ function harness(options: CalendarOptions, texts = en) {
     options,
     texts,
     mounted: true,
+    drag: null,
+    pending: new Map(),
+    announcement: '',
   }
   const runtime = createCalendarRuntime()
   const dates: string[] = []
   const views: string[] = []
+  const said: string[] = []
   const actions: CalendarActions = {
     setDate: (date) => {
       state.date = date
@@ -52,9 +62,19 @@ function harness(options: CalendarOptions, texts = en) {
     setExpanded: (weeks) => {
       state.expanded = weeks
     },
+    setDrag: (drag) => {
+      state.drag = drag
+    },
+    setPending: (pending) => {
+      state.pending = pending
+    },
+    announce: (text) => {
+      state.announcement = text
+      said.push(text)
+    },
   }
   const api = () => connectCalendar(state, actions, runtime, plain) as CalendarApi
-  return { state, runtime, api, dates, views }
+  return { state, runtime, api, dates, views, said }
 }
 
 type Handlers = Record<string, (event: unknown) => void> & Record<string, unknown>
@@ -76,6 +96,7 @@ function press(attrs: unknown, key: string, extra: Partial<KeyboardEvent> = {}) 
     preventDefault() {
       this.prevented = true
     },
+    stopPropagation() {},
     ...extra,
   }
   props(attrs).onKeyDown?.(event)
@@ -1338,5 +1359,723 @@ describe('a week and a day', () => {
       hourCycle: 24,
     }).api()
     expect(timed(api, '2027-11-07')).toEqual([['back', 90, 90, 0, 1, '01:30 to 01:15']])
+  })
+})
+
+describe('moving events', () => {
+  const events: CalendarEventData[] = [
+    { value: 'plan', label: 'Planning', start: '2027-01-05T09:00', end: '2027-01-05T10:00' },
+    { value: 'call', label: 'Call', start: '2027-01-05T05:00:00Z', end: '2027-01-05T05:30:00Z' },
+    { value: 'trip', label: 'Trip', start: '2027-01-06', end: '2027-01-07' },
+    {
+      value: 'fixed',
+      label: 'Fixed',
+      start: '2027-01-05T14:00',
+      end: '2027-01-05T15:00',
+      editable: false,
+    },
+    { value: 'off', label: 'Off', start: '2027-01-05T16:00', disabled: true },
+    { value: 'night', label: 'Night', start: '2027-01-07T22:00', end: '2027-01-08T06:00' },
+  ]
+  const changes: CalendarEventChange[] = []
+  const created: unknown[] = []
+  const options = (extra: Partial<CalendarOptions> = {}): CalendarOptions => ({
+    events,
+    date: '2027-01-05',
+    timeZone: 'Asia/Tashkent',
+    startOfWeek: 1,
+    hourCycle: 24,
+    view: 'week',
+    onEventChange: (change) => {
+      changes.push(change)
+    },
+    onEventCreate: (range) => {
+      created.push(range)
+    },
+    ...extra,
+  })
+  beforeEach(() => {
+    changes.splice(0)
+    created.splice(0)
+  })
+  const parts = (api: CalendarApi) =>
+    api.weeks.flatMap((week) => week.days).flatMap((one) => [...one.events, ...one.timed])
+  const partOf = (api: CalendarApi, value: string): CalendarEventView => {
+    const found = parts(api).find((one) => one.event.value === value)
+    if (!found) throw new Error(`no ${value}`)
+    return found
+  }
+  const key = (
+    calendar: ReturnType<typeof harness>,
+    value: string,
+    name: string,
+    extra: Partial<KeyboardEvent> = {},
+  ) => {
+    const api = calendar.api()
+    return press(api.getEventProps({ event: partOf(api, value) }), name, extra)
+  }
+  const shift = { shiftKey: true }
+
+  it('moves an event in the times with Shift and the arrow keys, and puts it down with Enter', () => {
+    const calendar = harness(options())
+    expect(partOf(calendar.api(), 'plan').movable).toBe(true)
+    expect(key(calendar, 'plan', 'ArrowDown', shift).prevented).toBe(true)
+    expect(calendar.state.drag).toMatchObject({ type: 'move', key: 'plan', by: 'keyboard' })
+    let api = calendar.api()
+    let moved = partOf(api, 'plan')
+    expect([moved.from, moved.to, moved.dragging]).toEqual([555, 615, true])
+    expect(props(api.getEventProps({ event: moved }))['data-dragging']).toBe('')
+    // The focus stays on it where it is drawn now.
+    expect(calendar.runtime.focusId).toBe(moved.key)
+    expect(lastOf(calendar.said)).toBe('Planning, Tuesday, January 5, 2027, 09:15 to 10:15')
+    // Once it is picked up, the arrows go on without Shift.
+    key(calendar, 'plan', 'ArrowDown')
+    key(calendar, 'plan', 'ArrowRight')
+    api = calendar.api()
+    moved = partOf(api, 'plan')
+    expect([dayOf(api, '2027-01-06').timed[0]?.event.value, moved.from, moved.to]).toEqual([
+      'plan',
+      570,
+      630,
+    ])
+    expect(key(calendar, 'plan', 'Enter').prevented).toBe(true)
+    expect(changes).toEqual([
+      {
+        type: 'move',
+        event: events[0],
+        start: '2027-01-06T09:30',
+        end: '2027-01-06T10:30',
+        allDay: false,
+      },
+    ])
+    expect(calendar.state.drag).toBeNull()
+    expect(lastOf(calendar.said)).toBe(
+      'Planning moved to Wednesday, January 6, 2027, 09:30 to 10:30',
+    )
+    // The app did not take it: it is where the app says.
+    expect(partOf(calendar.api(), 'plan').from).toBe(540)
+  })
+
+  it('calls a move off with Escape, Tab or a press elsewhere, and says where the event stays', () => {
+    const calendar = harness(options())
+    key(calendar, 'plan', 'ArrowUp', shift)
+    const off = key(calendar, 'plan', 'Escape')
+    expect(off.prevented).toBe(true)
+    expect(calendar.state.drag).toBeNull()
+    expect(lastOf(calendar.said)).toBe('Planning stays at Tuesday, January 5, 2027, 09:00 to 10:00')
+    calendar.api()
+    expect(calendar.runtime.focusId).toBe(partOf(calendar.api(), 'plan').key)
+
+    key(calendar, 'plan', 'ArrowUp', shift)
+    // Tab goes on to where it goes.
+    expect(key(calendar, 'plan', 'Tab').prevented).toBe(false)
+    expect(calendar.state.drag).toBeNull()
+
+    key(calendar, 'plan', 'ArrowUp', shift)
+    document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+    expect(calendar.state.drag).toBeNull()
+    // Once it is over, a press elsewhere is nothing to it.
+    const count = calendar.said.length
+    document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+    expect(calendar.said.length).toBe(count)
+    expect(changes).toEqual([])
+  })
+
+  it('makes an event end earlier or later with Shift and Page Up or Page Down', () => {
+    const calendar = harness(options())
+    key(calendar, 'call', 'PageDown', shift)
+    expect(partOf(calendar.api(), 'call').to).toBe(645)
+    key(calendar, 'call', 'PageUp')
+    key(calendar, 'call', 'PageUp')
+    // Not shorter than a step.
+    expect(key(calendar, 'call', 'PageUp').prevented).toBe(true)
+    expect([partOf(calendar.api(), 'call').from, partOf(calendar.api(), 'call').to]).toEqual([
+      600, 615,
+    ])
+    key(calendar, 'call', 'Enter')
+    // Written with an offset, it comes back with the offset of its zone.
+    expect(changes).toEqual([
+      {
+        type: 'resize',
+        event: events[1],
+        start: '2027-01-05T10:00+05:00',
+        end: '2027-01-05T10:15+05:00',
+        allDay: false,
+      },
+    ])
+  })
+
+  it('moves an event on the days of a month by a day or a week, and the month follows', () => {
+    const calendar = harness(options({ view: 'month' }))
+    key(calendar, 'trip', 'ArrowDown', shift)
+    key(calendar, 'trip', 'PageDown')
+    key(calendar, 'trip', 'ArrowLeft')
+    key(calendar, 'trip', 'Enter')
+    expect(changes).toEqual([
+      { type: 'move', event: events[2], start: '2027-01-12', end: '2027-01-14', allDay: true },
+    ])
+    expect(lastOf(calendar.said)).toBe(
+      'Trip moved to Tuesday, January 12, 2027 to Thursday, January 14, 2027',
+    )
+    // An event with a time keeps it, and its length: its end is not moved alone on the days.
+    expect(partOf(calendar.api(), 'plan').resizable).toBe(false)
+    expect(key(calendar, 'plan', 'PageDown', shift).prevented).toBe(true)
+    expect(calendar.state.drag).toBeNull()
+    for (let step = 0; step < 4; step++) key(calendar, 'plan', 'ArrowDown', shift)
+    expect(calendar.dates).toEqual(['2027-02-02'])
+    key(calendar, 'plan', 'Enter')
+    expect(lastOf(changes)).toMatchObject({
+      start: '2027-02-02T09:00',
+      end: '2027-02-02T10:00',
+      allDay: false,
+    })
+    // The app did not take it: it is not drawn in this month, and the focus goes to the day.
+    const home = document.createElement('button')
+    home.id = 'c-day-2027-02-02'
+    document.body.append(home)
+    try {
+      calendar.api().settle()
+      expect(document.activeElement).toBe(home)
+    } finally {
+      home.remove()
+    }
+  })
+
+  it('moves an event of the row of whole days by days, and follows the week', () => {
+    const calendar = harness(options())
+    expect(key(calendar, 'trip', 'ArrowUp', shift).prevented).toBe(true)
+    expect(calendar.state.drag).toBeNull()
+    // Five days on, it is all in the next week: the week follows it.
+    for (let step = 0; step < 6; step++) key(calendar, 'trip', 'ArrowRight', shift)
+    expect(calendar.dates).toEqual(['2027-01-11'])
+    // Called off, the view comes back to where it stays.
+    key(calendar, 'trip', 'Escape')
+    expect(calendar.dates).toEqual(['2027-01-11', '2027-01-06'])
+    // In a page that runs right to left, the arrows follow the eye.
+    const rtl = document.createElement('div')
+    rtl.style.direction = 'rtl'
+    document.body.append(rtl)
+    key(calendar, 'plan', 'ArrowRight', { shiftKey: true, currentTarget: rtl } as never)
+    key(calendar, 'plan', 'Enter')
+    rtl.remove()
+    expect(lastOf(changes)).toMatchObject({ start: '2027-01-04T09:00' })
+  })
+
+  it('moves only what it may: an event the app keeps, or a disabled one, stays', () => {
+    const calendar = harness(options())
+    for (const value of ['fixed', 'off']) {
+      expect(partOf(calendar.api(), value).movable).toBe(false)
+      key(calendar, value, 'ArrowDown', shift)
+      expect(calendar.state.drag).toBeNull()
+    }
+    const api = calendar.api()
+    expect(props(api.getEventProps({ event: partOf(api, 'fixed') })).onPointerDown).toBeUndefined()
+    // Its end is in the part of the next day: that part has the edge.
+    const night = parts(api).filter((one) => one.event.value === 'night')
+    expect(night.map((one) => [one.endsAfter, one.movable, one.resizable])).toEqual([
+      [true, true, false],
+      [false, true, true],
+    ])
+    const still = harness({ ...options(), onEventChange: undefined })
+    expect(partOf(still.api(), 'plan').movable).toBe(false)
+    key(still, 'plan', 'ArrowDown', shift)
+    expect(still.state.drag).toBeNull()
+    expect(still.api().instructions).not.toContain('Shift')
+    expect(calendar.api().instructions).toContain('by 15 minutes or a day')
+  })
+
+  it('keeps an event at its new place while the app saves it, and puts it back if it fails', async () => {
+    let answer: { yes: () => void; no: () => void } | undefined
+    const calendar = harness(
+      options({
+        onEventChange: () =>
+          new Promise<void>((yes, no) => {
+            answer = { yes, no: () => no(new Error('no')) }
+          }),
+      }),
+    )
+    key(calendar, 'plan', 'ArrowDown', shift)
+    key(calendar, 'plan', 'Enter')
+    let api = calendar.api()
+    let waiting = partOf(api, 'plan')
+    expect([waiting.from, waiting.pending, waiting.movable]).toEqual([555, true, false])
+    expect(props(api.getEventProps({ event: waiting }))['aria-busy']).toBe(true)
+    key(calendar, 'plan', 'ArrowDown', shift)
+    expect(calendar.state.drag).toBeNull()
+    answer?.no()
+    await Promise.resolve()
+    await Promise.resolve()
+    api = calendar.api()
+    waiting = partOf(api, 'plan')
+    expect([waiting.from, waiting.pending, waiting.movable]).toEqual([540, false, true])
+    expect(lastOf(calendar.said)).toBe(
+      'Planning could not be moved, and is back at Tuesday, January 5, 2027, 09:00 to 10:00',
+    )
+    key(calendar, 'plan', 'ArrowDown', shift)
+    key(calendar, 'plan', 'Enter')
+    answer?.yes()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(calendar.state.pending.size).toBe(0)
+    expect(lastOf(calendar.said)).toContain('moved to')
+  })
+
+  it('says that a move failed when the handler throws, and lets the error go on', () => {
+    const calendar = harness(
+      options({
+        onEventChange: () => {
+          throw new Error('broken')
+        },
+      }),
+    )
+    key(calendar, 'plan', 'ArrowDown', shift)
+    expect(() => key(calendar, 'plan', 'Enter')).toThrow('broken')
+    expect(lastOf(calendar.said)).toContain('could not be moved')
+    expect(calendar.state.pending.size).toBe(0)
+  })
+
+  it('tells nothing when an event is put down where it was', () => {
+    const calendar = harness(options())
+    key(calendar, 'plan', 'ArrowDown', shift)
+    key(calendar, 'plan', 'ArrowUp')
+    key(calendar, 'plan', 'Enter')
+    expect(changes).toEqual([])
+    expect(lastOf(calendar.said)).toBe('Planning stays at Tuesday, January 5, 2027, 09:00 to 10:00')
+  })
+
+  it('writes the new times in the forms the app gave, in the zone of the event', () => {
+    const date = new Date('2027-01-05T07:00:00Z')
+    const moscow: CalendarEventData = {
+      value: 'moscow',
+      label: 'Moscow',
+      start: '2027-01-05T08:00',
+      end: '2027-01-05T09:00',
+      timeZone: 'Europe/Moscow',
+    }
+    const calendar = harness(
+      options({ events: [moscow, { value: 'date', label: 'Date', start: date, end: date }] }),
+    )
+    key(calendar, 'moscow', 'ArrowDown', shift)
+    key(calendar, 'moscow', 'Enter')
+    key(calendar, 'date', 'ArrowDown', shift)
+    key(calendar, 'date', 'Enter')
+    expect(changes.map(({ start, end }) => [start, end])).toEqual([
+      ['2027-01-05T08:15', '2027-01-05T09:15'],
+      ['2027-01-05T12:15+05:00', '2027-01-05T12:15+05:00'],
+    ])
+  })
+
+  it('goes on through the night the clocks go back, and writes the hour passed twice exactly', () => {
+    const night = harness(
+      options({
+        timeZone: 'America/New_York',
+        date: '2027-11-07',
+        view: 'day',
+        events: [
+          { value: 'a', label: 'A', start: '2027-11-07T00:30', end: '2027-11-07T01:15' },
+          { value: 'b', label: 'B', start: '2027-11-07T01:00', end: '2027-11-07T06:30:00Z' },
+        ],
+      }),
+    )
+    for (let step = 0; step < 4; step++) key(night, 'a', 'ArrowDown', shift)
+    key(night, 'a', 'Enter')
+    // Its end is 01:15 after the clocks go back: without its offset it would be read as the first.
+    expect(lastOf(changes)).toMatchObject({
+      start: '2027-11-07T01:30',
+      end: '2027-11-07T01:15-05:00',
+    })
+    // A later end on the clock is the earlier of two: the step goes on, it does not go back.
+    key(night, 'b', 'PageDown', shift)
+    key(night, 'b', 'Enter')
+    expect(lastOf(changes)).toMatchObject({
+      type: 'resize',
+      start: '2027-11-07T01:00',
+      end: '2027-11-07T01:45-05:00',
+    })
+    // A step back stays in the second pass too: fifteen minutes, not an hour and fifteen.
+    key(night, 'b', 'PageUp', shift)
+    key(night, 'b', 'Enter')
+    expect(lastOf(changes)).toMatchObject({
+      type: 'resize',
+      start: '2027-11-07T01:00',
+      end: '2027-11-07T01:15-05:00',
+    })
+  })
+
+  it('puts an event down with Space, and does not open it as the key goes up', () => {
+    const clicks: unknown[] = []
+    const calendar = harness(options({ onEventClick: (event) => clicks.push(event.value) }))
+    const click = () => {
+      const api = calendar.api()
+      props(api.getEventProps({ event: partOf(api, 'plan') })).onClick?.({})
+    }
+    key(calendar, 'plan', 'ArrowDown', shift)
+    expect(key(calendar, 'plan', ' ').prevented).toBe(true)
+    expect(changes).toHaveLength(1)
+    const api = calendar.api()
+    const up = { key: ' ', prevented: false, preventDefault: () => (up.prevented = true) }
+    // The key goes up where the focus is then, in the grid: on the event, or on a day.
+    props(api.getGridProps()).onKeyUp?.(up)
+    expect(up.prevented).toBe(true)
+    click()
+    expect(clicks).toEqual(['plan'])
+    // The click the Space makes, when the key up did not stop it, is passed over once.
+    key(calendar, 'plan', 'ArrowDown', shift)
+    key(calendar, 'plan', ' ')
+    click()
+    expect(clicks).toEqual(['plan'])
+    click()
+    expect(clicks).toEqual(['plan', 'plan'])
+    // A held key does not put it down and open it again and again.
+    key(calendar, 'plan', 'ArrowDown', shift)
+    expect(key(calendar, 'plan', 'Enter', { repeat: true }).prevented).toBe(true)
+    expect(calendar.state.drag).not.toBeNull()
+    key(calendar, 'plan', 'Escape')
+  })
+
+  it('moves by the minutes of `snap`, and warns of one it cannot take', () => {
+    const calendar = harness(options({ snap: 30 }))
+    key(calendar, 'plan', 'ArrowDown', shift)
+    expect(partOf(calendar.api(), 'plan').from).toBe(570)
+    expect(calendar.api().instructions).toContain('by 30 minutes or a day')
+    key(calendar, 'plan', 'Escape')
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const odd = harness(options({ snap: 0.5 }))
+    key(odd, 'plan', 'ArrowDown', shift)
+    expect(partOf(odd.api(), 'plan').from).toBe(555)
+    expect(error.mock.calls.some(([text]) => String(text).includes('`snap`'))).toBe(true)
+  })
+
+  it('never hides what a drag moves in "+2 more"', () => {
+    const many = ['a', 'b', 'c', 'd'].map(
+      (value): CalendarEventData => ({ value, label: value, start: '2027-01-05' }),
+    )
+    // One place a day: a full day shows only its "+4 more", but not in place of the drag.
+    const calendar = harness(options({ events: many, view: 'month', maxEvents: 1 }))
+    expect(parts(calendar.api()).map((one) => one.event.value)).toEqual([])
+    const first = day('2027-01-05')
+    calendar.state.drag = {
+      type: 'move',
+      key: 'd',
+      by: 'pointer',
+      allDay: true,
+      start: 0,
+      end: 0,
+      first,
+      last: first,
+    }
+    const shown = parts(calendar.api())
+    expect(shown.map((one) => [one.event.value, one.slot, one.dragging])).toEqual([['d', 0, true]])
+  })
+
+  it('says what it does in a status part, only for screen readers', () => {
+    const api = harness(options()).api()
+    const status = props(api.getStatusProps())
+    expect([status.role, status['aria-live'], status['aria-atomic']]).toEqual([
+      'status',
+      'assertive',
+      'true',
+    ])
+    expect(status.style).toBeTruthy()
+    expect(api.announcement).toBe('')
+  })
+
+  it('finds the box nearest a point, and the minute at a height', () => {
+    const boxes = [
+      { left: 0, right: 100, top: 0, bottom: 100 },
+      { left: 100, right: 200, top: 0, bottom: 100 },
+    ]
+    expect(calendarNearest(boxes, { x: 150, y: 50 })).toBe(1)
+    expect(calendarNearest(boxes, { x: -40, y: 500 })).toBe(0)
+    expect(calendarNearest(boxes, { x: 900, y: -20 })).toBe(1)
+    expect(calendarNearest([], { x: 0, y: 0 })).toBe(-1)
+    expect(calendarMinuteAt({ top: 100, height: 720 }, 460)).toBe(720)
+    expect(calendarMinuteAt({ top: 100, height: 720 }, -50)).toBe(0)
+    expect(calendarMinuteAt({ top: 100, height: 720 }, 9000)).toBe(1440)
+    expect(calendarMinuteAt({ top: 0, height: 0 }, 50)).toBe(0)
+  })
+
+  describe('with the pointer', () => {
+    const pointer = (type: string, x: number, y: number) => {
+      const event = new MouseEvent(type, {
+        clientX: x,
+        clientY: y,
+        bubbles: true,
+        cancelable: true,
+      })
+      Object.assign(event, { pointerId: 1, pointerType: 'mouse' })
+      return event
+    }
+    /** The grid of a week on the page: a column of a day is 100 wide, a minute is a pixel. */
+    function page(api: CalendarApi, area: 'times' | 'days') {
+      const grid = document.createElement('div')
+      grid.setAttribute('data-shapeon', 'calendar-grid')
+      const cells = (api.weeks[0]?.days ?? []).map((one, at) => {
+        const cell = document.createElement('div')
+        cell.setAttribute('data-shapeon', area === 'times' ? 'calendar-column' : 'calendar-day')
+        cell.dataset.date = one.date
+        const box = { left: at * 100, right: at * 100 + 100, top: 0, bottom: 1440 }
+        cell.getBoundingClientRect = () =>
+          ({ ...box, width: 100, height: 1440, x: box.left, y: 0 }) as DOMRect
+        grid.append(cell)
+        return cell
+      })
+      document.body.append(grid)
+      return { grid, cells }
+    }
+    const down = (attrs: unknown, target: Element, currentTarget: Element, x: number, y: number) =>
+      props(attrs).onPointerDown?.({
+        button: 0,
+        isPrimary: true,
+        pointerId: 1,
+        pointerType: 'mouse',
+        clientX: x,
+        clientY: y,
+        target,
+        currentTarget,
+        preventDefault() {},
+      })
+    afterEach(() => {
+      // A test that failed midway leaves no drag to the next.
+      dispatchEvent(pointer('pointercancel', 0, 0))
+      document.body.innerHTML = ''
+    })
+
+    it('moves an event to the day and the time it is dragged to, by steps', async () => {
+      const clicks: unknown[] = []
+      const calendar = harness(options({ onEventClick: (event) => clicks.push(event.value) }))
+      const api = calendar.api()
+      const { cells } = page(api, 'times')
+      const button = document.createElement('button')
+      cells[1]?.append(button)
+      down(api.getEventProps({ event: partOf(api, 'plan') }), button, button, 150, 570)
+      // Under a few pixels, it is still a click.
+      dispatchEvent(pointer('pointermove', 152, 571))
+      expect(calendar.state.drag).toBeNull()
+      dispatchEvent(pointer('pointermove', 154, 571))
+      expect(calendar.state.drag).toMatchObject({ type: 'move', by: 'pointer' })
+      expect(partOf(calendar.api(), 'plan').from).toBe(540)
+      // 40 minutes down is nearer three steps than two.
+      dispatchEvent(pointer('pointermove', 260, 610))
+      const moved = partOf(calendar.api(), 'plan')
+      expect([moved.from, moved.dragging]).toEqual([585, true])
+      expect(dayOf(calendar.api(), '2027-01-06').timed.map((one) => one.event.value)).toEqual([
+        'plan',
+      ])
+      dispatchEvent(pointer('pointerup', 260, 610))
+      expect(changes).toEqual([
+        {
+          type: 'move',
+          event: events[0],
+          start: '2027-01-06T09:45',
+          end: '2027-01-06T10:45',
+          allDay: false,
+        },
+      ])
+      // The click that ends the drag does not open it; the next one does.
+      const after = calendar.api()
+      props(after.getEventProps({ event: partOf(after, 'plan') })).onClick?.({})
+      expect(clicks).toEqual([])
+      await new Promise((done) => setTimeout(done))
+      props(after.getEventProps({ event: partOf(after, 'plan') })).onClick?.({})
+      expect(clicks).toEqual(['plan'])
+    })
+
+    it('leaves a drag to the pointer: other buttons, keys, and a drag whose end was lost', async () => {
+      const clicks: unknown[] = []
+      const calendar = harness(options({ onEventClick: (event) => clicks.push(event.value) }))
+      const api = calendar.api()
+      const { cells } = page(api, 'times')
+      const button = document.createElement('button')
+      cells[1]?.append(button)
+      const plan = () => calendar.api().getEventProps({ event: partOf(calendar.api(), 'plan') })
+      down(plan(), button, button, 150, 570)
+      dispatchEvent(pointer('pointermove', 150, 600))
+      expect(calendar.state.drag).toMatchObject({ by: 'pointer' })
+      // Another button, or keys, while the pointer holds it: the drag goes on as it was.
+      props(plan()).onPointerDown?.({
+        button: 2,
+        isPrimary: true,
+        clientX: 150,
+        clientY: 600,
+        target: button,
+        currentTarget: button,
+      })
+      expect(key(calendar, 'plan', 'ArrowDown', shift).prevented).toBe(false)
+      expect(calendar.state.drag).toMatchObject({
+        by: 'pointer',
+        start: Date.parse('2027-01-05T09:30:00+05:00'),
+      })
+      dispatchEvent(pointer('pointerup', 150, 600))
+      expect(changes).toHaveLength(1)
+      props(plan()).onClick?.({})
+      expect(clicks).toEqual([])
+      await new Promise((done) => setTimeout(done))
+
+      // The end of a drag never came: the next press calls it off, and its loop stops.
+      const stopped = vi.spyOn(globalThis, 'cancelAnimationFrame')
+      try {
+        down(plan(), button, button, 150, 570)
+        dispatchEvent(pointer('pointermove', 150, 640))
+        expect(calendar.state.drag).not.toBeNull()
+        down(plan(), button, button, 150, 570)
+        expect(stopped).toHaveBeenCalled()
+        expect(calendar.state.drag).toBeNull()
+        expect(lastOf(calendar.said)).toContain('stays at')
+        dispatchEvent(pointer('pointerup', 150, 570))
+        expect(changes).toHaveLength(1)
+      } finally {
+        stopped.mockRestore()
+      }
+    })
+
+    it('lets the next click through when the app throws at the drop', async () => {
+      const clicks: unknown[] = []
+      const calendar = harness(
+        options({
+          onEventClick: (event) => clicks.push(event.value),
+          onEventChange: () => {
+            throw new Error('no')
+          },
+        }),
+      )
+      const api = calendar.api()
+      const { cells } = page(api, 'times')
+      const button = document.createElement('button')
+      cells[1]?.append(button)
+      down(api.getEventProps({ event: partOf(api, 'plan') }), button, button, 150, 570)
+      dispatchEvent(pointer('pointermove', 150, 640))
+      const thrown: unknown[] = []
+      const caught = (event: ErrorEvent) => {
+        thrown.push(event.error)
+        event.preventDefault()
+      }
+      addEventListener('error', caught)
+      try {
+        dispatchEvent(pointer('pointerup', 150, 640))
+      } finally {
+        removeEventListener('error', caught)
+      }
+      expect(thrown).toHaveLength(1)
+      // The pointer went up off the event: no click came, and the next one opens it.
+      await new Promise((done) => setTimeout(done))
+      const after = calendar.api()
+      props(after.getEventProps({ event: partOf(after, 'plan') })).onClick?.({})
+      expect(clicks).toEqual(['plan'])
+    })
+
+    it('makes an event end later by its edge, and calls a drag off with Escape', () => {
+      const calendar = harness(options())
+      const api = calendar.api()
+      const { cells } = page(api, 'times')
+      const button = document.createElement('button')
+      const edge = document.createElement('span')
+      edge.setAttribute('data-shapeon', 'calendar-event-resize')
+      button.append(edge)
+      cells[1]?.append(button)
+      const plan = partOf(api, 'plan')
+      expect(plan.resizable).toBe(true)
+      expect(props(api.getEventResizeProps({ event: plan }))['aria-hidden']).toBe(true)
+      down(api.getEventProps({ event: plan }), edge, button, 150, 600)
+      dispatchEvent(pointer('pointermove', 150, 662))
+      expect([partOf(calendar.api(), 'plan').from, partOf(calendar.api(), 'plan').to]).toEqual([
+        540, 660,
+      ])
+      dispatchEvent(pointer('pointerup', 150, 662))
+      expect(lastOf(changes)).toMatchObject({
+        type: 'resize',
+        start: '2027-01-05T09:00',
+        end: '2027-01-05T11:00',
+      })
+
+      const again = calendar.api()
+      down(again.getEventProps({ event: partOf(again, 'plan') }), button, button, 150, 570)
+      dispatchEvent(pointer('pointermove', 150, 700))
+      dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+      expect(calendar.state.drag).toBeNull()
+      expect(changes).toHaveLength(1)
+      expect(lastOf(calendar.said)).toContain('stays at')
+    })
+
+    it('makes the times of a new event by a drag over empty times, either way', () => {
+      const calendar = harness(options())
+      const api = calendar.api()
+      const { cells } = page(api, 'times')
+      const column = cells[1] as HTMLElement
+      const day = dayOf(api, '2027-01-05')
+      // Pressed at 10:12: the new event starts at the step it is in, 10:00.
+      down(api.getColumnProps({ day }), column, column, 150, 612)
+      dispatchEvent(pointer('pointermove', 150, 700))
+      const draft = partOf(calendar.api(), '')
+      expect([draft.draft, draft.from, draft.to, draft.label]).toEqual([
+        true,
+        600,
+        705,
+        'New event, 10:00 to 11:45',
+      ])
+      const drawn = props(calendar.api().getEventProps({ event: draft }))
+      expect([drawn['aria-hidden'], drawn.disabled, drawn.onClick]).toEqual([true, true, undefined])
+      dispatchEvent(pointer('pointerup', 150, 700))
+      down(api.getColumnProps({ day }), column, column, 150, 605)
+      dispatchEvent(pointer('pointermove', 150, 500))
+      dispatchEvent(pointer('pointerup', 150, 500))
+      expect(created).toEqual([
+        {
+          start: '2027-01-05T10:00',
+          end: '2027-01-05T11:45',
+          allDay: false,
+          timeZone: 'Asia/Tashkent',
+        },
+        {
+          start: '2027-01-05T08:15',
+          end: '2027-01-05T10:15',
+          allDay: false,
+          timeZone: 'Asia/Tashkent',
+        },
+      ])
+      // A press on an event in it is the event's.
+      const button = document.createElement('button')
+      column.append(button)
+      down(api.getColumnProps({ day }), button, column, 150, 605)
+      dispatchEvent(pointer('pointermove', 150, 700))
+      expect(calendar.state.drag).toBeNull()
+      dispatchEvent(pointer('pointerup', 150, 700))
+    })
+
+    it('makes the days of a new event by a drag across empty days', () => {
+      const calendar = harness(options())
+      const api = calendar.api()
+      const { cells } = page(api, 'days')
+      const cell = cells[3] as HTMLElement
+      down(api.getDayProps({ day: dayOf(api, '2027-01-07') }), cell, cell, 350, 20)
+      dispatchEvent(pointer('pointermove', 150, 20))
+      dispatchEvent(pointer('pointerup', 150, 20))
+      expect(created).toEqual([
+        { start: '2027-01-05', end: '2027-01-07', allDay: true, timeZone: 'Asia/Tashkent' },
+      ])
+      // No drag makes anything without a handler.
+      const none = harness({ ...options(), onEventCreate: undefined }).api()
+      expect(props(none.getDayProps({ day: dayOf(none, '2027-01-07') })).onPointerDown).toBe(
+        undefined,
+      )
+    })
+
+    it('stops following when the calendar leaves the page', () => {
+      const calendar = harness(options())
+      const api = calendar.api()
+      const { cells } = page(api, 'times')
+      const button = document.createElement('button')
+      cells[1]?.append(button)
+      down(api.getEventProps({ event: partOf(api, 'plan') }), button, button, 150, 570)
+      dispatchEvent(pointer('pointermove', 150, 640))
+      stopCalendar(calendar.runtime)
+      dispatchEvent(pointer('pointerup', 150, 640))
+      expect(changes).toEqual([])
+      key(calendar, 'trip', 'ArrowRight', shift)
+      stopCalendar(calendar.runtime)
+      const count = calendar.said.length
+      document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }))
+      expect(calendar.said.length).toBe(count)
+    })
   })
 })

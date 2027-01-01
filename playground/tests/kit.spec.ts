@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
+import type { Locator } from '@playwright/test'
 import { expect, test } from './fixtures'
 
 const modes = { light: 'Yorugʻ', dark: 'Toʻq' }
@@ -454,4 +455,133 @@ test('the kit page: a week puts events at their times, side by side, under a hea
   await grid.evaluate((element) => element.scrollBy(0, element.clientHeight))
   expect((await box(calendar.locator('[data-shapeon~="calendar-head"]'))).y).toBeCloseTo(head.y, 0)
   expect((await box(event('Reja'))).y).toBeLessThan(head.y)
+})
+
+test('the kit page: a drag moves an event, its foot makes it longer, and empty times make a new one', async ({
+  page,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('vue'), 'the kit page is a Vue page')
+  await page.clock.setSystemTime(new Date('2027-01-05T12:00:00+05:00'))
+  await page.goto('/kit.html')
+  const calendar = page.locator('[data-shapeon~="calendar-root"][data-view="week"]')
+  const column = (date: string) =>
+    calendar.locator(`[data-shapeon~="calendar-column"][data-date="${date}"]`)
+  const event = (where: ReturnType<typeof column>, name: string) =>
+    where.getByRole('button', { name: new RegExp(`^${name},`) })
+  const box = async (element: ReturnType<typeof column>) => {
+    const found = await element.boundingBox()
+    if (!found) throw new Error('not on the screen')
+    return found
+  }
+  await calendar.scrollIntoViewIfNeeded()
+  const tuesday = await box(column('2027-01-05'))
+  const wednesday = await box(column('2027-01-06'))
+  const hour = tuesday.height / 24
+  // Reja, from nine to ten on Tuesday, taken by its middle to Wednesday, an hour later.
+  const plan = await box(event(column('2027-01-05'), 'Reja'))
+  const from = { x: plan.x + plan.width / 2, y: plan.y + plan.height / 2 }
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(wednesday.x + wednesday.width / 2, from.y + hour, { steps: 10 })
+  // While it is held, it is drawn where it would go.
+  await expect(event(column('2027-01-06'), 'Reja')).toHaveAttribute('data-dragging', '')
+  await expect(event(column('2027-01-05'), 'Reja')).toHaveCount(0)
+  await page.mouse.up()
+  const moved = event(column('2027-01-06'), 'Reja')
+  await expect(moved).toHaveAccessibleName(/^Reja, 10:00 . 11:00$/)
+  await expect(moved).not.toHaveAttribute('data-dragging', '')
+  const at = await box(moved)
+  expect(Math.abs(at.y - wednesday.y - 10 * hour)).toBeLessThanOrEqual(1.5)
+  expect(Math.abs(at.height - hour)).toBeLessThanOrEqual(1.5)
+
+  // Tushlik, at noon: its foot, drawn at the end of its half hour, pulled an hour down.
+  const lunch = event(column('2027-01-05'), 'Tushlik')
+  const foot = await box(lunch.locator('[data-shapeon~="calendar-event-resize"]'))
+  await page.mouse.move(foot.x + foot.width / 2, foot.y + foot.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(foot.x + foot.width / 2, foot.y + foot.height / 2 + hour, { steps: 10 })
+  await page.mouse.up()
+  await expect(lunch).toHaveAccessibleName(/^Tushlik, 12:00 . 13:00$/)
+  expect(Math.abs((await box(lunch)).height - hour)).toBeLessThanOrEqual(1.5)
+
+  // On empty Saturday, from two to half past three: the outline while it is drawn, then the event.
+  const saturday = await box(column('2027-01-09'))
+  await page.mouse.move(saturday.x + saturday.width / 2, saturday.y + 14 * hour + 4)
+  await page.mouse.down()
+  await page.mouse.move(saturday.x + saturday.width / 2, saturday.y + 15.5 * hour - 4, {
+    steps: 10,
+  })
+  await expect(column('2027-01-09').locator('[data-draft]')).toHaveCount(1)
+  await page.mouse.up()
+  await expect(column('2027-01-09').locator('[data-draft]')).toHaveCount(0)
+  await expect(event(column('2027-01-09'), 'Yangi')).toHaveAccessibleName(/^Yangi, 14:00 . 15:30$/)
+})
+
+/** Finger events sent at once: each call to the page takes longer than a hold on a busy machine. */
+async function finger(target: Locator, steps: [string, { x: number; y: number }][]) {
+  await target.evaluate((element, steps) => {
+    for (const [type, at] of steps)
+      element.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+          pointerId: 7,
+          pointerType: 'touch',
+          isPrimary: true,
+          button: type === 'pointermove' ? -1 : 0,
+          buttons: type === 'pointerup' ? 0 : 1,
+          clientX: at.x,
+          clientY: at.y,
+        }),
+      )
+  }, steps)
+}
+
+test('the kit page: a finger moves an event once it holds still, and its foot at once', async ({
+  page,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('vue'), 'the kit page is a Vue page')
+  await page.clock.setSystemTime(new Date('2027-01-05T12:00:00+05:00'))
+  await page.goto('/kit.html')
+  const calendar = page.locator('[data-shapeon~="calendar-root"][data-view="week"]')
+  const column = (date: string) =>
+    calendar.locator(`[data-shapeon~="calendar-column"][data-date="${date}"]`)
+  await calendar.scrollIntoViewIfNeeded()
+  const tuesday = await column('2027-01-05').boundingBox()
+  if (!tuesday) throw new Error('not on the screen')
+  const hour = tuesday.height / 24
+  const code = column('2027-01-05').getByRole('button', { name: /^Kod koʻrigi,/ })
+  const at = await code.boundingBox()
+  if (!at) throw new Error('not on the screen')
+  const x = at.x + at.width / 2
+  const y = at.y + 10
+  // Moved before the hold is over, the finger scrolls: nothing is dragged.
+  await finger(code, [
+    ['pointerdown', { x, y }],
+    ['pointermove', { x, y: y + 30 }],
+  ])
+  await page.waitForTimeout(350)
+  await finger(code, [['pointerup', { x, y: y + 30 }]])
+  await expect(code).not.toHaveAttribute('data-dragging', '')
+  // Held still for a moment, it is picked up, and goes an hour later.
+  await finger(code, [['pointerdown', { x, y }]])
+  await expect(code).toHaveAttribute('data-dragging', '')
+  await finger(code, [
+    ['pointermove', { x, y: y + hour }],
+    ['pointerup', { x, y: y + hour }],
+  ])
+  await expect(code).toHaveAccessibleName(/^Kod koʻrigi, 10:30 . 11:30$/)
+  // The foot takes a finger at once: it does not scroll.
+  const foot = code.locator('[data-shapeon~="calendar-event-resize"]')
+  const edge = await foot.boundingBox()
+  if (!edge) throw new Error('not on the screen')
+  const ex = edge.x + edge.width / 2
+  const ey = edge.y + edge.height / 2
+  await finger(foot, [
+    ['pointerdown', { x: ex, y: ey }],
+    ['pointermove', { x: ex, y: ey + hour / 2 }],
+    ['pointerup', { x: ex, y: ey + hour / 2 }],
+  ])
+  await expect(code).toHaveAccessibleName(/^Kod koʻrigi, 10:30 . 12:00$/)
 })

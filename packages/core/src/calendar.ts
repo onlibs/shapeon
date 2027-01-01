@@ -3,10 +3,20 @@
  * event of several days runs as one bar across them, and the events that do not fit a day are
  * counted in its "+2 more", which shows the whole week. A week or a day has the times of its days,
  * with the events that overlap side by side, and its events of whole days in a row above them.
+ * With the handlers of changes, a drag or the keys move an event or change its end, and a drag
+ * over empty times makes the times of a new one.
  */
 
-import { type Attrs, flag, keysOf, type Normalize, partsOf, warn } from './attrs'
+import { type Attrs, flag, keysOf, type Normalize, partsOf, visuallyHidden, warn } from './attrs'
 import type { IsoDate } from './date-picker'
+import {
+  type DragPoint,
+  dragFollow,
+  dragRtl,
+  dragScrollBox,
+  dragScrollEdge,
+  dragStartsFrom,
+} from './drag'
 import { checkItems, type ItemData, type ItemValue, keyOf } from './items'
 import { type CalendarWords, type Texts, weekStartOf } from './texts'
 import {
@@ -16,6 +26,7 @@ import {
   firstOfMonth,
   isoOfDay,
   localTimeZone,
+  momentOfWall,
   monthOfDay,
   offsetAt,
   readMoment,
@@ -53,6 +64,58 @@ export interface CalendarEventData<Value extends ItemValue = ItemValue> extends 
   timeZone?: string | undefined
   /** Its colour, as a CSS colour: `#2563eb`, `rgb(…)`, `oklch(…)` or `var(--brand)`. */
   color?: string | undefined
+  /** With `onEventChange`: `false` keeps it where it is, neither moved nor made longer. */
+  editable?: boolean | undefined
+}
+
+/** Where an event is: its moments, and its first and last day in the calendar's time zone. */
+export interface CalendarPlace {
+  allDay: boolean
+  /** Its start and end as moments; an all-day event's are those of its days in its own zone. */
+  start: number
+  end: number
+  /** Its first and last day, as day numbers: days since 1970-01-01. */
+  first: number
+  last: number
+}
+
+/** A drag going on, drawn where it puts the event: a move, a new end, or the times of a new event. */
+export interface CalendarDrag extends CalendarPlace {
+  type: 'move' | 'resize' | 'create'
+  /** The event, by its value as text; empty for a new one. */
+  key: string
+  /** By the pointer or the keys. */
+  by: 'pointer' | 'keyboard'
+}
+
+/** An event moved, or made to end earlier or later: its new times, for the app to give it. */
+export interface CalendarEventChange<Event extends CalendarEventData = CalendarEventData> {
+  /** It was moved, or only its end changed. */
+  type: 'move' | 'resize'
+  event: Event
+  /**
+   * Its new start and end, in the forms of `start` and `end`. An event of whole days has its first
+   * and its last day, `2027-01-05`. A time the app wrote with no offset stays a wall time of the
+   * event's zone, `2027-01-05T10:30`; one written with an offset, or a `Date`, comes with the
+   * offset of the event's zone, `2027-01-05T10:30+05:00`, as does a wall time that the clocks of the
+   * zone pass twice, the night they go back.
+   */
+  start: string
+  end: string
+  allDay: boolean
+}
+
+/** The times a drag made for a new event. */
+export interface CalendarRange {
+  /**
+   * When it starts and ends: wall times of `timeZone`, `2027-01-05T10:00`; for whole days, the
+   * first and the last day, `2027-01-05`.
+   */
+  start: string
+  end: string
+  allDay: boolean
+  /** The calendar's time zone, which the times are in. */
+  timeZone: string
 }
 
 /** What a calendar shows: the weeks of a month, the days of a week with their times, or one day. */
@@ -117,6 +180,23 @@ export interface CalendarOptions<Event extends CalendarEventData = CalendarEvent
    * at their start (else at 08:00).
    */
   workingHours?: CalendarWorkingHours | undefined
+  /**
+   * Called when an event is moved, or made to end earlier or later, by a drag or the keys: give
+   * the event its new `start` and `end`. With it, the events can be moved. A promise it gives back
+   * keeps the event at its new place until it settles: if it fails, the event is back where it
+   * was, and the calendar says so. Until then, the event is not moved again.
+   */
+  onEventChange?: ((change: CalendarEventChange<Event>) => unknown) | undefined
+  /**
+   * Called when a drag over the empty times of a day, or across days, makes the times of a new
+   * event. With it, such a drag makes them.
+   */
+  onEventCreate?: ((range: CalendarRange) => void) | undefined
+  /**
+   * The minutes a drag or a key moves an event by in the times, and the minutes the times of a new
+   * event snap to: a whole number from 1 to 60. Default 15.
+   */
+  snap?: number | undefined
 }
 
 export const calendarOptionKeys: Record<keyof CalendarOptions, true> =
@@ -134,6 +214,9 @@ export const calendarOptionKeys: Record<keyof CalendarOptions, true> =
     defaultView: true,
     views: true,
     workingHours: true,
+    onEventChange: true,
+    onEventCreate: true,
+    snap: true,
   }))
 
 /** What a calendar shows, as the adapter keeps it. */
@@ -161,6 +244,12 @@ export interface CalendarState<Event extends CalendarEventData = CalendarEventDa
    * marked, so the server's HTML and the browser's first render are the same.
    */
   mounted: boolean
+  /** The drag going on, drawn where it puts the event; `null` for none. */
+  drag: CalendarDrag | null
+  /** The events whose change the app has not answered yet, by key, drawn at their new place. */
+  pending: ReadonlyMap<string, CalendarPlace>
+  /** The words of the status part: what the calendar last said. */
+  announcement: string
 }
 
 /** How the adapter changes what it keeps. */
@@ -172,6 +261,9 @@ export interface CalendarActions {
   /** Takes the day the keys move from, and which of its events has the focus. */
   setFocused(day: IsoDate | null, item: string | null): void
   setExpanded(weeks: string[]): void
+  setDrag(drag: CalendarDrag | null): void
+  setPending(pending: ReadonlyMap<string, CalendarPlace>): void
+  announce(text: string): void
 }
 
 /** What a calendar keeps between renders and does not draw. The adapter makes one and keeps it. */
@@ -182,10 +274,40 @@ export interface CalendarRuntime {
   scrolled?: CalendarViewName | undefined
   /** A view whose times were drawn hidden, with no size yet: they open once they are seen. */
   hidden?: CalendarViewName | undefined
+  /** The latest state and actions: handlers that live across renders, as a drag's, read them. */
+  latest?: { state: CalendarState; actions: CalendarActions } | undefined
+  /** Stops following the pointer. */
+  stop?: (() => void) | undefined
+  /** The frame that scrolls at an edge during a drag, and where the pointer last was. */
+  frame?: number | undefined
+  point?: DragPoint | undefined
+  /** The drag as events have left it: several pointer moves can come before the adapter draws. */
+  drag?: CalendarDrag | null | undefined
+  /** The words last said, for the same reason. */
+  said?: string | undefined
+  /** The changes the app has not answered yet, as in the state. */
+  pending?: Map<string, CalendarPlace> | undefined
+  /** A click to pass over: the one that ends a drag, or the Space that put an event down. */
+  quiet?: boolean | undefined
+  /** Stops listening for a press elsewhere, which ends a drag by the keys. */
+  outside?: (() => void) | undefined
+  /** The event, by key, whose first part takes the focus once the calendar is drawn. */
+  focusEvent?: string | undefined
 }
 
 /** A runtime for a new calendar. */
 export const createCalendarRuntime = (): CalendarRuntime => ({})
+
+/** Ends a drag and all it listens to: the adapter calls it when the calendar leaves the page. */
+export function stopCalendar(runtime: CalendarRuntime): void {
+  runtime.stop?.()
+  runtime.stop = undefined
+  runtime.outside?.()
+  runtime.outside = undefined
+  if (runtime.frame !== undefined) cancelAnimationFrame(runtime.frame)
+  runtime.frame = undefined
+  runtime.drag = null
+}
 
 /**
  * One event where it is drawn: on the days of a week, as a bar across several days or an event of
@@ -222,6 +344,19 @@ export interface CalendarEventView<Event extends CalendarEventData = CalendarEve
   time: string
   /** The event with its time or its days, for screen readers. */
   label: string
+  /** With `onEventChange`: a drag or the keys can move it now. */
+  movable: boolean
+  /**
+   * And make it end earlier or later: in the times, its part with its end; on the days, an event
+   * of whole days, its part with its last day.
+   */
+  resizable: boolean
+  /** It is being dragged: drawn where the drag puts it. */
+  dragging: boolean
+  /** Its change waits for the app's answer. */
+  pending: boolean
+  /** It is the new event a drag is making: not one of the app's events yet. */
+  draft: boolean
 }
 
 /** One day of the month, or of the days of the months around it that fill its first and last weeks. */
@@ -338,6 +473,8 @@ export interface CalendarApi<Event extends CalendarEventData = CalendarEventData
   offset: string
   /** How the keys work in the calendar, for screen readers. */
   instructions: string
+  /** What the calendar last said of a drag, for the status part. */
+  announcement: string
   /** Shows the month, the week or the day of a day. */
   setDate(date: IsoDate): void
   /** Shows a month, a week or a day: of the day the keys are on. */
@@ -383,10 +520,14 @@ export interface CalendarApi<Event extends CalendarEventData = CalendarEventData
   getEventProps(props: CalendarEventProps<Event>): Props
   getEventTimeProps(props: CalendarEventProps<Event>): Props
   getEventTitleProps(props: CalendarEventProps<Event>): Props
+  /** The edge that a drag makes an event end earlier or later by: in a `resizable` event. */
+  getEventResizeProps(props: CalendarEventProps<Event>): Props
   getMoreProps(props: CalendarDayProps<Event>): Props
   /** The text of a day's "+2 more": `+2 more`, or `Show less` once its week is opened. */
   moreText(day: CalendarDayView<Event>): string
   getInstructionsProps(): Props
+  /** Says what a drag does, for screen readers: hidden. */
+  getStatusProps(): Props
 }
 
 /** Where an event falls, read once from what the app gave. */
@@ -402,9 +543,13 @@ interface Placed<Event extends CalendarEventData> {
   /** Its first and last day, as day numbers, in the calendar's zone (an all-day event's own). */
   first: number
   last: number
+  /** It is drawn where a drag puts it, or a change waits, or it is the new event of a drag. */
+  dragging?: boolean
+  pending?: boolean
+  draft?: boolean
 }
 
-type Where = Omit<Placed<CalendarEventData>, 'event' | 'key' | 'index'>
+type Where = CalendarPlace
 
 /** Where each event fell the last time, with what it was read from: events come again and again. */
 const placements = /* @__PURE__ */ new WeakMap<object, { from: string; where: Where | null }>()
@@ -482,19 +627,33 @@ function placeNew(event: CalendarEventData, zone: string): Where | null {
   return { allDay, start: start.ms, end: stop, first, last }
 }
 
-/** The events that fall on the days from `from` to `to`, where the calendar's zone puts them. */
+/**
+ * The events that fall on the days from `from` to `to`, where the calendar's zone puts them; an
+ * event in `moved`, by key, where it says instead: where a drag puts it, or a change that waits.
+ */
 export function calendarPlaced<Event extends CalendarEventData>(
   events: readonly Event[],
   zone: string,
   from: number,
   to: number,
+  moved?: ReadonlyMap<string, CalendarPlace>,
 ): Placed<Event>[] {
   const out: Placed<Event>[] = []
   events.forEach((event, index) => {
     if (!event || typeof event !== 'object') return
-    const where = place(event, zone)
+    const key = keyOf(event)
+    const where = moved?.get(key) ?? place(event, zone)
     if (where && where.first <= to && where.last >= from)
-      out.push({ ...where, event, key: keyOf(event), index })
+      out.push({
+        allDay: where.allDay,
+        start: where.start,
+        end: where.end,
+        first: where.first,
+        last: where.last,
+        event,
+        key,
+        index,
+      })
   })
   return out
 }
@@ -532,7 +691,11 @@ export function calendarWeekLayout<Event extends CalendarEventData>(
       const span = Math.min(one.last, weekEnd) - weekStart - column + 1
       return { placed: one, column, span, slot: 0, hidden: false }
     })
+  // What a drag moves is drawn first, whatever else the days hold: it is never in "+2 more".
+  const led = (one: Placed<Event>) => Number(!!one.dragging || !!one.draft)
   segments.sort((a, b) => {
+    const lead = led(b.placed) - led(a.placed)
+    if (lead !== 0) return lead
     const bars = Number(isBar(b.placed)) - Number(isBar(a.placed))
     if (bars !== 0) return bars
     if (a.column !== b.column) return a.column - b.column
@@ -568,7 +731,7 @@ export function calendarWeekLayout<Event extends CalendarEventData>(
       let room = Number.POSITIVE_INFINITY
       for (let day = segment.column; day < segment.column + segment.span; day++)
         room = Math.min(room, fits[day] ?? 0)
-      segment.hidden = segment.slot >= room
+      segment.hidden = segment.slot >= room && !led(segment.placed)
       if (segment.hidden)
         for (let day = segment.column; day < segment.column + segment.span; day++)
           more[day] = (more[day] ?? 0) + 1
@@ -648,6 +811,82 @@ const usable = (event: unknown): boolean =>
   (typeof (event as CalendarEventData).value === 'string' ||
     typeof (event as CalendarEventData).value === 'number') &&
   typeof (event as CalendarEventData).label === 'string'
+
+/** The minutes of a step in the times: a whole number from 1 to 60, else 15. */
+function snapOf(value: unknown): number {
+  if (typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 60)
+    return value
+  if (value !== undefined) once('Calendar: `snap` is a whole number of minutes from 1 to 60.')
+  return 15
+}
+
+const isThenable = (one: unknown): one is PromiseLike<unknown> =>
+  !!one && typeof (one as { then?: unknown }).then === 'function'
+
+/** Two places are the same. */
+const samePlace = (a: CalendarPlace, b: CalendarPlace) =>
+  a.allDay === b.allDay &&
+  a.start === b.start &&
+  a.end === b.end &&
+  a.first === b.first &&
+  a.last === b.last
+
+/** Whether a time was written with no offset: a wall time of its zone, or a day alone. */
+function isWall(value: unknown): boolean {
+  if (typeof value !== 'string') return false
+  const text = value.trim()
+  const at = text.search(/[T ]/i)
+  return at < 0 || !/(?:z|[+-]\d{2}(?::?\d{2})?)$/i.test(text.slice(at))
+}
+
+/**
+ * A moment as the app writes it: a wall time of `zone`, or with its offset there when `wall` is
+ * false, or when that wall time is passed twice and would be read as the other one.
+ */
+function momentText(ms: number, zone: string, wall: boolean): string {
+  const clock = wallTimeOf(ms, zone)
+  const written = (at: typeof clock) =>
+    `${at.year}-${two(at.month)}-${two(at.day)}T${two(at.hour)}:${two(at.minute)}${
+      at.second ? `:${two(at.second)}` : ''
+    }`
+  const whole = Math.floor(ms / 1000) * 1000
+  if (wall && momentOfWall(clock, zone) === whole) return written(clock)
+  const offset = offsetAt(ms, zone)
+  // An offset of seconds, as in the zones of old times, is not written: the moment in UTC is.
+  if (offset === 0 || offset % 60_000 !== 0) return `${written(wallTimeOf(ms, 'UTC'))}Z`
+  const minutes = Math.abs(offset) / 60_000
+  return `${written(clock)}${offset < 0 ? '-' : '+'}${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`
+}
+
+/** The index of the box nearest a point: one it is in, else the one it is closest to. */
+export function calendarNearest(
+  boxes: readonly { left: number; right: number; top: number; bottom: number }[],
+  point: DragPoint,
+): number {
+  let best = -1
+  let distance = Number.POSITIVE_INFINITY
+  boxes.forEach((box, at) => {
+    const x = Math.max(box.left - point.x, 0, point.x - box.right)
+    const y = Math.max(box.top - point.y, 0, point.y - box.bottom)
+    const far = x * x + y * y
+    if (far < distance) {
+      distance = far
+      best = at
+    }
+  })
+  return best
+}
+
+/** The minute of a day at a height in its column, from 0 to 1440. */
+export function calendarMinuteAt(box: { top: number; height: number }, y: number): number {
+  if (!(box.height > 0)) return 0
+  return Math.min(1440, Math.max(0, ((y - box.top) / box.height) * 1440))
+}
+
+const columnPart = '[data-shapeon~="calendar-column"]'
+const dayPart = '[data-shapeon~="calendar-day"]'
+const gridPart = '[data-shapeon~="calendar-grid"]'
+const resizePart = '[data-shapeon~="calendar-event-resize"]'
 
 /** The views the header offers: those of the list, each once; all three when there is none. */
 function viewsOf(value: unknown): CalendarViewName[] {
@@ -777,6 +1016,10 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
   runtime: CalendarRuntime,
   normalize: Normalize,
 ): CalendarApi<Event, Props> {
+  runtime.latest = {
+    state: state as unknown as CalendarState,
+    actions,
+  }
   const part = partsOf<Props>('calendar', normalize)
   const { options, texts, id } = state
   const words = texts.calendar
@@ -822,6 +1065,12 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     once(`Calendar: \`view\` is \`month\`, \`week\` or \`day\`, not "${textOf(state.view)}".`)
   const view: CalendarViewName = isView(state.view) ? state.view : (views[0] as CalendarViewName)
   const work = workOf(options.workingHours)
+  const snap = snapOf(options.snap)
+  const canChange = typeof options.onEventChange === 'function'
+  const canCreate = typeof options.onEventCreate === 'function'
+  const pending: ReadonlyMap<string, CalendarPlace> =
+    state.pending instanceof Map ? state.pending : new Map()
+  const drag = state.drag ?? null
   const { year, month } = monthOfDay(date)
   const monthKey = isoOfDay(firstOfMonth(year, month)).slice(0, 7)
   const firstDay = firstOfMonth(year, month)
@@ -886,7 +1135,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     const wall = wallTimeOf(ms, zone)
     return wall.hour * 60 + wall.minute
   }
-  const whenOf = (placed: Placed<Event>) => {
+  const whenOf = (placed: CalendarPlace) => {
     if (placed.allDay)
       return placed.last === placed.first
         ? words.allDay
@@ -901,9 +1150,41 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     )
   }
 
-  const placed = calendarPlaced(events, zone, gridStart, gridEnd)
+  /** When an event is, with its day: said of a drag. */
+  const fullWhen = (where: CalendarPlace) => {
+    if (where.first !== where.last) return whenOf(where)
+    return where.allDay ? dateText(where.first) : words.at(dateText(where.first), whenOf(where))
+  }
+
+  // An event a drag moves is drawn where the drag puts it; one whose change waits, where it goes.
+  const moved = new Map(pending)
+  if (drag && drag.type !== 'create') moved.set(drag.key, drag)
+  const placed = calendarPlaced(events, zone, gridStart, gridEnd, moved)
+  for (const one of placed) {
+    one.dragging = !!drag && drag.type !== 'create' && drag.key === one.key
+    one.pending = pending.has(one.key)
+  }
+  // The new event of a drag: not the app's, drawn as one.
+  if (drag?.type === 'create' && drag.first <= gridEnd && drag.last >= gridStart)
+    placed.push({
+      allDay: drag.allDay,
+      start: drag.start,
+      end: drag.end,
+      first: drag.first,
+      last: drag.last,
+      event: { value: '', label: words.newEvent, start: '' } as unknown as Event,
+      key: '',
+      index: events.length,
+      draft: true,
+    })
+  /** Whether a drag or the keys can move an event now. */
+  const movableOf = (one: Placed<Event>) =>
+    canChange && !one.draft && !one.pending && !one.event.disabled && one.event.editable !== false
+  /** The id of an event's part on a day, or in a week: a new event's own. */
+  const partId = (one: Placed<Event>, at: IsoDate) =>
+    one.draft ? `${id}-new-${at}` : `${id}-event-${idPart(one.key)}-${at}`
   // In a week or a day, an event of whole days, or of a day and more, is a bar above the times.
-  const inRow = (one: Placed<Event>) =>
+  const inRow = (one: CalendarPlace) =>
     view === 'month' || one.allDay || one.end - one.start >= msDay
   const rowPlaced = view === 'month' ? placed : placed.filter(inRow)
   /** The events in the times of each day of a week or a day, by when they start. */
@@ -931,9 +1212,10 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
           const one = piece.one
           const startsBefore = one.start < open
           const endsAfter = one.end > close
+          const movable = movableOf(one)
           return {
             event: one.event,
-            key: `${id}-event-${idPart(one.key)}-${iso}`,
+            key: partId(one, iso),
             allDay: false,
             area: 'times',
             slot: 0,
@@ -952,6 +1234,11 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
                   ? words.range(time(one.start), time(one.end))
                   : time(one.start),
             label: words.event(one.event.label, whenOf(one)),
+            movable,
+            resizable: movable && !endsAfter,
+            dragging: !!one.dragging || !!one.draft,
+            pending: !!one.pending,
+            draft: !!one.draft,
           }
         }),
       )
@@ -984,9 +1271,11 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     const shown = drawn.map((segment): CalendarEventView<Event> => {
       const one = segment.placed
       const single = !isBar(one)
+      const movable = movableOf(one)
+      const endsAfter = one.last > start + segment.column + segment.span - 1
       return {
         event: one.event,
-        key: `${id}-event-${idPart(one.key)}-${key}`,
+        key: partId(one, key),
         allDay: one.allDay,
         area: 'days',
         slot: segment.slot,
@@ -996,9 +1285,14 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         lane: 0,
         lanes: 1,
         startsBefore: one.first < start + segment.column || one.first < gridStart,
-        endsAfter: one.last > start + segment.column + segment.span - 1,
+        endsAfter,
         time: single ? time(one.start) : '',
         label: words.event(one.event.label, whenOf(one)),
+        movable,
+        resizable: movable && one.allDay && !endsAfter,
+        dragging: !!one.dragging || !!one.draft,
+        pending: !!one.pending,
+        draft: !!one.draft,
       }
     })
     const days = Array.from({ length }, (_, column): CalendarDayView<Event> => {
@@ -1065,6 +1359,16 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
   const moreSlot = (week: CalendarWeekView<Event>) => Math.max(0, week.slots - 1)
   const weekOfDay = new Map<IsoDate, CalendarWeekView<Event>>()
   for (const week of weeks) for (const day of week.days) weekOfDay.set(day.date, week)
+
+  // The event the keys moved takes the focus where it is drawn now: its first part.
+  if (runtime.focusEvent !== undefined) {
+    runtime.focusId = undefined
+    for (const [key, one] of eventOf)
+      if (!one.draft && keyOf(one.event) === runtime.focusEvent) {
+        runtime.focusId = key
+        break
+      }
+  }
 
   const focusedIso = isoOfDay(focused)
   const focusedItems = itemsOfDay.get(focusedIso) ?? []
@@ -1150,6 +1454,394 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     actions.setFocused(day, key)
   }
 
+  /** The zone an event's times are written in: its own, else the calendar's. */
+  const zoneOfEvent = (one: Event) => timeZoneOf(one.timeZone) ?? zone
+  const timedPlace = (start: number, end: number): CalendarPlace => ({
+    allDay: false,
+    start,
+    end,
+    first: dayInZone(start, zone),
+    last: end > start ? dayInZone(end - 1, zone) : dayInZone(start, zone),
+  })
+  const daysPlace = (first: number, last: number, own: string): CalendarPlace => ({
+    allDay: true,
+    start: startOfDayIn(first, own),
+    end: startOfDayIn(last, own),
+    first,
+    last,
+  })
+  const inYears = (where: CalendarPlace | null) =>
+    where && where.first >= earliest && where.last <= latest ? where : null
+  /** A minute of a day on the calendar's clock, as a moment; 1440 is the start of the next day. */
+  const momentAt = (day: number, minute: number) => {
+    if (minute >= 1440) return startOfDayIn(day + 1, zone)
+    const { year: y, month: m, day: d } = monthOfDay(day)
+    return momentOfWall(
+      { year: y, month: m, day: d, hour: Math.floor(minute / 60), minute: minute % 60, second: 0 },
+      zone,
+    )
+  }
+  /** A moment moved by days and minutes of the calendar's clock. */
+  const shifted = (ms: number, days: number, minutes: number) => {
+    const wall = wallTimeOf(ms, zone)
+    const at = new Date(
+      Date.UTC(wall.year, wall.month - 1, wall.day + days, wall.hour, wall.minute + minutes),
+    )
+    const target = {
+      year: at.getUTCFullYear(),
+      month: at.getUTCMonth() + 1,
+      day: at.getUTCDate(),
+      hour: at.getUTCHours(),
+      minute: at.getUTCMinutes(),
+      second: wall.second,
+    }
+    // The night the clocks go back, a time of the clock is there twice: a step of minutes stays
+    // in the pass it is in, forward or back, rather than jump to the first.
+    if (days === 0 && minutes !== 0) {
+      const elapsed = ms + minutes * 60_000
+      const there = wallTimeOf(elapsed, zone)
+      if (
+        there.year === target.year &&
+        there.month === target.month &&
+        there.day === target.day &&
+        there.hour === target.hour &&
+        there.minute === target.minute
+      )
+        return elapsed
+    }
+    return momentOfWall(target, zone)
+  }
+  const movedBy = (from: CalendarPlace, own: string, days: number, minutes: number) => {
+    if (from.allDay) return inYears(daysPlace(from.first + days, from.last + days, own))
+    const start = shifted(from.start, days, minutes)
+    return inYears(timedPlace(start, start + (from.end - from.start)))
+  }
+  const resizedBy = (from: CalendarPlace, own: string, days: number, minutes: number) => {
+    if (from.allDay)
+      return inYears(daysPlace(from.first, Math.max(from.first, from.last + days), own))
+    // Not shorter than a step, or than it is.
+    const least = Math.min(from.end, from.start + snap * 60_000)
+    return inYears(timedPlace(from.start, Math.max(least, shifted(from.end, days, minutes))))
+  }
+  /** The times a drag from `anchor` to `point` makes on a day, in minutes, at least one step. */
+  const createdOn = (day: number, anchor: number, point: number) => {
+    const first = Math.min(Math.floor(anchor / snap) * snap, 1440 - snap)
+    const from = point >= first ? first : Math.floor(point / snap) * snap
+    const to =
+      point >= first ? Math.max(first + snap, Math.ceil(point / snap) * snap) : first + snap
+    return inYears(timedPlace(momentAt(day, from), momentAt(day, Math.min(1440, to))))
+  }
+
+  /** Says a text in the status part; the same words again are made new, or they are not said. */
+  const say = (text: string) => {
+    const now = runtime.latest ?? { state, actions }
+    const next = text === (runtime.said ?? now.state.announcement) ? `${text}\u00a0` : text
+    runtime.said = next
+    now.actions.announce(next)
+  }
+  const setDrag = (next: CalendarDrag | null) => {
+    runtime.drag = next
+    ;(runtime.latest?.actions ?? actions).setDrag(next)
+  }
+  /** The app's event of a key, as it is now: the events may change during a drag. */
+  const eventOfKey = (key: string): Event | undefined => {
+    const given = (runtime.latest?.state.options.events ?? events) as readonly Event[]
+    return Array.isArray(given) ? given.find((one) => usable(one) && keyOf(one) === key) : undefined
+  }
+  const changeOf = (one: Event, from: CalendarPlace, to: CalendarPlace) => {
+    const own = zoneOfEvent(one)
+    const type: 'move' | 'resize' =
+      to.first !== from.first || (!to.allDay && to.start !== from.start) ? 'move' : 'resize'
+    const change: CalendarEventChange<Event> = to.allDay
+      ? { type, event: one, start: isoOfDay(to.first), end: isoOfDay(to.last), allDay: true }
+      : {
+          type,
+          event: one,
+          start: momentText(to.start, own, isWall(one.start)),
+          end: momentText(to.end, own, isWall(one.end ?? one.start)),
+          allDay: false,
+        }
+    return change
+  }
+
+  /** A place alone, without what the drag adds to it. */
+  const placeOf = (where: CalendarPlace): CalendarPlace => ({
+    allDay: where.allDay,
+    start: where.start,
+    end: where.end,
+    first: where.first,
+    last: where.last,
+  })
+
+  /** Puts down, or calls off, a drag: tells the app of a change or of a new event's times. */
+  const finish = (current: CalendarDrag, drop: boolean) => {
+    setDrag(null)
+    runtime.outside?.()
+    runtime.outside = undefined
+    const now = runtime.latest ?? { state, actions }
+    const given = now.state.options as CalendarOptions<Event>
+    if (current.type === 'create') {
+      if (!drop) return
+      given.onEventCreate?.({
+        start: current.allDay ? isoOfDay(current.first) : momentText(current.start, zone, true),
+        end: current.allDay ? isoOfDay(current.last) : momentText(current.end, zone, true),
+        allDay: current.allDay,
+        timeZone: zone,
+      })
+      return
+    }
+    const one = eventOfKey(current.key)
+    const from = one && place(one, zone)
+    if (!one || !from) return
+    if (!drop || samePlace(current, from) || typeof given.onEventChange !== 'function') {
+      say(words.canceled(one.label, fullWhen(from)))
+      // The keys took the view along: it comes back to where the event stays.
+      if (current.by === 'keyboard') {
+        const seen = inRow(from)
+          ? from.last >= gridStart && from.first <= gridEnd
+          : inGrid(from.first)
+        if (!seen) now.actions.setDate(isoOfDay(from.first))
+      }
+      return
+    }
+    const to = placeOf(current)
+    let answer: unknown
+    try {
+      answer = given.onEventChange(changeOf(one, from, to))
+    } catch (error) {
+      say(words.failed(one.label, fullWhen(from)))
+      throw error
+    }
+    say(words.dropped(one.label, fullWhen(to)))
+    if (!isThenable(answer)) return
+    // Until the app answers, the event stays where it went.
+    const waiting = runtime.pending ?? new Map(now.state.pending)
+    runtime.pending = waiting
+    waiting.set(current.key, to)
+    now.actions.setPending(new Map(waiting))
+    const done = () => {
+      waiting.delete(current.key)
+      ;(runtime.latest?.actions ?? now.actions).setPending(new Map(waiting))
+    }
+    try {
+      answer.then(done, () => {
+        done()
+        say(words.failed(one.label, fullWhen(from)))
+      })
+    } catch {
+      done()
+    }
+  }
+  /**
+   * Follows a press that may become a drag: on an event, to move it or, on its edge, to make it
+   * end earlier or later; on empty times or days, to make the times of a new event.
+   */
+  const press = (
+    event: PointerEvent,
+    type: CalendarDrag['type'],
+    area: 'times' | 'days',
+    one?: Placed<Event> | CalendarEventView<Event>,
+  ) => {
+    // Another button or finger, while a drag goes on, leaves it as it is.
+    if ((event.button !== undefined && event.button !== 0) || event.isPrimary === false) return
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+    // A drag whose end never came is called off before the next one.
+    if (runtime.frame !== undefined) {
+      cancelAnimationFrame(runtime.frame)
+      runtime.frame = undefined
+      runtime.point = undefined
+      const lost = runtime.drag
+      if (lost?.by === 'pointer') finish(lost, false)
+    }
+    runtime.quiet = false
+    const element = event.currentTarget as HTMLElement | null
+    const grid = element?.closest?.(gridPart)
+    if (!grid) return
+    const key = one ? keyOf(one.event) : ''
+    const own = one ? zoneOfEvent(one.event) : zone
+    const base = one ? place(one.event, zone) : null
+    if (one && !base) return
+    const cells = () =>
+      [...grid.querySelectorAll<HTMLElement>(area === 'times' ? columnPart : dayPart)].filter(
+        (cell) => cell.closest(gridPart) === grid && dayNumber(cell.dataset.date) !== undefined,
+      )
+    const at = (point: DragPoint) => {
+      const list = cells()
+      const boxes = list.map((cell) => cell.getBoundingClientRect())
+      const index = calendarNearest(boxes, point)
+      const box = boxes[index]
+      return {
+        day: dayNumber(list[index]?.dataset.date),
+        minute: area === 'times' && box ? calendarMinuteAt(box, point.y) : 0,
+      }
+    }
+    const from = at({ x: event.clientX, y: event.clientY })
+    if (from.day === undefined) return
+    const anchor = from.day
+    const aim = (point: DragPoint) => {
+      const here = at(point)
+      if (here.day === undefined) return
+      const days = here.day - anchor
+      const minutes = Math.round((here.minute - from.minute) / snap) * snap
+      const next =
+        type === 'create'
+          ? area === 'times'
+            ? createdOn(anchor, from.minute, here.minute)
+            : inYears(daysPlace(Math.min(anchor, here.day), Math.max(anchor, here.day), zone))
+          : type === 'resize'
+            ? resizedBy(base as CalendarPlace, own, days, area === 'times' ? minutes : 0)
+            : movedBy(base as CalendarPlace, own, days, area === 'times' ? minutes : 0)
+      if (!next) return
+      const drag: CalendarDrag = { ...next, type, key, by: 'pointer' }
+      const last = runtime.drag
+      if (last && last.type === type && samePlace(last, drag)) return
+      setDrag(drag)
+    }
+    // React gives its own event; the pointer is followed on the page's.
+    const native = (event as { nativeEvent?: PointerEvent }).nativeEvent ?? event
+    runtime.stop?.()
+    runtime.stop = dragFollow(native, {
+      // The edge of an event does not scroll: a finger on it drags at once.
+      handle: type === 'resize',
+      onStart: (point) => {
+        // The click that ends the drag does not open the event.
+        runtime.quiet = true
+        runtime.point = point
+        aim(point)
+        const box = dragScrollBox(grid, 'vertical')
+        // At an edge the times, or the page, scroll on their own; the drag follows.
+        const tick = () => {
+          const point = runtime.point
+          if (point && dragScrollEdge(box, point, 'vertical')) aim(point)
+          runtime.frame = requestAnimationFrame(tick)
+        }
+        runtime.frame = requestAnimationFrame(tick)
+      },
+      onMove: (point) => {
+        runtime.point = point
+        aim(point)
+      },
+      onEnd: (drop) => {
+        if (runtime.frame !== undefined) cancelAnimationFrame(runtime.frame)
+        runtime.frame = undefined
+        runtime.point = undefined
+        runtime.stop = undefined
+        const current = runtime.drag
+        try {
+          if (current) finish(current, drop)
+        } finally {
+          // No click came after the drag: the next one is the user's, even when the app threw.
+          setTimeout(() => {
+            runtime.quiet = false
+          })
+        }
+      },
+    })
+  }
+
+  /**
+   * Where a key takes an event a drag by the keys moves: `undefined` for a key that does not move
+   * it, `null` for one that cannot move it further.
+   */
+  const stepped = (
+    current: CalendarPlace,
+    one: CalendarEventView<Event>,
+    keyboard: KeyboardEvent,
+  ): CalendarPlace | null | undefined => {
+    const own = zoneOfEvent(one.event)
+    const side = dragRtl(keyboard.currentTarget as Element) ? -1 : 1
+    const times = one.area === 'times'
+    switch (keyboard.key) {
+      case 'ArrowLeft':
+        return movedBy(current, own, -side, 0)
+      case 'ArrowRight':
+        return movedBy(current, own, side, 0)
+      case 'ArrowUp':
+      case 'ArrowDown': {
+        const sign = keyboard.key === 'ArrowUp' ? -1 : 1
+        if (times) return movedBy(current, own, 0, sign * snap)
+        return view === 'month' ? movedBy(current, own, sign * 7, 0) : null
+      }
+      case 'PageUp':
+      case 'PageDown': {
+        const sign = keyboard.key === 'PageUp' ? -1 : 1
+        if (times) return resizedBy(current, own, 0, sign * snap)
+        return current.allDay ? resizedBy(current, own, sign, 0) : null
+      }
+      default:
+        return undefined
+    }
+  }
+  /** Takes a drag by the keys to a new place: the view follows it, and the focus stays on it. */
+  const stepTo = (one: CalendarEventView<Event>, next: CalendarDrag) => {
+    const key = next.key
+    if (!runtime.drag) {
+      // A press elsewhere calls it off.
+      const elsewhere = () => {
+        const current = runtime.drag
+        if (current?.by === 'keyboard') finish(current, false)
+      }
+      addEventListener('pointerdown', elsewhere, true)
+      runtime.outside = () => removeEventListener('pointerdown', elsewhere, true)
+    }
+    setDrag(next)
+    say(words.event(one.event.label, fullWhen(next)))
+    runtime.focusEvent = key
+    const lead = one.area === 'times' ? dayInZone(next.start, zone) : next.first
+    const seen =
+      one.area === 'times' ? inGrid(lead) : next.last >= gridStart && next.first <= gridEnd
+    if (!seen) actions.setDate(isoOfDay(lead))
+  }
+  const onEventKeyDown = (keyboard: KeyboardEvent, one: CalendarEventView<Event>) => {
+    // The pointer holds an event: the keys wait (Escape, which calls it off, is the drag's own).
+    if (runtime.frame !== undefined) return
+    const activate = keyboard.key === 'Enter' || keyboard.key === ' '
+    // A held key would put it down and open it, over and over.
+    if (activate && keyboard.repeat) {
+      keyboard.preventDefault()
+      return
+    }
+    runtime.quiet = false
+    const key = keyOf(one.event)
+    const ours = (one: CalendarDrag | null | undefined) =>
+      one && one.by === 'keyboard' && one.type !== 'create' && one.key === key ? one : null
+    // Two keys can come before the calendar is drawn again: the second goes on from the first.
+    const current = ours(runtime.drag) ?? ours(drag)
+    if (current) {
+      if (keyboard.key === 'Escape' || keyboard.key === 'Tab' || activate) {
+        if (keyboard.key !== 'Tab') keyboard.preventDefault()
+        keyboard.stopPropagation()
+        // The Space that put it down would click it as it goes up.
+        if (keyboard.key === ' ') runtime.quiet = true
+        finish(current, activate)
+        runtime.focusEvent = key
+        return
+      }
+      const next = stepped(current, one, keyboard)
+      if (next === undefined) return
+      keyboard.preventDefault()
+      if (next) stepTo(one, { ...next, type: current.type, key, by: 'keyboard' })
+      return
+    }
+    if (
+      keyboard.shiftKey &&
+      one.movable &&
+      !keyboard.altKey &&
+      !keyboard.ctrlKey &&
+      !keyboard.metaKey
+    ) {
+      const base = place(one.event, zone)
+      const next = base && stepped(base, one, keyboard)
+      if (next !== undefined) {
+        keyboard.preventDefault()
+        const type = keyboard.key === 'PageUp' || keyboard.key === 'PageDown' ? 'resize' : 'move'
+        if (next) stepTo(one, { ...next, type, key, by: 'keyboard' })
+        return
+      }
+    }
+    onItemKeyDown(keyboard, one.key)
+  }
+
   const hours: CalendarHourView[] =
     view === 'month'
       ? []
@@ -1171,7 +1863,12 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     weeks,
     hours,
     offset: view === 'month' ? '' : offsetText(offsetAt(startOfDayIn(gridStart, zone), zone)),
-    instructions: words.instructions[view],
+    instructions: canChange
+      ? `${words.instructions[view]} ${
+          view === 'month' ? words.moveInstructions.month : words.moveInstructions.times(snap)
+        }`
+      : words.instructions[view],
+    announcement: state.announcement,
     setDate(next) {
       if (dayNumber(next) === undefined) {
         once(`Calendar: setDate takes a day as \`2027-01-05\`, not "${textOf(next)}".`)
@@ -1212,8 +1909,13 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         } else if (grid && times) runtime.hidden = view
       }
       const focusId = runtime.focusId
+      const lost = runtime.focusEvent !== undefined
       runtime.focusId = undefined
-      if (focusId !== undefined) document.getElementById(focusId)?.focus()
+      runtime.focusEvent = undefined
+      const target = focusId === undefined ? null : document.getElementById(focusId)
+      if (target) target.focus()
+      // The event the keys moved is not drawn here: the focus goes to the day, not to the page.
+      else if (lost) document.getElementById(dayId(focusedIso))?.focus()
     },
     getRootProps: () => part('root', { 'data-view': view }),
     getHeaderProps: () => part('header', {}),
@@ -1253,6 +1955,13 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
           if (item !== null && !grid.contains(event.relatedTarget as Node | null))
             actions.setFocused(focusedIso, null)
         },
+        // The Space that put an event down would click, as it goes up, what has the focus then:
+        // the event, or its day when the event is not drawn there.
+        onKeyUp: (keyboard: KeyboardEvent) => {
+          if (keyboard.key !== ' ' || !runtime.quiet) return
+          keyboard.preventDefault()
+          runtime.quiet = false
+        },
       }),
     getHeadProps: () => part('head', { role: 'row' }),
     getWeekdayProps: (weekday) =>
@@ -1289,6 +1998,13 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         'data-outside': flag(day.outside),
         'data-today': flag(day.today),
         'data-focused': flag(day.focused),
+        // A drag across empty days makes the days of a new event.
+        onPointerDown: canCreate
+          ? (event: PointerEvent) => {
+              if (dragStartsFrom(event.target, event.currentTarget as Element))
+                press(event, 'create', 'days')
+            }
+          : undefined,
       }),
     getDayNumberProps: ({ day }) => {
       const number = numberOf.get(day.date) ?? dayNumber(day.date)
@@ -1321,6 +2037,13 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         'data-date': day.date,
         'data-today': flag(day.today),
         'data-working': flag(working),
+        // A drag over its empty times makes the times of a new event.
+        onPointerDown: canCreate
+          ? (event: PointerEvent) => {
+              if (dragStartsFrom(event.target, event.currentTarget as Element))
+                press(event, 'create', 'times')
+            }
+          : undefined,
         // The hours of work: a day without work has none.
         ...(work && {
           style: {
@@ -1339,12 +2062,35 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
       const one = eventOf.get(event.key) ?? event
       const color = calendarColor(one.event.color)
       const disabled = !!one.event.disabled
+      // The new event of a drag is only seen: it is not the app's yet.
+      if (one.draft)
+        return part('event', {
+          id: one.key,
+          type: 'button',
+          disabled: true,
+          tabIndex: -1,
+          'aria-hidden': true,
+          'data-area': one.area,
+          'data-all-day': flag(one.allDay),
+          'data-draft': '',
+          'data-dragging': '',
+          style:
+            one.area === 'times'
+              ? {
+                  '--shapeon-calendar-from': one.from,
+                  '--shapeon-calendar-to': one.to,
+                  '--shapeon-calendar-lane': one.lane,
+                  '--shapeon-calendar-lanes': one.lanes,
+                }
+              : { '--shapeon-calendar-slot': one.slot, '--shapeon-calendar-span': one.span },
+        })
       return part('event', {
         id: one.key,
         type: 'button',
         tabIndex: item === one.key ? 0 : -1,
         'aria-label': one.label,
         'aria-disabled': disabled || undefined,
+        'aria-busy': one.pending || undefined,
         'data-area': one.area,
         'data-all-day': flag(one.allDay),
         'data-timed': flag(one.area === 'days' && !one.allDay && one.time !== ''),
@@ -1352,6 +2098,9 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         'data-ends-after': flag(one.endsAfter),
         'data-disabled': flag(disabled),
         'data-colored': flag(color),
+        'data-movable': flag(one.movable),
+        'data-dragging': flag(one.dragging),
+        'data-pending': flag(one.pending),
         style: {
           ...(one.area === 'times'
             ? {
@@ -1364,12 +2113,25 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
           ...(color && { '--shapeon-calendar-event-color': color }),
         },
         onClick: () => {
+          if (runtime.quiet) {
+            runtime.quiet = false
+            return
+          }
           if (!disabled) options.onEventClick?.(one.event)
         },
-        onKeyDown: (keyboard: KeyboardEvent) => onItemKeyDown(keyboard, one.key),
+        onPointerDown: one.movable
+          ? (pointer: PointerEvent) => {
+              const edge =
+                one.resizable && (pointer.target as Element | null)?.closest?.(resizePart)
+              press(pointer, edge ? 'resize' : 'move', one.area, one)
+            }
+          : undefined,
+        onKeyDown: (keyboard: KeyboardEvent) => onEventKeyDown(keyboard, one),
         onFocus: () => onItemFocus(one.key),
       })
     },
+    getEventResizeProps: ({ event }) =>
+      part('event-resize', { 'aria-hidden': true, 'data-area': event.area }),
     getEventTimeProps: () => part('event-time', { 'aria-hidden': true }),
     getEventTitleProps: () => part('event-title', { 'aria-hidden': true }),
     getMoreProps: ({ day }) => {
@@ -1401,6 +2163,13 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     },
     moreText: (day) => (weekOfDay.get(day.date)?.expanded ? words.less : words.more(day.more)),
     getInstructionsProps: () => part('instructions', { id: ids.instructions, hidden: true }),
+    getStatusProps: () =>
+      part('status', {
+        role: 'status',
+        'aria-live': 'assertive',
+        'aria-atomic': 'true',
+        style: visuallyHidden,
+      }),
   }
   return api
 }

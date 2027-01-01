@@ -8,7 +8,14 @@ import { Alert } from './alert'
 import { Avatar } from './avatar'
 import { Breadcrumbs } from './breadcrumbs'
 import { Button } from './button'
-import { Calendar, CalendarGrid, CalendarRoot, CalendarTitle, useCalendar } from './calendar'
+import {
+  Calendar,
+  type CalendarEventChange,
+  CalendarGrid,
+  CalendarRoot,
+  CalendarTitle,
+  useCalendar,
+} from './calendar'
 import { Card } from './card'
 import { Checkbox, type UseCheckboxReturn, useCheckbox } from './checkbox'
 import { CheckboxGroup, useCheckboxGroup } from './checkbox-group'
@@ -3485,6 +3492,93 @@ it('calendar: the buttons of the views show a week and a day, with their times a
     expect(changed).toHaveBeenLastCalledWith('day')
     expect(document.querySelectorAll('[role="columnheader"]')).toHaveLength(1)
     expect(find('[data-shapeon~="calendar-title"]').textContent).toBe('Tuesday, January 12, 2027')
+    expect(error).not.toHaveBeenCalled()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+/** A week whose events the app keeps: each move comes back to it. */
+function MovingCalendar({ told }: { told: (change: CalendarEventChange) => void }) {
+  const [events, setEvents] = useState(meetings)
+  return (
+    <Calendar
+      events={events}
+      defaultDate="2027-01-05"
+      defaultView="week"
+      timeZone="Asia/Tashkent"
+      hourCycle={24}
+      startOfWeek={1}
+      onEventChange={(change) => {
+        told(change)
+        setEvents((list) =>
+          list.map((one) =>
+            one.value === change.event.value
+              ? { ...one, start: change.start, end: change.end }
+              : one,
+          ),
+        )
+      }}
+    />
+  )
+}
+
+it('calendar: moves an event with the keys and the pointer, says so, and stops with the page', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2027-01-05T07:00:00Z'))
+  try {
+    const told = vi.fn()
+    await render(<MovingCalendar told={told} />)
+    const key = async (name: string, shiftKey = false) => {
+      await act(async () => {
+        const button = eventButton('Planning')
+        button.focus()
+        button.dispatchEvent(
+          new KeyboardEvent('keydown', { key: name, shiftKey, bubbles: true, cancelable: true }),
+        )
+      })
+      await frame()
+    }
+    const column = (date: string) => find(`[data-shapeon~="calendar-column"][data-date="${date}"]`)
+    const status = () => find('[data-shapeon~="calendar-status"]').textContent
+    expect(eventButton('Planning').hasAttribute('data-movable')).toBe(true)
+    expect(
+      eventButton('Planning').querySelector('[data-shapeon~="calendar-event-resize"]'),
+    ).not.toBe(null)
+    expect(find('[data-shapeon~="calendar-instructions"]').textContent).toContain('Shift')
+    await key('ArrowDown', true)
+    expect(eventButton('Planning').hasAttribute('data-dragging')).toBe(true)
+    expect(status()).toBe('Planning, Tuesday, January 5, 2027, 09:15 to 10:15')
+    await key('ArrowRight')
+    // Drawn in the next day, it keeps the focus.
+    expect(column('2027-01-06').contains(eventButton('Planning'))).toBe(true)
+    expect(document.activeElement).toBe(eventButton('Planning'))
+    await key('Enter')
+    expect(told).toHaveBeenCalledTimes(1)
+    expect(eventButton('Planning').hasAttribute('data-dragging')).toBe(false)
+    expect(eventButton('Planning').textContent).toBe('Planning 09:15 to 10:15')
+    expect(column('2027-01-06').contains(eventButton('Planning'))).toBe(true)
+    expect(status()).toBe('Planning moved to Wednesday, January 6, 2027, 09:15 to 10:15')
+
+    // A drag of the pointer that goes on as the calendar leaves the page stops with it.
+    for (const [at, cell] of [
+      ...document.querySelectorAll<HTMLElement>('[data-shapeon~="calendar-column"]'),
+    ].entries())
+      cell.getBoundingClientRect = () =>
+        ({ left: at * 100, right: at * 100 + 100, top: 0, bottom: 1440, height: 1440 }) as DOMRect
+    const pointer = (type: string, y: number) =>
+      Object.assign(
+        new MouseEvent(type, { clientX: 250, clientY: y, bubbles: true, cancelable: true }),
+        { pointerId: 1, pointerType: 'mouse' },
+      )
+    await act(async () => {
+      eventButton('Planning').dispatchEvent(pointer('pointerdown', 570))
+      dispatchEvent(pointer('pointermove', 640))
+    })
+    expect(eventButton('Planning').hasAttribute('data-dragging')).toBe(true)
+    await act(async () => root.render(null))
+    dispatchEvent(pointer('pointerup', 640))
+    expect(told).toHaveBeenCalledTimes(1)
     expect(error).not.toHaveBeenCalled()
   } finally {
     vi.useRealTimers()

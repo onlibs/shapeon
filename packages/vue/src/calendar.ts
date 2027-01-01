@@ -10,10 +10,14 @@
 import {
   type CalendarApi,
   type CalendarDayView,
+  type CalendarDrag,
+  type CalendarEventChange,
   type CalendarEventData,
   type CalendarEventView,
   type CalendarHourView,
   type CalendarOptions,
+  type CalendarPlace,
+  type CalendarRange,
   type CalendarViewName,
   type CalendarWeekdayView,
   type CalendarWeekView,
@@ -22,6 +26,7 @@ import {
   createCalendarRuntime,
   type IsoDate,
   missingRoot,
+  stopCalendar,
 } from '@shapeon/core'
 import { normalizeProps } from '@zag-js/vue'
 import {
@@ -56,10 +61,12 @@ import { useTexts } from './internal/texts'
 
 export type {
   CalendarDayView,
+  CalendarEventChange,
   CalendarEventData,
   CalendarEventView,
   CalendarHourView,
   CalendarOptions,
+  CalendarRange,
   CalendarViewName,
   CalendarWeekdayView,
   CalendarWeekView,
@@ -96,6 +103,9 @@ export function useCalendar<Event extends CalendarEventData>(
   const focused = shallowRef<IsoDate | null>(null)
   const item = shallowRef<string | null>(null)
   const expanded = shallowRef<string[]>([])
+  const drag = shallowRef<CalendarDrag | null>(null)
+  const pending = shallowRef<ReadonlyMap<string, CalendarPlace>>(new Map())
+  const announcement = shallowRef('')
   const mounted = useMounted()
   const runtime = createCalendarRuntime()
   const api = computed(() => {
@@ -113,6 +123,9 @@ export function useCalendar<Event extends CalendarEventData>(
         options: rest,
         texts: texts.value,
         mounted: mounted.value,
+        drag: drag.value,
+        pending: pending.value,
+        announcement: announcement.value,
       },
       {
         setDate: (date) => {
@@ -129,6 +142,15 @@ export function useCalendar<Event extends CalendarEventData>(
         },
         setExpanded: (weeks) => {
           expanded.value = weeks
+        },
+        setDrag: (next) => {
+          drag.value = next
+        },
+        setPending: (next) => {
+          pending.value = next
+        },
+        announce: (text) => {
+          announcement.value = text
         },
       },
       runtime,
@@ -159,7 +181,12 @@ export function useCalendar<Event extends CalendarEventData>(
     },
     { immediate: true },
   )
-  if (getCurrentScope()) onScopeDispose(stop)
+  if (getCurrentScope())
+    onScopeDispose(() => {
+      stop()
+      // A drag going on when the calendar leaves the page stops with it.
+      stopCalendar(runtime)
+    })
   return madeIn(api, null, () => toValue(options))
 }
 
@@ -194,6 +221,9 @@ const rootProps = {
   defaultView: anyProp,
   views: anyProp,
   workingHours: anyProp,
+  onEventChange: anyProp,
+  onEventCreate: anyProp,
+  snap: anyProp,
 }
 
 export interface CalendarRootOptions<Event extends CalendarEventData = CalendarEventData>
@@ -237,6 +267,7 @@ export const CalendarRoot: <Event extends CalendarEventData>(
       return renderPart('div', props.as, attrs, raw(calendar.getRootProps()), () => [
         slots.default ? slots.default() : [h(CalendarHeader), h(CalendarGrid)],
         h('div', raw(calendar.getInstructionsProps()), calendar.instructions),
+        h('div', raw(calendar.getStatusProps()), calendar.announcement),
       ])
     }
   },
@@ -504,7 +535,8 @@ export type CalendarEventProps = PartProps<'button', { event: CalendarEventView 
 
 /**
  * One event: a button, on a week from its first day across the days it covers, or in the times of
- * its day. Give it its `event`; without a slot, its name and its time.
+ * its day. Give it its `event`; without a slot, its name and its time. A `resizable` one also has
+ * the edge that a drag makes it end earlier or later by.
  */
 export const CalendarEvent: PartComponent<'button', { event: CalendarEventView }> =
   /* @__PURE__ */ define('CalendarEvent', { event: anyProp }, [], (props, { attrs, slots }) => {
@@ -514,22 +546,27 @@ export const CalendarEvent: PartComponent<'button', { event: CalendarEventView }
       const event = props.event as CalendarEventView
       const slot = content()
       const calendar = api.value
+      const shown =
+        slots.default ??
+        (() =>
+          slot
+            ? slot({ event })
+            : [
+                h('span', raw(calendar.getEventTitleProps({ event })), event.event.label),
+                // A space between: its words are two, as it is read and as it is said.
+                ...(event.time
+                  ? [' ', h('span', raw(calendar.getEventTimeProps({ event })), event.time)]
+                  : []),
+              ])
       return renderPart(
         'button',
         props.as,
         attrs,
         raw(calendar.getEventProps({ event })),
-        slots.default ??
-          (() =>
-            slot
-              ? slot({ event })
-              : [
-                  h('span', raw(calendar.getEventTitleProps({ event })), event.event.label),
-                  // A space between: its words are two, as it is read and as it is said.
-                  ...(event.time
-                    ? [' ', h('span', raw(calendar.getEventTimeProps({ event })), event.time)]
-                    : []),
-                ]),
+        // The edge goes after what the event shows, its own or the app's.
+        event.resizable
+          ? () => [shown(), h('span', raw(calendar.getEventResizeProps({ event })))]
+          : shown,
       )
     }
   })

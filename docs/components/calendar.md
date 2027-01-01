@@ -70,6 +70,26 @@ workingHours: { start: '09:00', end: '18:00', days: [1, 2, 3, 4, 5] }
 
 `days` are the days of the week with work, 0 for Sunday, Monday to Friday by default; a day without work is shaded all day. In the kit, the grid of a week is 40rem tall (`--shapeon-calendar-height`) and scrolls its times under the heads of the days.
 
+### Moving events
+
+With `onEventChange`, a drag moves an event to another day or time, and a drag of its edge makes it end earlier or later: the foot of an event in the times, the end of an event of whole days. A drag over empty times, or across empty days, makes the times of a new event for `onEventCreate`. Times move by `snap` minutes, 15 by default. The events stay yours: the calendar tells the new times, and you give them to the event.
+
+<Demo name="calendar-move" />
+
+::: code-group
+
+<<< @/snippets/calendar-move.tsx [React]
+
+<<< @/snippets/calendar-move.vue [Vue]
+
+:::
+
+- **The new times** come in the forms you gave: an event of whole days has its first and last day, `2027-01-05`; a time you wrote without an offset stays a wall time of the event's zone, `2027-01-05T10:30`; one with an offset, or a `Date`, comes with the offset of its zone, `2027-01-05T10:30+05:00`. `{ ...event, start, end }` is always right. The new event's times are wall times of the calendar's `timeZone`, which comes with them.
+- **Saving**: give back a promise from `onEventChange`, and update the events once it resolves. Until then the event stays at its new place and is not moved again; if the promise fails, it is back where it was, and the calendar says so.
+- **What moves**: an event with a time moves within the times of a week or a day, or by days in a month, keeping its time and how long it lasts; an event of whole days moves by days. In the times, the foot of an event taken to another day's column makes it end on that day, past midnight. An event with `editable: false`, or `disabled`, stays where it is.
+- **The keys**: on an event, <kbd>Shift</kbd> with an arrow picks it up and moves it, and <kbd>Shift</kbd> with <kbd>Page Up</kbd> or <kbd>Page Down</kbd> makes it end earlier or later; then the arrows go on without <kbd>Shift</kbd>, <kbd>Enter</kbd> or <kbd>Space</kbd> puts it down, and <kbd>Escape</kbd> calls it off. The view follows the event, and the focus stays on it.
+- **A finger** holds an event still for a moment before it drags, so that the page still scrolls; the edge of an event takes a finger at once.
+
 ### Time zones
 
 `timeZone` is the zone the calendar shows its events in; without it, the browser's. An event with a `timeZone` of its own keeps its times there and is shown in the calendar's: a call at 9:00 in New York is at 19:00 in Tashkent. A time that a zone skips, such as 2:30 on the night the clocks go forward, is read as the time after the jump; a time it has twice is read as the first.
@@ -92,7 +112,7 @@ The calendar is drawn on the server, with its days and events. The browser's tim
 
 ### Your own markup
 
-The parts are `CalendarRoot`, `CalendarHeader`, `CalendarTitle`, `CalendarPrevTrigger`, `CalendarNextTrigger`, `CalendarTodayTrigger`, `CalendarViews`, `CalendarViewTrigger`, `CalendarGrid`, `CalendarWeekday`, `CalendarWeek`, `CalendarDay`, `CalendarDayNumber`, `CalendarEvent`, `CalendarMore`, and for a week and a day `CalendarDayHeader`, `CalendarTimes`, `CalendarColumn` and `CalendarNow`. Without children, the root draws the header and the grid, the grid its weeks, a week its days, and a day its number, its events and its "+2 more". In a week or a day, the grid draws the head of each day (its name and number), the row of whole days as a week, then the times, with a column for each day, its events at their times and the line of now. A week takes its `week`, a day, its number, its head and its column their `day`, a view button its `view`, and an event its `event`, from the `weeks` of the calendar; `day.timed` are the events in its times. `renderEvent` (React) or the `event` slot (Vue) draws the content of each event; keep its name and time in it, in that order, as the name for screen readers has them. `useCalendar` gives the attributes for your own elements; then also render `getInstructionsProps` with the `instructions` in it.
+The parts are `CalendarRoot`, `CalendarHeader`, `CalendarTitle`, `CalendarPrevTrigger`, `CalendarNextTrigger`, `CalendarTodayTrigger`, `CalendarViews`, `CalendarViewTrigger`, `CalendarGrid`, `CalendarWeekday`, `CalendarWeek`, `CalendarDay`, `CalendarDayNumber`, `CalendarEvent`, `CalendarMore`, and for a week and a day `CalendarDayHeader`, `CalendarTimes`, `CalendarColumn` and `CalendarNow`. Without children, the root draws the header and the grid, the grid its weeks, a week its days, and a day its number, its events and its "+2 more". In a week or a day, the grid draws the head of each day (its name and number), the row of whole days as a week, then the times, with a column for each day, its events at their times and the line of now. A week takes its `week`, a day, its number, its head and its column their `day`, a view button its `view`, and an event its `event`, from the `weeks` of the calendar; `day.timed` are the events in its times. `renderEvent` (React) or the `event` slot (Vue) draws the content of each event; keep its name and time in it, in that order, as the name for screen readers has them. `useCalendar` gives the attributes for your own elements; then also render `getInstructionsProps` with the `instructions` in it, `getStatusProps` with the `announcement`, and in a `resizable` event a `<span>` with `getEventResizeProps`.
 
 ## Accessibility
 
@@ -102,11 +122,13 @@ The parts are `CalendarRoot`, `CalendarHeader`, `CalendarTitle`, `CalendarPrevTr
 | <kbd>↑</kbd>, <kbd>↓</kbd> | The same day of the week before or after. On an event: the one above or below. |
 | <kbd>Home</kbd>, <kbd>End</kbd> | The first or last day of the week. On an event: the first or last of the day. |
 | <kbd>Page Up</kbd>, <kbd>Page Down</kbd> | The month, the week or the day before or after, as the view; with <kbd>Shift</kbd>, the year. |
-| <kbd>Enter</kbd>, <kbd>Space</kbd> | On a day: goes to its events, those of whole days first, then those in its times. On an event: tells `onEventClick`. On "+2 more": shows the week. |
-| <kbd>Escape</kbd> | From an event, back to its day. |
+| <kbd>Enter</kbd>, <kbd>Space</kbd> | On a day: goes to its events, those of whole days first, then those in its times. On an event: tells `onEventClick`; while it is moved, puts it down. On "+2 more": shows the week. |
+| <kbd>Shift</kbd> + arrows | With `onEventChange`, on an event: picks it up and moves it, in the times by `snap` minutes up and down and a day to the sides; on the days, by a day, and in a month by a week up and down. |
+| <kbd>Shift</kbd> + <kbd>Page Up</kbd>, <kbd>Page Down</kbd> | With `onEventChange`, on an event: makes it end earlier or later, by `snap` minutes in the times, by a day for an event of whole days. |
+| <kbd>Escape</kbd> | From an event, back to its day; while it is moved, calls the move off. |
 | <kbd>Tab</kbd> | Leaves the grid; it is one stop, and <kbd>Tab</kbd> back comes to the same day. |
 
-The grid is a `grid` named by the month, with a column header for each day of the week, and hidden instructions with `aria-describedby`. The number of a day is the button the keys move to, named by the whole date and how many events it has, "Tuesday, January 5, 2027, 4 events"; today has `aria-current="date"`. An event is a button named by its name and its time or days, "Planning, 09:00 AM to 10:00 AM"; a bar is named once by all its days. Each name has the words the button shows, in their order, so one who speaks to the page finds it by them. "+2 more" says which day it is for and has `aria-expanded`. The month's title is a live region, so a screen reader says the new month. In a week or a day, the head of each day is a column header with its number as the button the keys move to; the row of whole days is named "all day"; each day's times are a cell, and the words at the side of the rows (the zone, the hours) are only seen. The buttons of the views are a group, with the one shown pressed. The words are in the texts of the provider, in English, Uzbek and Russian.
+The grid is a `grid` named by the month, with a column header for each day of the week, and hidden instructions with `aria-describedby`. The number of a day is the button the keys move to, named by the whole date and how many events it has, "Tuesday, January 5, 2027, 4 events"; today has `aria-current="date"`. An event is a button named by its name and its time or days, "Planning, 09:00 AM to 10:00 AM"; a bar is named once by all its days. Each name has the words the button shows, in their order, so one who speaks to the page finds it by them. "+2 more" says which day it is for and has `aria-expanded`. The month's title is a live region, so a screen reader says the new month. In a week or a day, the head of each day is a column header with its number as the button the keys move to; the row of whole days is named "all day"; each day's times are a cell, and the words at the side of the rows (the zone, the hours) are only seen. The buttons of the views are a group, with the one shown pressed. With `onEventChange`, the instructions also say how the keys move an event; each step is said in a status region, "Planning, Tuesday, January 5, 2027, 09:15 to 10:15", and so is where it was put down, that it stays where it was, or that the app did not take the move. The new event a drag makes is only seen: it is not an event until the app adds it. The words are in the texts of the provider, in English, Uzbek and Russian.
 
 ## Styling
 
@@ -130,9 +152,10 @@ The grid is a `grid` named by the month, with a column header for each day of th
 | `calendar-week` | `<div>` | `data-expanded`; `--shapeon-calendar-slots`, the rows of events it holds |
 | `calendar-day` | `<div>` | `data-date`, `data-weekday`, `data-outside`, `data-today`, `data-focused` |
 | `calendar-day-number` | `<button>` | `data-date`, `data-day`, `aria-current="date"` for today |
-| `calendar-event` | `<button>` | `data-area` (`days` or `times`), `data-all-day`, `data-timed`, `data-starts-before`, `data-ends-after`, `data-colored`, `data-disabled`; on the days `--shapeon-calendar-slot`, its row, and `--shapeon-calendar-span`, its days; in the times `--shapeon-calendar-from` and `--shapeon-calendar-to`, in minutes of the day, `--shapeon-calendar-lane` and `--shapeon-calendar-lanes`; and `--shapeon-calendar-event-color` |
+| `calendar-event` | `<button>` | `data-area` (`days` or `times`), `data-all-day`, `data-timed`, `data-starts-before`, `data-ends-after`, `data-colored`, `data-disabled`, `data-movable`, `data-dragging`, `data-pending` (`aria-busy`), `data-draft` for the new event of a drag (`aria-hidden`); on the days `--shapeon-calendar-slot`, its row, and `--shapeon-calendar-span`, its days; in the times `--shapeon-calendar-from` and `--shapeon-calendar-to`, in minutes of the day, `--shapeon-calendar-lane` and `--shapeon-calendar-lanes`; and `--shapeon-calendar-event-color` |
 | `calendar-event-title` | `<span>` | |
 | `calendar-event-time` | `<span>` | |
+| `calendar-event-resize` | `<span>` | In a `resizable` event; `data-area`; `aria-hidden` |
 | `calendar-more` | `<button>` | `data-expanded`; `--shapeon-calendar-slot` |
 | `calendar-times` | `<div>` | `role="row"` |
 | `calendar-axis` | `<div>` | `aria-hidden` |
@@ -140,8 +163,9 @@ The grid is a `grid` named by the month, with a column header for each day of th
 | `calendar-column` | `<div>` | `role="gridcell"`, `data-date`, `data-today`, `data-working`; `--shapeon-calendar-work-from` and `--shapeon-calendar-work-to`, in minutes |
 | `calendar-now` | `<div>` | `aria-hidden`; `--shapeon-calendar-now`, in minutes |
 | `calendar-instructions` | `<div>` | `hidden` |
+| `calendar-status` | `<div>` | `role="status"`, visually hidden |
 
-The weeks are rows of seven days. An event stands in its day by its row, `--shapeon-calendar-slot`, and a bar reaches across `--shapeon-calendar-span` days; a day makes room for `--shapeon-calendar-slots` rows. The kit sets their sizes with `--shapeon-calendar-event-height` (1.375rem), `--shapeon-calendar-event-gap` (2px) and `--shapeon-calendar-number-height` (1.75rem). Days of the months around are muted, and the number of today is on the accent. A bar is tinted with its colour, with a stripe of it at its start; an event of one day has a dot of its colour, and its time stays at its end while a long name is cut. In a week, an hour is `--shapeon-calendar-hour-height` (3rem) tall, the side is `--shapeon-calendar-axis-width` (4.25rem) wide, and the head of the days `--shapeon-calendar-head-height` (3.75rem); an event is at least half an hour tall, and the line of now is in the danger colour.
+The weeks are rows of seven days. An event stands in its day by its row, `--shapeon-calendar-slot`, and a bar reaches across `--shapeon-calendar-span` days; a day makes room for `--shapeon-calendar-slots` rows. The kit sets their sizes with `--shapeon-calendar-event-height` (1.375rem), `--shapeon-calendar-event-gap` (2px) and `--shapeon-calendar-number-height` (1.75rem). Days of the months around are muted, and the number of today is on the accent. A bar is tinted with its colour, with a stripe of it at its start; an event of one day has a dot of its colour, and its time stays at its end while a long name is cut. In a week, an hour is `--shapeon-calendar-hour-height` (3rem) tall, the side is `--shapeon-calendar-axis-width` (4.25rem) wide, and the head of the days `--shapeon-calendar-head-height` (3.75rem); an event is at least half an hour tall, and the line of now is in the danger colour. An event that can move has a hand that takes it; while it is dragged it is lifted, while its change waits it is faded, and the new event of a drag is a dashed outline.
 
 ## API
 

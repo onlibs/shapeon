@@ -1,9 +1,14 @@
-import { Calendar, type CalendarEventData, type CalendarViewName } from '@shapeon/react/calendar'
+import {
+  Calendar,
+  type CalendarEventData,
+  type CalendarRange,
+  type CalendarViewName,
+} from '@shapeon/react/calendar'
 import { useState } from 'react'
 
 // January 2027 in Tashkent: a trip across two weeks, a busy Tuesday, an event of another zone,
 // and on Thursday two that overlap, side by side in the week.
-const events: CalendarEventData[] = [
+const first: CalendarEventData[] = [
   { value: 'trip', label: 'Trip', start: '2027-01-08', end: '2027-01-12', color: '#0ea5e9' },
   { value: 'holiday', label: 'Holiday', start: '2027-01-14' },
   { value: 'plan', label: 'Planning', start: '2027-01-05T09:00', end: '2027-01-05T10:00' },
@@ -27,6 +32,10 @@ export function Calendars() {
   const [date, setDate] = useState('2027-01-05')
   const [view, setView] = useState<CalendarViewName>('month')
   const [clicked, setClicked] = useState<string | null>(null)
+  // The app keeps its events: a move or a new event comes back to it.
+  const [events, setEvents] = useState(first)
+  const [changed, setChanged] = useState<string | null>(null)
+  const [created, setCreated] = useState<CalendarRange | null>(null)
   return (
     <section aria-label="Calendars">
       <h2>Calendar</h2>
@@ -38,11 +47,26 @@ export function Calendars() {
         onViewChange={setView}
         workingHours={{ start: '09:00', end: '18:00' }}
         onEventClick={(event) => setClicked(String(event.value))}
+        onEventChange={({ event, start, end }) => {
+          setChanged(`${event.value} ${start} ${end}`)
+          setEvents((list) =>
+            list.map((one) => (one.value === event.value ? { ...one, start, end } : one)),
+          )
+        }}
+        onEventCreate={(range) => {
+          setCreated(range)
+          setEvents((list) => [
+            ...list,
+            { value: `new-${list.length}`, label: 'New', start: range.start, end: range.end },
+          ])
+        }}
         timeZone="Asia/Tashkent"
         startOfWeek={1}
         hourCycle={24}
       />
-      <output data-testid="calendar-state">{JSON.stringify({ date, view, clicked })}</output>
+      <output data-testid="calendar-state">
+        {JSON.stringify({ date, view, clicked, changed, created })}
+      </output>
     </section>
   )
 }

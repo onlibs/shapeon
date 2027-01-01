@@ -81,6 +81,14 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2027-01-01: Calendar drag: the first e2e run of its specs, and a lost focus found by its own test
+
+- **Where:** `feat/calendar-drag`, before the pull request; logs in `.shapeon-failures/2027-01-01-calendar-drag-e2e-first/`.
+- **Status:** Fixed.
+- **Cause:** (1) e2e, `calendars.spec.ts` and `parity.spec.ts` in React and Vue: `getByRole('status')` in the section of the calendars found two elements, the calendar's status part and the playground's `<output>`, whose role is `status` too (strict mode violation). The calendar was right: the status said what the test expected. (2) Core, while writing the tests of the row of whole days: a move by the keys that took the week along (five days on), then called off with Escape, left the view on the next week, where the event is not drawn; the focus had nowhere to go. (3) Core: the event the keys moved, not drawn after the app did not take the move, kept the id of its last part as the element to focus, which is gone: no focus, and no fallback.
+- **Proof:** (1) the same tests pass with the locator scoped to `[data-shapeon~="calendar-status"]`, in all three browsers. (2) "moves an event of the row of whole days by days, and follows the week" fails without the return of the view. (3) "moves an event on the days of a month…" fails without the fallback to the day.
+- **Fix:** (1) the tests find the status part by its name. (2) A move by the keys called off brings the view back to where the event stays. (3) Once the calendar is drawn, the event the keys moved is looked for again; not drawn, the focus goes to the day the keys are on.
+
 ### 2027-01-01: review: Calendar week and day views, three gaps found before the PR
 
 - **Where:** the independent review of `feat/calendar-week`; each proven by a test that fails with the old code.
