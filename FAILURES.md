@@ -81,6 +81,38 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2027-01-01: a push stopped at the hook: `pnpm: command not found`
+
+- **Where:** `feat/calendar-year`, the push of the CI fix round.
+- **Status:** Cause found (environment: my command).
+- **Cause:** the push ran in a shell without `nvm use 22.22.3`: pnpm is installed only under that Node, so the pre-push hook could not run `pnpm check`.
+- **Proof:** the hook's log says `line 92: pnpm: command not found`. The same push from a shell with `nvm use 22.22.3` runs the hook.
+- **Fix:** none in the code. Every shell that pushes runs `nvm use 22.22.3` first, as `CLAUDE.md` says.
+
+### 2027-01-01: the kit's axe test ran out of time in CI, and a hovered view button lost its contrast
+
+- **Where:** PR #167, CI shard `e2e 5/8`, vue-chromium "the kit page: axe finds nothing in light and dark mode, in every theme": 90 s timeout, and again on the retry. It is also the third failure of the local run in the entry below. Logs in `.shapeon-failures/2027-01-01-pr167-ci-e2e5/` and `.shapeon-failures/2027-01-01-calendar-year-axe/`.
+- **Status:** Fixed.
+- **Cause:** (1) the branch added a card with a year calendar to the kit page: about 500 cells and 365 buttons more. The test runs axe on the whole page 12 times (two modes, six themes), so it slowed from 50.0 s in CI on `dev` (PR #166) past its 90 s. (2) Moving the year into the kit's year test, with axe on that calendar, found a real contrast gap from PR #164. `:where(view trigger):hover` weighs (0,1,0), as `:hover` is outside `:where`, and the pressed rule `:where(…[aria-pressed="true"])` weighs (0,0,0). Under the pointer, the pressed view button took the light hover background and kept its white text.
+- **Proof:** (1) locally, the test takes 39.0 s with the year card and 16.7 s without it. (2) an assumed colour transition was ruled out: the button has no running animation right after the click. With the hover rule on non-pressed buttons only, the year test's axe check passes; with the old rule back, it fails with `color-contrast` on the pressed "Yil" button.
+- **Fix:** (1) no year card on the kit page. The kit's year test turns the page's month calendar into a year with its "Yil" button, and runs axe on that calendar once. (2) `:hover` of a view button only when it is not pressed. `kit.spec.ts` passes in all three Vue browsers.
+
+### 2027-01-01: two e2e tests failed while I changed the package sources under the run
+
+- **Where:** `feat/calendar-year`, locally, one run of `calendars`, `kit`, `parity` and `quality` in six projects: vue-chromium "memory does not grow" (nodes 53634 before, 107102 after) and vue-webkit "a calendar bar reaches across its days" (`not on the screen`). Logs in `.shapeon-failures/2027-01-01-calendar-year-e2e/`. The same run's third failure, the kit's axe test, had another cause: see "the kit's axe test ran out of time" above.
+- **Status:** Cause found (environment: my own edits during the run).
+- **Cause:** the playground runs the packages from source (`@shapeon/source`), so a change there reaches open pages at once. While the run went on in the background, I wrote the review fix into `packages/core/src/calendar.ts` and a mutation script rewrote that file several times. Vite sent the change to the pages under test: a Vue page mounted its app a second time (the DOM counters doubled exactly, nodes 53634 to 107102 and listeners 2365 to 4531), and other pages were reloading while a test read them.
+- **Proof:** alone, with no edits, both pass (memory 53634 before and after; the WebKit test 3 of 3). The memory test run again with one edit and its undo 40 s in gives the same numbers, 53634 to 107102, a growth of 53468. The WebKit test 15 times with an edit and undo every two seconds: 4 fail (the pages log "Importing a module script failed"); 15 times with no edits: 15 pass.
+- **Fix:** none in the code. No change to the packages, and no mutation script, while a local e2e run is going.
+
+### 2027-01-01: Calendar year view: the first runs of its tests
+
+- **Where:** `feat/calendar-year`, before the pull request: core tests, then the new year tests of `tests/calendars.spec.ts` (React and Vue, three browsers) and `tests/kit.spec.ts`. Logs in `.shapeon-failures/2027-01-01-calendar-year-dot/` and `.shapeon-failures/2027-01-01-calendar-year-heights/`.
+- **Status:** Fixed.
+- **Cause:** (1) Core, "offers the views it is given": the test used `year` as a view that does not exist, and the default list of three; both are wrong now that the year is a view. (2) Core, the new test that counts 500 events "from 1000-01-01": the events were left out, as `1000-01-01 00:00` in Tashkent is 999-12-31 in UTC, before the first year the engine takes (`inYears`); the count was right for events it takes. (3) e2e, `calendars.spec.ts`, all six projects: the test read the dot of a busy day with `getComputedStyle(…, '::after')`, but the React and Vue pages of the playground load its own test styles, not the kit: `none` was right there. (4) e2e, the kit's year test: the months were of three heights. A week of only the days of the months around has no number button, so its row was lower than the others: a real gap in the kit. (5) The same test read the dot's `width`, `0px`: the dot is its 2px border, and `width` does not count a border.
+- **Proof:** (1) the same test passes with `decade` as the view that does not exist, and the list of four. (2) the test passes with the events from 1001-01-01, and the engine's rule is an earlier, tested one. (3) the kit test finds the dot with the kit's styles. (4) the heights are one value once a day of a year is at least as tall as its number, and three without that rule. (5) width plus both borders is 4px.
+- **Fix:** (1), (2), (3) and (5) in the tests; (4) in the kit: `min-block-size` on a day of a year.
+
 ### 2027-01-01: Calendar drag: the first e2e run of its specs, and a lost focus found by its own test
 
 - **Where:** `feat/calendar-drag`, before the pull request; logs in `.shapeon-failures/2027-01-01-calendar-drag-e2e-first/`.

@@ -457,6 +457,72 @@ test('the kit page: a week puts events at their times, side by side, under a hea
   expect((await box(event('Reja'))).y).toBeLessThan(head.y)
 })
 
+test('the kit page: a year puts its months side by side, with a dot under each busy day', async ({
+  page,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('vue'), 'the kit page is a Vue page')
+  await page.clock.setSystemTime(new Date('2027-01-05T12:00:00+05:00'))
+  await page.goto('/kit.html')
+  // The month of the page becomes a year: a card of its own would slow every check of the page.
+  const calendar = page.locator('[data-shapeon~="calendar-root"]').first()
+  await calendar.scrollIntoViewIfNeeded()
+  const year = calendar.getByRole('button', { name: 'Yil', exact: true })
+  await year.click()
+  await expect(calendar).toHaveAttribute('data-view', 'year')
+  // Axe on the year, in the light mode of the kit. The pointer stays on the pressed button: under
+  // it, the button keeps the colours it is pressed with.
+  const { violations } = await new AxeBuilder({ page })
+    .include('[data-shapeon~="calendar-root"][data-view="year"]')
+    .analyze()
+  expect(violations.flatMap(({ id, nodes }) => nodes.map((node) => `${id}: ${node.html}`))).toEqual(
+    [],
+  )
+  const months = calendar.getByRole('grid')
+  await expect(months).toHaveCount(12)
+  const boxes = await months.evaluateAll((all) =>
+    all.map((one) => {
+      const box = one.getBoundingClientRect()
+      return { top: Math.round(box.top), left: box.left, right: box.right, height: box.height }
+    }),
+  )
+  // Side by side in rows, each as tall as the others: six weeks in every month.
+  expect(boxes[1]?.top).toBe(boxes[0]?.top)
+  expect(boxes[1]?.left).toBeGreaterThan(boxes[0]?.right ?? 0)
+  expect(new Set(boxes.map((one) => Math.round(one.height))).size).toBe(1)
+  const grid = calendar.locator('[data-shapeon~="calendar-grid"]')
+  expect(await grid.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(false)
+  // The days of the months around are empty cells: no number, no button.
+  const january = months.first()
+  await expect(january.locator('[data-outside] [data-shapeon~="calendar-day-number"]')).toHaveCount(
+    0,
+  )
+  // A dot under the number of a busy day, in its colour; none under a free day.
+  const number = (date: string) =>
+    calendar.locator(`[role="gridcell"][data-date="${date}"] [data-shapeon~="calendar-day-number"]`)
+  const dot = (date: string) =>
+    number(date).evaluate((element) => {
+      const after = getComputedStyle(element, '::after')
+      // The dot is its border: as wide as both sides of it.
+      const width =
+        Number.parseFloat(after.width) +
+        Number.parseFloat(after.borderLeftWidth) +
+        Number.parseFloat(after.borderRightWidth)
+      return { content: after.content, width, color: after.borderTopColor }
+    })
+  const busy = await dot('2027-01-08')
+  expect(busy.content).toBe('""')
+  expect(busy.width).toBe(4)
+  expect(busy.color).toBe(
+    await number('2027-01-08').evaluate((element) => getComputedStyle(element).color),
+  )
+  expect((await dot('2027-01-04')).content).toBe('none')
+  // Today is marked as in a month, with its dot in the colour it is written in.
+  const today = await dot('2027-01-05')
+  expect(today.color).toBe(
+    await number('2027-01-05').evaluate((element) => getComputedStyle(element).color),
+  )
+})
+
 test('the kit page: a drag moves an event, its foot makes it longer, and empty times make a new one', async ({
   page,
 }, testInfo) => {

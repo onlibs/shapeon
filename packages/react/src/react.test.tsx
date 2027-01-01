@@ -3421,6 +3421,55 @@ it('calendar: "+2 more" opens the week, a click on an event is told, the buttons
   expect(error).not.toHaveBeenCalled()
 })
 
+it('calendar: a year has its months, each a grid, and a day opens in the day view', async () => {
+  const view = vi.fn()
+  const html = renderToString(
+    <Calendar events={meetings} date="2027-01-05" view="year" timeZone="Asia/Tashkent" />,
+  )
+  expect(html).toContain('role="group"')
+  expect(html.match(/role="grid"/g)).toHaveLength(12)
+  await render(
+    <Calendar
+      events={meetings}
+      defaultDate="2027-01-05"
+      defaultView="year"
+      onViewChange={view}
+      timeZone="Asia/Tashkent"
+      startOfWeek={1}
+    />,
+  )
+  expect(find('[data-shapeon~="calendar-title"]').textContent).toBe('2027')
+  expect(find('[data-shapeon~="calendar-grid"]').getAttribute('role')).toBe('group')
+  const months = [
+    ...document.querySelectorAll<HTMLElement>('[data-shapeon~="calendar-month-grid"]'),
+  ]
+  expect(months).toHaveLength(12)
+  const january = months[0] as HTMLElement
+  expect(january.getAttribute('role')).toBe('grid')
+  const name = document.getElementById(january.getAttribute('aria-labelledby') ?? '')
+  expect(name?.textContent).toBe('January')
+  expect(january.querySelectorAll('[role="columnheader"]')).toHaveLength(7)
+  expect(january.querySelectorAll('[role="gridcell"]')).toHaveLength(42)
+  // A button on each day of its own, none on the days of the months around it: each id once.
+  expect(january.querySelectorAll('[data-shapeon~="calendar-day-number"]')).toHaveLength(31)
+  expect(document.querySelectorAll('[data-shapeon~="calendar-day-number"]')).toHaveLength(365)
+  expect(document.querySelectorAll('[data-shapeon~="calendar-event"]')).toHaveLength(0)
+  expect(dayButton('2027-01-05').closest('[data-count]')?.getAttribute('data-count')).toBe('3')
+  expect(dayButton('2027-01-05').getAttribute('aria-label')).toBe(
+    'Tuesday, January 5, 2027, 3 events',
+  )
+  expect(dayButton('2027-01-05').tabIndex).toBe(0)
+  await press(dayButton('2027-01-05'), 'PageDown')
+  expect(document.activeElement).toBe(dayButton('2027-02-05'))
+  await act(async () => dayButton('2027-02-05').click())
+  expect(view).toHaveBeenLastCalledWith('day')
+  expect(find('[data-shapeon~="calendar-root"]').getAttribute('data-view')).toBe('day')
+  expect(document.activeElement).toBe(
+    find('[data-shapeon~="calendar-day-number"][data-date="2027-02-05"]'),
+  )
+  expect(error).not.toHaveBeenCalled()
+})
+
 let ownCalendar: ReturnType<typeof useCalendar> | undefined
 function OwnCalendar() {
   ownCalendar = useCalendar({

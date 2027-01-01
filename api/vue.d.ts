@@ -352,6 +352,20 @@ interface CalendarHourView {
     label: string;
 }
 
+const CalendarMonth: PartComponent<"div", {
+    month: CalendarMonthView;
+}>
+
+type CalendarMonthProps = PartProps<"div", {
+    month: CalendarMonthView;
+}>;
+
+interface CalendarMonthView<Event extends CalendarEventData = CalendarEventData> {
+    key: string;
+    title: string;
+    weeks: CalendarWeekView<Event>[];
+}
+
 const CalendarMore: PartComponent<"button", {
     day: CalendarDayView;
 }>
@@ -427,7 +441,7 @@ const CalendarTodayTrigger: PartComponent<"button">
 
 type CalendarTodayTriggerProps = PartProps<"button">;
 
-type CalendarViewName = "month" | "week" | "day";
+type CalendarViewName = "month" | "week" | "day" | "year";
 
 const CalendarViews: PartComponent<"div">
 
@@ -3659,11 +3673,13 @@ interface Texts {
             month: string;
             week: string;
             day: string;
+            year: string;
         };
         next: {
             month: string;
             week: string;
             day: string;
+            year: string;
         };
         today: string;
         views: {
@@ -3671,6 +3687,7 @@ interface Texts {
             month: string;
             week: string;
             day: string;
+            year: string;
         };
         more: (count: number) => string;
         showMore: (count: number, day: string) => string;
@@ -3684,6 +3701,7 @@ interface Texts {
             month: string;
             week: string;
             day: string;
+            year: string;
         };
         moveInstructions: {
             month: string;

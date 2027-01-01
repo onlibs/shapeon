@@ -205,6 +205,41 @@ test('calendar: a week and a day, with the times of their days, and the keys thr
   await expect.poll(async () => (await state(page)).date).toBe('2027-01-11')
 })
 
+test('calendar: a year of months, the busy days counted, Page Up and Down by a month, Enter opens the day', async ({
+  page,
+}) => {
+  await section(page).getByRole('button', { name: 'Year', exact: true }).click()
+  await expect.poll(async () => (await state(page)).view).toBe('year')
+  await expect(section(page).locator('[data-shapeon~="calendar-title"]')).toHaveText('2027')
+  // A group of twelve grids, each named by its month.
+  await expect(section(page).getByRole('group', { name: '2027' })).toHaveCount(1)
+  const months = section(page).getByRole('grid')
+  await expect(months).toHaveCount(12)
+  await expect(section(page).getByRole('grid', { name: 'March' })).toHaveCount(1)
+  await expect(number(page, '2027-01-05')).toHaveAccessibleName(
+    'Tuesday, January 5, 2027, 4 events',
+  )
+  await expect(number(page, '2027-01-05')).toHaveAttribute('aria-current', 'date')
+  await expect(day(page, '2027-01-05')).toHaveAttribute('data-count', '4')
+  await expect(day(page, '2027-01-04')).not.toHaveAttribute('data-count')
+  // The keys: one Tab stop on the day, Page Down a month, Shift a year, Enter opens the day.
+  await number(page, '2027-01-05').focus()
+  await page.keyboard.press('PageDown')
+  expect(await focusedDate(page)).toBe('2027-02-05')
+  await page.keyboard.press('Shift+PageDown')
+  await expect(section(page).locator('[data-shapeon~="calendar-title"]')).toHaveText('2028')
+  expect(await focusedDate(page)).toBe('2028-02-05')
+  await page.keyboard.press('Shift+PageUp')
+  await expect(section(page).locator('[data-shapeon~="calendar-title"]')).toHaveText('2027')
+  await page.keyboard.press('Enter')
+  await expect.poll(async () => (await state(page)).view).toBe('day')
+  expect((await state(page)).date).toBe('2027-02-05')
+  await expect(section(page).locator('[data-shapeon~="calendar-title"]')).toHaveText(
+    'Friday, February 5, 2027',
+  )
+  expect(await focusedDate(page)).toBe('2027-02-05')
+})
+
 test('calendar: Shift and the arrows move an event, Enter or Space puts it down, Escape calls it off', async ({
   page,
 }) => {

@@ -18,6 +18,7 @@ export const calendar = {
         { value: 'month', label: 'Month' },
         { value: 'week', label: 'Week' },
         { value: 'day', label: 'Day' },
+        { value: 'year', label: 'Year' },
       ],
       default: 'month',
       target: { prop: 'defaultView' },

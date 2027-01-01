@@ -2,8 +2,9 @@
  * A calendar of events: the month, the week or the day of a day, with its events. In a month, an
  * event of several days runs as one bar across them, and the events that do not fit a day are
  * counted in its "+2 more", which shows the whole week. A week or a day has the times of its days,
- * with the events that overlap side by side. With `onEventChange`, a drag or the keys move an
- * event or change its end; with `onEventCreate`, a drag over empty times makes a new one.
+ * with the events that overlap side by side. A year has its months, with a dot on each day with
+ * events; a day opens it. With `onEventChange`, a drag or the keys move an event or change its end;
+ * with `onEventCreate`, a drag over empty times makes a new one.
  *
  * @packageDocumentation
  */
@@ -16,6 +17,7 @@ import {
   type CalendarEventData,
   type CalendarEventView,
   type CalendarHourView,
+  type CalendarMonthView,
   type CalendarOptions,
   type CalendarPlace,
   type CalendarRange,
@@ -30,6 +32,7 @@ import {
   type CalendarDayProps as DayPartProps,
   type CalendarEventProps as EventPartProps,
   type IsoDate,
+  type CalendarMonthProps as MonthPartProps,
   missingRoot,
   splitProps,
   stopCalendar,
@@ -61,6 +64,7 @@ export type {
   CalendarEventData,
   CalendarEventView,
   CalendarHourView,
+  CalendarMonthView,
   CalendarOptions,
   CalendarRange,
   CalendarViewName,
@@ -153,7 +157,7 @@ export function useCalendar<Event extends CalendarEventData>(
   }, [])
   // The line of now moves on with each minute, in the times of a week or a day.
   const [, setMinute] = useState(0)
-  const timed = mounted && api.view !== 'month'
+  const timed = mounted && (api.view === 'week' || api.view === 'day')
   useEffect(() => {
     if (!timed) return
     let timer: ReturnType<typeof setTimeout>
@@ -347,7 +351,7 @@ export type CalendarGridProps = PartProps<'div'>
 
 /**
  * The grid. Without children: in a month, the days of the week, then each week; in a week or a
- * day, the head of each day, the row of whole days, then the times.
+ * day, the head of each day, the row of whole days, then the times; in a year, each month.
  */
 export const CalendarGrid: PartComponent<'div'> = /* @__PURE__ */ definePart<'div'>(
   'CalendarGrid',
@@ -359,7 +363,9 @@ export const CalendarGrid: PartComponent<'div'> = /* @__PURE__ */ definePart<'di
       props,
       { ...api.getGridProps() },
       ref,
-      api.view === 'month' ? (
+      api.view === 'year' ? (
+        api.months.map((month) => <CalendarMonth key={month.key} month={month} />)
+      ) : api.view === 'month' ? (
         <>
           <div {...api.getHeadProps()}>
             {api.weekdays.map((weekday) => (
@@ -387,6 +393,39 @@ export const CalendarGrid: PartComponent<'div'> = /* @__PURE__ */ definePart<'di
     )
   },
 )
+
+export type CalendarMonthProps = PartProps<'div', MonthPartProps>
+
+/**
+ * A month of a year. Give it its `month`; without children, its name, then the grid of its days
+ * with the days of the week at its head.
+ */
+export const CalendarMonth: PartComponent<'div', MonthPartProps> = /* @__PURE__ */ definePart<
+  'div',
+  MonthPartProps
+>('CalendarMonth', (props, ref) => {
+  const { month, ...rest } = props as MonthPartProps & Record<string, unknown>
+  const api = useCalendarContext('CalendarMonth')
+  return renderPart(
+    'div',
+    rest,
+    { ...api.getMonthProps({ month }) },
+    ref,
+    <>
+      <div {...api.getMonthTitleProps({ month })}>{month.title}</div>
+      <div {...api.getMonthGridProps({ month })}>
+        <div {...api.getHeadProps()}>
+          {api.weekdays.map((weekday) => (
+            <CalendarWeekday key={weekday.weekday} weekday={weekday} />
+          ))}
+        </div>
+        {month.weeks.map((week) => (
+          <CalendarWeek key={week.key} week={week} />
+        ))}
+      </div>
+    </>,
+  )
+})
 
 export type CalendarWeekdayProps = PartProps<'div', WeekdayPartProps>
 
@@ -419,7 +458,9 @@ export const CalendarWeek: PartComponent<'div', WeekPartProps> = /* @__PURE__ */
     { ...api.getWeekProps({ week }) },
     ref,
     <>
-      {api.view !== 'month' && <div {...api.getAllDayLabelProps()}>{texts.calendar.allDay}</div>}
+      {(api.view === 'week' || api.view === 'day') && (
+        <div {...api.getAllDayLabelProps()}>{texts.calendar.allDay}</div>
+      )}
       {week.days.map((day) => (
         <CalendarDay key={day.date} day={day} />
       ))}
@@ -446,7 +487,9 @@ export const CalendarDay: PartComponent<'div', DayPartProps> = /* @__PURE__ */ d
     { ...api.getDayProps({ day }) },
     ref,
     <>
-      {api.view === 'month' && <CalendarDayNumber day={day} />}
+      {(api.view === 'month' || (api.view === 'year' && !day.outside)) && (
+        <CalendarDayNumber day={day} />
+      )}
       {day.events.map((event) => (
         <CalendarEvent key={event.key} event={event} />
       ))}

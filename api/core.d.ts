@@ -131,6 +131,7 @@ interface CalendarApi<Event extends CalendarEventData = CalendarEventData, Props
     title: string;
     weekdays: CalendarWeekdayView[];
     weeks: CalendarWeekView<Event>[];
+    months: CalendarMonthView<Event>[];
     hours: CalendarHourView[];
     offset: string;
     instructions: string;
@@ -170,6 +171,9 @@ interface CalendarApi<Event extends CalendarEventData = CalendarEventData, Props
     getEventTitleProps(props: CalendarEventProps<Event>): Props;
     getEventResizeProps(props: CalendarEventProps<Event>): Props;
     getMoreProps(props: CalendarDayProps<Event>): Props;
+    getMonthProps(props: CalendarMonthProps<Event>): Props;
+    getMonthTitleProps(props: CalendarMonthProps<Event>): Props;
+    getMonthGridProps(props: CalendarMonthProps<Event>): Props;
     moreText(day: CalendarDayView<Event>): string;
     getInstructionsProps(): Props;
     getStatusProps(): Props;
@@ -262,6 +266,16 @@ function calendarMinuteAt(box: {
     top: number;
     height: number;
 }, y: number): number;
+
+interface CalendarMonthProps<Event extends CalendarEventData = CalendarEventData> {
+    month: CalendarMonthView<Event>;
+}
+
+interface CalendarMonthView<Event extends CalendarEventData = CalendarEventData> {
+    key: string;
+    title: string;
+    weeks: CalendarWeekView<Event>[];
+}
 
 function calendarNearest(boxes: readonly {
     left: number;
@@ -356,7 +370,7 @@ interface CalendarTimePiece {
 
 type CalendarView = "day" | "month" | "year";
 
-type CalendarViewName = "month" | "week" | "day";
+type CalendarViewName = "month" | "week" | "day" | "year";
 
 interface CalendarViewTriggerProps {
     view: CalendarViewName;
@@ -2830,11 +2844,13 @@ interface Texts {
             month: string;
             week: string;
             day: string;
+            year: string;
         };
         next: {
             month: string;
             week: string;
             day: string;
+            year: string;
         };
         today: string;
         views: {
@@ -2842,6 +2858,7 @@ interface Texts {
             month: string;
             week: string;
             day: string;
+            year: string;
         };
         more: (count: number) => string;
         showMore: (count: number, day: string) => string;
@@ -2855,6 +2872,7 @@ interface Texts {
             month: string;
             week: string;
             day: string;
+            year: string;
         };
         moveInstructions: {
             month: string;

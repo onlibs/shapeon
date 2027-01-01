@@ -25,6 +25,7 @@ import {
   CalendarGrid,
   CalendarRoot,
   CalendarTitle,
+  type CalendarViewName,
   useCalendar,
 } from './calendar'
 import { Card } from './card'
@@ -3007,6 +3008,52 @@ it('calendar: "+2 more" opens the week, a click on an event is told, the buttons
   expect(warn).not.toHaveBeenCalled()
 })
 
+it('calendar: a year has its months, each a grid, and a day opens in the day view', async () => {
+  const view = vi.fn()
+  await render(() =>
+    h(Calendar, {
+      events: meetings,
+      defaultDate: '2027-01-05',
+      defaultView: 'year',
+      'onUpdate:view': view,
+      timeZone: 'Asia/Tashkent',
+      startOfWeek: 1,
+    }),
+  )
+  expect(find('[data-shapeon~="calendar-title"]').textContent).toBe('2027')
+  expect(find('[data-shapeon~="calendar-grid"]').getAttribute('role')).toBe('group')
+  const months = [
+    ...document.querySelectorAll<HTMLElement>('[data-shapeon~="calendar-month-grid"]'),
+  ]
+  expect(months).toHaveLength(12)
+  const january = months[0] as HTMLElement
+  expect(january.getAttribute('role')).toBe('grid')
+  const name = document.getElementById(january.getAttribute('aria-labelledby') ?? '')
+  expect(name?.textContent).toBe('January')
+  expect(january.querySelectorAll('[role="columnheader"]')).toHaveLength(7)
+  expect(january.querySelectorAll('[role="gridcell"]')).toHaveLength(42)
+  // A button on each day of its own, none on the days of the months around it: each id once.
+  expect(january.querySelectorAll('[data-shapeon~="calendar-day-number"]')).toHaveLength(31)
+  expect(document.querySelectorAll('[data-shapeon~="calendar-day-number"]')).toHaveLength(365)
+  expect(document.querySelectorAll('[data-shapeon~="calendar-event"]')).toHaveLength(0)
+  expect(dayButton('2027-01-05').closest('[data-count]')?.getAttribute('data-count')).toBe('3')
+  expect(dayButton('2027-01-05').getAttribute('aria-label')).toBe(
+    'Tuesday, January 5, 2027, 3 events',
+  )
+  expect(dayButton('2027-01-05').tabIndex).toBe(0)
+  await pressKey(dayButton('2027-01-05'), 'PageDown')
+  expect(document.activeElement).toBe(dayButton('2027-02-05'))
+  dayButton('2027-02-05').click()
+  await nextTick()
+  await nextTick()
+  expect(view).toHaveBeenLastCalledWith('day')
+  expect(find('[data-shapeon~="calendar-root"]').getAttribute('data-view')).toBe('day')
+  expect(document.activeElement).toBe(
+    find('[data-shapeon~="calendar-day-number"][data-date="2027-02-05"]'),
+  )
+  expect(warn).not.toHaveBeenCalled()
+})
+
 it('calendar: the hook, given to a root with parts of its own', async () => {
   let own: ReturnType<typeof useCalendar> | undefined
   const Own = defineComponent({
@@ -3117,7 +3164,7 @@ it('calendar: v-model:view, a week and a day with their times and the line of no
   vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
   vi.setSystemTime(new Date('2027-01-05T07:00:00Z'))
   try {
-    const view = ref<'month' | 'week' | 'day'>('month')
+    const view = ref<CalendarViewName>('month')
     await render(() =>
       h(Calendar, {
         events: meetings,
@@ -3126,7 +3173,7 @@ it('calendar: v-model:view, a week and a day with their times and the line of no
         hourCycle: 24,
         startOfWeek: 1,
         view: view.value,
-        'onUpdate:view': (next: 'month' | 'week' | 'day') => {
+        'onUpdate:view': (next: CalendarViewName) => {
           view.value = next
         },
       }),
