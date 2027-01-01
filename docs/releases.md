@@ -6,6 +6,21 @@ description: What each Shapeon version brings, and how to update from the one be
 
 Each release lists what is new, what is fixed and, while in 0.x, how to update code that a change breaks. The same notes are on [GitHub](https://github.com/onlibs/shapeon/releases), one release for each version. 0.2.0 is the first version on npm; 0.1 was a stage in the repository.
 
+## 0.9.0
+
+Two components on a drag and drop engine of our own, and a theme builder that starts from a preset and reads the theme you have.
+
+- **[SortableList](/components/sortable-list)**: a list put in order by hand, with a mouse, a finger, a pen or the keys, on a drag and drop engine of our own (no library). The order is the app's (`value`, `v-model` in Vue), and `onValueChange` gets the new order with the move once the item is put down. A copy follows the pointer, the list scrolls near an edge, and each step is said aloud, in English, Uzbek and Russian. `canMove` passes over places an item may not go to, and `name` sends the order with a form.
+- **[Kanban](/components/kanban)**: a board of columns with cards, on the same engine. Cards move within a column and to another one, columns along the board, by the pointer and by the keys. A column can have a `limit` and can be collapsed, and `onMove` can save a move in the background: if saving fails, the card goes back and the board says so. On top of it: lanes (`lanes`) that split the board into rows, such as teams; `virtual` columns for thousands of cards; several cards picked and moved together (`multiple`); and a form for a new card under each column (`onAdd`).
+- **Fixed**: under React, a slide of a [Carousel](/components/carousel) that had left the view could stay marked as in view (`data-inview`).
+
+The docs:
+
+- **The [theme builder](/theme)** starts from a preset (Kit, Soft, Brutal or High contrast) and sets the tokens of components too: round buttons and tags, the hover, the thumb of a slider, the stars of a rating, a Kanban column and a skeleton. **Import CSS** reads the CSS of a theme you have back into its controls, and the result can be written as the `tokens.css` of [your own kit](/guide/own-kit).
+- **New components are marked** in the sidebar, the overview and under their title while their version is the latest, and every component page says the version it came in.
+
+Nothing to change in your code: update when you like.
+
 ## 0.8.2
 
 No change in the packages. The docs:
