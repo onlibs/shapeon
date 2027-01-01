@@ -301,11 +301,11 @@ test('calendar: an event that repeats comes on each of its days, one left out, a
   await expect(
     cell('2027-01-01').getByRole('button', { name: 'Rent, all day, repeats' }),
   ).toHaveCount(1)
-  // Each time is its own button, with an id of its own, and is not moved even with `onEventChange`.
+  // Each time is its own button, with an id of its own, moved on its own with `onEventChange`.
   const ids = await standups.evaluateAll((all) => all.map((one) => one.id))
   expect(new Set(ids).size).toBe(11)
   await expect(standups.first()).toHaveAttribute('data-repeat', '')
-  await expect(standups.first()).not.toHaveAttribute('data-movable', '')
+  await expect(standups.first()).toHaveAttribute('data-movable', '')
   await cell('2027-01-13')
     .getByRole('button', { name: /^Standup/ })
     .click()
@@ -318,4 +318,68 @@ test('calendar: an event that repeats comes on each of its days, one left out, a
   await expect(standups).toHaveCount(2)
   await expect(column('2027-01-13').getByRole('button', { name: /^Standup/ })).toHaveCount(1)
   await expect(column('2027-01-15').getByRole('button', { name: /^Standup/ })).toHaveCount(0)
+})
+
+test('calendar: a moved time of an event that repeats asks which times change', async ({
+  page,
+  browserName,
+}) => {
+  const region = page.getByRole('region', { name: 'Repeating events' })
+  await region.getByRole('button', { name: 'Week', exact: true }).click()
+  const standup = (date: string) =>
+    region
+      .locator(`[data-shapeon~="calendar-column"][data-date="${date}"]`)
+      .getByRole('button', { name: /^Standup,/ })
+  const question = region.getByRole('dialog', { name: 'Standup repeats: which times to change?' })
+  const changed = page.getByTestId('repeat-change')
+  const repeating = region.getByRole('button', { name: /^Standup, .*repeats$/ })
+  // Put down with Space: the key goes up on the choice that has the focus by then, and does not
+  // answer with it.
+  await standup('2027-01-06').focus()
+  await page.keyboard.press('Shift+ArrowDown')
+  await page.keyboard.down('Space')
+  await expect(question.getByRole('button', { name: 'This event' })).toBeFocused()
+  await page.keyboard.up('Space')
+  await expect(question.getByRole('button')).toHaveText([
+    'This event',
+    'This and following events',
+    'All events',
+    'Cancel',
+  ])
+  await expect(standup('2027-01-06')).toHaveAttribute('aria-busy', 'true')
+  await expect(region.locator('[data-shapeon~="calendar-grid"]')).toHaveAttribute('inert', '')
+  await expect(changed).toHaveText('')
+  await question.getByRole('button', { name: 'All events' }).click()
+  await expect(question).toHaveCount(0)
+  await expect(changed).toHaveText('all 2027-01-06T10:15')
+  await expect(
+    region.getByRole('button', { name: 'Standup, 10:15 to 10:30, repeats' }),
+  ).toHaveCount(3)
+  // The first time has no "this and following". Escape calls the move off.
+  await standup('2027-01-04').focus()
+  await page.keyboard.press('Shift+ArrowDown')
+  await page.keyboard.press('Enter')
+  await expect(question.getByRole('button')).toHaveText(['This event', 'All events', 'Cancel'])
+  await page.keyboard.press('Escape')
+  await expect(question).toHaveCount(0)
+  expect(await focusedName(page)).toBe('Standup, 10:15 to 10:30, repeats')
+  // From Friday on: the old times end before it, and a new repeat starts there.
+  await standup('2027-01-08').focus()
+  await page.keyboard.press('Shift+ArrowDown')
+  await page.keyboard.press('Enter')
+  // WebKit goes to a button with Alt and Tab.
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab')
+  await expect(question.getByRole('button', { name: 'This and following events' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(changed).toHaveText('following 2027-01-08T10:30')
+  await expect(standup('2027-01-08')).toHaveAccessibleName('Standup, 10:30 to 10:45, repeats')
+  await expect(standup('2027-01-06')).toHaveAccessibleName('Standup, 10:15 to 10:30, repeats')
+  // This one alone: it leaves the repeat, and stands on its own.
+  await standup('2027-01-04').focus()
+  await page.keyboard.press('Shift+ArrowDown')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  await expect(changed).toHaveText('this 2027-01-04T10:30')
+  await expect(standup('2027-01-04')).toHaveAccessibleName('Standup, 10:30 to 10:45')
+  await expect(repeating).toHaveCount(2)
 })

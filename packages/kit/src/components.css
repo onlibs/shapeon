@@ -2782,6 +2782,52 @@
   ):hover {
     background-color: var(--shapeon-color-hover);
   }
+  /* While it asks which times of an event that repeats to change, its question stands over its middle. */
+  :where([data-shapeon~="calendar-root"][data-question]) {
+    position: relative;
+  }
+  :where([data-shapeon~="calendar-question"]) {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: grid;
+    gap: calc(var(--shapeon-space) * 2);
+    inline-size: min(22rem, calc(100% - 2rem));
+    block-size: fit-content;
+    margin: auto;
+    padding: calc(var(--shapeon-space) * 5);
+    border: 1px solid var(--shapeon-color-border);
+    border-radius: var(--shapeon-radius-lg);
+    background-color: var(--shapeon-color-surface);
+    color: var(--shapeon-color-fg);
+    box-shadow: var(--shapeon-shadow-lg);
+    animation: shapeon-pop-in var(--shapeon-duration) ease-out;
+  }
+  :where([data-shapeon~="calendar-question-title"]) {
+    margin-block-end: var(--shapeon-space);
+    font-weight: var(--shapeon-weight-strong);
+  }
+  :where([data-shapeon~="calendar-question-choice"], [data-shapeon~="calendar-question-cancel"]) {
+    min-block-size: var(--shapeon-control-md);
+    padding-inline: calc(var(--shapeon-space) * 3);
+    border: 1px solid var(--shapeon-color-border-strong);
+    border-radius: var(--shapeon-radius-button);
+    background: none;
+    color: var(--shapeon-color-fg);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+  :where([data-shapeon~="calendar-question-cancel"]) {
+    justify-self: end;
+    border-color: transparent;
+  }
+  :where(
+    [data-shapeon~="calendar-question-choice"],
+    [data-shapeon~="calendar-question-cancel"]
+  ):hover {
+    background-color: var(--shapeon-color-hover);
+  }
   /* Each row is a grid of its own: a row with a role keeps it only while it is drawn as a box. */
   :where([data-shapeon~="calendar-grid"]) {
     display: flex;

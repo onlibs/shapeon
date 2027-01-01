@@ -302,6 +302,7 @@ interface CalendarEventChange<Event extends CalendarEventData = CalendarEventDat
     start: string;
     end: string;
     allDay: boolean;
+    recurrence?: CalendarRecurrenceChange | undefined;
 }
 
 interface CalendarEventData<Value extends ItemValue = ItemValue> extends ItemData<Value> {
@@ -406,6 +407,7 @@ interface CalendarOptions<Event extends CalendarEventData = CalendarEventData> {
     views?: readonly CalendarViewName[] | undefined;
     workingHours?: CalendarWorkingHours | undefined;
     onEventChange?: ((change: CalendarEventChange<Event>) => unknown) | undefined;
+    repeatScope?: "ask" | CalendarRepeatScope | ((question: CalendarRepeatQuestion<Event>) => CalendarRepeatScope | null | undefined | PromiseLike<CalendarRepeatScope | null | undefined>) | undefined;
     onEventCreate?: ((range: CalendarRange) => void) | undefined;
     snap?: number | undefined;
 }
@@ -416,12 +418,72 @@ type CalendarPrevTriggerProps = PartProps<"button">;
 
 type CalendarProps<Event extends CalendarEventData = CalendarEventData> = CalendarRootProps<Event>;
 
+const CalendarQuestion: PartComponent<"div">
+
+const CalendarQuestionCancel: PartComponent<"button">
+
+type CalendarQuestionCancelProps = PartProps<"button">;
+
+const CalendarQuestionChoice: PartComponent<"button", CalendarQuestionChoiceProps>
+
+type CalendarQuestionChoiceProps = PartProps<"button", CalendarQuestionChoiceProps>;
+
+type CalendarQuestionProps = PartProps<"div">;
+
+// exported as CalendarQuestionState
+interface CalendarQuestion extends CalendarPlace {
+    type: "move" | "resize";
+    key: string;
+    by: "pointer" | "keyboard";
+    scopes: CalendarRepeatScope[];
+}
+
+const CalendarQuestionTitle: PartComponent<"div">
+
+type CalendarQuestionTitleProps = PartProps<"div">;
+
+interface CalendarQuestionView {
+    title: string;
+    choices: {
+        scope: CalendarRepeatScope;
+        label: string;
+    }[];
+    cancel: string;
+}
+
 interface CalendarRange {
     start: string;
     end: string;
     allDay: boolean;
     timeZone: string;
 }
+
+interface CalendarRecurrenceChange {
+    scope: CalendarRepeatScope;
+    occurrence: CalendarOccurrence;
+    update: CalendarRepeatFields;
+    add?: CalendarRepeatFields | undefined;
+}
+
+interface CalendarRepeatFields {
+    start?: string;
+    end?: string;
+    allDay?: boolean;
+    repeat?: string | string[] | undefined;
+    except?: (string | Date)[] | undefined;
+}
+
+interface CalendarRepeatQuestion<Event extends CalendarEventData = CalendarEventData> {
+    type: "move" | "resize";
+    event: Event;
+    occurrence: CalendarOccurrence;
+    start: string;
+    end: string;
+    allDay: boolean;
+    scopes: CalendarRepeatScope[];
+}
+
+type CalendarRepeatScope = "this" | "following" | "all";
 
 const CalendarRoot: <Event extends CalendarEventData>(props: CalendarRootProps<Event>) => GenericResult<CalendarRootProps<Event>, DefaultSlot>
 
@@ -3721,6 +3783,13 @@ interface Texts {
         dropped: (label: string, when: string) => string;
         canceled: (label: string, when: string) => string;
         failed: (label: string, when: string) => string;
+        question: {
+            title: (label: string) => string;
+            this: string;
+            following: string;
+            all: string;
+            cancel: string;
+        };
     };
     combobox: {
         trigger: string;
