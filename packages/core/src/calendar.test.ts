@@ -1035,7 +1035,7 @@ describe('a week and a day', () => {
   it('shows the seven days of the week of its day, with the hours of the day', () => {
     const api = harness(options).api()
     expect(api.view).toBe('week')
-    expect(api.views).toEqual(['month', 'week', 'day'])
+    expect(api.views).toEqual(['month', 'week', 'day', 'year'])
     expect(api.title).toBe('January 2027')
     expect(api.weeks).toHaveLength(1)
     expect(api.weeks[0]?.days.map((one) => one.date)).toEqual([
@@ -1191,14 +1191,15 @@ describe('a week and a day', () => {
     const api = harness({ ...rest, views: ['week', 'day'] }).api()
     expect(api.view).toBe('week')
     expect(api.views).toEqual(['week', 'day'])
-    const bad = harness({ ...rest, views: ['year', 'day', 'day'] as never }).api()
+    const bad = harness({ ...rest, views: ['decade', 'day', 'day'] as never }).api()
     expect(bad.views).toEqual(['day'])
     expect(harness({ ...rest, views: 'week' as never }).api().views).toEqual([
       'month',
       'week',
       'day',
+      'year',
     ])
-    expect(harness({ ...rest, view: 'year' as never }).api().view).toBe('month')
+    expect(harness({ ...rest, view: 'decade' as never }).api().view).toBe('month')
     // The app may show a view the header does not offer: it is shown, with no button pressed.
     const other = harness({ ...rest, views: ['week', 'day'], view: 'month' }).api()
     expect(other.view).toBe('month')
@@ -1207,10 +1208,10 @@ describe('a week and a day', () => {
     ).toEqual([false, false])
     harness(rest)
       .api()
-      .setView('year' as never)
+      .setView('decade' as never)
     const said = vi.mocked(console.error).mock.calls.map(([text]) => String(text))
     expect(said.some((text) => text.includes('`views` is a list'))).toBe(true)
-    expect(said.some((text) => text.includes('not "year"'))).toBe(true)
+    expect(said.some((text) => text.includes('not "decade"'))).toBe(true)
     expect(said.some((text) => text.includes('setView takes'))).toBe(true)
   })
 
@@ -1359,6 +1360,233 @@ describe('a week and a day', () => {
       hourCycle: 24,
     }).api()
     expect(timed(api, '2027-11-07')).toEqual([['back', 90, 90, 0, 1, '01:30 to 01:15']])
+  })
+})
+
+describe('a year', () => {
+  const events: CalendarEventData[] = [
+    { value: 'eve', label: 'New Year', start: '2026-12-30', end: '2027-01-02' },
+    { value: 'standup', label: 'Standup', start: '2027-01-05T10:00', end: '2027-01-05T10:15' },
+    { value: 'lunch', label: 'Lunch', start: '2027-01-05T12:00' },
+    { value: 'trip', label: 'Trip', start: '2027-01-30', end: '2027-02-02' },
+    { value: 'late', label: 'Late', start: '2027-01-10T22:00', end: '2027-01-11T00:00' },
+    { value: 'next', label: 'Next year', start: '2028-01-01' },
+  ]
+  const options: CalendarOptions = {
+    events,
+    date: '2027-01-05',
+    timeZone: 'Asia/Tashkent',
+    startOfWeek: 1,
+    view: 'year',
+  }
+  const dayIn = (api: CalendarApi, date: string): CalendarDayView => {
+    const found = api.months
+      .flatMap((month) => month.weeks.flatMap((week) => week.days))
+      .find((one) => one.date === date && !one.outside)
+    if (!found) throw new Error(`no ${date}`)
+    return found
+  }
+  const numberOf = (calendar: ReturnType<typeof harness>, date: string) =>
+    calendar.api().getDayNumberProps({ day: dayIn(calendar.api(), date) })
+
+  it('shows the twelve months of its year, six weeks each, with how many events each day has', () => {
+    const api = harness(options).api()
+    expect(api.view).toBe('year')
+    expect(api.title).toBe('2027')
+    expect(api.weeks).toEqual([])
+    expect(api.hours).toEqual([])
+    expect(api.offset).toBe('')
+    expect(api.months.map((month) => month.key)).toEqual(
+      Array.from({ length: 12 }, (_, at) => `2027-${String(at + 1).padStart(2, '0')}`),
+    )
+    expect(api.months.map((month) => month.title).slice(0, 3)).toEqual([
+      'January',
+      'February',
+      'March',
+    ])
+    for (const month of api.months) {
+      expect(month.weeks).toHaveLength(6)
+      for (const week of month.weeks) expect(week.days).toHaveLength(7)
+    }
+    // January 1, 2027 is a Friday: its first week starts on Monday, December 28, of the year before.
+    const january = api.months[0]?.weeks ?? []
+    expect(january[0]?.days.map((one) => [one.date, one.outside, one.count])).toEqual([
+      ['2026-12-28', true, 0],
+      ['2026-12-29', true, 0],
+      ['2026-12-30', true, 0],
+      ['2026-12-31', true, 0],
+      ['2027-01-01', false, 1],
+      ['2027-01-02', false, 1],
+      ['2027-01-03', false, 0],
+    ])
+    const counts = (dates: string[]) => dates.map((date) => dayIn(api, date).count)
+    // Two on the fifth; a trip across two months on each of its days; an evening until midnight
+    // on its own day only.
+    expect(counts(['2027-01-05', '2027-01-30', '2027-02-02', '2027-02-03'])).toEqual([2, 1, 1, 0])
+    expect(counts(['2027-01-10', '2027-01-11', '2027-12-31'])).toEqual([1, 0, 0])
+    expect(dayIn(api, '2027-01-05')).toMatchObject({
+      today: true,
+      focused: true,
+      events: [],
+      timed: [],
+      more: 0,
+      label: 'Tuesday, January 5, 2027, 2 events',
+    })
+    // The days of the month after, at the foot of January, are neither counted, marked nor focused
+    // there: the trip is counted on February 1 and 2 in February only.
+    const foot = january
+      .flatMap((week) => week.days)
+      .filter((one) => one.date.startsWith('2027-02'))
+    expect(foot.map((one) => one.date)).toEqual([
+      '2027-02-01',
+      '2027-02-02',
+      '2027-02-03',
+      '2027-02-04',
+      '2027-02-05',
+      '2027-02-06',
+      '2027-02-07',
+    ])
+    for (const one of foot)
+      expect(one).toMatchObject({ outside: true, today: false, focused: false, count: 0 })
+    // Its number, if one draws it, is hidden, with no id and nothing to press: February has it.
+    const outside = props(api.getDayNumberProps({ day: foot[0] as CalendarDayView }))
+    expect(outside).toMatchObject({ hidden: true, tabIndex: -1, 'aria-hidden': true })
+    expect([outside.id, outside.onClick, outside.onKeyDown, outside.onFocus]).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ])
+    expect(counts(['2027-02-01'])).toEqual([1])
+  })
+
+  it('is a group of months, each a grid its name names, and moves or makes no event', () => {
+    const calendar = harness({ ...options, onEventChange: () => {}, onEventCreate: () => {} })
+    const api = calendar.api()
+    const grid = props(api.getGridProps())
+    expect(grid.role).toBe('group')
+    expect(grid['aria-readonly']).toBeUndefined()
+    expect(grid['aria-labelledby']).toBe('c-title')
+    expect(grid['aria-describedby']).toBe('c-instructions')
+    const month = api.months[1] as (typeof api.months)[number]
+    expect(props(api.getMonthProps({ month }))['data-month']).toBe('2027-02')
+    const title = props(api.getMonthTitleProps({ month }))
+    expect(title.id).toBe('c-month-2027-02')
+    expect(props(api.getMonthGridProps({ month }))).toMatchObject({
+      role: 'grid',
+      'aria-readonly': true,
+      'aria-labelledby': 'c-month-2027-02',
+    })
+    const week = month.weeks[0] as (typeof month.weeks)[number]
+    expect(props(api.getWeekProps({ week }))['aria-label']).toBeUndefined()
+    const busy = props(api.getDayProps({ day: dayIn(api, '2027-01-05') }))
+    const free = props(api.getDayProps({ day: dayIn(api, '2027-01-06') }))
+    expect([busy['data-count'], free['data-count']]).toEqual([2, undefined])
+    // No drag makes an event on a day of a year, and the keys move none.
+    expect(busy.onPointerDown).toBeUndefined()
+    expect(api.instructions).toBe(en.calendar.instructions.year)
+    expect(props(api.getPrevTriggerProps())['aria-label']).toBe('Previous year')
+    expect(props(api.getNextTriggerProps())['aria-label']).toBe('Next year')
+  })
+
+  it('goes a year at a time with the buttons, a month with Page Up and Page Down, a year with Shift', () => {
+    const calendar = harness(options)
+    calendar.api().goToNext()
+    expect(calendar.dates).toEqual(['2028-01-05'])
+    expect(calendar.api().title).toBe('2028')
+    calendar.api().goToPrev()
+    expect(calendar.state.date).toBe('2027-01-05')
+    press(numberOf(calendar, '2027-01-05'), 'ArrowRight')
+    expect(calendar.state.focused).toBe('2027-01-06')
+    expect(calendar.runtime.focusId).toBe('c-day-2027-01-06')
+    // The arrows go from one month into the next: the year stays.
+    const last = harness({ ...options, date: '2027-01-31' })
+    press(numberOf(last, '2027-01-31'), 'ArrowRight')
+    expect(last.state).toMatchObject({ date: '2027-01-31', focused: '2027-02-01' })
+    // Page Down is the same day a month later, or the month's last day.
+    const page = harness({ ...options, date: '2027-01-31' })
+    expect(press(numberOf(page, '2027-01-31'), 'PageDown').prevented).toBe(true)
+    expect(page.state).toMatchObject({ date: '2027-02-28', focused: '2027-02-28' })
+    press(numberOf(page, '2027-02-28'), 'PageUp')
+    expect(page.state).toMatchObject({ date: '2027-01-28', focused: '2027-01-28' })
+    press(numberOf(page, '2027-01-28'), 'PageUp', { shiftKey: true })
+    expect(page.state).toMatchObject({ date: '2026-01-28', focused: '2026-01-28' })
+    expect(page.api().title).toBe('2026')
+    // Past the last day of the year, the next year comes with the day.
+    const december = harness({ ...options, date: '2027-12-28' })
+    press(numberOf(december, '2027-12-28'), 'ArrowDown')
+    expect(december.state).toMatchObject({ date: '2028-01-04', focused: '2028-01-04' })
+    expect(december.api().title).toBe('2028')
+  })
+
+  it('opens a day in the nearest view it offers, by a click, Enter or Space', () => {
+    const calendar = harness(options)
+    // Enter and Space are left to the button, whose click opens the day.
+    for (const key of ['Enter', ' ']) {
+      expect(press(numberOf(calendar, '2027-03-09'), key).prevented).toBe(false)
+      expect(calendar.views).toEqual([])
+    }
+    props(numberOf(calendar, '2027-03-09')).onClick?.({})
+    expect(calendar.views).toEqual(['day'])
+    expect(calendar.state).toMatchObject({
+      view: 'day',
+      date: '2027-03-09',
+      focused: '2027-03-09',
+      item: null,
+    })
+    expect(calendar.runtime.focusId).toBe('c-day-2027-03-09')
+    expect(calendar.api().weeks[0]?.days.map((one) => one.date)).toEqual(['2027-03-09'])
+    const month = harness({ ...options, views: ['year', 'month'] })
+    props(numberOf(month, '2027-03-09')).onClick?.({})
+    expect(month.state).toMatchObject({ view: 'month', date: '2027-03-09' })
+    // With no other view, a day has nowhere to open.
+    const alone = harness({ ...options, views: ['year'] })
+    props(numberOf(alone, '2027-03-09')).onClick?.({})
+    expect(alone.views).toEqual([])
+    expect(alone.dates).toEqual([])
+  })
+
+  it('names the year and its months in the language of the texts, or of `locale`', () => {
+    const titles = (api: CalendarApi) => [api.title, ...api.months.slice(0, 2).map((m) => m.title)]
+    expect(titles(harness(options, uz).api())).toEqual(['2027', 'Yanvar', 'Fevral'])
+    expect(titles(harness(options, ru).api())).toEqual(['2027', 'Январь', 'Февраль'])
+    expect(titles(harness({ ...options, locale: 'de' }).api())).toEqual([
+      '2027',
+      'Januar',
+      'Februar',
+    ])
+    expect(harness({ ...options, locale: 'ja' }).api().title).toBe('2027年')
+    expect(harness(options, uz).api().instructions).toBe(uz.calendar.instructions.year)
+    expect(props(harness(options, ru).api().getNextTriggerProps())['aria-label']).toBe(
+      'Следующий год',
+    )
+  })
+
+  it('counts every event once on each of its days, however long it is', () => {
+    const long: CalendarEventData[] = Array.from({ length: 500 }, (_, at) => ({
+      value: at,
+      label: `Age ${at}`,
+      start: '1001-01-01',
+      end: '9999-12-31',
+    }))
+    const api = harness({ ...options, events: long }).api()
+    const all = api.months.flatMap((month) =>
+      month.weeks.flatMap((week) => week.days.filter((one) => !one.outside)),
+    )
+    expect(all).toHaveLength(365)
+    expect(new Set(all.map((one) => one.count))).toEqual(new Set([500]))
+  })
+
+  it('stops at the first and the last year the engine takes', () => {
+    const first = harness({ ...options, date: '1000-03-01' })
+    expect(first.api().title).toBe('1000')
+    first.api().goToPrev()
+    expect(first.state.date).toBe('1000-01-01')
+    const last = harness({ ...options, date: '9999-06-01' })
+    expect(last.api().months[11]?.weeks).toHaveLength(6)
+    last.api().goToNext()
+    expect(last.state.date).toBe('9999-12-31')
+    expect(last.api().title).toBe('9999')
   })
 })
 

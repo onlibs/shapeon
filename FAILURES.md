@@ -81,6 +81,22 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2027-01-01: three e2e tests failed while I changed the package sources under the run
+
+- **Where:** `feat/calendar-year`, locally, one run of `calendars`, `kit`, `parity` and `quality` in six projects: vue-chromium "axe finds nothing in light and dark mode" (timeout, 90 s), vue-chromium "memory does not grow" (nodes 53634 before, 107102 after), vue-webkit "a calendar bar reaches across its days" (`not on the screen`). Logs in `.shapeon-failures/2027-01-01-calendar-year-e2e/`.
+- **Status:** Cause found (environment: my own edits during the run).
+- **Cause:** the playground runs the packages from source (`@shapeon/source`), so a change there reaches open pages at once. While the run went on in the background, I wrote the review fix into `packages/core/src/calendar.ts` and a mutation script rewrote that file several times. Vite sent the change to the pages under test: a Vue page mounted its app a second time (the DOM counters doubled exactly, nodes 53634 to 107102 and listeners 2365 to 4531), and other pages were reloading while a test read them.
+- **Proof:** alone, with no edits, the three pass (axe in 37.7 s; memory 53634 before and after; the WebKit test 3 of 3). The memory test run again with one edit and its undo 40 s in gives the same numbers, 53634 to 107102, a growth of 53468. The WebKit test 15 times with an edit and undo every two seconds: 4 fail (the pages log "Importing a module script failed"); 15 times with no edits: 15 pass.
+- **Fix:** none in the code. No change to the packages, and no mutation script, while a local e2e run is going.
+
+### 2027-01-01: Calendar year view: the first runs of its tests
+
+- **Where:** `feat/calendar-year`, before the pull request: core tests, then the new year tests of `tests/calendars.spec.ts` (React and Vue, three browsers) and `tests/kit.spec.ts`. Logs in `.shapeon-failures/2027-01-01-calendar-year-dot/` and `.shapeon-failures/2027-01-01-calendar-year-heights/`.
+- **Status:** Fixed.
+- **Cause:** (1) Core, "offers the views it is given": the test used `year` as a view that does not exist, and the default list of three; both are wrong now that the year is a view. (2) Core, the new test that counts 500 events "from 1000-01-01": the events were left out, as `1000-01-01 00:00` in Tashkent is 999-12-31 in UTC, before the first year the engine takes (`inYears`); the count was right for events it takes. (3) e2e, `calendars.spec.ts`, all six projects: the test read the dot of a busy day with `getComputedStyle(…, '::after')`, but the React and Vue pages of the playground load its own test styles, not the kit: `none` was right there. (4) e2e, the kit's year test: the months were of three heights. A week of only the days of the months around has no number button, so its row was lower than the others: a real gap in the kit. (5) The same test read the dot's `width`, `0px`: the dot is its 2px border, and `width` does not count a border.
+- **Proof:** (1) the same test passes with `decade` as the view that does not exist, and the list of four. (2) the test passes with the events from 1001-01-01, and the engine's rule is an earlier, tested one. (3) the kit test finds the dot with the kit's styles. (4) the heights are one value once a day of a year is at least as tall as its number, and three without that rule. (5) width plus both borders is 4px.
+- **Fix:** (1), (2), (3) and (5) in the tests; (4) in the kit: `min-block-size` on a day of a year.
+
 ### 2027-01-01: Calendar drag: the first e2e run of its specs, and a lost focus found by its own test
 
 - **Where:** `feat/calendar-drag`, before the pull request; logs in `.shapeon-failures/2027-01-01-calendar-drag-e2e-first/`.

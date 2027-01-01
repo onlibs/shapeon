@@ -2,7 +2,8 @@
  * A calendar of events: the month, the week or the day of a day, with its events. In a month, an
  * event of several days runs as one bar across them, and the events that do not fit a day are
  * counted in its "+2 more", which shows the whole week. A week or a day has the times of its days,
- * with the events that overlap side by side.
+ * with the events that overlap side by side. A year has its months, with a dot on each day with
+ * events; a day opens it.
  *
  * @packageDocumentation
  */
@@ -15,6 +16,7 @@ import {
   type CalendarEventData,
   type CalendarEventView,
   type CalendarHourView,
+  type CalendarMonthView,
   type CalendarOptions,
   type CalendarPlace,
   type CalendarRange,
@@ -65,6 +67,7 @@ export type {
   CalendarEventData,
   CalendarEventView,
   CalendarHourView,
+  CalendarMonthView,
   CalendarOptions,
   CalendarRange,
   CalendarViewName,
@@ -174,7 +177,7 @@ export function useCalendar<Event extends CalendarEventData>(
     )
   }
   watch(
-    () => mounted.value && api.value.view !== 'month',
+    () => mounted.value && (api.value.view === 'week' || api.value.view === 'day'),
     (timed) => {
       stop()
       if (timed) next()
@@ -407,31 +410,68 @@ export type CalendarGridProps = PartProps<'div'>
 
 /**
  * The grid. Without a slot: in a month, the days of the week, then each week; in a week or a
- * day, the head of each day, the row of whole days, then the times.
+ * day, the head of each day, the row of whole days, then the times; in a year, each month.
  */
 export const CalendarGrid: PartComponent<'div'> = /* @__PURE__ */ simplePart(
   'CalendarGrid',
   'div',
   (api) => api.getGridProps(),
   (api) =>
-    api.view === 'month'
-      ? [
-          h(
-            'div',
-            raw(api.getHeadProps()),
-            api.weekdays.map((weekday) => h(CalendarWeekday, { key: weekday.weekday, weekday })),
-          ),
-          api.weeks.map((week) => h(CalendarWeek, { key: week.key, week })),
-        ]
-      : [
-          h('div', raw(api.getHeadProps()), [
-            h('div', raw(api.getCornerProps()), api.offset),
-            (api.weeks[0]?.days ?? []).map((day) => h(CalendarDayHeader, { key: day.date, day })),
-          ]),
-          api.weeks.map((week) => h(CalendarWeek, { key: week.key, week })),
-          h(CalendarTimes),
-        ],
+    api.view === 'year'
+      ? api.months.map((month) => h(CalendarMonth, { key: month.key, month }))
+      : api.view === 'month'
+        ? [
+            h(
+              'div',
+              raw(api.getHeadProps()),
+              api.weekdays.map((weekday) => h(CalendarWeekday, { key: weekday.weekday, weekday })),
+            ),
+            api.weeks.map((week) => h(CalendarWeek, { key: week.key, week })),
+          ]
+        : [
+            h('div', raw(api.getHeadProps()), [
+              h('div', raw(api.getCornerProps()), api.offset),
+              (api.weeks[0]?.days ?? []).map((day) => h(CalendarDayHeader, { key: day.date, day })),
+            ]),
+            api.weeks.map((week) => h(CalendarWeek, { key: week.key, week })),
+            h(CalendarTimes),
+          ],
 )
+
+export type CalendarMonthProps = PartProps<'div', { month: CalendarMonthView }>
+
+/**
+ * A month of a year. Give it its `month`; without a slot, its name, then the grid of its days with
+ * the days of the week at its head.
+ */
+export const CalendarMonth: PartComponent<'div', { month: CalendarMonthView }> =
+  /* @__PURE__ */ define('CalendarMonth', { month: anyProp }, [], (props, { attrs, slots }) => {
+    const api = useCalendarContext('CalendarMonth')
+    return () => {
+      const month = props.month as CalendarMonthView
+      const calendar = api.value
+      return renderPart(
+        'div',
+        props.as,
+        attrs,
+        raw(calendar.getMonthProps({ month })),
+        slots.default ??
+          (() => [
+            h('div', raw(calendar.getMonthTitleProps({ month })), month.title),
+            h('div', raw(calendar.getMonthGridProps({ month })), [
+              h(
+                'div',
+                raw(calendar.getHeadProps()),
+                calendar.weekdays.map((weekday) =>
+                  h(CalendarWeekday, { key: weekday.weekday, weekday }),
+                ),
+              ),
+              month.weeks.map((week) => h(CalendarWeek, { key: week.key, week })),
+            ]),
+          ]),
+      )
+    }
+  })
 
 export type CalendarWeekdayProps = PartProps<'div', { weekday: CalendarWeekdayView }>
 
@@ -471,7 +511,7 @@ export const CalendarWeek: PartComponent<'div', { week: CalendarWeekView }> =
         raw(calendar.getWeekProps({ week })),
         slots.default ??
           (() => [
-            calendar.view !== 'month' &&
+            (calendar.view === 'week' || calendar.view === 'day') &&
               h('div', raw(calendar.getAllDayLabelProps()), texts.value.calendar.allDay),
             week.days.map((day) => h(CalendarDay, { key: day.date, day })),
           ]),
@@ -501,7 +541,8 @@ export const CalendarDay: PartComponent<'div', { day: CalendarDayView }> = /* @_
         raw(api.value.getDayProps({ day })),
         slots.default ??
           (() => [
-            api.value.view === 'month' && h(CalendarDayNumber, { day }),
+            (api.value.view === 'month' || (api.value.view === 'year' && !day.outside)) &&
+              h(CalendarDayNumber, { day }),
             day.events.map((event) => h(CalendarEvent, { key: event.key, event })),
             day.more > 0 && h(CalendarMore, { day }),
           ]),

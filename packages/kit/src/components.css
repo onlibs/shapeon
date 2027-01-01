@@ -2994,7 +2994,7 @@
   :where([data-shapeon~="calendar-root"][data-view="day"]) {
     --shapeon-calendar-columns: 1;
   }
-  :where([data-shapeon~="calendar-root"]:not([data-view="month"]))
+  :where([data-shapeon~="calendar-root"]:is([data-view="week"], [data-view="day"]))
     :where([data-shapeon~="calendar-grid"]) {
     /* Rows one under another, at their own heights: a flex column would squeeze them to fit. */
     display: block;
@@ -3003,7 +3003,7 @@
     overflow-x: hidden;
     overflow-y: auto;
   }
-  :where([data-shapeon~="calendar-root"]:not([data-view="month"]))
+  :where([data-shapeon~="calendar-root"]:is([data-view="week"], [data-view="day"]))
     :where(
       [data-shapeon~="calendar-head"],
       [data-shapeon~="calendar-week"],
@@ -3015,18 +3015,18 @@
         minmax(0, 1fr)
       );
   }
-  :where([data-shapeon~="calendar-root"]:not([data-view="month"]))
+  :where([data-shapeon~="calendar-root"]:is([data-view="week"], [data-view="day"]))
     :where([data-shapeon~="calendar-head"], [data-shapeon~="calendar-week"]) {
     position: sticky;
     z-index: 3;
     background-color: var(--shapeon-color-surface);
   }
-  :where([data-shapeon~="calendar-root"]:not([data-view="month"]))
+  :where([data-shapeon~="calendar-root"]:is([data-view="week"], [data-view="day"]))
     :where([data-shapeon~="calendar-head"]) {
     inset-block-start: 0;
     block-size: var(--shapeon-calendar-head-height);
   }
-  :where([data-shapeon~="calendar-root"]:not([data-view="month"]))
+  :where([data-shapeon~="calendar-root"]:is([data-view="week"], [data-view="day"]))
     :where([data-shapeon~="calendar-week"]) {
     inset-block-start: var(--shapeon-calendar-head-height);
     border-block-end: 1px solid var(--shapeon-color-border);
@@ -3065,7 +3065,7 @@
     font-size: var(--shapeon-text-lg);
   }
   /* The row of whole days: as tall as its events, with no number in its days. */
-  :where([data-shapeon~="calendar-root"]:not([data-view="month"]))
+  :where([data-shapeon~="calendar-root"]:is([data-view="week"], [data-view="day"]))
     :where([data-shapeon~="calendar-day"]) {
     min-block-size: calc(
       var(--shapeon-space) *
@@ -3075,7 +3075,7 @@
     );
     border-inline-start: 1px solid var(--shapeon-color-border);
   }
-  :where([data-shapeon~="calendar-root"]:not([data-view="month"]))
+  :where([data-shapeon~="calendar-root"]:is([data-view="week"], [data-view="day"]))
     :where([data-shapeon~="calendar-week"])
     :where([data-shapeon~="calendar-event"], [data-shapeon~="calendar-more"]) {
     inset-block-start: calc(
@@ -3221,6 +3221,69 @@
     inset-inline-end: 0;
     inline-size: 0.5rem;
     cursor: ew-resize;
+  }
+  /*
+   * A year: its months side by side, as many as fit. A day is its number only, a button that opens
+   * it, with a dot under it when it has events. The dot is drawn by a border, which keeps its
+   * colour in forced colours.
+   */
+  :where([data-shapeon~="calendar-root"][data-view="year"])
+    :where([data-shapeon~="calendar-grid"]) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: calc(var(--shapeon-space) * 6) calc(var(--shapeon-space) * 5);
+    padding: calc(var(--shapeon-space) * 4);
+  }
+  :where([data-shapeon~="calendar-month-title"]) {
+    margin-block-end: calc(var(--shapeon-space) * 1.5);
+    padding-inline: var(--shapeon-space);
+    font-size: var(--shapeon-text-sm);
+    font-weight: var(--shapeon-weight-strong);
+  }
+  :where([data-shapeon~="calendar-root"][data-view="year"])
+    :where([data-shapeon~="calendar-head"]) {
+    border-block-end: 0;
+  }
+  :where([data-shapeon~="calendar-root"][data-view="year"])
+    :where([data-shapeon~="calendar-weekday"]) {
+    padding: var(--shapeon-space) 0;
+  }
+  :where([data-shapeon~="calendar-root"][data-view="year"])
+    :where([data-shapeon~="calendar-week"])
+    + :where([data-shapeon~="calendar-week"]) {
+    border-block-start: 0;
+  }
+  :where([data-shapeon~="calendar-root"][data-view="year"]) :where([data-shapeon~="calendar-day"]) {
+    display: grid;
+    place-items: center;
+    /* A week of only the days around, with no number, is as tall as the others. */
+    min-block-size: calc(var(--shapeon-calendar-number-height) + 2px);
+    padding: 1px 0;
+    border-inline-start: 0;
+    background: none;
+  }
+  :where([data-shapeon~="calendar-root"][data-view="year"])
+    :where([data-shapeon~="calendar-day-number"]) {
+    position: relative;
+    padding: 0;
+    inline-size: var(--shapeon-calendar-number-height);
+    font-size: var(--shapeon-text-xs);
+    cursor: pointer;
+  }
+  :where([data-shapeon~="calendar-root"][data-view="year"])
+    :where([data-shapeon~="calendar-day"]:not([data-today]))
+    :where([data-shapeon~="calendar-day-number"]):hover {
+    background-color: var(--shapeon-color-muted);
+  }
+  :where([data-shapeon~="calendar-root"][data-view="year"])
+    :where([data-shapeon~="calendar-day"][data-count])
+    :where([data-shapeon~="calendar-day-number"])::after {
+    content: "";
+    position: absolute;
+    inset-block-end: 2px;
+    inset-inline-start: calc(50% - 2px);
+    border: 2px solid currentColor;
+    border-radius: 50%;
   }
   @media (forced-colors: active) {
     :where([data-shapeon~="calendar-event"]) {
