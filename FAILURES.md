@@ -8,6 +8,13 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Open
 
+### 2027-01-01: the text area drag test does not move the corner in WebKit on Linux (CI)
+
+- **Where:** PR #169, CI shards `e2e 3/8` (react-webkit) and `e2e 7/8` (vue-webkit), "a text area that grows with its text can be dragged by its corner, without a jump": the height stayed 63 after a drag of 60 (`expect(dragged).toBeGreaterThan(start + 40)`), and again on the retry. It passes in WebKit on macOS, and in Chromium and Firefox on Linux. Logs and traces in `.shapeon-failures/2027-01-01-pr169-ci/`.
+- **Status:** Cause not found yet.
+- **Known:** the trace has the mouse pressed 3px inside the bottom right corner and moved down by 60. The DOM snapshots have `min-height: 63px` on the text area during the press, so the `pointerdown` reached it and our code saw it. The browser still did not resize it.
+- **Next:** the test now first drags a plain text area with none of our code. If the plain one does not move either, the browser's own corner does not follow the test's mouse there: the test is skipped, and it prints the plain one's height and the thickness of a scroll bar (WebKit's corner is as big as a scroll bar is thick). If the plain one moves, the test goes on and fails as a bug.
+
 ### 2026-12-31: Firefox, React recovered from an error when a tab opened
 
 - **Where:** `navigation.spec.ts:78` "tabs: opened by hand, upright, and what is typed stays", `react-firefox`, shard 2/8 of the CI run of pull request 156. It passed on the retry. The pull request changed Kanban only; the tabs and the page are as on `dev`. Copies, with the log and the trace, in `.shapeon-failures/2026-12-31-pr156-flaky/`.
@@ -80,6 +87,14 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 - **Known:** it is older than the Carousel: with the Carousel section taken off the page it still came, at the table tests.
 
 ## Closed
+
+### 2027-01-01: the plain text area of the drag test shrank in Firefox
+
+- **Where:** `fix/textarea-resize`, locally, react-firefox and vue-firefox, the drag test: the plain text area went from 60 to 15 after a drag down of 40 (`expect(followed.height).toBeGreaterThan(80)`). Logs in `.shapeon-failures/2027-01-01-textarea-drag-e2e/run5/`.
+- **Status:** Fixed.
+- **Cause:** the test put the plain text area at the end of the page. It cannot scroll to the middle of the screen there, so a drag down of 40 took the mouse below the viewport, and Firefox read that as a drag up.
+- **Proof:** with the plain text area fixed 100px from the top of the screen, the same drag makes it taller in all six projects.
+- **Fix:** the plain text area is `position: fixed` near the top.
 
 ### 2027-01-01: the new drag test of the text area failed twice while I wrote it
 

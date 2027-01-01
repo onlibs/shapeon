@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 
 const section = (page: Page) => page.getByRole('region', { name: 'Choices' })
@@ -193,10 +193,10 @@ test('a text area that grows with its text can be dragged by its corner, without
       ;(el as unknown as { seen: number[] }).seen = seen
     })
   const seen = () => note.evaluate((el) => (el as unknown as { seen: number[] }).seen)
-  const drag = async (by: number) => {
+  const drag = async (by: number, area: Locator = note) => {
     // In the middle of the screen: room to drag both ways, and the mouse reaches it.
-    await note.evaluate((el) => el.scrollIntoView({ block: 'center' }))
-    const box = await note.boundingBox()
+    await area.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+    const box = await area.boundingBox()
     if (!box) throw new Error('The text area is not on the screen.')
     const x = box.x + box.width - 3
     const y = box.y + box.height - 3
@@ -208,6 +208,36 @@ test('a text area that grows with its text can be dragged by its corner, without
     }
     await page.mouse.up()
   }
+
+  // A plain text area first, with none of our code: where the browser's own corner does not follow
+  // a drag of the test's mouse, there is nothing to check.
+  await page.evaluate(() => {
+    const plain = document.createElement('textarea')
+    plain.id = 'plain-corner'
+    plain.setAttribute('aria-label', 'Plain')
+    // Fixed near the top: room under it for the drag, whatever the page scrolls to.
+    plain.style.cssText =
+      'position:fixed;top:100px;left:100px;z-index:9999;box-sizing:border-box;width:200px;height:60px;resize:vertical'
+    document.body.append(plain)
+  })
+  const plain = page.locator('#plain-corner')
+  await drag(40, plain)
+  const followed = await plain.evaluate((el) => {
+    const height = Math.round(el.getBoundingClientRect().height)
+    // The corner of WebKit is as big as a scroll bar is thick.
+    const box = document.body.appendChild(document.createElement('div'))
+    box.style.cssText = 'overflow:scroll;width:50px;height:50px'
+    const bar = box.offsetWidth - box.clientWidth
+    box.remove()
+    el.remove()
+    return { height, bar }
+  })
+  if (followed.height === 60)
+    console.log(
+      `${test.info().project.name}: a plain text area's corner did not follow the mouse (60 → ${followed.height}); scroll bars are ${followed.bar}px thick here.`,
+    )
+  test.skip(followed.height === 60, "The browser's own corner does not follow the test's mouse.")
+  expect(followed.height).toBeGreaterThan(80)
 
   // Down: it follows the pointer, never back to the height of its text.
   await drawn()
