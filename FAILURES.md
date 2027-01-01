@@ -81,6 +81,14 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2027-01-01: Theme Builder part 2: two gaps found before the PR
+
+- **Where:** `feat/theme-builder-2`, found in the browser and by the independent review; each proven by a test that fails with the old code.
+- **Status:** Fixed.
+- **Cause:** (1) The blocks of the theme's CSS came in the order their first change was found, so a theme that changed only a component token and a skeleton's speed wrote `:root` last. (2) The new hover check judged only the text colour on an item under the pointer, while the kit also draws muted text there (the button for a new card, a handle, a trigger).
+- **Proof:** "keep the order of the scopes, the page first, whatever changed" failed before the fix. The muted check, given the faint text instead, fails with 4.20:1 in the kit's light mode: it judges what it is given.
+- **Fix:** the blocks follow the order of the scopes; muted text on a hovered item is checked too, and at the strongest hover in every palette. Declined, with reasons in the pull request: wrapping the theme in `@layer shapeon` (it would change the output for the page's tokens too; the kit's rule is that the app's CSS outside a layer wins, and the docs now say so), and a check of faint text on a hovered item (the kit draws none: a day outside the month is disabled and takes no hover).
+
 ### 2027-01-01: review: the add-card form, three gaps found before the PR
 
 - **Where:** the independent review of `feat/kanban-add-card`; each proven by a test that fails with the old code.

@@ -14,12 +14,15 @@ import { DatePicker } from '@shapeon/vue/date-picker'
 import { Dialog } from '@shapeon/vue/dialog'
 import { Field } from '@shapeon/vue/field'
 import { Input } from '@shapeon/vue/input'
+import { Kanban } from '@shapeon/vue/kanban'
 import { Menu } from '@shapeon/vue/menu'
 import { Pagination } from '@shapeon/vue/pagination'
 import { PasswordInput } from '@shapeon/vue/password-input'
 import { Progress } from '@shapeon/vue/progress'
 import { RadioGroup } from '@shapeon/vue/radio-group'
+import { RatingGroup } from '@shapeon/vue/rating-group'
 import { Select } from '@shapeon/vue/select'
+import { Skeleton } from '@shapeon/vue/skeleton'
 import { Slider } from '@shapeon/vue/slider'
 import { Switch } from '@shapeon/vue/switch'
 import { Tabs } from '@shapeon/vue/tabs'
@@ -30,14 +33,18 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { orders } from '../snippets/data'
 import { checks } from './contrast'
 import {
+  BUTTON_SHAPES,
   DEFAULT,
   decode,
   encode,
   FONTS,
   NEUTRALS,
+  PRESETS,
   RANGES,
   SAFE_FONT,
   SHADOWS,
+  same,
+  TAG_SHAPES,
   type Theme,
   TONES,
   type Tone,
@@ -101,12 +108,19 @@ let style: HTMLStyleElement | null = null
 let modeBefore: string | undefined
 let schemeBefore = ''
 let saveTimer: ReturnType<typeof setTimeout> | undefined
+// A whole theme at once: a preset, the kit again, or the one in the address.
+const useTheme = (next: Theme) => {
+  Object.assign(theme, structuredClone(next))
+  ownFont.value = !preset(theme.font)
+  customFont.value = ownFont.value ? theme.font : ''
+}
+const presetChoice = computed(() => PRESETS.find((one) => same(one.theme, theme))?.value ?? null)
+const choosePreset = (value: string | null) => {
+  const chosen = PRESETS.find((one) => one.value === value)
+  if (chosen) useTheme(chosen.theme)
+}
 onMounted(() => {
-  Object.assign(theme, decode(new URLSearchParams(location.hash.slice(1)).get('theme') ?? ''))
-  if (!preset(theme.font)) {
-    customFont.value = theme.font
-    ownFont.value = true
-  }
+  useTheme(decode(new URLSearchParams(location.hash.slice(1)).get('theme') ?? ''))
   style = document.createElement('style')
   style.dataset.themeBuilder = ''
   document.head.append(style)
@@ -178,11 +192,7 @@ const download = () => {
   link.remove()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
-const reset = () => {
-  Object.assign(theme, structuredClone(DEFAULT))
-  customFont.value = ''
-  ownFont.value = false
-}
+const reset = () => useTheme(DEFAULT)
 
 // What the preview shows.
 const cities = [
@@ -209,12 +219,35 @@ const tabs = [
   { value: 'two', label: 'Activity', content: 'Nothing new today.' },
   { value: 'three', label: 'Settings', content: 'Everything is saved.' },
 ]
+const stages = [
+  { value: 'todo', label: 'To do' },
+  { value: 'doing', label: 'Doing' },
+  { value: 'done', label: 'Done' },
+]
+const work = [
+  { value: 'call', label: 'Call the bank', column: 'todo' },
+  { value: 'report', label: 'Write the report', column: 'todo' },
+  { value: 'meet', label: 'Team meeting', column: 'doing' },
+  { value: 'mail', label: 'Answer the mail', column: 'done' },
+]
 const px = (n: number) => `${n}px`
+const capital = (value: string) => value[0]?.toUpperCase() + value.slice(1)
 </script>
 
 <template>
   <div class="builder">
     <aside class="controls" aria-label="Your theme" :style="{ colorScheme: mode }">
+      <section>
+        <h2 id="preset-label">Start from</h2>
+        <ToggleGroup
+          data-size="sm"
+          aria-labelledby="preset-label"
+          :items="PRESETS.map(({ value, label }) => ({ value, label }))"
+          :model-value="presetChoice"
+          @update:model-value="choosePreset"
+        />
+      </section>
+
       <section>
         <h2>Colour</h2>
         <span class="label" id="accent-label">Accent</span>
@@ -244,7 +277,7 @@ const px = (n: number) => `${n}px`
         <ToggleGroup
           data-size="sm"
           aria-labelledby="neutral-label"
-          :items="NEUTRALS.map((value) => ({ value, label: value[0]?.toUpperCase() + value.slice(1) }))"
+          :items="NEUTRALS.map((value) => ({ value, label: capital(value) }))"
           :model-value="theme.neutral"
           @update:model-value="(next: string | null) => next && (theme.neutral = next as Theme['neutral'])"
         />
@@ -322,7 +355,7 @@ const px = (n: number) => `${n}px`
         <ToggleGroup
           data-size="sm"
           aria-labelledby="shadow-label"
-          :items="SHADOWS.map((value) => ({ value, label: value[0]?.toUpperCase() + value.slice(1) }))"
+          :items="SHADOWS.map((value) => ({ value, label: capital(value) }))"
           :model-value="theme.shadow"
           @update:model-value="(next: string | null) => next && (theme.shadow = next as Theme['shadow'])"
         />
@@ -331,6 +364,47 @@ const px = (n: number) => `${n}px`
         </Field>
         <Field :label="`Speed of motion · ${theme.duration}ms`">
           <Slider v-model="theme.duration" :min="RANGES.duration[0]" :max="RANGES.duration[1]" :step="10" />
+        </Field>
+      </section>
+
+      <section>
+        <h2>Components</h2>
+        <span class="label" id="button-label">Buttons</span>
+        <ToggleGroup
+          data-size="sm"
+          aria-labelledby="button-label"
+          :items="BUTTON_SHAPES.map((value) => ({ value, label: value === 'control' ? 'As controls' : 'Pill' }))"
+          :model-value="theme.buttonShape"
+          @update:model-value="(next: string | null) => next && (theme.buttonShape = next as Theme['buttonShape'])"
+        />
+        <span class="label" id="tag-label">Tags</span>
+        <ToggleGroup
+          data-size="sm"
+          aria-labelledby="tag-label"
+          :items="TAG_SHAPES.map((value) => ({ value, label: value === 'small' ? 'Small corners' : 'Pill' }))"
+          :model-value="theme.tagShape"
+          @update:model-value="(next: string | null) => next && (theme.tagShape = next as Theme['tagShape'])"
+        />
+        <Field :label="`Hover · ${theme.hover}%`">
+          <Slider v-model="theme.hover" :min="RANGES.hover[0]" :max="RANGES.hover[1]" />
+        </Field>
+        <Field :label="`Slider thumb · ${px(theme.sliderThumb)}`">
+          <Slider v-model="theme.sliderThumb" :min="RANGES.sliderThumb[0]" :max="RANGES.sliderThumb[1]" :step="2" />
+        </Field>
+        <Field :label="`Rating stars · ${px(theme.ratingSize)}`">
+          <Slider v-model="theme.ratingSize" :min="RANGES.ratingSize[0]" :max="RANGES.ratingSize[1]" :step="2" />
+        </Field>
+        <Field :label="`Kanban column · ${px(theme.kanbanColumn)}`">
+          <Slider v-model="theme.kanbanColumn" :min="RANGES.kanbanColumn[0]" :max="RANGES.kanbanColumn[1]" :step="8" />
+        </Field>
+        <Field :label="`Kanban column height · ${px(theme.kanbanHeight)}`">
+          <Slider v-model="theme.kanbanHeight" :min="RANGES.kanbanHeight[0]" :max="RANGES.kanbanHeight[1]" :step="16" />
+        </Field>
+        <Field :label="`Skeleton light · ${theme.skeletonStrength}%`">
+          <Slider v-model="theme.skeletonStrength" :min="RANGES.skeletonStrength[0]" :max="RANGES.skeletonStrength[1]" />
+        </Field>
+        <Field :label="`Skeleton round · ${theme.skeletonDuration}ms`">
+          <Slider v-model="theme.skeletonDuration" :min="RANGES.skeletonDuration[0]" :max="RANGES.skeletonDuration[1]" :step="100" />
         </Field>
       </section>
     </aside>
@@ -381,6 +455,7 @@ const px = (n: number) => `${n}px`
           <Combobox label="Find a city" :items="cities" placeholder="Type “bu”" />
           <RadioGroup :items="plans" default-value="year" orientation="horizontal" aria-label="Billing" />
           <Field label="Seats"><Slider :default-value="6" :max="20" show-value /></Field>
+          <Field label="Your rating"><RatingGroup :default-value="4" name="rating" /></Field>
         </Card>
 
         <Card as="section" title="States">
@@ -422,6 +497,20 @@ const px = (n: number) => `${n}px`
         <Card as="section" title="Navigation" class="wide">
           <Tabs :items="tabs" aria-label="A part of the page" />
           <Pagination :page-count="9" :default-page="3" />
+        </Card>
+
+        <Card as="section" title="Board" class="wide">
+          <Kanban label="Sprint" :columns="stages" :cards="work" />
+        </Card>
+
+        <Card as="section" title="Loading" class="wide">
+          <div class="row loading" aria-busy="true">
+            <Skeleton style="inline-size: 2.5rem; block-size: 2.5rem; border-radius: 50%" />
+            <div class="lines">
+              <Skeleton animation="wave" style="inline-size: 40%" />
+              <Skeleton animation="wave" style="inline-size: 80%" />
+            </div>
+          </div>
         </Card>
 
         <Card as="section" title="Data" class="wide">
@@ -655,6 +744,11 @@ const px = (n: number) => `${n}px`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: 8px;
+}
+.loading .lines {
+  display: grid;
+  flex: 1;
   gap: 8px;
 }
 .out {
