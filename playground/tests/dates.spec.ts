@@ -1,6 +1,10 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 
+// An empty calendar opens on today's month, and the days picked in it are checked as December
+// 2026: the page's today is fixed in that month, whatever day the tests run on.
+test.use({ today: '2026-12-26T12:00:00' })
+
 const section = (page: Page) => page.getByRole('region', { name: 'Dates' })
 const state = (page: Page) => page.getByTestId('dates-state')
 const sent = (page: Page) => page.getByTestId('dates')
