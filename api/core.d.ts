@@ -38,6 +38,8 @@ interface AccordionOptions<Value extends ItemValue = ItemValue> {
     dir?: "ltr" | "rtl" | undefined;
 }
 
+function addMonths(day: number, count: number): number;
+
 function afterExit(element: Element, done: () => void): () => void;
 
 const alertAttrs: ({ type }: AlertOptions, role: unknown) => Attrs
@@ -110,6 +112,52 @@ interface ButtonOptions {
     loading?: boolean | undefined;
 }
 
+interface CalendarActions {
+    setDate(date: IsoDate): void;
+    setFocused(day: IsoDate | null, item: string | null): void;
+    setExpanded(weeks: string[]): void;
+}
+
+interface CalendarApi<Event extends CalendarEventData = CalendarEventData, Props = Attrs> {
+    date: IsoDate;
+    today: IsoDate;
+    timeZone: string;
+    title: string;
+    weekdays: CalendarWeekdayView[];
+    weeks: CalendarWeekView<Event>[];
+    instructions: string;
+    setDate(date: IsoDate): void;
+    goToPrev(): void;
+    goToNext(): void;
+    goToToday(): void;
+    focus(): void;
+    settle(): void;
+    getRootProps(): Props;
+    getHeaderProps(): Props;
+    getTitleProps(): Props;
+    getPrevTriggerProps(): Props;
+    getNextTriggerProps(): Props;
+    getTodayTriggerProps(): Props;
+    getGridProps(): Props;
+    getHeadProps(): Props;
+    getWeekdayProps(weekday: CalendarWeekdayView): Props;
+    getWeekProps(props: CalendarWeekProps<Event>): Props;
+    getDayProps(props: CalendarDayProps<Event>): Props;
+    getDayNumberProps(props: CalendarDayProps<Event>): Props;
+    getEventProps(props: CalendarEventProps<Event>): Props;
+    getEventTimeProps(props: CalendarEventProps<Event>): Props;
+    getEventTitleProps(props: CalendarEventProps<Event>): Props;
+    getMoreProps(props: CalendarDayProps<Event>): Props;
+    moreText(day: CalendarDayView<Event>): string;
+    getInstructionsProps(): Props;
+}
+
+function calendarColor(color: unknown): string | undefined;
+
+interface CalendarDayProps<Event extends CalendarEventData = CalendarEventData> {
+    day: CalendarDayView<Event>;
+}
+
 interface CalendarDayState {
     date: string;
     selected: boolean;
@@ -119,7 +167,103 @@ interface CalendarDayState {
     rangeEnd: boolean;
 }
 
+interface CalendarDayView<Event extends CalendarEventData = CalendarEventData> {
+    date: IsoDate;
+    day: number;
+    weekday: number;
+    outside: boolean;
+    today: boolean;
+    focused: boolean;
+    events: CalendarEventView<Event>[];
+    count: number;
+    more: number;
+    label: string;
+}
+
+interface CalendarEventData<Value extends ItemValue = ItemValue> extends ItemData<Value> {
+    start: string | Date;
+    end?: string | Date | undefined;
+    allDay?: boolean | undefined;
+    timeZone?: string | undefined;
+    color?: string | undefined;
+}
+
+interface CalendarEventProps<Event extends CalendarEventData = CalendarEventData> {
+    event: CalendarEventView<Event>;
+}
+
+interface CalendarEventView<Event extends CalendarEventData = CalendarEventData> {
+    event: Event;
+    key: string;
+    allDay: boolean;
+    slot: number;
+    span: number;
+    startsBefore: boolean;
+    endsAfter: boolean;
+    time: string;
+    label: string;
+}
+
+const calendarOptionKeys: Record<keyof CalendarOptions, true>
+
+interface CalendarOptions<Event extends CalendarEventData = CalendarEventData> {
+    events?: readonly Event[] | undefined;
+    date?: IsoDate | undefined;
+    defaultDate?: IsoDate | undefined;
+    timeZone?: string | undefined;
+    locale?: string | undefined;
+    startOfWeek?: number | undefined;
+    hourCycle?: 12 | 24 | undefined;
+    maxEvents?: number | undefined;
+    onEventClick?: ((event: Event) => void) | undefined;
+}
+
+function calendarPlaced<Event extends CalendarEventData>(events: readonly Event[], zone: string, from: number, to: number): Placed<Event>[];
+
+interface CalendarRuntime {
+    focusId?: string | undefined;
+}
+
+interface CalendarState<Event extends CalendarEventData = CalendarEventData> {
+    id: string;
+    date: IsoDate | undefined;
+    focused: IsoDate | null;
+    item: string | null;
+    expanded: readonly string[];
+    options: CalendarOptions<Event>;
+    texts: Texts;
+    mounted: boolean;
+}
+
 type CalendarView = "day" | "month" | "year";
+
+interface CalendarWeekdayProps {
+    weekday: CalendarWeekdayView;
+}
+
+interface CalendarWeekdayView {
+    weekday: number;
+    short: string;
+    long: string;
+}
+
+function calendarWeekLayout<Event extends CalendarEventData>(placed: readonly Placed<Event>[], weekStart: number, limit: number): {
+    segments: Segment<Event>[];
+    rows: number;
+    counts: number[];
+    more: number[];
+};
+
+interface CalendarWeekProps<Event extends CalendarEventData = CalendarEventData> {
+    week: CalendarWeekView<Event>;
+}
+
+interface CalendarWeekView<Event extends CalendarEventData = CalendarEventData> {
+    key: IsoDate;
+    days: CalendarDayView<Event>[];
+    slots: number;
+    expanded: boolean;
+}
 
 interface CalendarWords {
     language: string;
@@ -580,6 +724,8 @@ function connectAvatar<Props = Attrs>(options: AvatarOptions, status: AvatarStat
 
 function connectBreadcrumbs<Props = Attrs>(options: BreadcrumbsOptions, normalize: Normalize, texts?: Texts["breadcrumbs"]): BreadcrumbsApi<Props>;
 
+function connectCalendar<Event extends CalendarEventData = CalendarEventData, Props = Attrs>(state: CalendarState<Event>, actions: CalendarActions, runtime: CalendarRuntime, normalize: Normalize): CalendarApi<Event, Props>;
+
 function connectCarousel<Props = Attrs>(service: Service, options: CarouselOptions, memory: CarouselMemory, normalize: Normalize): CarouselApi<Props>;
 
 function connectCascadeSelect<Item extends CascadeItem = CascadeItem, Props = Attrs>(state: CascadeSelectState<Item>, actions: CascadeSelectActions<Item>, popover: Service | undefined, normalize: Normalize): CascadeSelectApi<Item, Props>;
@@ -665,6 +811,8 @@ interface ControlOptions {
     form?: string | undefined;
     dir?: "ltr" | "rtl" | undefined;
 }
+
+const createCalendarRuntime: () => CalendarRuntime
 
 function createCascadeLoader<Item extends CascadeItem>(load: ((item: Item, context: {
     signal: AbortSignal;
@@ -952,6 +1100,10 @@ interface DateRangePickerOptions extends DatePickerBaseOptions {
     maxDays?: number | undefined;
 }
 
+function dayInZone(ms: number, zone: string): number;
+
+function dayNumber(date: unknown): number | undefined;
+
 type Defined<T> = {
     [Key in keyof T]?: Exclude<T[Key], undefined>;
 };
@@ -1204,6 +1356,8 @@ function findItem<Item extends {
 
 function firstHighlighted(times: IsoTime[], value: IsoTime | null): IsoTime | null;
 
+const firstOfMonth: (year: number, month: number) => number
+
 const flag: (on: unknown) => "" | undefined
 
 function focusRatingStar(service: Service): void;
@@ -1253,6 +1407,8 @@ const isComplete: (mask: Mask, value: string) => boolean
 function isHotkey(hotkey: string, event: KeyboardEvent): boolean;
 
 type IsoDate = string;
+
+function isoOfDay(day: number): IsoDate;
 
 type IsoTime = string;
 
@@ -1561,6 +1717,8 @@ interface ListBox {
 
 const liveRole: (type: string | undefined) => "alert" | "status"
 
+function localTimeZone(): string;
+
 interface Mask {
     places: Place[];
     at: number[];
@@ -1658,6 +1816,19 @@ type MenuService = Service;
 type MessageType = "info" | "success" | "warning" | "error";
 
 function missingRoot(part: string, root: string): Error;
+
+function momentOfWall(wall: WallTime, zone: string): number;
+
+interface MomentText {
+    ms: number;
+    dateOnly: boolean;
+}
+
+function monthOfDay(day: number): {
+    year: number;
+    month: number;
+    day: number;
+};
 
 interface MoreList {
     loadMore(force?: boolean): void;
@@ -1851,6 +2022,8 @@ interface NumberWords {
 }
 
 function numberWordsFor(texts: Pick<Texts, "locale" | "number">, locale: string | undefined): NumberWords | undefined;
+
+function offsetAt(ms: number, zone: string): number;
 
 function openTab<Item extends ItemData>(items: readonly Item[], value: ItemValue | null | undefined): ItemValue | null;
 
@@ -2105,6 +2278,8 @@ interface RatingGroupWords {
 }
 
 function readMask(mask: string): Mask;
+
+function readMoment(value: unknown, zone: string): MomentText | undefined;
 
 function rejectionText(rejection: FileRejection, options: Pick<FileUploadOptions, "maxFiles" | "maxFileSize" | "minFileSize" | "locale">, texts?: Texts["fileUpload"], numbers?: NumberWords): string;
 
@@ -2401,6 +2576,10 @@ function splitProps<Options extends object>(props: object, keys: Record<keyof Op
     rest: Attrs
 ];
 
+function startOfDayIn(day: number, zone: string): number;
+
+const startOfWeekOf: (day: number, startOfWeek: number) => number
+
 interface StepsApi<Props = Attrs> {
     step: number;
     count: number;
@@ -2512,6 +2691,20 @@ interface Texts {
     number?: NumberWords | undefined;
     breadcrumbs: {
         label: string;
+    };
+    calendar: {
+        prev: string;
+        next: string;
+        today: string;
+        more: (count: number) => string;
+        showMore: (count: number, day: string) => string;
+        less: string;
+        day: (day: string, events: number) => string;
+        allDay: string;
+        range: (from: string, to: string) => string;
+        at: (day: string, time: string) => string;
+        event: (label: string, when: string) => string;
+        instructions: string;
     };
     combobox: {
         trigger: string;
@@ -2776,6 +2969,8 @@ interface TimeInputState {
 
 function timeListMachineProps(id: string, options: TimeInputOptions, open: boolean, onOpenChange: (open: boolean) => void, root: () => Element | null): Defined<Props>;
 
+function timeOfDayIn(ms: number, zone: string): string;
+
 function timeOfSeconds(total: number, seconds?: boolean): IsoTime;
 
 function timeOptions(step: number, min?: IsoTime, max?: IsoTime, seconds?: boolean): IsoTime[];
@@ -2865,6 +3060,8 @@ interface TimeShape {
 }
 
 function timeShapeOf(locale: string, hourCycle?: 12 | 24, seconds?: boolean): TimeShape;
+
+function timeZoneOf(zone: unknown): string | undefined;
 
 interface ToastAction<Content = unknown> {
     label: Content;
@@ -3070,7 +3267,20 @@ interface VirtualOptions {
 
 const visuallyHidden: Readonly<Record<string, string | number>>
 
+interface WallTime {
+    year: number;
+    month: number;
+    day: number;
+    hour: number;
+    minute: number;
+    second: number;
+}
+
+function wallTimeOf(ms: number, zone: string): WallTime;
+
 function warn(message: string): void;
+
+const weekdayOfDay: (day: number) => number
 
 function weekStartOf(locale: string): number;
 

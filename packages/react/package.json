@@ -48,6 +48,11 @@
       "types": "./dist/button.d.ts",
       "import": "./dist/button.js"
     },
+    "./calendar": {
+      "@shapeon/source": "./src/calendar.tsx",
+      "types": "./dist/calendar.d.ts",
+      "import": "./dist/calendar.js"
+    },
     "./card": {
       "@shapeon/source": "./src/card.tsx",
       "types": "./dist/card.d.ts",
@@ -303,6 +308,10 @@
       "./button": {
         "types": "./dist/button.d.ts",
         "import": "./dist/button.js"
+      },
+      "./calendar": {
+        "types": "./dist/calendar.d.ts",
+        "import": "./dist/calendar.js"
       },
       "./card": {
         "types": "./dist/card.d.ts",

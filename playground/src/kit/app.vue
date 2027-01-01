@@ -4,6 +4,7 @@ import { Alert } from '@shapeon/vue/alert'
 import { Avatar } from '@shapeon/vue/avatar'
 import { Breadcrumbs } from '@shapeon/vue/breadcrumbs'
 import { Button } from '@shapeon/vue/button'
+import { Calendar } from '@shapeon/vue/calendar'
 import { Card } from '@shapeon/vue/card'
 import { Carousel } from '@shapeon/vue/carousel'
 import { CascadeSelect } from '@shapeon/vue/cascade-select'
@@ -162,6 +163,16 @@ const slides = [
   { title: 'Chegirma 20%', color: 'linear-gradient(135deg, #22c55e, #0d9488)' },
   { title: 'Sovgʻa kartasi', color: 'linear-gradient(135deg, #a855f7, #ec4899)' },
   { title: 'Hafta mahsuloti', color: 'linear-gradient(135deg, #eab308, #f97316)' },
+]
+
+// A month in Tashkent: a bar over two weeks, a busy day with "+2 more", a coloured event.
+const calendarEvents = [
+  { value: 'trip', label: 'Samarqand safari', start: '2027-01-08', end: '2027-01-12' },
+  { value: 'plan', label: 'Reja', start: '2027-01-05T09:00', end: '2027-01-05T10:00' },
+  { value: 'lunch', label: 'Tushlik', start: '2027-01-05T12:00' },
+  { value: 'review', label: 'Koʻrib chiqish', start: '2027-01-05T14:00', color: '#e11d48' },
+  { value: 'demo', label: 'Namoyish', start: '2027-01-05T16:00' },
+  { value: 'holiday', label: 'Dam olish kuni', start: '2027-01-14' },
 ]
 </script>
 
@@ -380,6 +391,9 @@ const slides = [
               { value: 'meet', label: 'Uchrashuv', column: 'done', disabled: true },
             ]"
           />
+        </Card>
+        <Card as="section" title="Kalendar" class="wide">
+          <Calendar :events="calendarEvents" default-date="2027-01-05" time-zone="Asia/Tashkent" />
         </Card>
         <Card as="section" title="Buyurtmalar" class="wide">
           <DataTable

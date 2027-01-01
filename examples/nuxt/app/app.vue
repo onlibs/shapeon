@@ -3,6 +3,7 @@ import { Alert } from '@shapeon/vue/alert'
 import { Avatar } from '@shapeon/vue/avatar'
 import { Breadcrumbs } from '@shapeon/vue/breadcrumbs'
 import { Button } from '@shapeon/vue/button'
+import { Calendar } from '@shapeon/vue/calendar'
 import { Carousel } from '@shapeon/vue/carousel'
 import { CascadeSelect } from '@shapeon/vue/cascade-select'
 import { Checkbox } from '@shapeon/vue/checkbox'
@@ -103,5 +104,13 @@ const cities = [
     >
       <template #item="{ item }">{{ item }}</template>
     </Carousel>
+    <Calendar
+      :events="[
+        { value: 'plan', label: 'Planning', start: '2027-01-05T09:00', end: '2027-01-05T10:00' },
+        { value: 'trip', label: 'Server trip', start: '2027-01-08', end: '2027-01-11' },
+      ]"
+      date="2027-01-05"
+      time-zone="Asia/Tashkent"
+    />
   </main>
 </template>

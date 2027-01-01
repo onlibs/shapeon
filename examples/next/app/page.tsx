@@ -2,6 +2,7 @@ import { Alert } from '@shapeon/react/alert'
 import { Avatar } from '@shapeon/react/avatar'
 import { Breadcrumbs } from '@shapeon/react/breadcrumbs'
 import { Button } from '@shapeon/react/button'
+import { Calendar } from '@shapeon/react/calendar'
 import {
   CarouselControl,
   CarouselIndicatorGroup,
@@ -126,6 +127,14 @@ export default function Page() {
           <CarouselNextTrigger />
         </CarouselControl>
       </CarouselRoot>
+      <Calendar
+        events={[
+          { value: 'plan', label: 'Planning', start: '2027-01-05T09:00', end: '2027-01-05T10:00' },
+          { value: 'trip', label: 'Server trip', start: '2027-01-08', end: '2027-01-11' },
+        ]}
+        date="2027-01-05"
+        timeZone="Asia/Tashkent"
+      />
     </main>
   )
 }

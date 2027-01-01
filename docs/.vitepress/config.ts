@@ -186,6 +186,7 @@ export default defineConfigWithTheme<DefaultTheme.Config & { version: string }>(
             { text: 'DataTable', link: '/components/data-table' },
             { text: 'SortableList', link: '/components/sortable-list' },
             { text: 'Kanban', link: '/components/kanban' },
+            { text: 'Calendar', link: '/components/calendar' },
             { text: 'Card', link: '/components/card' },
             { text: 'Tag', link: '/components/tag' },
             { text: 'Skeleton', link: '/components/skeleton' },

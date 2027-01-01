@@ -123,5 +123,12 @@ describe.each<Mode>(['light', 'dark'])('%s mode', (mode) => {
     // An accent tag: a little more of the accent.
     const tag = mix(c('accent', scope), c('color-surface', scope), 0.14)
     expectContrast(c('accent-text', scope), tag, 4.5, 'an accent tag')
+    // An event of the calendar: its text on its tint, also as the pointer is over it, and the
+    // number of today on the accent.
+    for (const amount of [0.16, 0.26]) {
+      const event = mix(c('accent', scope), c('color-surface', scope), amount)
+      expectContrast(c('color-fg', scope), event, 4.5, `an event at ${amount * 100}%`)
+    }
+    expectContrast(c('accent-fg', scope), c('accent', scope), 4.5, 'today in the calendar')
   })
 })

@@ -53,6 +53,35 @@ export interface Texts {
     /** The name of the navigation. */
     label: string
   }
+  calendar: {
+    /** The button to the month before. */
+    prev: string
+    /** The button to the month after. */
+    next: string
+    /** The button to the month of today. */
+    today: string
+    /** The text of the button of a day whose events do not all fit: "+2 more". */
+    more: (count: number) => string
+    /**
+     * Its name for screen readers, with the words of `more` in it, in their order: "Show 2 more
+     * events of Tuesday, January 5, 2027". One who says what they see finds the button by them.
+     */
+    showMore: (count: number, day: string) => string
+    /** The same button once the week shows all its events. */
+    less: string
+    /** A day, for screen readers: "Tuesday, January 5, 2027, 3 events". */
+    day: (day: string, events: number) => string
+    /** The time of an event of a whole day, for screen readers: "all day". */
+    allDay: string
+    /** From one time or day to another, for screen readers: "10:00 to 11:00". */
+    range: (from: string, to: string) => string
+    /** A time on a day, for an event of several days: "Tuesday, January 5, 2027, 22:00". */
+    at: (day: string, time: string) => string
+    /** An event, for screen readers: "Standup, 10:00 to 10:15". */
+    event: (label: string, when: string) => string
+    /** How the keys work in the calendar, for screen readers. */
+    instructions: string
+  }
   combobox: {
     /** The button that opens the list. */
     trigger: string
@@ -463,6 +492,23 @@ const enCards = (count: number) => (count === 1 ? '1 card' : `${count} cards`)
 export const en: Texts = {
   locale: 'en-US',
   breadcrumbs: { label: 'Breadcrumb' },
+  calendar: {
+    prev: 'Previous month',
+    next: 'Next month',
+    today: 'Today',
+    more: (count) => `+${count} more`,
+    showMore: (count, day) =>
+      `Show ${count === 1 ? '1 more event' : `${count} more events`} of ${day}`,
+    less: 'Show less',
+    day: (day, events) =>
+      events === 0 ? day : `${day}, ${events === 1 ? '1 event' : `${events} events`}`,
+    allDay: 'all day',
+    range: (from, to) => `${from} to ${to}`,
+    at: (day, time) => `${day}, ${time}`,
+    event: (label, when) => `${label}, ${when}`,
+    instructions:
+      'The arrow keys move between days, Page Up and Page Down between months. Enter goes to the events of a day, Escape back to the day.',
+  },
   combobox: {
     trigger: 'Show suggestions',
     clear: 'Clear',
@@ -659,6 +705,21 @@ export const uz: Texts = {
     units: { byte: 'bayt', kilobyte: 'kB', megabyte: 'MB', gigabyte: 'GB' },
   },
   breadcrumbs: { label: 'Sahifa yo‘li' },
+  calendar: {
+    prev: 'Oldingi oy',
+    next: 'Keyingi oy',
+    today: 'Bugun',
+    more: (count) => `yana ${count} ta`,
+    showMore: (count, day) => `Yana ${count} ta tadbirni ko‘rsatish: ${day}`,
+    less: 'Kamroq ko‘rsatish',
+    day: (day, events) => (events === 0 ? day : `${day}, ${events} ta tadbir`),
+    allDay: 'kun bo‘yi',
+    range: (from, to) => `${from} – ${to}`,
+    at: (day, time) => `${day}, ${time}`,
+    event: (label, when) => `${label}, ${when}`,
+    instructions:
+      'Strelkalar kunlar orasida, Page Up va Page Down oylar orasida yuradi. Enter kunning tadbirlariga o‘tadi, Escape kunga qaytaradi.',
+  },
   combobox: {
     trigger: 'Variantlarni ko‘rsatish',
     clear: 'Tozalash',
@@ -900,6 +961,23 @@ export const ru: Texts = {
     units: { byte: 'Б', kilobyte: 'кБ', megabyte: 'МБ', gigabyte: 'ГБ' },
   },
   breadcrumbs: { label: 'Навигационная цепочка' },
+  calendar: {
+    prev: 'Предыдущий месяц',
+    next: 'Следующий месяц',
+    today: 'Сегодня',
+    more: (count) => `ещё ${count}`,
+    showMore: (count, day) =>
+      `${day}: показать ещё ${count} ${forCount(count, 'событие', 'события', 'событий')}`,
+    less: 'Свернуть',
+    day: (day, events) =>
+      events === 0 ? day : `${day}, ${events} ${forCount(events, 'событие', 'события', 'событий')}`,
+    allDay: 'весь день',
+    range: (from, to) => `${from} – ${to}`,
+    at: (day, time) => `${day}, ${time}`,
+    event: (label, when) => `${label}, ${when}`,
+    instructions:
+      'Стрелки переходят между днями, Page Up и Page Down — между месяцами. Enter переходит к событиям дня, Escape возвращает к дню.',
+  },
   combobox: {
     trigger: 'Показать варианты',
     clear: 'Очистить',

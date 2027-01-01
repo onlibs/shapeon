@@ -19,6 +19,7 @@ import { Alert } from './alert'
 import { Avatar } from './avatar'
 import { Breadcrumbs } from './breadcrumbs'
 import { Button } from './button'
+import { Calendar, CalendarGrid, CalendarRoot, CalendarTitle, useCalendar } from './calendar'
 import { Card } from './card'
 import { Checkbox, useCheckbox } from './checkbox'
 import { CheckboxGroup, useCheckboxGroup } from './checkbox-group'
@@ -2895,4 +2896,164 @@ it('kanban: a column moves, v-model:collapsed, and the hook given to the root', 
     ['Doing', []],
   ])
   expect(warn).not.toHaveBeenCalled()
+})
+
+const meetings = [
+  { value: 'plan', label: 'Planning', start: '2027-01-05T09:00', end: '2027-01-05T10:00' },
+  { value: 'lunch', label: 'Lunch', start: '2027-01-05T12:00' },
+  { value: 'demo', label: 'Demo', start: '2027-01-05T16:00' },
+  { value: 'trip', label: 'Trip', start: '2027-01-08', end: '2027-01-12' },
+]
+// The number of a day takes the keys: the cell holds the events.
+const dayButton = (date: string) =>
+  find(`[role="gridcell"] [data-shapeon~="calendar-day-number"][data-date="${date}"]`)
+const eventButton = (label: string) =>
+  [...document.querySelectorAll<HTMLElement>('[data-shapeon~="calendar-event"]')].find((one) =>
+    one.getAttribute('aria-label')?.startsWith(`${label},`),
+  ) as HTMLElement
+
+it('calendar: on the server, a grid of the month with its days and events', async () => {
+  const html = await renderToString(
+    createSSRApp({
+      render: () =>
+        h(Calendar, {
+          events: meetings,
+          date: '2027-01-05',
+          timeZone: 'Asia/Tashkent',
+          hourCycle: 24,
+        }),
+    }),
+  )
+  expect(html).toContain('role="grid"')
+  expect(html.match(/role="columnheader"/g)).toHaveLength(7)
+  expect(html.match(/role="gridcell"/g)).toHaveLength(42)
+  expect(html).toContain('January 2027')
+  expect(html).toContain('aria-label="Previous month"')
+  expect(html).toContain('aria-label="Planning, 09:00 to 10:00"')
+  expect(html).toContain('aria-label="Demo, 16:00"')
+  expect(html).not.toContain('calendar-more')
+  expect(warn).not.toHaveBeenCalled()
+})
+
+it('calendar: v-model:date, the keys between days and months, and into the events of a day', async () => {
+  const date = ref('2027-01-05')
+  await render(() =>
+    h(
+      Calendar,
+      {
+        events: meetings,
+        date: date.value,
+        'onUpdate:date': (next: string) => {
+          date.value = next
+        },
+        timeZone: 'Asia/Tashkent',
+        maxEvents: 2,
+      },
+      {
+        event: ({ event }: { event: { event: { label: string } } }) =>
+          h('span', { 'data-own': '' }, event.event.label),
+      },
+    ),
+  )
+  expect(dayButton('2027-01-05').tabIndex).toBe(0)
+  await pressKey(dayButton('2027-01-05'), 'ArrowRight')
+  expect(document.activeElement).toBe(dayButton('2027-01-06'))
+  await pressKey(dayButton('2027-01-06'), 'ArrowLeft')
+  await pressKey(dayButton('2027-01-05'), 'Enter')
+  expect(document.activeElement).toBe(eventButton('Planning'))
+  expect(eventButton('Planning').textContent).toBe('Planning')
+  await pressKey(eventButton('Planning'), 'ArrowDown')
+  expect(document.activeElement?.textContent).toBe('+2 more')
+  await pressKey(document.activeElement as HTMLElement, 'Escape')
+  expect(document.activeElement).toBe(dayButton('2027-01-05'))
+  await pressKey(dayButton('2027-01-05'), 'PageDown')
+  expect(date.value).toBe('2027-02-05')
+  expect(find('[data-shapeon~="calendar-title"]').textContent).toBe('February 2027')
+  expect(document.activeElement).toBe(dayButton('2027-02-05'))
+  expect(warn).not.toHaveBeenCalled()
+})
+
+it('calendar: "+2 more" opens the week, a click on an event is told, the buttons change the month', async () => {
+  const clicked = vi.fn()
+  const changed = vi.fn()
+  await render(() =>
+    h(Calendar, {
+      events: meetings,
+      defaultDate: '2027-01-05',
+      'onUpdate:date': changed,
+      onEventClick: clicked,
+      timeZone: 'Asia/Tashkent',
+      maxEvents: 2,
+    }),
+  )
+  const more = find('[data-shapeon~="calendar-more"]')
+  more.click()
+  await nextTick()
+  expect(more.textContent).toBe('Show less')
+  expect(more.getAttribute('aria-expanded')).toBe('true')
+  eventButton('Demo').click()
+  expect(clicked).toHaveBeenCalledWith(meetings[2])
+  find('[data-shapeon~="calendar-next-trigger"]').click()
+  await nextTick()
+  expect(changed).toHaveBeenLastCalledWith('2027-02-05')
+  expect(find('[data-shapeon~="calendar-title"]').textContent).toBe('February 2027')
+  expect(warn).not.toHaveBeenCalled()
+})
+
+it('calendar: the hook, given to a root with parts of its own', async () => {
+  let own: ReturnType<typeof useCalendar> | undefined
+  const Own = defineComponent({
+    setup() {
+      own = useCalendar(() => ({
+        events: meetings,
+        defaultDate: '2027-01-05',
+        timeZone: 'Asia/Tashkent',
+      }))
+      return () =>
+        h(
+          CalendarRoot as never,
+          { api: own, 'data-testid': 'own-calendar' },
+          { default: () => [h(CalendarTitle, { as: 'h2' }), h(CalendarGrid)] },
+        )
+    },
+  })
+  await render(() => h(Own))
+  expect(find('[data-testid="own-calendar"] h2').textContent).toBe('January 2027')
+  expect(find('[role="grid"]').getAttribute('aria-labelledby')).toBe(find('h2').id)
+  own?.value.goToNext()
+  await nextTick()
+  expect(find('h2').textContent).toBe('February 2027')
+  expect(warn).not.toHaveBeenCalled()
+})
+
+it('calendar: an id goes on the root, as any attribute', async () => {
+  await render(() => h(Calendar, { events: meetings, defaultDate: '2027-01-05', id: 'month' }))
+  expect(find('[data-shapeon~="calendar-root"]').id).toBe('month')
+  expect(warn).not.toHaveBeenCalled()
+})
+
+it('calendar: hydrates over the HTML of a server on another day, then marks today', async () => {
+  const error = vi.spyOn(console, 'error')
+  vi.useFakeTimers({ toFake: ['Date'] })
+  try {
+    vi.setSystemTime(new Date('2027-01-05T07:00:00Z'))
+    const page = () =>
+      h(Calendar, { events: meetings, date: '2027-01-05', timeZone: 'Asia/Tashkent' })
+    const html = await renderToString(createSSRApp({ render: page }))
+    // The server marks no today: its day may not be the reader's.
+    expect(html).not.toContain('aria-current="date"')
+    vi.setSystemTime(new Date('2027-01-06T07:00:00Z'))
+    const box = document.body.appendChild(document.createElement('div'))
+    box.innerHTML = html
+    app = createSSRApp({ render: page })
+    app.mount(box)
+    await nextTick()
+    // Vue says a mismatch as a warning, and once more as an error when the page is in.
+    expect(warn).not.toHaveBeenCalled()
+    expect(error).not.toHaveBeenCalled()
+    expect(find('[aria-current="date"]').getAttribute('data-date')).toBe('2027-01-06')
+  } finally {
+    vi.useRealTimers()
+    error.mockRestore()
+  }
 })
