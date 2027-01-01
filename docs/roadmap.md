@@ -60,6 +60,7 @@ In this order. Each step comes from a real need of the apps that use Shapeon.
 - These docs and a guide for moving from 0.x are ready.
 - Search engines and AI assistants find what each page is, and comparison pages set Shapeon next to the libraries people weigh it against (Ark UI, Radix UI and shadcn/ui, Reka UI, Headless UI, React Aria, Naive UI, PrimeVue), with facts that are measured or sourced and the date they were checked.
 - The security review is done, its findings are fixed, and the fuzz tests run with the others.
+- PageSpeed Insights gives these docs 100 in performance, accessibility, best practices and SEO, on phones and on computers, and a check in CI keeps them there.
 - The adapter contract is documented, and the shared adapter tests pass for React and Vue.
 
 After 1.0, code that works keeps working until the next major version.
