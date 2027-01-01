@@ -110,7 +110,7 @@ Components read tokens, never a colour of their own, so most of a kit is in `tok
 | `--shapeon-radius-sm`, `-md`, `-lg` | corners |
 | `--shapeon-shadow-sm`, `-md`, `-lg`, `--shapeon-duration` | shadows and the time of a transition |
 
-The kit's [`tokens.css`](https://github.com/onlibs/shapeon/blob/main/packages/kit/src/tokens.css) lists them all with their values.
+The kit's [`tokens.css`](https://github.com/onlibs/shapeon/blob/main/packages/kit/src/tokens.css) lists them all with their values. The [theme builder](/theme) writes this file for you, with the tokens that differ from the kit: build the look by eye, and choose **tokens.css of a kit** under its CSS.
 
 A few tokens are made from others, such as the soft accent of a selected row or the corners of a button. The kit declares them again wherever a theme or a mode is set, so a part of the page with its own theme gets its own. To change one of them, use the same selector, or a part with a theme keeps the kit's value:
 

@@ -6,16 +6,22 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { checks } from './contrast'
 import {
+  CSS_LIMIT,
   componentTokensOf,
   css,
   DEFAULT,
+  declarations,
   decode,
   encode,
+  fromCss,
+  KIT_MADE,
+  kitCss,
   NEUTRALS,
   PRESETS,
   RANGES,
   read,
   SCOPES,
+  safeFont,
   same,
   type Theme,
   themeCss,
@@ -71,6 +77,15 @@ describe('the defaults', () => {
     for (const [scope, name, value] of componentTokensOf(DEFAULT)) {
       expect({ name, value: kitValue(SCOPES[scope], name) }).toEqual({ name, value })
     }
+  })
+
+  it('know the values the kit gives the tokens it makes, and every one of them', () => {
+    const builder = new Set(componentTokensOf(DEFAULT).map(([, name]) => name))
+    const start = tokensCss.indexOf(`${SCOPES.made} {`)
+    const body = tokensCss.slice(start, tokensCss.indexOf('}', start))
+    const names = Array.from(body.matchAll(/--shapeon-([\w-]+):/g), (match) => match[1] ?? '')
+    expect(names.filter((name) => !builder.has(name))).toEqual([...KIT_MADE.keys()])
+    for (const [name, value] of KIT_MADE) expect(kitValue(SCOPES.made, name)).toBe(value)
   })
 
   it('write no CSS', () => {
@@ -217,6 +232,13 @@ describe('a theme from the address', () => {
     expect(theme.control).toBe(DEFAULT.control)
   })
 
+  it('keeps a font only with every quote closed', () => {
+    expect(read({ font: '"Inter, sans-serif' }).font).toBe(DEFAULT.font)
+    expect(read({ font: `'Inter", serif` }).font).toBe(DEFAULT.font)
+    expect(read({ font: `"Bradley's Hand", serif` }).font).toBe(`"Bradley's Hand", serif`)
+    expect(safeFont(`'Inter', "Segoe UI"`)).toBe(true)
+  })
+
   it('keeps a font only with a letter or a digit, on one line', () => {
     expect(read({ font: '   ' }).font).toBe(DEFAULT.font)
     expect(read({ font: 'Inter,\n  serif' }).font).toBe(DEFAULT.font)
@@ -232,5 +254,218 @@ describe('a theme from the address', () => {
     expect(decode('%%%not base64%%%')).toEqual(DEFAULT)
     expect(decode(btoa('not json'))).toEqual(DEFAULT)
     expect(decode('a'.repeat(5000))).toEqual(DEFAULT)
+  })
+})
+
+describe('the tokens.css of an own kit', () => {
+  it('has the tokens of the theme, in the layer shapeon, every selector in :where()', () => {
+    const theme: Theme = {
+      ...DEFAULT,
+      accent: '#2563eb',
+      buttonShape: 'pill',
+      sliderThumb: 24,
+      skeletonDuration: 1200,
+    }
+    const out = kitCss(theme)
+    expect(declarations(out)).toEqual(declarations(themeCss(theme)))
+    expect(out).toContain('  :where(:root) {\n    --shapeon-accent: #2563eb;')
+    const selectors = new Set(
+      Object.values(SCOPES).map(
+        (selector) => `  ${selector === SCOPES.root ? ':where(:root)' : selector} {`,
+      ),
+    )
+    const lines = out.trimEnd().split('\n')
+    expect(lines[0]).toMatch(/^\/\* [^*]+ \*\/$/)
+    expect(lines[1]).toBe('@layer shapeon {')
+    expect(lines.at(-1)).toBe('}')
+    for (const line of lines.slice(2, -1)) {
+      if (selectors.has(line)) expect(line).toMatch(/^ {2}:where\(.+\) \{$/)
+      else expect(line).toMatch(/^( {2}\}| {4}--shapeon-[\w-]+: [^;{}<>]+;)$/)
+    }
+  })
+
+  it('is empty for the kit', () => {
+    expect(kitCss(DEFAULT)).toBe('')
+  })
+})
+
+describe('a theme from its CSS', () => {
+  const themes: Theme[] = [
+    ...PRESETS.map((preset) => preset.theme),
+    {
+      ...DEFAULT,
+      accent: '#0f766e',
+      neutral: 'stone',
+      tones: { danger: '#f87171', success: '#15803d', warning: null, info: '#06b6d4' },
+      font: "'Inter', system-ui, sans-serif",
+      text: 15,
+      radiusSm: 0,
+      depth: 0.75,
+      ratingSize: 18,
+      kanbanHeight: 640,
+      skeletonStrength: 11,
+      skeletonDuration: 2200,
+    },
+    { ...DEFAULT, shadow: 'hard', depth: 1.75, hover: 4, tagShape: 'pill', space: 5, padding: 14 },
+    { ...DEFAULT, shadow: 'soft', depth: 0 },
+  ]
+
+  it('reads back every theme the builder writes, as a theme and as a kit', () => {
+    for (const theme of themes) {
+      for (const write of [themeCss, kitCss]) {
+        const imported = fromCss(write(theme))
+        expect(imported.left).toEqual([])
+        expect(imported.found).toBe(declarations(themeCss(theme)).length)
+        expect(themeCss(imported.theme)).toBe(themeCss(theme))
+      }
+    }
+  })
+
+  it('reads a preset back as the preset', () => {
+    for (const preset of PRESETS) {
+      expect(same(fromCss(themeCss(preset.theme)).theme, preset.theme)).toBe(true)
+    }
+  })
+
+  it('reads a theme written by hand, and names what it does not keep', () => {
+    const { theme, found, left } = fromCss(`
+      :root {
+        color: red;
+        --shapeon-accent: #0F766E;
+        --shapeon-radius-sm: 0;
+        --shapeon-radius-md: 6px;
+        --shapeon-font: 'Inter',
+          system-ui, sans-serif;
+        --shapeon-duration: .2s !important;
+        --shapeon-text-md: 30px;
+        --shapeon-input-bg: var(--shapeon-color-muted);
+        --shapeon-kanban-column: 20rem;
+        --shapeon-radius-button: 999px;
+        --shapeon-skeleton-duration: 0;
+      }
+    `)
+    expect(found).toBe(10)
+    expect(theme).toEqual({
+      ...DEFAULT,
+      accent: '#0f766e',
+      radiusSm: 0,
+      radiusMd: 6,
+      font: "'Inter', system-ui, sans-serif",
+      duration: 200,
+      text: 18,
+      kanbanColumn: 320,
+      buttonShape: 'pill',
+    })
+    expect(left).toEqual([
+      ['duration', '.2s !important'],
+      ['text-md', '30px'],
+      ['input-bg', 'var(--shapeon-color-muted)'],
+      ['skeleton-duration', '0'],
+    ])
+  })
+
+  it("reads the kit's own tokens.css as the kit, keeping every value", () => {
+    const imported = fromCss(tokensCss)
+    expect(imported.found).toBeGreaterThan(40)
+    expect(imported.left).toEqual([])
+    expect(imported.theme).toEqual(DEFAULT)
+  })
+
+  it("keeps a token the kit makes from others only at the kit's own value", () => {
+    const { left } = fromCss(`
+      --shapeon-color-focus: var(--shapeon-accent);
+      --shapeon-input-bg: var( --shapeon-color-surface );
+      --shapeon-input-border: var(--shapeon-color-border);
+      --shapeon-constructor: red;
+    `)
+    expect(left).toEqual([
+      ['input-border', 'var(--shapeon-color-border)'],
+      ['constructor', 'red'],
+    ])
+  })
+
+  it('takes a comment only outside a string, as a browser does', () => {
+    const { found, theme, left } = fromCss(`
+      --shapeon-font: "a/*b";
+      --shapeon-radius-sm: 2px;
+      --shapeon-font: 'it\\'s /* still a string';
+      --shapeon-radius-md: 6px; /* --shapeon-radius-lg: 0; */
+    `)
+    expect(found).toBe(4)
+    expect(theme).toEqual({ ...DEFAULT, radiusSm: 2, radiusMd: 6 })
+    expect(left.map(([name]) => name)).toEqual(['font', 'font'])
+  })
+
+  it("takes the kit's own value as the kit's, so it writes nothing", () => {
+    const imported = fromCss(`:where(:root) {
+      --shapeon-accent: light-dark(#18181B, #f4f4f5);
+      --shapeon-color-danger: #dc2626;
+      --shapeon-color-success: light-dark( #16a34a , #22c55e );
+      --shapeon-color-bg: light-dark(#ffffff, #0b0c0f);
+      --shapeon-radius-sm: 0.25rem;
+      --shapeon-radius-lg: 12px;
+      --shapeon-skeleton-duration: 1600ms;
+    }`)
+    expect(imported.left).toEqual([])
+    expect(imported.theme).toEqual(DEFAULT)
+    expect(themeCss(imported.theme)).toBe('')
+  })
+
+  it('takes the greys as a palette only when every grey of it is there', () => {
+    const slate = declarations(themeCss({ ...DEFAULT, neutral: 'slate' }))
+    const write = (list: [string, string][]) =>
+      list.map(([name, value]) => `--shapeon-${name}: ${value};`).join('\n')
+    expect(slate.length).toBeGreaterThan(3)
+    expect(fromCss(write(slate)).theme.neutral).toBe('slate')
+    const some = slate.slice(0, 3)
+    const part = fromCss(write(some))
+    expect(part.theme.neutral).toBe('kit')
+    expect(part.left).toEqual(some)
+  })
+
+  it('reads the first declaration of a token and names a later one that differs', () => {
+    const { theme, left } = fromCss(`
+      :root { --shapeon-radius-sm: 2px; }
+      @media (min-width: 40rem) { :root { --shapeon-radius-sm: 0.125rem; } }
+      [data-shapeon-mode="dark"] { --shapeon-radius-sm: 6px; }
+    `)
+    expect(theme.radiusSm).toBe(2)
+    expect(left).toEqual([['radius-sm', '6px']])
+  })
+
+  it('keeps nothing that could end a CSS value or leave the style', () => {
+    const { theme } = fromCss(`
+      /* --shapeon-accent: #ff0000; */
+      :root {
+        --shapeon-accent: red</style><script>alert(1)</script>;
+        --shapeon-font: Arial; } body { display: none;
+        --shapeon-color-info: url(javascript:alert(1));
+        --shapeon-radius-button: 999px; } * { color: red;
+        --shapeon-text-md: 1e9px;
+        --shapeon-Accent: #00ff00;
+      }
+      /* a comment that never ends --shapeon-accent: #0000ff;
+    `)
+    expect(theme).toEqual({ ...DEFAULT, font: 'Arial', buttonShape: 'pill' })
+    expect(themeCss(theme) + kitCss(theme)).not.toMatch(/[<>]|javascript|display|color: red/)
+  })
+
+  it('reads text made to be hard, and takes only what is in it', () => {
+    // Each is read whole and at once: every character is looked at once, every pattern bounded.
+    const unclosed = fromCss(`--shapeon-radius-sm: 2px; ${'/* '.repeat(Math.floor(CSS_LIMIT / 3))}`)
+    expect([unclosed.found, unclosed.theme.radiusSm]).toEqual([1, 2])
+    // An odd count leaves a string open, and the line's end closes it: the comment is one.
+    const quotes = fromCss(
+      `${'"'.repeat(CSS_LIMIT - 61)}\n/* --shapeon-radius-lg: 0; */ --shapeon-radius-sm: 2px;`,
+    )
+    expect([quotes.theme.radiusSm, quotes.theme.radiusLg]).toEqual([2, DEFAULT.radiusLg])
+    expect(fromCss('--shapeon-'.repeat(CSS_LIMIT / 10)).found).toBe(0)
+    expect(fromCss(`--shapeon-a${' '.repeat(CSS_LIMIT)}:1`).found).toBe(0)
+    const long = `--shapeon-radius-sm: ${'1'.repeat(CSS_LIMIT)}px;`
+    expect(fromCss(long).theme.radiusSm).toBe(DEFAULT.radiusSm)
+    expect(fromCss(long).left.map(([name]) => name)).toEqual(['radius-sm'])
+    const hover = `--shapeon-color-hover: color-mix(in oklab, var(--shapeon-color-fg) ${'9'.repeat(200)}%, transparent);`
+    expect(fromCss(hover).theme.hover).toBe(RANGES.hover[1])
+    expect(fromCss(`--shapeon-duration:${' 0'.repeat(CSS_LIMIT / 2)}`).left).toHaveLength(1)
   })
 })

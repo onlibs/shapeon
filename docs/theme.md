@@ -3,7 +3,7 @@ layout: page
 pageClass: theme-page
 sidebar: false
 title: Theme builder
-description: Build a theme for Shapeon's kit by eye, from a preset or the kit. Colour, shape, type, density, motion and components, checked for contrast.
+description: Build a theme for Shapeon's kit by eye, from a preset, the kit or your CSS. Colour, shape, type, motion and components, checked for contrast.
 ---
 
 <script setup>
@@ -12,7 +12,7 @@ import ThemeBuilder from './builder/ThemeBuilder.vue'
 
 # Theme builder
 
-Start from the kit or a preset, change the look on the left, and see the components in it on the right, in light and dark mode. Below them is the CSS: only what differs from the kit, ready to put after `@shapeon/kit/kit.css`. The theme stays in the address, so a link shares it.
+Start from the kit, a preset or the CSS of a theme you have, change the look on the left, and see the components in it on the right, in light and dark mode. Below them is the CSS: only what differs from the kit, as a theme to put after `@shapeon/kit/kit.css`, or as the `tokens.css` of your own kit. The theme stays in the address, so a link shares it.
 
 <ThemeBuilder />
 
@@ -29,3 +29,9 @@ The builder sets the kit's tokens, the CSS variables that every component reads 
 - **Components:** round buttons and tags, how strong the hover is, the thumb of a slider, the stars of a rating, the width and height of a Kanban column, and the light and speed of a skeleton. Each is written where the kit sets it, inside `:where()`: a token the kit sets again on a theme, a mode or a component, the theme sets there too, and your own CSS outside a layer still wins, as it does over the kit.
 
 Every pair of text and ground is checked as the kit checks its own: 4.5:1 for text (WCAG AA), on an item under the pointer too, and 3:1 for the border of a field, in both modes. A pair that reads too faintly is named above the preview.
+
+## Import and your own kit
+
+**Import CSS** takes the CSS of a theme: one the builder wrote, the `tokens.css` of your kit, or one written by hand. Each `--shapeon-` token goes back to the control that makes it. A token no control makes, a value the builder holds in its range, an `!important` (the builder writes none) and a second value of a token already read (as in a block for dark mode) are named after the import, so you know what the new CSS leaves out. A token the kit makes from others, given the kit's own value, changes nothing and is kept.
+
+**tokens.css of a kit** writes the same tokens, the ones that differ from the kit, as the `tokens.css` of [your own kit](/guide/own-kit): in the layer `shapeon`, every selector in `:where()`, so the kit's themes and your app's CSS still win over it. Import it after the Shapeon kit.
