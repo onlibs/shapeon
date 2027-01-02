@@ -29,6 +29,7 @@ import {
   shiftRule,
   writeRule,
 } from './repeat'
+import { visibleText } from './safe'
 import { type CalendarWords, type Texts, weekStartOf } from './texts'
 import {
   addMonths,
@@ -206,6 +207,12 @@ export interface CalendarRange {
   timeZone: string
 }
 
+/** A new event: its times, and the name typed for it, as an event takes them. */
+export interface CalendarNewEventData extends CalendarRange {
+  /** The name, without the spaces around it, never empty. */
+  label: string
+}
+
 /**
  * What a calendar shows: the weeks of a month, the days of a week with their times, one day, or
  * the months of a year.
@@ -308,10 +315,11 @@ export interface CalendarOptions<Event extends CalendarEventData = CalendarEvent
         | PromiseLike<CalendarRepeatScope | null | undefined>)
     | undefined
   /**
-   * Called when a drag over the empty times of a day, or across days, makes the times of a new
-   * event. With it, such a drag makes them.
+   * Called with a new event: a drag over the empty times of a day, or across days, makes its
+   * times, and the calendar then asks its name in a dialog over the grid. With it, such a drag
+   * makes them. A promise keeps the dialog waiting, the name in its field, until it settles.
    */
-  onEventCreate?: ((range: CalendarRange) => void) | undefined
+  onEventCreate?: ((event: CalendarNewEventData) => unknown) | undefined
   /**
    * The minutes a drag or a key moves an event by in the times, and the minutes the times of a new
    * event snap to: a whole number from 1 to 60. Default 15.
@@ -372,6 +380,8 @@ export interface CalendarState<Event extends CalendarEventData = CalendarEventDa
   pending: ReadonlyMap<string, CalendarPlace>
   /** The question asked of a moved time of an event that repeats; `null` for none. */
   question: CalendarQuestion | null
+  /** The new event whose name the calendar asks; `null` for none. */
+  creating: CalendarCreating | null
   /** The words of the status part: what the calendar last said. */
   announcement: string
 }
@@ -383,6 +393,11 @@ export interface CalendarQuestion extends CalendarPlace {
   key: string
   by: 'pointer' | 'keyboard'
   scopes: CalendarRepeatScope[]
+}
+
+/** The new event whose name the calendar asks: its times, and whether the app is adding it. */
+export interface CalendarCreating extends CalendarPlace {
+  waiting: boolean
 }
 
 /** How the adapter changes what it keeps. */
@@ -397,6 +412,7 @@ export interface CalendarActions {
   setDrag(drag: CalendarDrag | null): void
   setPending(pending: ReadonlyMap<string, CalendarPlace>): void
   setQuestion(question: CalendarQuestion | null): void
+  setCreating(creating: CalendarCreating | null): void
   announce(text: string): void
 }
 
@@ -427,6 +443,11 @@ export interface CalendarRuntime {
   outside?: (() => void) | undefined
   /** The event, by key, whose first part takes the focus once the calendar is drawn. */
   focusEvent?: string | undefined
+  /**
+   * The dialog of a new event as it was opened, and whether the app is adding it: an answer that
+   * comes once it has closed, or once another has opened, leaves the dialog alone.
+   */
+  creating?: { waiting: boolean } | undefined
 }
 
 /** A runtime for a new calendar. */
@@ -684,6 +705,11 @@ export interface CalendarApi<Event extends CalendarEventData = CalendarEventData
    * and the words of the button that calls the move off; else `null`.
    */
   question: CalendarQuestionView | null
+  /**
+   * While it asks the name of a new event: its title, its times, the name of its field, and the
+   * words of its buttons; else `null`.
+   */
+  newEvent: CalendarNewEventView | null
   /** Shows the month, the week, the day or the year of a day. */
   setDate(date: IsoDate): void
   /** Shows a month, a week, a day or a year: of the day the keys are on. */
@@ -752,6 +778,31 @@ export interface CalendarApi<Event extends CalendarEventData = CalendarEventData
   getQuestionTitleProps(): Props
   getQuestionChoiceProps(props: CalendarQuestionChoiceProps): Props
   getQuestionCancelProps(): Props
+  /**
+   * The dialog that asks the name of a new event, named by its title and described by its times;
+   * in it a form with the field and its buttons.
+   */
+  getNewEventProps(): Props
+  getNewEventTitleProps(): Props
+  getNewEventWhenProps(): Props
+  getNewEventFormProps(): Props
+  /** The field of the name: an `<input>` that keeps its own text. */
+  getNewEventInputProps(): Props
+  getNewEventSubmitProps(): Props
+  getNewEventCancelProps(): Props
+}
+
+/** The dialog that asks the name of a new event, as it is drawn. */
+export interface CalendarNewEventView {
+  title: string
+  /** Its day and times: `Wednesday 6 January, 10:00 to 11:00`. */
+  when: string
+  /** The name of the field. */
+  name: string
+  submit: string
+  cancel: string
+  /** While the app adds it: the field is read-only and a press adds nothing. */
+  waiting: boolean
 }
 
 /** The question of which times of a moved event that repeats to change, as it is drawn. */
@@ -1593,6 +1644,7 @@ const columnPart = '[data-shapeon~="calendar-column"]'
 const dayPart = '[data-shapeon~="calendar-day"]'
 const gridPart = '[data-shapeon~="calendar-grid"]'
 const resizePart = '[data-shapeon~="calendar-event-resize"]'
+const newEventInputPart = '[data-shapeon~="calendar-new-event-input"]'
 
 /** The views the header offers: those of the list, each once; all four when there is none. */
 function viewsOf(value: unknown): CalendarViewName[] {
@@ -1796,6 +1848,11 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     state.pending instanceof Map ? state.pending : new Map()
   const drag = state.drag ?? null
   const question = state.question && typeof state.question.key === 'string' ? state.question : null
+  // Without a handler there is no one to give the new event to: the dialog is not drawn.
+  const creating =
+    canCreate && state.creating && typeof state.creating.first === 'number' ? state.creating : null
+  /** While the calendar asks, the rest of it waits: it takes no clicks and no focus. */
+  const asking = !!question || !!creating
   const { year, month } = monthOfDay(date)
   const monthKey = isoOfDay(firstOfMonth(year, month)).slice(0, 7)
   const firstDay = firstOfMonth(year, month)
@@ -1870,6 +1927,10 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     instructions: `${id}-instructions`,
     question: `${id}-question`,
     questionTitle: `${id}-question-title`,
+    newEvent: `${id}-new-event`,
+    newEventTitle: `${id}-new-event-title`,
+    newEventWhen: `${id}-new-event-when`,
+    newEventInput: `${id}-new-event-input`,
   }
   const choiceId = (scope: CalendarRepeatScope | 'cancel') => `${id}-question-${scope}`
   const dayId = (day: IsoDate) => `${id}-day-${day}`
@@ -1909,14 +1970,15 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     one.dragging = !!drag && drag.type !== 'create' && drag.key === one.key
     one.pending = pending.has(one.key)
   }
-  // The new event of a drag: not the app's, drawn as one.
-  if (drag?.type === 'create' && drag.first <= gridEnd && drag.last >= gridStart)
+  // The new event of a drag, or the one whose name is asked: not the app's, drawn as one.
+  const made = drag?.type === 'create' ? drag : creating
+  if (made && made.first <= gridEnd && made.last >= gridStart)
     placed.push({
-      allDay: drag.allDay,
-      start: drag.start,
-      end: drag.end,
-      first: drag.first,
-      last: drag.last,
+      allDay: made.allDay,
+      start: made.start,
+      end: made.end,
+      first: made.first,
+      last: made.last,
       event: { value: '', label: words.newEvent, start: '' } as unknown as Event,
       key: '',
       index: events.length,
@@ -2481,14 +2543,13 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     const now = runtime.latest ?? { state, actions }
     const given = now.state.options as CalendarOptions<Event>
     if (current.type === 'create') {
-      if (!drop) return false
-      given.onEventCreate?.({
-        start: current.allDay ? isoOfDay(current.first) : momentText(current.start, zone, true),
-        end: current.allDay ? isoOfDay(current.last) : momentText(current.end, zone, true),
-        allDay: current.allDay,
-        timeZone: zone,
-      })
-      return false
+      if (!drop || typeof given.onEventCreate !== 'function') return false
+      // The name is asked before the app gets the new event: the field takes the focus.
+      runtime.creating = { waiting: false }
+      now.actions.setCreating({ ...placeOf(current), waiting: false })
+      runtime.focusId = ids.newEventInput
+      runtime.focusEvent = undefined
+      return true
     }
     const one = eventOfKey(current.key)
     const from = one && placeOfKey(one, current.key)
@@ -2675,6 +2736,73 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
       runtime.focusId = dayId(day)
     }
     answer(one, from, to, asked.key, scope)
+  }
+  /** The dialog of a new event closes: the keys go back to its first day. */
+  const closeCreating = (asked: CalendarPlace) => {
+    const act = runtime.latest?.actions ?? actions
+    runtime.creating = undefined
+    act.setCreating(null)
+    const day = isoOfDay(asked.allDay ? asked.first : dayInZone(asked.start, zone))
+    act.setFocused(day, null)
+    runtime.focusId = dayId(day)
+  }
+  /** Gives the app the new event with the name typed in its field, once: the dialog then closes. */
+  const create = (field: HTMLInputElement | null) => {
+    const now = runtime.latest ?? { state, actions }
+    const given = now.state.options as CalendarOptions<Event>
+    const onCreate = given.onEventCreate
+    const asked = now.state.creating
+    const token = runtime.creating
+    // One event at a time: a press while the app adds it, or on a dialog already closed and not
+    // drawn again yet, is not a second event.
+    if (!asked || !token || token.waiting || typeof onCreate !== 'function') return
+    // Spaces, or marks that are not drawn, are no name: nothing is sent, the field keeps the focus.
+    const label = (field?.value ?? '').trim()
+    if (!visibleText(label)) {
+      field?.focus()
+      return
+    }
+    const place = placeOf(asked)
+    const when = fullWhen(place)
+    const added = () => {
+      if (runtime.creating === token) closeCreating(place)
+      say(words.create.added(label, when))
+    }
+    // The name is said to stay only while its dialog is open: it may have closed meanwhile.
+    const failed = () => {
+      const kept = runtime.creating === token
+      if (kept) {
+        token.waiting = false
+        ;(runtime.latest?.actions ?? actions).setCreating({ ...place, waiting: false })
+      }
+      say(words.create.failed(label, kept))
+    }
+    // The app's handler may send the form again before it returns: that is not a second event.
+    token.waiting = true
+    let answer: unknown
+    try {
+      answer = onCreate({
+        start: place.allDay ? isoOfDay(place.first) : momentText(place.start, zone, true),
+        end: place.allDay ? isoOfDay(place.last) : momentText(place.end, zone, true),
+        allDay: place.allDay,
+        timeZone: zone,
+        label,
+      })
+    } catch (error) {
+      failed()
+      throw error
+    }
+    if (!isThenable(answer)) {
+      added()
+      return
+    }
+    now.actions.setCreating({ ...place, waiting: true })
+    answer.then(added, failed)
+  }
+  /** The dialog of a new event is closed without it: nothing is given to the app. */
+  const cancelCreating = () => {
+    const asked = (runtime.latest?.state ?? state).creating
+    if (asked) closeCreating(placeOf(asked))
   }
   /**
    * Follows a press that may become a drag: on an event, to move it or, on its edge, to make it
@@ -2948,6 +3076,16 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
           cancel: words.question.cancel,
         }
       : null,
+    newEvent: creating
+      ? {
+          title: words.newEvent,
+          when: fullWhen(creating),
+          name: words.create.name,
+          submit: words.create.submit,
+          cancel: words.create.cancel,
+          waiting: creating.waiting,
+        }
+      : null,
     setDate(next) {
       if (dayNumber(next) === undefined) {
         once(`Calendar: setDate takes a day as \`2027-01-05\`, not "${textOf(next)}".`)
@@ -3000,11 +3138,12 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
       part('root', {
         'data-view': view,
         'data-question': flag(!!question),
+        'data-new-event': flag(!!creating),
         // The side of the times is as wide as its zones.
         style: zones.length > 0 ? { '--shapeon-calendar-zones': zones.length } : undefined,
       }),
     // While the calendar asks, the rest of it waits: it takes no clicks and no focus.
-    getHeaderProps: () => part('header', { inert: question ? true : undefined }),
+    getHeaderProps: () => part('header', { inert: asking ? true : undefined }),
     getTitleProps: () => part('title', { id: ids.title, 'aria-live': 'polite' }),
     getPrevTriggerProps: () =>
       part('prev-trigger', {
@@ -3032,7 +3171,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     getGridProps: () =>
       part('grid', {
         id: ids.grid,
-        inert: question ? true : undefined,
+        inert: asking ? true : undefined,
         role: view === 'year' ? 'group' : 'grid',
         'aria-readonly': view === 'year' ? undefined : true,
         'aria-labelledby': ids.title,
@@ -3089,8 +3228,9 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         // In a year, how many events it has: the kit marks a day that has some.
         'data-count': view === 'year' && day.count > 0 ? day.count : undefined,
         // A drag across empty days makes the days of a new event.
+        // While the calendar asks, it makes none: the rest of it waits.
         onPointerDown:
-          canCreate && view !== 'year'
+          canCreate && !asking && view !== 'year'
             ? (event: PointerEvent) => {
                 if (dragStartsFrom(event.target, event.currentTarget as Element))
                   press(event, 'create', 'days')
@@ -3150,12 +3290,13 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         'data-today': flag(day.today),
         'data-working': flag(working),
         // A drag over its empty times makes the times of a new event.
-        onPointerDown: canCreate
-          ? (event: PointerEvent) => {
-              if (dragStartsFrom(event.target, event.currentTarget as Element))
-                press(event, 'create', 'times')
-            }
-          : undefined,
+        onPointerDown:
+          canCreate && !asking
+            ? (event: PointerEvent) => {
+                if (dragStartsFrom(event.target, event.currentTarget as Element))
+                  press(event, 'create', 'times')
+              }
+            : undefined,
         // The hours of work: a day without work has none.
         ...(work && {
           style: {
@@ -3332,6 +3473,58 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         id: choiceId('cancel'),
         type: 'button',
         onClick: () => reply(null),
+      }),
+    getNewEventProps: () =>
+      part('new-event', {
+        id: ids.newEvent,
+        role: 'dialog',
+        'aria-labelledby': ids.newEventTitle,
+        'aria-describedby': ids.newEventWhen,
+        'data-pending': flag(!!creating?.waiting),
+        onKeyDown: (event: KeyboardEvent & { nativeEvent?: { isComposing?: boolean } }) => {
+          // Escape that ends the typing of a word is the input method's: Safari's has code 229.
+          if (event.key !== 'Escape' || event.defaultPrevented) return
+          if ((event.nativeEvent ?? event).isComposing || event.keyCode === 229) return
+          event.preventDefault()
+          event.stopPropagation()
+          cancelCreating()
+        },
+      }),
+    getNewEventTitleProps: () => part('new-event-title', { id: ids.newEventTitle }),
+    getNewEventWhenProps: () => part('new-event-when', { id: ids.newEventWhen }),
+    getNewEventFormProps: () =>
+      part('new-event-form', {
+        onSubmit: (submit: globalThis.Event) => {
+          // The page goes nowhere, whatever the app's own handler did.
+          const stopped = submit.defaultPrevented
+          submit.preventDefault()
+          if (stopped) return
+          const form = submit.currentTarget as HTMLFormElement
+          const field = [...form.querySelectorAll<HTMLInputElement>(newEventInputPart)].find(
+            (one) => one.form === form,
+          )
+          create(field ?? null)
+        },
+      }),
+    getNewEventInputProps: () =>
+      part('new-event-input', {
+        id: ids.newEventInput,
+        'aria-label': words.create.name,
+        autoComplete: 'off',
+        // Waiting for the app, the name stays as it was sent; the field keeps the focus.
+        readOnly: !!creating?.waiting,
+      }),
+    getNewEventSubmitProps: () =>
+      part('new-event-submit', {
+        type: 'submit',
+        'aria-disabled': creating?.waiting ? 'true' : undefined,
+      }),
+    getNewEventCancelProps: () =>
+      part('new-event-cancel', {
+        type: 'button',
+        onClick: (event: MouseEvent) => {
+          if (!event.defaultPrevented) cancelCreating()
+        },
       }),
   }
   return api

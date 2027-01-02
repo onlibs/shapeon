@@ -43,6 +43,7 @@ function harness(options: CalendarOptions, texts = en) {
     drag: null,
     pending: new Map(),
     question: null,
+    creating: null,
     announcement: '',
   }
   const runtime = createCalendarRuntime()
@@ -73,6 +74,9 @@ function harness(options: CalendarOptions, texts = en) {
     },
     setQuestion: (question) => {
       state.question = question
+    },
+    setCreating: (creating) => {
+      state.creating = creating
     },
     announce: (text) => {
       state.announcement = text
@@ -2583,6 +2587,43 @@ describe('moving events', () => {
       expect(lastOf(calendar.said)).toContain('stays at')
     })
 
+    /** Draws the dialog of a new event with its field, as the adapter would; gives the field. */
+    const dialog = (calendar: ReturnType<typeof harness>) => {
+      const api = calendar.api()
+      const form = document.createElement('form')
+      const field = document.createElement('input')
+      field.id = String(props(api.getNewEventInputProps()).id)
+      field.setAttribute('data-shapeon', 'calendar-new-event-input')
+      form.append(field)
+      document.body.append(form)
+      api.settle()
+      return { form, field }
+    }
+    /** Sends the form of the dialog with a name; true when the page went nowhere. */
+    const send = (calendar: ReturnType<typeof harness>, form: HTMLFormElement, name: string) => {
+      const field = form.querySelector('input') as HTMLInputElement
+      field.value = name
+      let prevented = false
+      props(calendar.api().getNewEventFormProps()).onSubmit?.({
+        currentTarget: form,
+        defaultPrevented: false,
+        preventDefault() {
+          prevented = true
+        },
+      })
+      return prevented
+    }
+    /** Makes the times of a new event on Tuesday from 10:00 to 11:45, and opens its dialog. */
+    const make = (calendar: ReturnType<typeof harness>) => {
+      const api = calendar.api()
+      const { cells } = page(api, 'times')
+      const column = cells[1] as HTMLElement
+      down(api.getColumnProps({ day: dayOf(api, '2027-01-05') }), column, column, 150, 612)
+      dispatchEvent(pointer('pointermove', 150, 700))
+      dispatchEvent(pointer('pointerup', 150, 700))
+      return dialog(calendar)
+    }
+
     it('makes the times of a new event by a drag over empty times, either way', () => {
       const calendar = harness(options())
       const api = calendar.api()
@@ -2602,27 +2643,32 @@ describe('moving events', () => {
       const drawn = props(calendar.api().getEventProps({ event: draft }))
       expect([drawn['aria-hidden'], drawn.disabled, drawn.onClick]).toEqual([true, true, undefined])
       dispatchEvent(pointer('pointerup', 150, 700))
-      down(api.getColumnProps({ day }), column, column, 150, 605)
+      const { form } = dialog(calendar)
+      send(calendar, form, 'Plan')
+      down(calendar.api().getColumnProps({ day }), column, column, 150, 605)
       dispatchEvent(pointer('pointermove', 150, 500))
       dispatchEvent(pointer('pointerup', 150, 500))
+      send(calendar, dialog(calendar).form, 'Early')
       expect(created).toEqual([
         {
           start: '2027-01-05T10:00',
           end: '2027-01-05T11:45',
           allDay: false,
           timeZone: 'Asia/Tashkent',
+          label: 'Plan',
         },
         {
           start: '2027-01-05T08:15',
           end: '2027-01-05T10:15',
           allDay: false,
           timeZone: 'Asia/Tashkent',
+          label: 'Early',
         },
       ])
       // A press on an event in it is the event's.
       const button = document.createElement('button')
       column.append(button)
-      down(api.getColumnProps({ day }), button, column, 150, 605)
+      down(calendar.api().getColumnProps({ day }), button, column, 150, 605)
       dispatchEvent(pointer('pointermove', 150, 700))
       expect(calendar.state.drag).toBeNull()
       dispatchEvent(pointer('pointerup', 150, 700))
@@ -2636,14 +2682,289 @@ describe('moving events', () => {
       down(api.getDayProps({ day: dayOf(api, '2027-01-07') }), cell, cell, 350, 20)
       dispatchEvent(pointer('pointermove', 150, 20))
       dispatchEvent(pointer('pointerup', 150, 20))
+      expect(calendar.api().newEvent?.when).toBe(
+        'Tuesday, January 5, 2027 to Thursday, January 7, 2027',
+      )
+      send(calendar, dialog(calendar).form, 'Trip')
       expect(created).toEqual([
-        { start: '2027-01-05', end: '2027-01-07', allDay: true, timeZone: 'Asia/Tashkent' },
+        {
+          start: '2027-01-05',
+          end: '2027-01-07',
+          allDay: true,
+          timeZone: 'Asia/Tashkent',
+          label: 'Trip',
+        },
       ])
       // No drag makes anything without a handler.
       const none = harness({ ...options(), onEventCreate: undefined }).api()
       expect(props(none.getDayProps({ day: dayOf(none, '2027-01-07') })).onPointerDown).toBe(
         undefined,
       )
+    })
+
+    describe('the name of a new event', () => {
+      it('is asked in a dialog over the calendar, which waits, before the app gets the event', () => {
+        const calendar = harness(options())
+        const { field } = make(calendar)
+        const api = calendar.api()
+        expect(created).toEqual([])
+        expect(calendar.state.creating).toMatchObject({ allDay: false, waiting: false })
+        expect(api.newEvent).toEqual({
+          title: 'New event',
+          when: 'Tuesday, January 5, 2027, 10:00 to 11:45',
+          name: 'Name',
+          submit: 'Add',
+          cancel: 'Cancel',
+          waiting: false,
+        })
+        // The new event stays drawn where it goes.
+        expect(partOf(api, '').label).toBe('New event, 10:00 to 11:45')
+        // The field has the focus; the rest of the calendar takes no clicks and no focus.
+        expect(document.activeElement).toBe(field)
+        expect(props(api.getRootProps())['data-new-event']).toBe('')
+        expect(props(api.getHeaderProps()).inert).toBe(true)
+        expect(props(api.getGridProps()).inert).toBe(true)
+        const day = dayOf(api, '2027-01-05')
+        expect(props(api.getColumnProps({ day })).onPointerDown).toBeUndefined()
+        expect(props(api.getDayProps({ day })).onPointerDown).toBeUndefined()
+        expect(props(api.getNewEventProps())).toMatchObject({
+          id: 'c-new-event',
+          role: 'dialog',
+          'aria-labelledby': 'c-new-event-title',
+          'aria-describedby': 'c-new-event-when',
+        })
+        expect(props(api.getNewEventTitleProps()).id).toBe('c-new-event-title')
+        expect(props(api.getNewEventWhenProps()).id).toBe('c-new-event-when')
+        expect(props(api.getNewEventInputProps())).toMatchObject({
+          id: 'c-new-event-input',
+          'aria-label': 'Name',
+          autoComplete: 'off',
+          readOnly: false,
+        })
+        expect(props(api.getNewEventSubmitProps())).toMatchObject({ type: 'submit' })
+        expect(props(api.getNewEventSubmitProps())['aria-disabled']).toBeUndefined()
+        expect(props(api.getNewEventCancelProps()).type).toBe('button')
+      })
+
+      it('gives the app the name without the spaces around it, then closes', () => {
+        const calendar = harness(options())
+        const { form } = make(calendar)
+        expect(send(calendar, form, '  Standup  ')).toBe(true)
+        expect(created).toEqual([
+          {
+            start: '2027-01-05T10:00',
+            end: '2027-01-05T11:45',
+            allDay: false,
+            timeZone: 'Asia/Tashkent',
+            label: 'Standup',
+          },
+        ])
+        const api = calendar.api()
+        expect(calendar.state.creating).toBeNull()
+        expect(api.newEvent).toBeNull()
+        expect(parts(api).some((one) => one.draft)).toBe(false)
+        expect(props(api.getGridProps()).inert).toBeUndefined()
+        expect(lastOf(calendar.said)).toBe(
+          'Added Standup: Tuesday, January 5, 2027, 10:00 to 11:45.',
+        )
+        // The keys go back to its day.
+        expect(calendar.state.focused).toBe('2027-01-05')
+        expect(calendar.runtime.focusId).toBe('c-day-2027-01-05')
+      })
+
+      it('sends nothing for an empty name, or spaces alone: the field keeps the focus', () => {
+        const calendar = harness(options())
+        const { form, field } = make(calendar)
+        field.blur()
+        send(calendar, form, '')
+        expect(document.activeElement).toBe(field)
+        send(calendar, form, ' \t ')
+        // Nor marks that are not drawn: a zero-width space, a direction mark, a word joiner.
+        send(calendar, form, '\u200b \u200e\u2060')
+        expect(created).toEqual([])
+        expect(calendar.api().newEvent).not.toBeNull()
+      })
+
+      it('is closed by Escape or Cancel, with nothing made', () => {
+        const calendar = harness(options())
+        make(calendar)
+        // Escape that ends the typing of a word, or that the app took, is not the dialog's.
+        press(calendar.api().getNewEventProps(), 'Escape', { isComposing: true })
+        // Safari's, after the word is done, is not composing, but has code 229.
+        press(calendar.api().getNewEventProps(), 'Escape', { keyCode: 229 })
+        press(calendar.api().getNewEventProps(), 'Escape', { defaultPrevented: true })
+        press(calendar.api().getNewEventProps(), 'Enter')
+        expect(calendar.api().newEvent).not.toBeNull()
+        const closed = press(calendar.api().getNewEventProps(), 'Escape')
+        expect(closed.prevented).toBe(true)
+        expect(calendar.api().newEvent).toBeNull()
+        expect(calendar.runtime.focusId).toBe('c-day-2027-01-05')
+        make(calendar)
+        props(calendar.api().getNewEventCancelProps()).onClick?.({ defaultPrevented: true })
+        expect(calendar.api().newEvent).not.toBeNull()
+        props(calendar.api().getNewEventCancelProps()).onClick?.({ defaultPrevented: false })
+        expect(calendar.api().newEvent).toBeNull()
+        expect(created).toEqual([])
+        expect(calendar.said).toEqual([])
+      })
+
+      it('goes nowhere when the app stopped the form itself', () => {
+        const calendar = harness(options())
+        const { form, field } = make(calendar)
+        field.value = 'Plan'
+        let prevented = false
+        props(calendar.api().getNewEventFormProps()).onSubmit?.({
+          currentTarget: form,
+          defaultPrevented: true,
+          preventDefault() {
+            prevented = true
+          },
+        })
+        expect(prevented).toBe(true)
+        expect(created).toEqual([])
+      })
+
+      it('waits for a promise: the name stays, read-only, and a second press adds nothing', async () => {
+        let settle: (ok: boolean) => void = () => {}
+        const calendar = harness(
+          options({
+            onEventCreate: (made) => {
+              created.push(made)
+              return new Promise<void>((resolve, reject) => {
+                settle = (ok) => (ok ? resolve() : reject(new Error('no')))
+              })
+            },
+          }),
+        )
+        const { form } = make(calendar)
+        send(calendar, form, 'Call')
+        const api = calendar.api()
+        expect(api.newEvent?.waiting).toBe(true)
+        expect(props(api.getNewEventProps())['data-pending']).toBe('')
+        expect(props(api.getNewEventInputProps()).readOnly).toBe(true)
+        expect(props(api.getNewEventSubmitProps())['aria-disabled']).toBe('true')
+        send(calendar, form, 'Call')
+        expect(created).toHaveLength(1)
+        // Turned down: the dialog stays open with the name, and can be sent again.
+        settle(false)
+        await Promise.resolve()
+        await Promise.resolve()
+        expect(calendar.api().newEvent?.waiting).toBe(false)
+        expect(lastOf(calendar.said)).toBe('Call was not added. Its name is still in the field.')
+        send(calendar, form, 'Call')
+        expect(created).toHaveLength(2)
+        settle(true)
+        await Promise.resolve()
+        await Promise.resolve()
+        expect(calendar.api().newEvent).toBeNull()
+        expect(lastOf(calendar.said)).toBe('Added Call: Tuesday, January 5, 2027, 10:00 to 11:45.')
+      })
+
+      it('leaves a dialog closed, or opened again, alone when an answer comes after', async () => {
+        const answers: ((ok: boolean) => void)[] = []
+        const calendar = harness(
+          options({
+            onEventCreate: (made) => {
+              created.push(made)
+              return new Promise<void>((resolve, reject) => {
+                answers.push((ok) => (ok ? resolve() : reject(new Error('no'))))
+              })
+            },
+          }),
+        )
+        send(calendar, make(calendar).form, 'One')
+        props(calendar.api().getNewEventCancelProps()).onClick?.({ defaultPrevented: false })
+        expect(calendar.api().newEvent).toBeNull()
+        answers[0]?.(false)
+        await Promise.resolve()
+        await Promise.resolve()
+        expect(lastOf(calendar.said)).toBe('One was not added.')
+        expect(calendar.api().newEvent).toBeNull()
+        send(calendar, make(calendar).form, 'Two')
+        props(calendar.api().getNewEventCancelProps()).onClick?.({ defaultPrevented: false })
+        make(calendar)
+        answers[1]?.(true)
+        await Promise.resolve()
+        await Promise.resolve()
+        expect(lastOf(calendar.said)).toBe('Added Two: Tuesday, January 5, 2027, 10:00 to 11:45.')
+        // The dialog opened meanwhile is still asking.
+        expect(calendar.api().newEvent?.waiting).toBe(false)
+      })
+
+      it('sends once: a dialog closed and not drawn again yet, or sent again by the app, adds nothing', () => {
+        let again: () => void = () => {}
+        const calendar = harness(
+          options({
+            onEventCreate: (made) => {
+              created.push(made)
+              again()
+            },
+          }),
+        )
+        const { form } = make(calendar)
+        // The app's handler sends the form again before it returns.
+        again = () => send(calendar, form, 'Twice')
+        const open = calendar.state.creating
+        send(calendar, form, 'Once')
+        again = () => {}
+        expect(created).toMatchObject([{ label: 'Once' }])
+        // The form is still on the page until the adapter draws again, its state not yet changed:
+        // a press on it adds nothing.
+        calendar.state.creating = open
+        send(calendar, form, 'Stale')
+        expect(created).toHaveLength(1)
+      })
+
+      it('keeps the dialog and its name when the app throws, and throws on', () => {
+        const calendar = harness(
+          options({
+            onEventCreate: () => {
+              throw new Error('app')
+            },
+          }),
+        )
+        const { form } = make(calendar)
+        expect(() => send(calendar, form, 'Lunch')).toThrow('app')
+        expect(calendar.api().newEvent).not.toBeNull()
+        expect(lastOf(calendar.said)).toBe('Lunch was not added. Its name is still in the field.')
+      })
+
+      it('is not drawn, and sends nothing, once the handler is gone', () => {
+        const calendar = harness(options())
+        const { form } = make(calendar)
+        calendar.state.options = { ...calendar.state.options, onEventCreate: undefined }
+        const api = calendar.api()
+        expect(api.newEvent).toBeNull()
+        expect(parts(api).some((one) => one.draft)).toBe(false)
+        expect(props(api.getGridProps()).inert).toBeUndefined()
+        send(calendar, form, 'Gone')
+        expect(created).toEqual([])
+      })
+
+      it('makes nothing when a drag is called off', () => {
+        const calendar = harness(options())
+        const api = calendar.api()
+        const { cells } = page(api, 'times')
+        const column = cells[1] as HTMLElement
+        down(api.getColumnProps({ day: dayOf(api, '2027-01-05') }), column, column, 150, 612)
+        dispatchEvent(pointer('pointermove', 150, 700))
+        dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))
+        expect(calendar.state.drag).toBeNull()
+        expect(calendar.state.creating).toBeNull()
+      })
+
+      it('speaks the language of the texts', () => {
+        const calendar = harness(options(), uz)
+        const { form } = make(calendar)
+        expect(calendar.api().newEvent).toMatchObject({
+          title: 'Yangi tadbir',
+          name: 'Nomi',
+          submit: 'Qo‘shish',
+          cancel: 'Bekor qilish',
+        })
+        send(calendar, form, 'Reja')
+        expect(lastOf(calendar.said)).toMatch(/^Reja qo‘shildi: /)
+      })
     })
 
     it('stops following when the calendar leaves the page', () => {

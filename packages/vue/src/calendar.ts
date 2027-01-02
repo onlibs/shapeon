@@ -10,6 +10,7 @@
 
 import {
   type CalendarApi,
+  type CalendarCreating,
   type CalendarDayView,
   type CalendarDrag,
   type CalendarEventChange,
@@ -18,6 +19,8 @@ import {
   type CalendarHourView,
   type CalendarHourZoneView,
   type CalendarMonthView,
+  type CalendarNewEventData,
+  type CalendarNewEventView,
   type CalendarOccurrence,
   type CalendarOptions,
   type CalendarPlace,
@@ -72,6 +75,7 @@ import { useMounted } from './internal/popup'
 import { useTexts } from './internal/texts'
 
 export type {
+  CalendarCreating,
   CalendarDayView,
   CalendarEventChange,
   CalendarEventData,
@@ -79,6 +83,8 @@ export type {
   CalendarHourView,
   CalendarHourZoneView,
   CalendarMonthView,
+  CalendarNewEventData,
+  CalendarNewEventView,
   CalendarOccurrence,
   CalendarOptions,
   CalendarQuestionState,
@@ -128,6 +134,7 @@ export function useCalendar<Event extends CalendarEventData>(
   const drag = shallowRef<CalendarDrag | null>(null)
   const pending = shallowRef<ReadonlyMap<string, CalendarPlace>>(new Map())
   const question = shallowRef<CalendarQuestionState | null>(null)
+  const creating = shallowRef<CalendarCreating | null>(null)
   const announcement = shallowRef('')
   const mounted = useMounted()
   const runtime = createCalendarRuntime()
@@ -149,6 +156,7 @@ export function useCalendar<Event extends CalendarEventData>(
         drag: drag.value,
         pending: pending.value,
         question: question.value,
+        creating: creating.value,
         announcement: announcement.value,
       },
       {
@@ -175,6 +183,9 @@ export function useCalendar<Event extends CalendarEventData>(
         },
         setQuestion: (next) => {
           question.value = next
+        },
+        setCreating: (next) => {
+          creating.value = next
         },
         announce: (text) => {
           announcement.value = text
@@ -297,6 +308,7 @@ export const CalendarRoot: <Event extends CalendarEventData>(
       return renderPart('div', props.as, attrs, raw(calendar.getRootProps()), () => [
         slots.default ? slots.default() : [h(CalendarHeader), h(CalendarGrid)],
         calendar.question ? h(CalendarQuestion) : null,
+        calendar.newEvent ? h(CalendarNewEvent) : null,
         h('div', raw(calendar.getInstructionsProps()), calendar.instructions),
         h('div', raw(calendar.getStatusProps()), calendar.announcement),
       ])
@@ -304,12 +316,15 @@ export const CalendarRoot: <Event extends CalendarEventData>(
   },
 )
 
-/** A part with no props of its own, whose attributes and default content come from the api. */
-function simplePart<Tag extends 'div' | 'button' | 'span'>(
+/**
+ * A part with no props of its own, whose attributes and default content come from the api; a
+ * field has no content.
+ */
+function simplePart<Tag extends 'div' | 'button' | 'span' | 'form' | 'input'>(
   name: string,
   tag: Tag,
   own: (api: CalendarApi<CalendarEventData, HTMLAttributes>) => HTMLAttributes,
-  fallback: (api: CalendarApi<CalendarEventData, HTMLAttributes>) => VNodeChild,
+  fallback?: (api: CalendarApi<CalendarEventData, HTMLAttributes>) => VNodeChild,
 ): PartComponent<Tag> {
   return define(name, {}, [], (props, { attrs, slots }) => {
     const api = useCalendarContext(name)
@@ -319,7 +334,7 @@ function simplePart<Tag extends 'div' | 'button' | 'span'>(
         props.as,
         attrs,
         raw(own(api.value as never)),
-        slots.default ?? (() => fallback(api.value as never)),
+        slots.default ?? (fallback && (() => fallback(api.value as never))),
       )
   })
 }
@@ -486,6 +501,94 @@ export const CalendarQuestionCancel: PartComponent<'button'> = /* @__PURE__ */ s
   'button',
   (api) => api.getQuestionCancelProps(),
   (api) => api.question?.cancel,
+)
+
+export type CalendarNewEventProps = PartProps<'div'>
+
+/**
+ * The dialog that asks the name of a new event a drag made, drawn while it asks. Without a slot,
+ * `CalendarNewEventTitle`, `CalendarNewEventWhen` and `CalendarNewEventForm`.
+ */
+export const CalendarNewEvent: PartComponent<'div'> = /* @__PURE__ */ define(
+  'CalendarNewEvent',
+  {},
+  [],
+  (props, { attrs, slots }) => {
+    const api = useCalendarContext('CalendarNewEvent')
+    return () => {
+      if (!api.value.newEvent) return null
+      return renderPart(
+        'div',
+        props.as,
+        attrs,
+        raw(api.value.getNewEventProps()),
+        slots.default ??
+          (() => [h(CalendarNewEventTitle), h(CalendarNewEventWhen), h(CalendarNewEventForm)]),
+      )
+    }
+  },
+)
+
+export type CalendarNewEventTitleProps = PartProps<'div'>
+
+/** The title of the dialog, which names it. Without a slot, the words of the texts: `New event`. */
+export const CalendarNewEventTitle: PartComponent<'div'> = /* @__PURE__ */ simplePart(
+  'CalendarNewEventTitle',
+  'div',
+  (api) => api.getNewEventTitleProps(),
+  (api) => api.newEvent?.title,
+)
+
+export type CalendarNewEventWhenProps = PartProps<'div'>
+
+/** The day and times of the new event, which describe the dialog. */
+export const CalendarNewEventWhen: PartComponent<'div'> = /* @__PURE__ */ simplePart(
+  'CalendarNewEventWhen',
+  'div',
+  (api) => api.getNewEventWhenProps(),
+  (api) => api.newEvent?.when,
+)
+
+export type CalendarNewEventFormProps = PartProps<'form'>
+
+/**
+ * The form of the dialog: Enter or its button gives the app the new event. Without a slot,
+ * `CalendarNewEventInput`, `CalendarNewEventSubmit` and `CalendarNewEventCancel`.
+ */
+export const CalendarNewEventForm: PartComponent<'form'> = /* @__PURE__ */ simplePart(
+  'CalendarNewEventForm',
+  'form',
+  (api) => api.getNewEventFormProps(),
+  () => [h(CalendarNewEventInput), h(CalendarNewEventSubmit), h(CalendarNewEventCancel)],
+)
+
+export type CalendarNewEventInputProps = PartProps<'input'>
+
+/** The field of the name: an `<input>` that keeps its own text. Give it no `v-model`. */
+export const CalendarNewEventInput: PartComponent<'input'> = /* @__PURE__ */ simplePart(
+  'CalendarNewEventInput',
+  'input',
+  (api) => api.getNewEventInputProps(),
+)
+
+export type CalendarNewEventSubmitProps = PartProps<'button'>
+
+/** The button that gives the app the new event. Without a slot, the word of the texts: `Add`. */
+export const CalendarNewEventSubmit: PartComponent<'button'> = /* @__PURE__ */ simplePart(
+  'CalendarNewEventSubmit',
+  'button',
+  (api) => api.getNewEventSubmitProps(),
+  (api) => api.newEvent?.submit,
+)
+
+export type CalendarNewEventCancelProps = PartProps<'button'>
+
+/** The button that closes the dialog with nothing made. Without a slot: `Cancel`. */
+export const CalendarNewEventCancel: PartComponent<'button'> = /* @__PURE__ */ simplePart(
+  'CalendarNewEventCancel',
+  'button',
+  (api) => api.getNewEventCancelProps(),
+  (api) => api.newEvent?.cancel,
 )
 
 export type CalendarViewTriggerProps = PartProps<'button', { view: CalendarViewName }>

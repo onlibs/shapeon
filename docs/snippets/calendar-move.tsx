@@ -21,11 +21,9 @@ export function Week() {
           list.map((one) => (one.value === event.value ? { ...one, start, end } : one)),
         )
       }
-      onEventCreate={({ start, end, allDay }) =>
-        setEvents((list) => [
-          ...list,
-          { value: `new-${list.length}`, label: 'New event', start, end, allDay },
-        ])
+      // A new event comes with the name typed in the calendar's dialog.
+      onEventCreate={({ start, end, allDay, label }) =>
+        setEvents((list) => [...list, { value: `new-${list.length}`, label, start, end, allDay }])
       }
     />
   )

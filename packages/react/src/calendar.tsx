@@ -4,13 +4,14 @@
  * counted in its "+2 more", which shows the whole week. A week or a day has the times of its days,
  * with the events that overlap side by side. A year has its months, with a dot on each day with
  * events; a day opens it. With `onEventChange`, a drag or the keys move an event or change its end;
- * with `onEventCreate`, a drag over empty times makes a new one.
+ * with `onEventCreate`, a drag over empty times makes a new one, named in a dialog.
  *
  * @packageDocumentation
  */
 
 import {
   type CalendarApi,
+  type CalendarCreating,
   type CalendarDayView,
   type CalendarDrag,
   type CalendarEventChange,
@@ -19,6 +20,8 @@ import {
   type CalendarHourView,
   type CalendarHourZoneView,
   type CalendarMonthView,
+  type CalendarNewEventData,
+  type CalendarNewEventView,
   type CalendarOccurrence,
   type CalendarOptions,
   type CalendarPlace,
@@ -71,6 +74,7 @@ import { useHydrated } from './internal/popup'
 import { useTexts } from './internal/texts'
 
 export type {
+  CalendarCreating,
   CalendarDayView,
   CalendarEventChange,
   CalendarEventData,
@@ -78,6 +82,8 @@ export type {
   CalendarHourView,
   CalendarHourZoneView,
   CalendarMonthView,
+  CalendarNewEventData,
+  CalendarNewEventView,
   CalendarOccurrence,
   CalendarOptions,
   CalendarQuestionState,
@@ -132,6 +138,7 @@ export function useCalendar<Event extends CalendarEventData>(
   const [drag, setDrag] = useState<CalendarDrag | null>(null)
   const [pending, setPending] = useState<ReadonlyMap<string, CalendarPlace>>(() => new Map())
   const [question, setQuestion] = useState<CalendarQuestionState | null>(null)
+  const [creating, setCreating] = useState<CalendarCreating | null>(null)
   const [announcement, announce] = useState('')
   const mounted = useHydrated()
   const runtime = useRef<CalendarRuntime | null>(null)
@@ -150,6 +157,7 @@ export function useCalendar<Event extends CalendarEventData>(
       drag,
       pending,
       question,
+      creating,
       announcement,
     },
     {
@@ -166,6 +174,7 @@ export function useCalendar<Event extends CalendarEventData>(
       setDrag,
       setPending,
       setQuestion,
+      setCreating,
       announce,
     },
     runtime.current,
@@ -261,6 +270,7 @@ export const CalendarRoot: <Event extends CalendarEventData>(
             </>
           )}
           {api.question && <CalendarQuestion />}
+          {api.newEvent && <CalendarNewEvent />}
           <div {...api.getInstructionsProps()}>{api.instructions}</div>
           <div {...api.getStatusProps()}>{api.announcement}</div>
         </>,
@@ -426,6 +436,122 @@ export const CalendarQuestionCancel: PartComponent<'button'> = /* @__PURE__ */ d
       { ...api.getQuestionCancelProps() },
       ref,
       api.question?.cancel,
+    )
+  },
+)
+
+export type CalendarNewEventProps = PartProps<'div'>
+
+/**
+ * The dialog that asks the name of a new event a drag made, drawn while it asks. Without children,
+ * `CalendarNewEventTitle`, `CalendarNewEventWhen` and `CalendarNewEventForm`.
+ */
+export const CalendarNewEvent: PartComponent<'div'> = /* @__PURE__ */ definePart<'div'>(
+  'CalendarNewEvent',
+  (props, ref) => {
+    const api = useCalendarContext('CalendarNewEvent')
+    if (!api.newEvent) return null
+    return renderPart(
+      'div',
+      props,
+      { ...api.getNewEventProps() },
+      ref,
+      <>
+        <CalendarNewEventTitle />
+        <CalendarNewEventWhen />
+        <CalendarNewEventForm />
+      </>,
+    )
+  },
+)
+
+export type CalendarNewEventTitleProps = PartProps<'div'>
+
+/** The title of the dialog, which names it. Without children, the words of the texts: `New event`. */
+export const CalendarNewEventTitle: PartComponent<'div'> = /* @__PURE__ */ definePart<'div'>(
+  'CalendarNewEventTitle',
+  (props, ref) => {
+    const api = useCalendarContext('CalendarNewEventTitle')
+    return renderPart('div', props, { ...api.getNewEventTitleProps() }, ref, api.newEvent?.title)
+  },
+)
+
+export type CalendarNewEventWhenProps = PartProps<'div'>
+
+/** The day and times of the new event, which describe the dialog. */
+export const CalendarNewEventWhen: PartComponent<'div'> = /* @__PURE__ */ definePart<'div'>(
+  'CalendarNewEventWhen',
+  (props, ref) => {
+    const api = useCalendarContext('CalendarNewEventWhen')
+    return renderPart('div', props, { ...api.getNewEventWhenProps() }, ref, api.newEvent?.when)
+  },
+)
+
+export type CalendarNewEventFormProps = PartProps<'form'>
+
+/**
+ * The form of the dialog: Enter or its button gives the app the new event. Without children,
+ * `CalendarNewEventInput`, `CalendarNewEventSubmit` and `CalendarNewEventCancel`.
+ */
+export const CalendarNewEventForm: PartComponent<'form'> = /* @__PURE__ */ definePart<'form'>(
+  'CalendarNewEventForm',
+  (props, ref) => {
+    const api = useCalendarContext('CalendarNewEventForm')
+    return renderPart(
+      'form',
+      props,
+      { ...api.getNewEventFormProps() },
+      ref,
+      <>
+        <CalendarNewEventInput />
+        <CalendarNewEventSubmit />
+        <CalendarNewEventCancel />
+      </>,
+    )
+  },
+)
+
+export type CalendarNewEventInputProps = PartProps<'input'>
+
+/** The field of the name: an `<input>` that keeps its own text. Give it no `value`. */
+export const CalendarNewEventInput: PartComponent<'input'> = /* @__PURE__ */ definePart<'input'>(
+  'CalendarNewEventInput',
+  (props, ref) => {
+    const api = useCalendarContext('CalendarNewEventInput')
+    return renderPart('input', props, { ...api.getNewEventInputProps() }, ref)
+  },
+)
+
+export type CalendarNewEventSubmitProps = PartProps<'button'>
+
+/** The button that gives the app the new event. Without children, the word of the texts: `Add`. */
+export const CalendarNewEventSubmit: PartComponent<'button'> = /* @__PURE__ */ definePart<'button'>(
+  'CalendarNewEventSubmit',
+  (props, ref) => {
+    const api = useCalendarContext('CalendarNewEventSubmit')
+    return renderPart(
+      'button',
+      props,
+      { ...api.getNewEventSubmitProps() },
+      ref,
+      api.newEvent?.submit,
+    )
+  },
+)
+
+export type CalendarNewEventCancelProps = PartProps<'button'>
+
+/** The button that closes the dialog with nothing made. Without children: `Cancel`. */
+export const CalendarNewEventCancel: PartComponent<'button'> = /* @__PURE__ */ definePart<'button'>(
+  'CalendarNewEventCancel',
+  (props, ref) => {
+    const api = useCalendarContext('CalendarNewEventCancel')
+    return renderPart(
+      'button',
+      props,
+      { ...api.getNewEventCancelProps() },
+      ref,
+      api.newEvent?.cancel,
     )
   },
 )

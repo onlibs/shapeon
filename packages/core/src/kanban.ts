@@ -25,6 +25,7 @@ import {
   dragTarget,
 } from './drag'
 import { checkItems, type ItemData, type ItemValue, keyOf } from './items'
+import { visibleText } from './safe'
 import type { Texts } from './texts'
 import { type VirtualListOption, type VirtualListOptions, virtualListOf } from './virtual'
 
@@ -1917,9 +1918,9 @@ export function connectKanban<
     const key = `add:${addKey(column, lane)}`
     // One card at a time: a second press while the app has not answered is not a second card.
     if (!onAdd || !view || !addable(latest, view) || addOff(latest, view) || busy().has(key)) return
-    // Spaces alone are no name: nothing is sent, and the field keeps the focus.
+    // Spaces, or marks that are not drawn, are no name: nothing is sent, the field keeps the focus.
     const text = (field?.value ?? '').trim()
-    if (!text) {
+    if (!visibleText(text)) {
       field?.focus()
       return
     }
@@ -2359,9 +2360,9 @@ export function connectKanban<
           submitAdd(column, lane, field ?? null)
         },
         onKeyDown(event: KeyboardEvent & { nativeEvent?: { isComposing?: boolean } }) {
-          // Escape that ends the typing of a word is the input method's.
+          // Escape that ends the typing of a word is the input method's: Safari's has code 229.
           if (event.key !== 'Escape' || event.defaultPrevented) return
-          if ((event.nativeEvent ?? event).isComposing) return
+          if ((event.nativeEvent ?? event).isComposing || event.keyCode === 229) return
           event.preventDefault()
           event.stopPropagation()
           closeAdd(column, lane)

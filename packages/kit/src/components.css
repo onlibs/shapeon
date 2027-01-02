@@ -2783,11 +2783,17 @@
   ):hover {
     background-color: var(--shapeon-color-hover);
   }
-  /* While it asks which times of an event that repeats to change, its question stands over its middle. */
-  :where([data-shapeon~="calendar-root"][data-question]) {
+  /*
+   * While it asks which times of an event that repeats to change, or the name of a new event, its
+   * dialog stands over its middle.
+   */
+  :where(
+    [data-shapeon~="calendar-root"][data-question],
+    [data-shapeon~="calendar-root"][data-new-event]
+  ) {
     position: relative;
   }
-  :where([data-shapeon~="calendar-question"]) {
+  :where([data-shapeon~="calendar-question"], [data-shapeon~="calendar-new-event"]) {
     position: absolute;
     inset: 0;
     z-index: 3;
@@ -2828,6 +2834,62 @@
     [data-shapeon~="calendar-question-cancel"]
   ):hover {
     background-color: var(--shapeon-color-hover);
+  }
+  :where([data-shapeon~="calendar-new-event-title"]) {
+    font-weight: var(--shapeon-weight-strong);
+  }
+  :where([data-shapeon~="calendar-new-event-when"]) {
+    color: var(--shapeon-color-fg-muted);
+    font-size: var(--shapeon-text-sm);
+  }
+  :where([data-shapeon~="calendar-new-event-form"]) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: calc(var(--shapeon-space) * 2);
+    margin-block-start: var(--shapeon-space);
+  }
+  /* Waiting for the app to take the new event. */
+  :where([data-shapeon~="calendar-new-event"][data-pending])
+    :where([data-shapeon~="calendar-new-event-form"]) {
+    opacity: 0.7;
+  }
+  :where([data-shapeon~="calendar-new-event-input"]) {
+    flex: 1 0 100%;
+    min-block-size: var(--shapeon-control-md);
+    padding-inline: var(--shapeon-control-padding);
+    border: 1px solid var(--shapeon-input-border);
+    border-radius: var(--shapeon-radius-control);
+    background-color: var(--shapeon-input-bg);
+    color: var(--shapeon-color-fg);
+    font: inherit;
+  }
+  :where([data-shapeon~="calendar-new-event-input"]):focus-visible {
+    outline: none;
+    border-color: var(--shapeon-color-focus);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--shapeon-color-focus) 30%, transparent);
+  }
+  :where([data-shapeon~="calendar-new-event-submit"], [data-shapeon~="calendar-new-event-cancel"]) {
+    min-block-size: var(--shapeon-control-md);
+    padding-inline: calc(var(--shapeon-space) * 3);
+    border: 1px solid transparent;
+    border-radius: var(--shapeon-radius-button);
+    background-color: transparent;
+    color: var(--shapeon-color-fg);
+    font: inherit;
+    font-weight: var(--shapeon-weight-medium);
+    cursor: pointer;
+  }
+  :where([data-shapeon~="calendar-new-event-submit"]) {
+    background-color: var(--shapeon-color-accent);
+    color: var(--shapeon-color-accent-fg);
+  }
+  :where([data-shapeon~="calendar-new-event-cancel"]):hover {
+    background-color: var(--shapeon-color-hover);
+  }
+  :where([data-shapeon~="calendar-new-event-submit"][aria-disabled="true"]) {
+    opacity: 0.6;
+    cursor: progress;
   }
   /* Each row is a grid of its own: a row with a role keeps it only while it is drawn as a box. */
   :where([data-shapeon~="calendar-grid"]) {

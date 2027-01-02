@@ -10,6 +10,12 @@ export const maxText = 4096
 export const clip = (text: string): string =>
   text.length > maxText ? text.slice(0, maxText) : text
 
+/**
+ * Whether a name has something to see: not only spaces, line breaks and marks that are not drawn,
+ * as a zero-width space or a direction mark. A name of those alone is an item no one can read.
+ */
+export const visibleText = (text: string): boolean => /[^\p{White_Space}\p{Cf}]/u.test(text)
+
 /** Schemes that run code, or open a document made of the address or of the page's own data. */
 const unsafeScheme = /^(javascript|vbscript|data|blob|filesystem):/i
 

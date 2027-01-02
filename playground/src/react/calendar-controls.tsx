@@ -1,7 +1,7 @@
 import {
   Calendar,
   type CalendarEventData,
-  type CalendarRange,
+  type CalendarNewEventData,
   type CalendarViewName,
 } from '@shapeon/react/calendar'
 import { useState } from 'react'
@@ -58,7 +58,7 @@ export function Calendars() {
   // The app keeps its events: a move or a new event comes back to it.
   const [events, setEvents] = useState(first)
   const [changed, setChanged] = useState<string | null>(null)
-  const [created, setCreated] = useState<CalendarRange | null>(null)
+  const [created, setCreated] = useState<CalendarNewEventData | null>(null)
   const [repeatClicked, setRepeatClicked] = useState('')
   // The app keeps the events that repeat: it sets what a change of their times gives.
   const [repeatEvents, setRepeatEvents] = useState(repeating)
@@ -85,7 +85,13 @@ export function Calendars() {
             setCreated(range)
             setEvents((list) => [
               ...list,
-              { value: `new-${list.length}`, label: 'New', start: range.start, end: range.end },
+              {
+                value: `new-${list.length}`,
+                label: range.label,
+                start: range.start,
+                end: range.end,
+                allDay: range.allDay,
+              },
             ])
           }}
           timeZone="Asia/Tashkent"

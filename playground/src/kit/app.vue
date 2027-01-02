@@ -8,7 +8,7 @@ import {
   Calendar,
   type CalendarEventChange,
   type CalendarEventData,
-  type CalendarRange,
+  type CalendarNewEventData,
 } from '@shapeon/vue/calendar'
 import { Card } from '@shapeon/vue/card'
 import { Carousel } from '@shapeon/vue/carousel'
@@ -218,10 +218,10 @@ function moveEvent({ event, start, end, recurrence }: CalendarEventChange) {
       : []),
   ]
 }
-function addEvent({ start, end, allDay }: CalendarRange) {
+function addEvent({ start, end, allDay, label }: CalendarNewEventData) {
   weekEvents.value = [
     ...weekEvents.value,
-    { value: `new-${weekEvents.value.length}`, label: 'Yangi', start, end, allDay },
+    { value: `new-${weekEvents.value.length}`, label, start, end, allDay },
   ]
 }
 const workingHours = { start: '09:00', end: '18:00' }

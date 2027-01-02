@@ -254,6 +254,10 @@ type CalendarColumnProps = PartProps<"div", {
     day: CalendarDayView;
 }>;
 
+interface CalendarCreating extends CalendarPlace {
+    waiting: boolean;
+}
+
 const CalendarDay: PartComponent<"div", {
     day: CalendarDayView;
 }>
@@ -385,6 +389,47 @@ type CalendarMoreProps = PartProps<"button", {
     day: CalendarDayView;
 }>;
 
+const CalendarNewEvent: PartComponent<"div">
+
+const CalendarNewEventCancel: PartComponent<"button">
+
+type CalendarNewEventCancelProps = PartProps<"button">;
+
+interface CalendarNewEventData extends CalendarRange {
+    label: string;
+}
+
+const CalendarNewEventForm: PartComponent<"form">
+
+type CalendarNewEventFormProps = PartProps<"form">;
+
+const CalendarNewEventInput: PartComponent<"input">
+
+type CalendarNewEventInputProps = PartProps<"input">;
+
+type CalendarNewEventProps = PartProps<"div">;
+
+const CalendarNewEventSubmit: PartComponent<"button">
+
+type CalendarNewEventSubmitProps = PartProps<"button">;
+
+const CalendarNewEventTitle: PartComponent<"div">
+
+type CalendarNewEventTitleProps = PartProps<"div">;
+
+interface CalendarNewEventView {
+    title: string;
+    when: string;
+    name: string;
+    submit: string;
+    cancel: string;
+    waiting: boolean;
+}
+
+const CalendarNewEventWhen: PartComponent<"div">
+
+type CalendarNewEventWhenProps = PartProps<"div">;
+
 const CalendarNextTrigger: PartComponent<"button">
 
 type CalendarNextTriggerProps = PartProps<"button">;
@@ -416,7 +461,7 @@ interface CalendarOptions<Event extends CalendarEventData = CalendarEventData> {
     secondaryTimeZones?: readonly string[] | undefined;
     onEventChange?: ((change: CalendarEventChange<Event>) => unknown) | undefined;
     repeatScope?: "ask" | CalendarRepeatScope | ((question: CalendarRepeatQuestion<Event>) => CalendarRepeatScope | null | undefined | PromiseLike<CalendarRepeatScope | null | undefined>) | undefined;
-    onEventCreate?: ((range: CalendarRange) => void) | undefined;
+    onEventCreate?: ((event: CalendarNewEventData) => unknown) | undefined;
     snap?: number | undefined;
 }
 
@@ -3796,6 +3841,13 @@ interface Texts {
             times: (minutes: number) => string;
         };
         newEvent: string;
+        create: {
+            name: string;
+            submit: string;
+            cancel: string;
+            added: (label: string, when: string) => string;
+            failed: (label: string, kept: boolean) => string;
+        };
         dropped: (label: string, when: string) => string;
         canceled: (label: string, when: string) => string;
         failed: (label: string, when: string) => string;
