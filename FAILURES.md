@@ -81,6 +81,14 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2027-01-03: the parity check saw midnight in Tashkent between its React and Vue pages
+
+- **Where:** `parity.spec.ts` "React and Vue make the same DOM: dialog open", `react-chromium`, job "e2e react18 2/2" of the first CI run of pull request 179; its retry in the same job passed. The logs of every e2e job of that run are in `.shapeon-failures/2027-01-03-pr179-parity-dialog/`.
+- **Seen:** the two snapshots differed in today only: `data-today` and `aria-current="date"` on January 2 in the first, on January 3 in the second, in two calendars.
+- **Status:** Fixed.
+- **Cause:** the spec ran on the real clock, and the calendars of the playground mark today in Tashkent, UTC+5. The test ended at 19:00:03 UTC, 00:00:03 in Tashkent: the React page was taken on January 2 there and the Vue page on January 3. Proven locally: with the page's clock started at 23:59:59 in Tashkent, the same test fails the same way, today on January 5 in the React snapshot and on January 6 in the Vue one; started at 23:59:58, midnight comes after both and it passes. `calendars.spec.ts` already starts its clock on a fixed day for this; the parity spec did not.
+- **Fix:** the parity spec starts the page's clock at noon on 2027-01-05 in Tashkent, as `calendars.spec.ts` does. All 28 of its tests pass.
+
 ### 2027-01-02: WebKit could not click while the screen was locked, and the axe scans timed out
 
 - **Where:** `quality.spec.ts` "axe finds nothing, closed and with lists open" and "… with dialogs, menus, tips and messages open", `react-webkit` and `vue-webkit`, locally, on `feat/calendar-clock-change`: one run, all four. The same tests passed on Chromium in that run. Copies in `.shapeon-failures/2027-01-02-pr179-axe-webkit/`.

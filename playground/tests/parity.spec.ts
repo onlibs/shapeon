@@ -1,6 +1,10 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 
+// One today for both pages: on the real clock, midnight in Tashkent, the calendars' zone, can come
+// between the two, and today is then another day on the second.
+test.use({ today: '2027-01-05T12:00:00+05:00' })
+
 /**
  * Rows from the pretend server are in, and the levels of the cascade select's value at first, then
  * two frames: the engines set some attributes a frame after a render (a tab panel's tabindex).
