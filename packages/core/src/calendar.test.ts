@@ -12,6 +12,7 @@ import {
   type CalendarHourZoneView,
   type CalendarOptions,
   type CalendarState,
+  type CalendarZoneChoice,
   type CalendarZoneView,
   calendarColor,
   calendarMinuteAt,
@@ -47,10 +48,12 @@ function harness(options: CalendarOptions, texts = en) {
     question: null,
     creating: null,
     editing: null,
+    zonePicker: null,
     announcement: '',
   }
   const runtime = createCalendarRuntime()
   const dates: string[] = []
+  const zones: string[] = []
   const views: string[] = []
   const said: string[] = []
   const actions: CalendarActions = {
@@ -84,13 +87,20 @@ function harness(options: CalendarOptions, texts = en) {
     setEditing: (editing) => {
       state.editing = editing
     },
+    setZonePicker: (picker) => {
+      state.zonePicker = picker
+    },
+    setTimeZone: (zone) => {
+      state.options = { ...state.options, timeZone: zone }
+      zones.push(zone)
+    },
     announce: (text) => {
       state.announcement = text
       said.push(text)
     },
   }
   const api = () => connectCalendar(state, actions, runtime, plain) as CalendarApi
-  return { state, runtime, api, dates, views, said }
+  return { state, runtime, api, dates, views, said, zones }
 }
 
 type Handlers = Record<string, (event: unknown) => void> & Record<string, unknown>
@@ -5039,5 +5049,437 @@ describe('deleting events', () => {
     const ru1 = harness(options(), ru)
     key(ru1, '2027-01-05', 'plan', 'Delete')
     expect(lastOf(ru1.said)).toMatch(/^Событие «Plan» удалено: /u)
+  })
+})
+
+describe('the time zone picker', () => {
+  const options = (extra: Partial<CalendarOptions> = {}): CalendarOptions => ({
+    date: '2027-01-05',
+    timeZone: 'Asia/Tashkent',
+    startOfWeek: 1,
+    hourCycle: 24,
+    view: 'week',
+    timeZonePicker: true,
+    ...extra,
+  })
+  const click = (attrs: unknown) => props(attrs).onClick?.({ defaultPrevented: false })
+  /** Types in the search field, as the browser would: the whole text of the field. */
+  const type = (calendar: ReturnType<typeof harness>, text: string) =>
+    props(calendar.api().getZonePickerInputProps()).onInput?.({ target: { value: text } })
+  const open = (calendar: ReturnType<typeof harness>) => {
+    click(calendar.api().getZoneTriggerProps())
+    return calendar.api()
+  }
+  const zonesOf = (api: CalendarApi) => api.zonePicker?.choices.map((one) => one.timeZone) ?? []
+  const activeOf = (api: CalendarApi) => api.zonePicker?.choices.find((one) => one.active)?.timeZone
+
+  it('has no button without `timeZonePicker`, and draws nothing of it', () => {
+    const calendar = harness(options({ timeZonePicker: undefined }))
+    calendar.state.zonePicker = { query: '', active: null }
+    const api = calendar.api()
+    expect(api.zoneTrigger).toBeNull()
+    expect(api.zonePicker).toBeNull()
+    expect(props(api.getRootProps())['data-zone-picker']).toBeUndefined()
+    expect(props(api.getHeaderProps()).inert).toBeUndefined()
+    click(api.getZoneTriggerProps())
+    expect(calendar.state.zonePicker).toEqual({ query: '', active: null })
+  })
+
+  it('shows the zone on its button, named for screen readers, and opens over the calendar', () => {
+    const calendar = harness(options())
+    const api = calendar.api()
+    expect(api.zoneTrigger).toEqual({
+      timeZone: 'Asia/Tashkent',
+      name: 'Tashkent',
+      offset: 'UTC+5',
+      text: 'Tashkent (UTC+5)',
+      label: 'Time zone: Tashkent (UTC+5)',
+    })
+    expect(api.getZoneTriggerProps()).toMatchObject({
+      'data-shapeon': 'calendar-zone-trigger',
+      id: 'c-zone-trigger',
+      type: 'button',
+      'aria-label': 'Time zone: Tashkent (UTC+5)',
+      'aria-haspopup': 'dialog',
+      'aria-expanded': false,
+    })
+    const opened = open(calendar)
+    expect(calendar.state.zonePicker).toEqual({ query: '', active: 'Asia/Tashkent' })
+    expect(calendar.runtime.focusId).toBe('c-zone-picker-input')
+    expect(opened.getZoneTriggerProps()).toMatchObject({
+      'aria-expanded': true,
+      'aria-controls': 'c-zone-picker',
+    })
+    expect(opened.getRootProps()).toMatchObject({ 'data-zone-picker': '' })
+    // The rest of the calendar waits, as for its other dialogs.
+    expect(opened.getHeaderProps()).toMatchObject({ inert: true })
+    expect(opened.getZonePickerProps()).toMatchObject({
+      'data-shapeon': 'calendar-zone-picker',
+      id: 'c-zone-picker',
+      role: 'dialog',
+      'aria-labelledby': 'c-zone-picker-title',
+    })
+    expect(opened.getZonePickerTitleProps()).toMatchObject({ id: 'c-zone-picker-title' })
+    expect(opened.zonePicker).toMatchObject({
+      title: 'Time zone',
+      search: 'Search by city or UTC offset',
+      empty: 'No time zone found',
+      cancel: 'Cancel',
+    })
+    // A press while it is open opens nothing again.
+    calendar.state.zonePicker = { query: 'x', active: null }
+    click(calendar.api().getZoneTriggerProps())
+    expect(calendar.state.zonePicker).toEqual({ query: 'x', active: null })
+  })
+
+  it('lists every zone the browser knows, once, by offset and then name, with the keys on its own', () => {
+    const calendar = harness(options())
+    const api = open(calendar)
+    const choices = api.zonePicker?.choices ?? []
+    const known = (
+      Intl as unknown as { supportedValuesOf(key: string): string[] }
+    ).supportedValuesOf('timeZone')
+    expect(choices.length).toBe(new Set([...known, 'Asia/Tashkent']).size)
+    expect(new Set(choices.map((one) => one.id)).size).toBe(choices.length)
+    const minutes = (offset: string) => {
+      const found = /^UTC(?:([+-])(\d+)(?::(\d+))?)?$/.exec(offset)
+      if (!found) throw new Error(offset)
+      const size = Number(found[2] ?? 0) * 60 + Number(found[3] ?? 0)
+      return found[1] === '-' ? -size : size
+    }
+    for (let at = 1; at < choices.length; at++) {
+      const before = choices[at - 1] as CalendarZoneChoice
+      const after = choices[at] as CalendarZoneChoice
+      const order = minutes(before.offset) - minutes(after.offset)
+      expect(order < 0 || (order === 0 && before.name <= after.name)).toBe(true)
+    }
+    const own = choices.filter((one) => one.current)
+    expect(own.map((one) => one.timeZone)).toEqual(['Asia/Tashkent'])
+    expect(own[0]).toMatchObject({ name: 'Tashkent', offset: 'UTC+5', active: true })
+    expect(choices.find((one) => one.timeZone === 'America/New_York')).toMatchObject({
+      name: 'New York',
+      offset: 'UTC-5',
+      current: false,
+      active: false,
+    })
+    // The offsets of the first day shown: summer time in Sydney in January.
+    expect(choices.find((one) => one.timeZone === 'Australia/Sydney')?.offset).toBe('UTC+11')
+    const option = api.getZoneOptionProps({ choice: own[0] as CalendarZoneChoice })
+    expect(option).toMatchObject({
+      'data-shapeon': 'calendar-zone-option',
+      role: 'option',
+      'aria-selected': true,
+      'aria-current': 'true',
+      'data-highlighted': '',
+      'data-current': '',
+      'data-value': 'Asia/Tashkent',
+    })
+    expect(api.getZonePickerInputProps()).toMatchObject({
+      role: 'combobox',
+      'aria-label': 'Search by city or UTC offset',
+      'aria-autocomplete': 'list',
+      'aria-expanded': true,
+      'aria-controls': 'c-zone-picker-list',
+      'aria-activedescendant': own[0]?.id,
+      autoComplete: 'off',
+    })
+    expect(api.getZonePickerListProps()).toMatchObject({
+      id: 'c-zone-picker-list',
+      role: 'listbox',
+      'aria-label': 'Time zone',
+    })
+  })
+
+  it('finds zones by city, by name, by their name in the texts, and by offset, with GMT for UTC', () => {
+    const texts = {
+      ...uz,
+      calendar: { ...uz.calendar, zoneNames: { 'Asia/Tashkent': 'Toshkent' } },
+    }
+    const calendar = harness(options(), texts)
+    open(calendar)
+    type(calendar, 'tosh')
+    expect(zonesOf(calendar.api())).toEqual(['Asia/Tashkent'])
+    type(calendar, 'TASHKENT')
+    expect(zonesOf(calendar.api())).toEqual(['Asia/Tashkent'])
+    type(calendar, 'asia/tash')
+    expect(zonesOf(calendar.api())).toEqual(['Asia/Tashkent'])
+    // Words in any order, each somewhere in it.
+    type(calendar, '  york   new ')
+    expect(zonesOf(calendar.api())).toEqual(['America/New_York'])
+    type(calendar, 'new_york')
+    expect(zonesOf(calendar.api())).toEqual(['America/New_York'])
+    type(calendar, 'utc+5 ')
+    const five = zonesOf(calendar.api())
+    expect(five).toContain('Asia/Tashkent')
+    expect(five).toContain('Asia/Samarkand')
+    expect(five).toContain('Asia/Karachi')
+    expect(five).not.toContain('Asia/Dubai')
+    type(calendar, 'gmt+5')
+    expect(zonesOf(calendar.api())).toEqual(five)
+    // The first that matches has the keys.
+    expect(calendar.state.zonePicker?.active).toBe(five[0])
+    // An offset is its hours, and the minutes typed: UTC+1 is not UTC+10 to UTC+14.
+    const offsetsOf = (query: string) => {
+      type(calendar, query)
+      return [...new Set(calendar.api().zonePicker?.choices.map((one) => one.offset))]
+    }
+    expect(offsetsOf('utc+1')).toEqual(['UTC+1'])
+    expect(offsetsOf('+01')).toEqual(['UTC+1'])
+    expect(offsetsOf('utc+5')).toEqual(['UTC+5', 'UTC+5:30', 'UTC+5:45'])
+    expect(offsetsOf('utc+5:')).toEqual(['UTC+5', 'UTC+5:30', 'UTC+5:45'])
+    expect(offsetsOf('utc+5:3')).toEqual(['UTC+5:30'])
+    expect(offsetsOf('utc+05:45')).toEqual(['UTC+5:45'])
+    expect(offsetsOf('utc+5:00')).toEqual(['UTC+5'])
+    // St. John's is half an hour behind: west before east.
+    expect(offsetsOf('utc-3')).toEqual(['UTC-3:30', 'UTC-3'])
+    expect(offsetsOf('utc\u22123')).toEqual(offsetsOf('utc-3'))
+    expect(offsetsOf('utc+0')).toEqual(['UTC'])
+    expect(offsetsOf('utc-0')).toEqual(['UTC'])
+    expect(offsetsOf('utc+99')).toEqual([])
+    // The other words of a search go with it.
+    type(calendar, 'utc+5 tash')
+    expect(zonesOf(calendar.api())).toEqual(['Asia/Tashkent'])
+    // An apostrophe of any kind is no letter: Farg‘ona is found as fargona and as farg'ona.
+    const named = {
+      ...uz,
+      calendar: { ...uz.calendar, zoneNames: { 'Asia/Samarkand': 'Farg‘ona' } },
+    }
+    const other = harness(options(), named)
+    open(other)
+    for (const text of ['fargona', "farg'ona", 'farg`ona', 'fargʻona']) {
+      type(other, text)
+      expect(zonesOf(other.api())).toEqual(['Asia/Samarkand'])
+    }
+  })
+
+  it('names a city by its name now, where the browser keeps an old one, and finds it by both', () => {
+    const calendar = harness(options({ timeZone: 'Asia/Kolkata' }))
+    expect(calendar.api().zoneTrigger).toMatchObject({
+      name: 'Kolkata',
+      text: 'Kolkata (UTC+5:30)',
+    })
+    open(calendar)
+    for (const text of ['kolkata', 'calcutta']) {
+      type(calendar, text)
+      expect(calendar.api().zonePicker?.choices.map((one) => one.name)).toEqual(['Kolkata'])
+    }
+    type(calendar, 'kyiv')
+    expect(calendar.api().zonePicker?.choices.map((one) => one.name)).toEqual(['Kyiv'])
+  })
+
+  it('says once that nothing is found, and draws its words instead of the zones', () => {
+    const calendar = harness(options())
+    open(calendar)
+    type(calendar, 'atlantis')
+    const api = calendar.api()
+    expect(api.zonePicker?.choices).toEqual([])
+    expect(calendar.state.zonePicker).toEqual({ query: 'atlantis', active: null })
+    // The list is empty: the field says it shows none, and the words that say so are read.
+    expect(props(api.getZonePickerInputProps())).toMatchObject({
+      'aria-activedescendant': undefined,
+      'aria-expanded': false,
+      'aria-controls': undefined,
+    })
+    expect(lastOf(calendar.said)).toBe('No time zone found')
+    const count = calendar.said.length
+    type(calendar, 'atlantisx')
+    expect(calendar.said.length).toBe(count)
+    type(calendar, 'tash')
+    expect(zonesOf(calendar.api())).toEqual(['Asia/Tashkent'])
+    // A long text is cut: a search is bounded, whatever is pasted.
+    type(calendar, `tash${' '.repeat(50)}${'x'.repeat(5000)}`)
+    expect(calendar.state.zonePicker?.query.length).toBe(100)
+  })
+
+  it('moves the keys with the arrows and the page keys, stopping at the ends, and Enter chooses', () => {
+    const calendar = harness(options())
+    open(calendar)
+    type(calendar, 'utc+5')
+    const five = zonesOf(calendar.api())
+    const key = (name: string, extra: Partial<KeyboardEvent> = {}) =>
+      press(calendar.api().getZonePickerInputProps(), name, extra)
+    expect(activeOf(calendar.api())).toBe(five[0])
+    expect(key('ArrowDown').prevented).toBe(true)
+    expect(activeOf(calendar.api())).toBe(five[1])
+    key('ArrowUp')
+    key('ArrowUp')
+    expect(activeOf(calendar.api())).toBe(five[0])
+    key('PageDown')
+    expect(activeOf(calendar.api())).toBe(five[Math.min(10, five.length - 1)])
+    for (let at = 0; at < 10; at++) key('PageDown')
+    expect(activeOf(calendar.api())).toBe(lastOf(five))
+    key('PageUp')
+    for (let at = 0; at < 10; at++) key('PageUp')
+    expect(activeOf(calendar.api())).toBe(five[0])
+    // Keys of a shortcut, or of a word being typed, are the browser's.
+    expect(key('ArrowDown', { altKey: true }).prevented).toBe(false)
+    expect(key('ArrowDown', { isComposing: true } as Partial<KeyboardEvent>).prevented).toBe(false)
+    expect(key('Enter', { keyCode: 229 }).prevented).toBe(false)
+    expect(activeOf(calendar.api())).toBe(five[0])
+    // With the keys on none, a press goes to the first or the last.
+    calendar.state.zonePicker = { query: 'utc+5', active: null }
+    key('ArrowUp')
+    expect(activeOf(calendar.api())).toBe(lastOf(five))
+    calendar.state.zonePicker = { query: 'utc+5', active: null }
+    key('ArrowDown')
+    expect(activeOf(calendar.api())).toBe(five[0])
+    key('ArrowDown')
+    const chosen = activeOf(calendar.api())
+    expect(chosen).not.toBe('Asia/Tashkent')
+    expect(key('Enter').prevented).toBe(true)
+    expect(calendar.zones).toEqual([chosen])
+    expect(calendar.state.zonePicker).toBeNull()
+    expect(calendar.runtime.focusId).toBe('c-zone-trigger')
+    const api = calendar.api()
+    expect(api.timeZone).toBe(chosen)
+    // Said once it is shown, after it is drawn.
+    api.settle()
+    expect(lastOf(calendar.said)).toBe(`Time zone changed to ${api.zoneTrigger?.text}.`)
+  })
+
+  it('chooses a zone by a click, and closes on its own zone, Escape or its button with no change', () => {
+    const calendar = harness(options())
+    const api = open(calendar)
+    const york = api.zonePicker?.choices.find(
+      (one) => one.timeZone === 'America/New_York',
+    ) as CalendarZoneChoice
+    const option = props(api.getZoneOptionProps({ choice: york }))
+    let kept = false
+    option.onMouseDown?.({
+      preventDefault() {
+        kept = true
+      },
+    })
+    expect(kept).toBe(true)
+    option.onClick?.({ defaultPrevented: false })
+    expect(calendar.zones).toEqual(['America/New_York'])
+    expect(calendar.api().zoneTrigger?.text).toBe('New York (UTC-5)')
+    calendar.api().settle()
+    expect(lastOf(calendar.said)).toBe('Time zone changed to New York (UTC-5).')
+    // Said once: the next draws say nothing more.
+    const once = calendar.said.length
+    calendar.api().settle()
+    expect(calendar.said.length).toBe(once)
+    // Its own zone: it closes, and nothing changes or is said.
+    const said = calendar.said.length
+    const again = open(calendar)
+    press(again.getZonePickerInputProps(), 'Enter')
+    expect(calendar.state.zonePicker).toBeNull()
+    expect(calendar.zones).toEqual(['America/New_York'])
+    expect(calendar.said.length).toBe(said)
+    // Escape closes it, and the keys go back to its button; not the Escape that ends a word.
+    open(calendar)
+    expect(press(calendar.api().getZonePickerProps(), 'Escape', { keyCode: 229 }).prevented).toBe(
+      false,
+    )
+    expect(calendar.state.zonePicker).not.toBeNull()
+    calendar.runtime.focusId = undefined
+    expect(press(calendar.api().getZonePickerProps(), 'Escape').prevented).toBe(true)
+    expect(calendar.state.zonePicker).toBeNull()
+    expect(calendar.runtime.focusId).toBe('c-zone-trigger')
+    open(calendar)
+    expect(calendar.api().getZonePickerCancelProps()).toMatchObject({
+      'data-shapeon': 'calendar-zone-picker-cancel',
+      type: 'button',
+    })
+    click(calendar.api().getZonePickerCancelProps())
+    expect(calendar.state.zonePicker).toBeNull()
+    expect(calendar.zones).toEqual(['America/New_York'])
+  })
+
+  it('says a zone chosen only once the calendar shows it: an app that keeps another says nothing', () => {
+    const calendar = harness(options())
+    // The app keeps its zone, and does not take the one chosen.
+    calendar.state.options = { ...calendar.state.options, timeZone: 'Asia/Tashkent' }
+    const kept = calendar.state.options
+    const api = open(calendar)
+    const york = api.zonePicker?.choices.find(
+      (one) => one.timeZone === 'America/New_York',
+    ) as CalendarZoneChoice
+    const said = calendar.said.length
+    props(api.getZoneOptionProps({ choice: york })).onClick?.({ defaultPrevented: false })
+    expect(calendar.zones).toEqual(['America/New_York'])
+    calendar.state.options = kept
+    calendar.api().settle()
+    expect(calendar.said.length).toBe(said)
+    expect(calendar.api().zoneTrigger?.text).toBe('Tashkent (UTC+5)')
+    // Taken later, it is said then; a zone set another way meanwhile is not the one chosen.
+    calendar.state.options = { ...kept, timeZone: 'America/New_York' }
+    calendar.api().settle()
+    expect(lastOf(calendar.said)).toBe('Time zone changed to New York (UTC-5).')
+    const other = harness(options())
+    const first = open(other)
+    const london = first.zonePicker?.choices.find(
+      (one) => one.timeZone === 'Europe/London',
+    ) as CalendarZoneChoice
+    props(first.getZoneOptionProps({ choice: london })).onClick?.({ defaultPrevented: false })
+    other.state.options = { ...other.state.options, timeZone: 'Europe/Paris' }
+    other.api().settle()
+    other.state.options = { ...other.state.options, timeZone: 'Europe/London' }
+    const before = other.said.length
+    other.api().settle()
+    expect(other.said.length).toBe(before)
+  })
+
+  it('offers the zones of a list, each once, with its own among them, and warns of the others', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const calendar = harness(
+      options({
+        timeZonePicker: ['Europe/Moscow', 'Nowhere/Land', 'Europe/Moscow', 'UTC', 42 as never],
+      }),
+    )
+    const api = open(calendar)
+    expect(zonesOf(api)).toEqual(['UTC', 'Europe/Moscow', 'Asia/Tashkent'])
+    expect(api.zonePicker?.choices[0]).toMatchObject({ name: 'UTC', offset: 'UTC' })
+    expect(error).toHaveBeenCalledWith(
+      '[shapeon] Calendar: the browser does not know the time zone "Nowhere/Land".',
+    )
+    expect(error).toHaveBeenCalledWith(
+      '[shapeon] Calendar: the browser does not know the time zone "42".',
+    )
+    // UTC says its offset in its name: it is not said twice.
+    const utc = api.zonePicker?.choices[0] as CalendarZoneChoice
+    props(api.getZoneOptionProps({ choice: utc })).onClick?.({ defaultPrevented: false })
+    calendar.api().settle()
+    expect(lastOf(calendar.said)).toBe('Time zone changed to UTC.')
+    expect(calendar.api().zoneTrigger).toMatchObject({ text: 'UTC', label: 'Time zone: UTC' })
+    const wrong = harness(options({ timeZonePicker: 'yes' as never }))
+    expect(wrong.api().zoneTrigger).toBeNull()
+    expect(error).toHaveBeenCalledWith(
+      "[shapeon] Calendar: `timeZonePicker` is `true`, or a list of time zones, as `['Asia/Tashkent']`.",
+    )
+    error.mockRestore()
+  })
+
+  it('takes a zone from `setTimeZone`, one the browser knows', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const calendar = harness(options({ timeZonePicker: undefined }))
+    calendar.api().setTimeZone('Asia/Tashkent')
+    expect(calendar.zones).toEqual([])
+    calendar.api().setTimeZone('Europe/Berlin')
+    expect(calendar.zones).toEqual(['Europe/Berlin'])
+    calendar.api().setTimeZone('Atlantis/City')
+    expect(calendar.zones).toEqual(['Europe/Berlin'])
+    expect(error).toHaveBeenCalledWith(
+      '[shapeon] Calendar: setTimeZone takes a time zone the browser knows, not "Atlantis/City".',
+    )
+    error.mockRestore()
+  })
+
+  it('has its words in Uzbek and Russian', () => {
+    const table = [
+      [uz, 'Vaqt mintaqasi: Tashkent (UTC+5)', 'Vaqt mintaqasi o‘zgardi: New York (UTC-5).'],
+      [ru, 'Часовой пояс: Tashkent (UTC+5)', 'Часовой пояс изменён: New York (UTC-5).'],
+    ] as const
+    for (const [texts, label, chosen] of table) {
+      const calendar = harness(options(), texts)
+      expect(calendar.api().zoneTrigger?.label).toBe(label)
+      const api = open(calendar)
+      expect(api.zonePicker?.title).toBe(texts.calendar.zonePicker.title)
+      type(calendar, 'new york')
+      press(calendar.api().getZonePickerInputProps(), 'Enter')
+      calendar.api().settle()
+      expect(lastOf(calendar.said)).toBe(chosen)
+    }
   })
 })

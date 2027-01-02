@@ -67,6 +67,13 @@ export const calendar = {
       },
     },
     {
+      kind: 'switch',
+      name: 'timeZonePicker',
+      label: 'A button that picks the time zone',
+      default: false,
+      target: { prop: 'timeZonePicker' },
+    },
+    {
       kind: 'range',
       name: 'maxEvents',
       label: 'Events a day shows',

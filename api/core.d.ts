@@ -122,6 +122,8 @@ interface CalendarActions {
     setQuestion(question: CalendarQuestion | null): void;
     setCreating(creating: CalendarCreating | null): void;
     setEditing(editing: string | null): void;
+    setZonePicker(picker: CalendarZonePicking | null): void;
+    setTimeZone(zone: string): void;
     announce(text: string): void;
 }
 
@@ -143,6 +145,9 @@ interface CalendarApi<Event extends CalendarEventData = CalendarEventData, Props
     question: CalendarQuestionView | null;
     newEvent: CalendarNewEventView | null;
     editor: CalendarEditorView | null;
+    zoneTrigger: CalendarZoneTriggerView | null;
+    zonePicker: CalendarZonePickerView | null;
+    setTimeZone(zone: string): void;
     setDate(date: IsoDate): void;
     setView(view: CalendarViewName): void;
     goToPrev(): void;
@@ -208,6 +213,16 @@ interface CalendarApi<Event extends CalendarEventData = CalendarEventData, Props
     getEditorSubmitProps(): Props;
     getEditorDeleteProps(): Props;
     getEditorCancelProps(): Props;
+    getZoneTriggerProps(): Props;
+    getZonePickerProps(): Props;
+    getZonePickerTitleProps(): Props;
+    getZonePickerInputProps(): Props;
+    getZonePickerListProps(): Props;
+    getZoneOptionProps(props: CalendarZoneOptionProps): Props;
+    getZoneOptionNameProps(): Props;
+    getZoneOptionOffsetProps(): Props;
+    getZonePickerEmptyProps(): Props;
+    getZonePickerCancelProps(): Props;
 }
 
 interface CalendarClockChangeView {
@@ -395,6 +410,7 @@ interface CalendarOptions<Event extends CalendarEventData = CalendarEventData> {
     date?: IsoDate | undefined;
     defaultDate?: IsoDate | undefined;
     timeZone?: string | undefined;
+    defaultTimeZone?: string | undefined;
     locale?: string | undefined;
     startOfWeek?: number | undefined;
     hourCycle?: 12 | 24 | undefined;
@@ -405,6 +421,7 @@ interface CalendarOptions<Event extends CalendarEventData = CalendarEventData> {
     views?: readonly CalendarViewName[] | undefined;
     workingHours?: CalendarWorkingHours | undefined;
     secondaryTimeZones?: readonly string[] | undefined;
+    timeZonePicker?: boolean | readonly string[] | undefined;
     onEventChange?: ((change: CalendarEventChange<Event>) => unknown) | undefined;
     repeatScope?: "ask" | CalendarRepeatScope | ((question: CalendarRepeatQuestion<Event>) => CalendarRepeatScope | null | undefined | PromiseLike<CalendarRepeatScope | null | undefined>) | undefined;
     onEventCreate?: ((event: CalendarNewEventData) => unknown) | undefined;
@@ -508,6 +525,11 @@ interface CalendarRuntime {
     } | undefined;
     editing?: string | undefined;
     editorFill?: string | undefined;
+    zoneShown?: string | null | undefined;
+    zoneChosen?: {
+        from: string;
+        to: string;
+    } | undefined;
 }
 
 interface CalendarState<Event extends CalendarEventData = CalendarEventData> {
@@ -525,6 +547,7 @@ interface CalendarState<Event extends CalendarEventData = CalendarEventData> {
     question: CalendarQuestion | null;
     creating: CalendarCreating | null;
     editing: string | null;
+    zonePicker: CalendarZonePicking | null;
     announcement: string;
 }
 
@@ -593,8 +616,36 @@ interface CalendarWorkingHours {
     days?: readonly number[] | undefined;
 }
 
+interface CalendarZoneChoice extends CalendarZoneView {
+    id: string;
+    current: boolean;
+    active: boolean;
+}
+
+interface CalendarZoneOptionProps {
+    choice: CalendarZoneChoice;
+}
+
+interface CalendarZonePickerView {
+    title: string;
+    search: string;
+    choices: CalendarZoneChoice[];
+    empty: string;
+    cancel: string;
+}
+
+interface CalendarZonePicking {
+    query: string;
+    active: string | null;
+}
+
 interface CalendarZoneProps {
     zone: CalendarZoneView;
+}
+
+interface CalendarZoneTriggerView extends CalendarZoneView {
+    text: string;
+    label: string;
 }
 
 interface CalendarZoneView {
@@ -2616,6 +2667,11 @@ function readMask(mask: string): Mask;
 
 function readMoment(value: unknown, zone: string): MomentText | undefined;
 
+function readZoneOnce(zone: string, ms: number): {
+    timeZone: string;
+    offset: number;
+} | undefined;
+
 function rejectionText(rejection: FileRejection, options: Pick<FileUploadOptions, "maxFiles" | "maxFileSize" | "minFileSize" | "locale">, texts?: Texts["fileUpload"], numbers?: NumberWords): string;
 
 function removeTag(button: HTMLElement, remove: () => void): void;
@@ -3062,6 +3118,14 @@ interface Texts {
         clockChange: (forward: boolean, time: string, minutes: number) => string;
         inZone: (when: string, zone: string) => string;
         zoneNames?: Readonly<Record<string, string>> | undefined;
+        zonePicker: {
+            title: string;
+            trigger: (zone: string) => string;
+            search: string;
+            empty: string;
+            cancel: string;
+            chosen: (zone: string) => string;
+        };
         instructions: {
             month: string;
             week: string;

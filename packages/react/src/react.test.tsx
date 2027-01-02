@@ -4193,3 +4193,80 @@ it('calendar: hydrates over the HTML of a server on another day, then marks toda
     vi.useRealTimers()
   }
 })
+
+it('calendar: the time zone picker shows the zone, finds another by what is typed, and Enter shows the events there', async () => {
+  const chosen = vi.fn()
+  const props = {
+    events: [{ value: 'call', label: 'Call', start: '2027-01-05T10:00:00+05:00' }],
+    date: '2027-01-05',
+    view: 'day' as const,
+    defaultTimeZone: 'Asia/Tashkent',
+    timeZonePicker: true,
+    hourCycle: 24 as const,
+    onTimeZoneChange: chosen,
+  }
+  expect(renderToString(<Calendar {...props} />)).toContain('Tashkent (UTC+5)')
+  await render(<Calendar {...props} />)
+  const trigger = find('[data-shapeon~="calendar-zone-trigger"]') as HTMLButtonElement
+  expect(trigger.textContent).toBe('Tashkent (UTC+5)')
+  expect(trigger.getAttribute('aria-label')).toBe('Time zone: Tashkent (UTC+5)')
+  // After the title, before the views.
+  expect(trigger.previousElementSibling?.getAttribute('data-shapeon')).toContain('calendar-title')
+  const time = () => find('[data-shapeon~="calendar-event"]').getAttribute('aria-label')
+  expect(time()).toContain('10:00')
+  await act(async () => {
+    trigger.click()
+  })
+  await frame()
+  const dialog = find('[data-shapeon~="calendar-zone-picker"]')
+  expect(dialog.getAttribute('role')).toBe('dialog')
+  expect(document.getElementById(dialog.getAttribute('aria-labelledby') ?? '')?.textContent).toBe(
+    'Time zone',
+  )
+  const field = find('[data-shapeon~="calendar-zone-picker-input"]') as HTMLInputElement
+  expect(document.activeElement).toBe(field)
+  const list = find('[data-shapeon~="calendar-zone-picker-list"]')
+  expect(field.getAttribute('aria-controls')).toBe(list.id)
+  const active = () => document.getElementById(field.getAttribute('aria-activedescendant') ?? '')
+  expect(active()?.textContent).toBe('Tashkent UTC+5')
+  expect(active()?.getAttribute('aria-current')).toBe('true')
+  expect(find('[data-shapeon~="calendar-header"]').hasAttribute('inert')).toBe(true)
+  await act(async () => {
+    typeInto(field, 'new york')
+  })
+  await frame()
+  const options = [...list.querySelectorAll('[data-shapeon~="calendar-zone-option"]')]
+  expect(options.map((one) => one.textContent)).toEqual(['New York UTC-5'])
+  expect([...(options[0]?.children ?? [])].map((one) => one.getAttribute('data-shapeon'))).toEqual([
+    'calendar-zone-option-name',
+    'calendar-zone-option-offset',
+  ])
+  expect(active()).toBe(options[0])
+  expect(active()?.getAttribute('aria-selected')).toBe('true')
+  await press(field, 'Enter')
+  expect(chosen).toHaveBeenCalledWith('America/New_York')
+  expect(document.querySelector('[data-shapeon~="calendar-zone-picker"]')).toBeNull()
+  expect(document.activeElement).toBe(find('[data-shapeon~="calendar-zone-trigger"]'))
+  expect(find('[data-shapeon~="calendar-zone-trigger"]').textContent).toBe('New York (UTC-5)')
+  expect(find('[data-shapeon~="calendar-status"]').textContent).toBe(
+    'Time zone changed to New York (UTC-5).',
+  )
+  // 10:00 in Tashkent is midnight in New York.
+  expect(time()).toContain('00:00')
+  // Nothing found: its words instead of the zones; Escape closes it with the zone as it was.
+  await act(async () => {
+    find('[data-shapeon~="calendar-zone-trigger"]').click()
+  })
+  await frame()
+  await act(async () => {
+    typeInto(find('[data-shapeon~="calendar-zone-picker-input"]') as HTMLInputElement, 'atlantis')
+  })
+  await frame()
+  expect(find('[data-shapeon~="calendar-zone-picker-empty"]').textContent).toBe(
+    'No time zone found',
+  )
+  await press(find('[data-shapeon~="calendar-zone-picker-input"]'), 'Escape')
+  expect(document.querySelector('[data-shapeon~="calendar-zone-picker"]')).toBeNull()
+  expect(chosen).toHaveBeenCalledTimes(1)
+  expect(document.activeElement).toBe(find('[data-shapeon~="calendar-zone-trigger"]'))
+})

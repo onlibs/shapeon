@@ -87,6 +87,14 @@ function zoneFormat(zone: string): Intl.DateTimeFormat | null {
   if (zone.length > 64) return null
   const known = zoneFormats.get(zone)
   if (known !== undefined) return known
+  const format = newZoneFormat(zone)
+  if (zoneFormats.size >= zoneLimit) zoneFormats.clear()
+  zoneFormats.set(zone, format)
+  return format
+}
+
+/** A format that tells a moment's wall time in a zone; `null` for a zone the browser does not know. */
+function newZoneFormat(zone: string): Intl.DateTimeFormat | null {
   let format: Intl.DateTimeFormat | null = null
   try {
     format = new Intl.DateTimeFormat('en-US', {
@@ -103,8 +111,6 @@ function zoneFormat(zone: string): Intl.DateTimeFormat | null {
   } catch {
     // Not a zone: `RangeError`.
   }
-  if (zoneFormats.size >= zoneLimit) zoneFormats.clear()
-  zoneFormats.set(zone, format)
   return format
 }
 
@@ -126,7 +132,10 @@ export function localTimeZone(): string {
 
 /** The wall time of a moment in a zone the browser knows (see `timeZoneOf`). */
 export function wallTimeOf(ms: number, zone: string): WallTime {
-  const format = zoneFormat(zone) ?? (zoneFormat('UTC') as Intl.DateTimeFormat)
+  return wallTimeIn(zoneFormat(zone) ?? (zoneFormat('UTC') as Intl.DateTimeFormat), ms)
+}
+
+function wallTimeIn(format: Intl.DateTimeFormat, ms: number): WallTime {
   const wall: Record<string, number> = {}
   for (const part of format.formatToParts(ms))
     if (part.type !== 'literal') wall[part.type] = Number(part.value)
@@ -149,6 +158,24 @@ const wallMs = (wall: WallTime): number =>
 export function offsetAt(ms: number, zone: string): number {
   const second = Math.floor(ms / 1000) * 1000
   return wallMs(wallTimeOf(second, zone)) - second
+}
+
+/**
+ * A zone read once, as in a list of every zone: the name the browser gives it, and its offset at
+ * a moment, as `offsetAt` gives it. Its format is not kept, so that four hundred zones do not push
+ * out the few a calendar reads again and again. `undefined` for a zone the browser does not know.
+ */
+export function readZoneOnce(
+  zone: string,
+  ms: number,
+): { timeZone: string; offset: number } | undefined {
+  const format = zone.length > 64 ? null : newZoneFormat(zone)
+  if (!format) return undefined
+  const second = Math.floor(ms / 1000) * 1000
+  return {
+    timeZone: format.resolvedOptions().timeZone,
+    offset: wallMs(wallTimeIn(format, second)) - second,
+  }
 }
 
 /** A change of a zone's clocks: summer time starts or ends. */

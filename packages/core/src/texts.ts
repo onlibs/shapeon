@@ -101,6 +101,20 @@ export interface Texts {
      * Without one, a zone is named by its city, `New York`.
      */
     zoneNames?: Readonly<Record<string, string>> | undefined
+    /**
+     * The time zone picker of `timeZonePicker`: its title; the name of its button, with the zone
+     * as the button shows it (`Tashkent (UTC+5)`), so that the name holds the words seen; the
+     * name of its search field; what it shows when nothing is found; its button that closes it;
+     * and what is said once a zone is chosen.
+     */
+    zonePicker: {
+      title: string
+      trigger: (zone: string) => string
+      search: string
+      empty: string
+      cancel: string
+      chosen: (zone: string) => string
+    }
     /** How the keys work in the calendar, in each view, for screen readers. */
     instructions: { month: string; week: string; day: string; year: string }
     /**
@@ -596,6 +610,14 @@ export const en: Texts = {
         .filter(Boolean)
         .join(' ')} at ${time}`,
     inZone: (when, zone) => `${when} in ${zone}`,
+    zonePicker: {
+      title: 'Time zone',
+      trigger: (zone) => `Time zone: ${zone}`,
+      search: 'Search by city or UTC offset',
+      empty: 'No time zone found',
+      cancel: 'Cancel',
+      chosen: (zone) => `Time zone changed to ${zone}.`,
+    },
     instructions: {
       month:
         'The arrow keys move between days, Page Up and Page Down between months. Enter goes to the events of a day, Escape back to the day.',
@@ -859,6 +881,14 @@ export const uz: Texts = {
         .filter(Boolean)
         .join(' ')} ${forward ? 'oldinga' : 'orqaga'} suriladi`,
     inZone: (when, zone) => `${when} (${zone})`,
+    zonePicker: {
+      title: 'Vaqt mintaqasi',
+      trigger: (zone) => `Vaqt mintaqasi: ${zone}`,
+      search: 'Shahar yoki UTC farqi bo‘yicha qidirish',
+      empty: 'Vaqt mintaqasi topilmadi',
+      cancel: 'Bekor qilish',
+      chosen: (zone) => `Vaqt mintaqasi o‘zgardi: ${zone}.`,
+    },
     instructions: {
       month:
         'Strelkalar kunlar orasida, Page Up va Page Down oylar orasida yuradi. Enter kunning tadbirlariga o‘tadi, Escape kunga qaytaradi.',
@@ -1180,6 +1210,14 @@ export const ru: Texts = {
         .filter(Boolean)
         .join(' ')} ${forward ? 'вперёд' : 'назад'}`,
     inZone: (when, zone) => `${when} (${zone})`,
+    zonePicker: {
+      title: 'Часовой пояс',
+      trigger: (zone) => `Часовой пояс: ${zone}`,
+      search: 'Поиск по городу или смещению от UTC',
+      empty: 'Часовой пояс не найден',
+      cancel: 'Отмена',
+      chosen: (zone) => `Часовой пояс изменён: ${zone}.`,
+    },
     instructions: {
       month:
         'Стрелки переходят между днями, Page Up и Page Down — между месяцами. Enter переходит к событиям дня, Escape возвращает к дню.',

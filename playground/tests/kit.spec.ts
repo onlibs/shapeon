@@ -824,6 +824,95 @@ test('the kit page: a short event in the times keeps its name in sight, and its 
   expect(time.y).toBeGreaterThanOrEqual(title.y + title.height - 0.5)
 })
 
+test('the kit page: the time zone picker stands over the calendar, and its list scrolls to the zone the keys are on, not the page', async ({
+  page,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('vue'), 'the kit page is a Vue page')
+  await page.clock.setSystemTime(new Date('2027-01-05T12:00:00+05:00'))
+  await page.goto('/kit.html')
+  const calendar = page
+    .locator('[data-shapeon~="calendar-root"]')
+    .filter({ has: page.locator('[data-shapeon~="calendar-zone-trigger"]') })
+  const trigger = calendar.locator('[data-shapeon~="calendar-zone-trigger"]')
+  const picker = calendar.locator('[data-shapeon~="calendar-zone-picker"]')
+  const list = picker.locator('[data-shapeon~="calendar-zone-picker-list"]')
+  const box = async (element: typeof trigger) => {
+    const found = await element.boundingBox()
+    if (!found) throw new Error('not on the screen')
+    return found
+  }
+  /** Whether an element is all in sight in the list's box. */
+  const inList = async (element: typeof trigger) => {
+    const [outer, inner] = [await box(list), await box(element)]
+    return inner.y >= outer.y - 0.5 && inner.y + inner.height <= outer.y + outer.height + 0.5
+  }
+  await calendar.scrollIntoViewIfNeeded()
+  // At the end of the header, right before the views.
+  await expect(trigger).toHaveText('Tashkent (UTC+5)')
+  const header = await box(calendar.locator('[data-shapeon~="calendar-header"]'))
+  const button = await box(trigger)
+  const views = await box(calendar.locator('[data-shapeon~="calendar-views"]'))
+  expect(button.x).toBeGreaterThan(header.x + header.width / 2)
+  expect(button.x + button.width).toBeLessThanOrEqual(views.x)
+  expect(views.x - (button.x + button.width)).toBeLessThan(12)
+  // With the button at the bottom of the screen, the field of the list is below it: the focus
+  // brings it into view. WebKit does so a little after the focus, Chromium and Firefox at once:
+  // the page is read once the field is in sight.
+  await trigger.evaluate((one) => one.scrollIntoView({ block: 'end' }))
+  await trigger.click()
+  const field = picker.locator('[data-shapeon~="calendar-zone-picker-input"]')
+  await expect(field).toBeFocused()
+  await expect(field).toBeInViewport({ ratio: 1 })
+  const scrolled = await page.evaluate(() => window.scrollY)
+  // Over the middle of the calendar, as its other dialogs.
+  const whole = await box(calendar)
+  const dialog = await box(picker)
+  expect(Math.abs(dialog.x + dialog.width / 2 - (whole.x + whole.width / 2))).toBeLessThanOrEqual(2)
+  expect(dialog.y).toBeGreaterThanOrEqual(whole.y)
+  expect(dialog.y + dialog.height).toBeLessThanOrEqual(whole.y + whole.height)
+  // The list scrolls in its own box, down to the zone shown, which is in the accent's colour.
+  const own = list.locator('[data-current]')
+  await expect(own).toHaveAttribute('aria-selected', 'true')
+  expect(await list.evaluate((one) => one.scrollHeight > one.clientHeight)).toBe(true)
+  expect(await list.evaluate((one) => one.scrollTop)).toBeGreaterThan(0)
+  expect(await inList(own)).toBe(true)
+  const look = await own.evaluate((one) => {
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--shapeon-color-accent-text)'
+    one.append(probe)
+    const accent = getComputedStyle(probe).color
+    probe.remove()
+    const css = getComputedStyle(one)
+    const offset = one.querySelector('[data-shapeon~="calendar-zone-option-offset"]') as HTMLElement
+    return {
+      accent: css.color === accent,
+      weight: css.fontWeight,
+      highlighted: css.backgroundColor !== 'rgba(0, 0, 0, 0)',
+      // The offset at the end of the row.
+      offsetAtEnd:
+        one.getBoundingClientRect().right - offset.getBoundingClientRect().right <
+        Number.parseFloat(css.paddingRight) + 1,
+    }
+  })
+  expect(look).toEqual({ accent: true, weight: '500', highlighted: true, offsetAtEnd: true })
+  // The keys go down a page at a time: the zone they are on stays in sight, and the page does not move.
+  const active = list.locator('[aria-selected="true"]')
+  for (let at = 0; at < 4; at++) {
+    await page.keyboard.press('PageDown')
+    expect(await inList(active)).toBe(true)
+  }
+  for (let at = 0; at < 60; at++) await page.keyboard.press('PageUp')
+  await expect(list.locator('[data-shapeon~="calendar-zone-option"]').first()).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+  expect(await list.evaluate((one) => one.scrollTop)).toBe(0)
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrolled)
+  await page.keyboard.press('Escape')
+  await expect(picker).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+})
+
 test('the kit page: the hour the clocks skip is a striped band behind the events, at its times', async ({
   page,
 }, testInfo) => {

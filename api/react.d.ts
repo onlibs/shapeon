@@ -466,6 +466,7 @@ interface CalendarOptions<Event extends CalendarEventData = CalendarEventData> {
     date?: IsoDate | undefined;
     defaultDate?: IsoDate | undefined;
     timeZone?: string | undefined;
+    defaultTimeZone?: string | undefined;
     locale?: string | undefined;
     startOfWeek?: number | undefined;
     hourCycle?: 12 | 24 | undefined;
@@ -476,6 +477,7 @@ interface CalendarOptions<Event extends CalendarEventData = CalendarEventData> {
     views?: readonly CalendarViewName[] | undefined;
     workingHours?: CalendarWorkingHours | undefined;
     secondaryTimeZones?: readonly string[] | undefined;
+    timeZonePicker?: boolean | readonly string[] | undefined;
     onEventChange?: ((change: CalendarEventChange<Event>) => unknown) | undefined;
     repeatScope?: "ask" | CalendarRepeatScope | ((question: CalendarRepeatQuestion<Event>) => CalendarRepeatScope | null | undefined | PromiseLike<CalendarRepeatScope | null | undefined>) | undefined;
     onEventCreate?: ((event: CalendarNewEventData) => unknown) | undefined;
@@ -621,6 +623,70 @@ interface CalendarWorkingHours {
     days?: readonly number[] | undefined;
 }
 
+interface CalendarZoneChoice extends CalendarZoneView {
+    id: string;
+    current: boolean;
+    active: boolean;
+}
+
+const CalendarZoneOption: PartComponent<"div", CalendarZoneOptionProps>
+
+const CalendarZoneOptionName: PartComponent<"span", CalendarZoneOptionProps>
+
+type CalendarZoneOptionNameProps = PartProps<"span", CalendarZoneOptionProps>;
+
+const CalendarZoneOptionOffset: PartComponent<"span", CalendarZoneOptionProps>
+
+type CalendarZoneOptionOffsetProps = PartProps<"span", CalendarZoneOptionProps>;
+
+type CalendarZoneOptionProps = PartProps<"div", CalendarZoneOptionProps>;
+
+const CalendarZonePicker: PartComponent<"div">
+
+const CalendarZonePickerCancel: PartComponent<"button">
+
+type CalendarZonePickerCancelProps = PartProps<"button">;
+
+const CalendarZonePickerEmpty: PartComponent<"div">
+
+type CalendarZonePickerEmptyProps = PartProps<"div">;
+
+const CalendarZonePickerInput: PartComponent<"input">
+
+type CalendarZonePickerInputProps = PartProps<"input">;
+
+const CalendarZonePickerList: PartComponent<"div">
+
+type CalendarZonePickerListProps = PartProps<"div">;
+
+type CalendarZonePickerProps = PartProps<"div">;
+
+const CalendarZonePickerTitle: PartComponent<"div">
+
+type CalendarZonePickerTitleProps = PartProps<"div">;
+
+interface CalendarZonePickerView {
+    title: string;
+    search: string;
+    choices: CalendarZoneChoice[];
+    empty: string;
+    cancel: string;
+}
+
+interface CalendarZonePicking {
+    query: string;
+    active: string | null;
+}
+
+const CalendarZoneTrigger: PartComponent<"button">
+
+type CalendarZoneTriggerProps = PartProps<"button">;
+
+interface CalendarZoneTriggerView extends CalendarZoneView {
+    text: string;
+    label: string;
+}
+
 interface CalendarZoneView {
     timeZone: string;
     name: string;
@@ -634,6 +700,7 @@ function useCalendar<Event extends CalendarEventData>(options: UseCalendarOption
 interface UseCalendarOptions<Event extends CalendarEventData = CalendarEventData> extends CalendarOptions<Event> {
     onDateChange?: ((date: IsoDate) => void) | undefined;
     onViewChange?: ((view: CalendarViewName) => void) | undefined;
+    onTimeZoneChange?: ((timeZone: string) => void) | undefined;
 }
 
 type UseCalendarReturn<Event extends CalendarEventData = CalendarEventData> = CalendarApi<Event, HTMLAttributes<HTMLElement>>;
@@ -3628,6 +3695,14 @@ interface Texts {
         clockChange: (forward: boolean, time: string, minutes: number) => string;
         inZone: (when: string, zone: string) => string;
         zoneNames?: Readonly<Record<string, string>> | undefined;
+        zonePicker: {
+            title: string;
+            trigger: (zone: string) => string;
+            search: string;
+            empty: string;
+            cancel: string;
+            chosen: (zone: string) => string;
+        };
         instructions: {
             month: string;
             week: string;

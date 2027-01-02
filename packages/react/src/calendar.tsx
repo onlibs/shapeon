@@ -6,7 +6,8 @@
  * events; a day opens it. With `onEventChange`, a drag or the keys move an event or change its end;
  * with `onEventCreate`, a drag over empty times makes a new one, named in a dialog; with
  * `onEventDelete`, the button on an event, or Delete on it, deletes it; with `onEventUpdate`, a
- * click on an event opens its editor, which renames it.
+ * click on an event opens its editor, which renames it; with `timeZonePicker`, a button in the
+ * header opens a list of time zones to show the events in.
  *
  * @packageDocumentation
  */
@@ -44,6 +45,10 @@ import {
   type CalendarWeekdayView,
   type CalendarWeekView,
   type CalendarWorkingHours,
+  type CalendarZoneChoice,
+  type CalendarZonePickerView,
+  type CalendarZonePicking,
+  type CalendarZoneTriggerView,
   type CalendarZoneView,
   type CalendarQuestionChoiceProps as ChoicePartProps,
   calendarOptionKeys,
@@ -59,6 +64,7 @@ import {
   type CalendarViewTriggerProps as ViewTriggerPartProps,
   type CalendarWeekdayProps as WeekdayPartProps,
   type CalendarWeekProps as WeekPartProps,
+  type CalendarZoneOptionProps as ZoneOptionPartProps,
 } from '@shapeon/core'
 import { normalizeProps } from '@zag-js/react'
 import {
@@ -109,6 +115,10 @@ export type {
   CalendarWeekdayView,
   CalendarWeekView,
   CalendarWorkingHours,
+  CalendarZoneChoice,
+  CalendarZonePickerView,
+  CalendarZonePicking,
+  CalendarZoneTriggerView,
   CalendarZoneView,
   IsoDate,
 }
@@ -122,6 +132,8 @@ export interface UseCalendarOptions<Event extends CalendarEventData = CalendarEv
   onDateChange?: ((date: IsoDate) => void) | undefined
   /** Called with the view the calendar goes to, from the buttons of the header or `setView`. */
   onViewChange?: ((view: CalendarViewName) => void) | undefined
+  /** Called with the time zone chosen in the picker of `timeZonePicker`, or given to `setTimeZone`. */
+  onTimeZoneChange?: ((timeZone: string) => void) | undefined
 }
 
 /** State and attributes of a calendar, for your own markup. */
@@ -137,11 +149,12 @@ const useIsomorphicLayoutEffect = typeof document === 'undefined' ? () => {} : u
 export function useCalendar<Event extends CalendarEventData>(
   options: UseCalendarOptions<Event>,
 ): UseCalendarReturn<Event> {
-  const { onDateChange, onViewChange, ...rest } = options
+  const { onDateChange, onViewChange, onTimeZoneChange, ...rest } = options
   const id = `${useId()}-calendar`
   const texts = useTexts()
   const [own, setOwn] = useState(rest.defaultDate)
   const [ownView, setOwnView] = useState(rest.defaultView)
+  const [ownZone, setOwnZone] = useState(rest.defaultTimeZone)
   const [focus, setFocus] = useState<{ day: IsoDate | null; item: string | null }>({
     day: null,
     item: null,
@@ -152,6 +165,7 @@ export function useCalendar<Event extends CalendarEventData>(
   const [question, setQuestion] = useState<CalendarQuestionState | null>(null)
   const [creating, setCreating] = useState<CalendarCreating | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
+  const [zonePicker, setZonePicker] = useState<CalendarZonePicking | null>(null)
   const [announcement, announce] = useState('')
   const mounted = useHydrated()
   const runtime = useRef<CalendarRuntime | null>(null)
@@ -164,7 +178,7 @@ export function useCalendar<Event extends CalendarEventData>(
       focused: focus.day,
       item: focus.item,
       expanded,
-      options: rest,
+      options: { ...rest, timeZone: rest.timeZone !== undefined ? rest.timeZone : ownZone },
       texts,
       mounted,
       drag,
@@ -172,6 +186,7 @@ export function useCalendar<Event extends CalendarEventData>(
       question,
       creating,
       editing,
+      zonePicker,
       announcement,
     },
     {
@@ -190,6 +205,11 @@ export function useCalendar<Event extends CalendarEventData>(
       setQuestion,
       setCreating,
       setEditing,
+      setZonePicker,
+      setTimeZone: (zone) => {
+        setOwnZone(zone)
+        onTimeZoneChange?.(zone)
+      },
       announce,
     },
     runtime.current,
@@ -258,6 +278,7 @@ const rootKeys: Record<keyof UseCalendarOptions, true> = {
   ...calendarOptionKeys,
   onDateChange: true,
   onViewChange: true,
+  onTimeZoneChange: true,
 }
 
 /**
@@ -287,6 +308,7 @@ export const CalendarRoot: <Event extends CalendarEventData>(
           {api.question && <CalendarQuestion />}
           {api.newEvent && <CalendarNewEvent />}
           {api.editor && <CalendarEditor />}
+          {api.zonePicker && <CalendarZonePicker />}
           <div {...api.getInstructionsProps()}>{api.instructions}</div>
           <div {...api.getStatusProps()}>{api.announcement}</div>
         </>,
@@ -299,7 +321,8 @@ export type CalendarHeaderProps = PartProps<'div'>
 
 /**
  * The bar above the grid. Without children: `CalendarTodayTrigger`, `CalendarPrevTrigger`,
- * `CalendarNextTrigger`, `CalendarTitle`, and `CalendarViews` when there are views to choose.
+ * `CalendarNextTrigger`, `CalendarTitle`, `CalendarZoneTrigger` with `timeZonePicker`, and
+ * `CalendarViews` when there are views to choose.
  */
 export const CalendarHeader: PartComponent<'div'> = /* @__PURE__ */ definePart<'div'>(
   'CalendarHeader',
@@ -315,6 +338,7 @@ export const CalendarHeader: PartComponent<'div'> = /* @__PURE__ */ definePart<'
         <CalendarPrevTrigger />
         <CalendarNextTrigger />
         <CalendarTitle />
+        {api.zoneTrigger && <CalendarZoneTrigger />}
         {api.views.length > 1 && <CalendarViews />}
       </>,
     )
@@ -572,6 +596,178 @@ export const CalendarEditorCancel: PartComponent<'button'> = /* @__PURE__ */ def
     return renderPart('button', props, { ...api.getEditorCancelProps() }, ref, api.editor?.cancel)
   },
 )
+
+export type CalendarZoneTriggerProps = PartProps<'button'>
+
+/**
+ * With `timeZonePicker`: the button that opens the time zone picker, named for screen readers
+ * with the calendar's zone. Without children, the zone and its offset: `Tashkent (UTC+5)`.
+ */
+export const CalendarZoneTrigger: PartComponent<'button'> = /* @__PURE__ */ definePart<'button'>(
+  'CalendarZoneTrigger',
+  (props, ref) => {
+    const api = useCalendarContext('CalendarZoneTrigger')
+    return renderPart('button', props, { ...api.getZoneTriggerProps() }, ref, api.zoneTrigger?.text)
+  },
+)
+
+export type CalendarZonePickerProps = PartProps<'div'>
+
+/**
+ * The time zone picker, drawn while it is open, over the middle of the calendar. Without
+ * children, `CalendarZonePickerTitle`, `CalendarZonePickerInput`, `CalendarZonePickerList`,
+ * `CalendarZonePickerEmpty` when no zone matches, and `CalendarZonePickerCancel`.
+ */
+export const CalendarZonePicker: PartComponent<'div'> = /* @__PURE__ */ definePart<'div'>(
+  'CalendarZonePicker',
+  (props, ref) => {
+    const api = useCalendarContext('CalendarZonePicker')
+    if (!api.zonePicker) return null
+    return renderPart(
+      'div',
+      props,
+      { ...api.getZonePickerProps() },
+      ref,
+      <>
+        <CalendarZonePickerTitle />
+        <CalendarZonePickerInput />
+        <CalendarZonePickerList />
+        {api.zonePicker.choices.length === 0 && <CalendarZonePickerEmpty />}
+        <CalendarZonePickerCancel />
+      </>,
+    )
+  },
+)
+
+export type CalendarZonePickerTitleProps = PartProps<'div'>
+
+/** The title of the picker, which names it. Without children, the words of the texts: `Time zone`. */
+export const CalendarZonePickerTitle: PartComponent<'div'> = /* @__PURE__ */ definePart<'div'>(
+  'CalendarZonePickerTitle',
+  (props, ref) => {
+    const api = useCalendarContext('CalendarZonePickerTitle')
+    return renderPart(
+      'div',
+      props,
+      { ...api.getZonePickerTitleProps() },
+      ref,
+      api.zonePicker?.title,
+    )
+  },
+)
+
+export type CalendarZonePickerInputProps = PartProps<'input'>
+
+/**
+ * The search field: the list keeps the zones whose city, name or offset has what is typed. The
+ * arrow keys and Page Up and Page Down go through them, and Enter chooses one.
+ */
+export const CalendarZonePickerInput: PartComponent<'input'> = /* @__PURE__ */ definePart<'input'>(
+  'CalendarZonePickerInput',
+  (props, ref) => {
+    const api = useCalendarContext('CalendarZonePickerInput')
+    return renderPart('input', props, { ...api.getZonePickerInputProps() }, ref)
+  },
+)
+
+export type CalendarZonePickerListProps = PartProps<'div'>
+
+/** The zones that match. Without children, a `CalendarZoneOption` for each of them. */
+export const CalendarZonePickerList: PartComponent<'div'> = /* @__PURE__ */ definePart<'div'>(
+  'CalendarZonePickerList',
+  (props, ref) => {
+    const api = useCalendarContext('CalendarZonePickerList')
+    return renderPart(
+      'div',
+      props,
+      { ...api.getZonePickerListProps() },
+      ref,
+      api.zonePicker?.choices.map((choice) => (
+        <CalendarZoneOption key={choice.timeZone} choice={choice} />
+      )),
+    )
+  },
+)
+
+export type CalendarZoneOptionProps = PartProps<'div', ZoneOptionPartProps>
+
+/**
+ * A zone of the list: a click chooses it. Give it its `choice`; without children,
+ * `CalendarZoneOptionName` and `CalendarZoneOptionOffset`, a space apart, as a screen reader
+ * says them: `Tashkent UTC+5`.
+ */
+export const CalendarZoneOption: PartComponent<'div', ZoneOptionPartProps> =
+  /* @__PURE__ */ definePart<'div', ZoneOptionPartProps>('CalendarZoneOption', (props, ref) => {
+    const { choice, ...rest } = props as ZoneOptionPartProps & Record<string, unknown>
+    const api = useCalendarContext('CalendarZoneOption')
+    return renderPart(
+      'div',
+      rest,
+      { ...api.getZoneOptionProps({ choice }) },
+      ref,
+      <>
+        <CalendarZoneOptionName choice={choice} /> <CalendarZoneOptionOffset choice={choice} />
+      </>,
+    )
+  })
+
+export type CalendarZoneOptionNameProps = PartProps<'span', ZoneOptionPartProps>
+
+/** The name of a zone of the list: its city, or its name in the texts. Give it its `choice`. */
+export const CalendarZoneOptionName: PartComponent<'span', ZoneOptionPartProps> =
+  /* @__PURE__ */ definePart<'span', ZoneOptionPartProps>(
+    'CalendarZoneOptionName',
+    (props, ref) => {
+      const { choice, ...rest } = props as ZoneOptionPartProps & Record<string, unknown>
+      const api = useCalendarContext('CalendarZoneOptionName')
+      return renderPart('span', rest, { ...api.getZoneOptionNameProps() }, ref, choice.name)
+    },
+  )
+
+export type CalendarZoneOptionOffsetProps = PartProps<'span', ZoneOptionPartProps>
+
+/** The offset of a zone of the list on the first day shown: `UTC+5`. Give it its `choice`. */
+export const CalendarZoneOptionOffset: PartComponent<'span', ZoneOptionPartProps> =
+  /* @__PURE__ */ definePart<'span', ZoneOptionPartProps>(
+    'CalendarZoneOptionOffset',
+    (props, ref) => {
+      const { choice, ...rest } = props as ZoneOptionPartProps & Record<string, unknown>
+      const api = useCalendarContext('CalendarZoneOptionOffset')
+      return renderPart('span', rest, { ...api.getZoneOptionOffsetProps() }, ref, choice.offset)
+    },
+  )
+
+export type CalendarZonePickerEmptyProps = PartProps<'div'>
+
+/** Drawn when no zone matches. Without children, the words of the texts: `No time zone found`. */
+export const CalendarZonePickerEmpty: PartComponent<'div'> = /* @__PURE__ */ definePart<'div'>(
+  'CalendarZonePickerEmpty',
+  (props, ref) => {
+    const api = useCalendarContext('CalendarZonePickerEmpty')
+    return renderPart(
+      'div',
+      props,
+      { ...api.getZonePickerEmptyProps() },
+      ref,
+      api.zonePicker?.empty,
+    )
+  },
+)
+
+export type CalendarZonePickerCancelProps = PartProps<'button'>
+
+/** The button that closes the picker with the zone as it was. Without children: `Cancel`. */
+export const CalendarZonePickerCancel: PartComponent<'button'> =
+  /* @__PURE__ */ definePart<'button'>('CalendarZonePickerCancel', (props, ref) => {
+    const api = useCalendarContext('CalendarZonePickerCancel')
+    return renderPart(
+      'button',
+      props,
+      { ...api.getZonePickerCancelProps() },
+      ref,
+      api.zonePicker?.cancel,
+    )
+  })
 
 export type CalendarNewEventProps = PartProps<'div'>
 
