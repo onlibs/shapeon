@@ -81,6 +81,46 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2027-01-02: a cut warning was 10 characters longer than the test took
+
+- **Where:** `calendar.test.ts` "cuts a huge zone in its warning, and forgets old warnings past two hundred", locally, on `feat/calendar-zones`, its first run.
+- **Seen:** `expected 411 to be less than or equal to 401`.
+- **Status:** Fixed.
+- **Cause:** the test measured what `console.error` got, and `warn()` puts `[shapeon] ` (10 characters) before each message. The cut itself was right: 400 characters and `…`.
+- **Fix:** the test expects exactly 411, and says why.
+
+### 2027-01-02: Vue read no `secondaryTimeZones`, and no `repeatScope` either
+
+- **Where:** `vue.test.ts` "calendar: other time zones at the side of the times, and an event in its own zone", locally, on `feat/calendar-zones`. The same test in React passed.
+- **Seen:** `expected '' to be '2'`: the root had no `--shapeon-calendar-zones`.
+- **Status:** Fixed.
+- **Cause:** Vue's `CalendarRoot` names each option as a prop in `rootProps`, a plain object. An option left out of it is not a prop: Vue puts it on the root as an attribute, and the calendar never reads it. `secondaryTimeZones` was new and left out. Looking at the list, `repeatScope` was left out too, since the repeat move (pull request 172): in Vue, `repeatScope` as a prop did nothing, and the calendar asked. React takes its options from `calendarOptionKeys`, typed by `CalendarOptions`, so it had both.
+- **Fix:** both are props now, and the list `satisfies Record<keyof CalendarOptions | 'api', …>`: an option left out is a type error. Proven by taking `snap` out (TS2741). A new Vue test gives `repeatScope: 'all'` and checks that nothing asks and the change has scope `all`; taking either prop out of the list fails its test.
+
+### 2027-01-02: the core types stopped on `Object.hasOwn`
+
+- **Where:** `tsc` in `packages/core`, locally, on `feat/calendar-zones`, right after `biome check --write`.
+- **Seen:** `TS2550: Property 'hasOwn' does not exist on type 'ObjectConstructor'`.
+- **Status:** Fixed.
+- **Cause:** the code read a zone name with `Object.prototype.hasOwnProperty.call(…)`; Biome's fix rewrites that to `Object.hasOwn`, which is ES2022, and the packages are built for ES2019.
+- **Fix:** `const ownKey = Object.prototype.hasOwnProperty` at the top of the module, then `ownKey.call(…)`, as `data-table.ts` does; Biome leaves it as it is, and the types pass.
+
+### 2027-01-02: a week's hours had a new field the test did not expect
+
+- **Where:** `calendar.test.ts` "shows the seven days of the week of its day, with the hours of the day", locally, on `feat/calendar-zones`.
+- **Seen:** `expected { hour: 9, label: '09:00', zones: [] } to deeply equal { hour: 9, label: '09:00' }`.
+- **Status:** Fixed.
+- **Cause:** the change gave each hour `zones`, its time in the other zones; the test compared the whole object.
+- **Fix:** the test expects `zones: []`, as a calendar without `secondaryTimeZones` has.
+
+### 2027-01-02: `pnpm check` over the size limits with the other time zones
+
+- **Where:** `pnpm check`, locally, on `feat/calendar-zones`.
+- **Seen:** 29 limits over, from 1 B (breadcrumbs) to 507 B (React calendar). After the review fixes, three again: the React calendar by 45 B, the Vue calendar by 66 B, all of React by 116 B.
+- **Status:** Fixed.
+- **Cause:** the calendars grew by the zones (about 0.5 kB, then the bounded warnings and the skipped hour), and the kit's CSS by their styles (82 B). Every bundle that reads the texts grew by `inZone` in three languages: the texts of the core go into each of them whole, and brotli packs the same words in each bundle a little differently (1 to 41 B).
+- **Fix:** each limit raised to its bytes, rounded up to 0.01 kB, read from `size-limit --json`. The next run passed.
+
 ### 2027-01-02: `pnpm check` on the repeat move: a lint rule, the formatter, and the size of kit.css
 
 - **Where:** `pnpm check`, locally, on `feat/calendar-repeat-change`, three runs.

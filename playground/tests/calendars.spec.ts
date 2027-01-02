@@ -157,7 +157,17 @@ test('calendar: a week and a day, with the times of their days, and the keys thr
   await expect(head).toHaveCount(7)
   await expect(head.first()).toHaveAccessibleName('Monday, January 4, 2027')
   await expect(head.nth(1)).toHaveText('Tue5')
-  await expect(section(page).locator('[data-shapeon~="calendar-corner"]')).toHaveText('UTC+5')
+  // New York at the side of the times: its offset in the corner, before the calendar's own.
+  const corner = section(page).locator('[data-shapeon~="calendar-corner"]')
+  await expect(corner).toHaveText('UTC-5 UTC+5')
+  await expect(corner.locator('[data-shapeon~="calendar-zone"]')).toHaveAttribute(
+    'title',
+    'New York',
+  )
+  // Nine in Tashkent is eleven at night, the day before, in New York.
+  await expect(section(page).locator('[data-shapeon~="calendar-hour"][data-hour="9"]')).toHaveText(
+    '23:00 09:00',
+  )
   // A row of whole days, named for screen readers, then the times.
   await expect(grid(page).getByRole('row', { name: 'all day' })).toHaveCount(1)
   const column = (date: string) =>
@@ -168,6 +178,12 @@ test('calendar: a week and a day, with the times of their days, and the keys thr
     'Review 14:00',
     'Demo 16:00',
   ])
+  // The call keeps its time in New York: it shows it, and says it, after its time here.
+  const call = column('2027-01-06').getByRole('button', { name: /^Call with New York,/ })
+  await expect(call).toHaveText('Call with New York 19:00 to 19:30 09:00 to 09:30 in New York')
+  await expect(call).toHaveAccessibleName(
+    'Call with New York, 19:00 to 19:30, 09:00 to 09:30 in New York',
+  )
   // Thursday's two overlap: side by side, a lane each.
   await expect(column('2027-01-07').getByRole('button', { name: /^Design,/ })).toHaveAttribute(
     'style',

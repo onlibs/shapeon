@@ -277,6 +277,12 @@ export interface CalendarOptions<Event extends CalendarEventData = CalendarEvent
    */
   workingHours?: CalendarWorkingHours | undefined
   /**
+   * More time zones at the side of the times of a week or a day, up to three, as the browser
+   * knows them: each hour is also shown in them, and their offsets in the corner.
+   * `['America/New_York']`.
+   */
+  secondaryTimeZones?: readonly string[] | undefined
+  /**
    * Called when an event is moved, or made to end earlier or later, by a drag or the keys: give
    * the event its new `start` and `end`. With it, the events can be moved. A promise it gives back
    * keeps the event at its new place until it settles: if it fails, the event is back where it
@@ -328,6 +334,7 @@ export const calendarOptionKeys: Record<keyof CalendarOptions, true> =
     defaultView: true,
     views: true,
     workingHours: true,
+    secondaryTimeZones: true,
     onEventChange: true,
     repeatScope: true,
     onEventCreate: true,
@@ -471,6 +478,11 @@ export interface CalendarEventView<Event extends CalendarEventData = CalendarEve
   time: string
   /** The event with its time or its days, for screen readers. */
   label: string
+  /**
+   * In the times, for an event in a time zone of its own whose clock is not the calendar's: when
+   * it is there, `09:00 to 10:00 in New York`, when all of it is in its day. Else empty.
+   */
+  zoneTime: string
   /** With `onEventChange`: a drag or the keys can move it now. */
   movable: boolean
   /**
@@ -579,6 +591,41 @@ export interface CalendarHourView {
   hour: number
   /** The hour in the clock of the calendar: `09:00`, `09:00 AM`. */
   label: string
+  /**
+   * The same moment in each of `zones`, on the first day shown: `23:00`; empty labels for an hour
+   * the clocks skip that day.
+   */
+  zones: CalendarHourZoneView[]
+}
+
+/** An hour at the side of the times, in one of the other time zones. */
+export interface CalendarHourZoneView {
+  /** One of `zones`. */
+  timeZone: string
+  /** The time there, in the clock of the calendar: `23:00`. */
+  label: string
+}
+
+/** A time zone at the side of the times, besides the calendar's. */
+export interface CalendarZoneView {
+  /** As the browser names it: `America/New_York`. */
+  timeZone: string
+  /** Its name in `zoneNames` of the texts, else the city of its name: `New York`. */
+  name: string
+  /** Its offset from UTC on the first day shown: `UTC-5`. */
+  offset: string
+}
+
+/** What a time zone in the corner needs: the zone. */
+export interface CalendarZoneProps {
+  /** One of `zones`. */
+  zone: CalendarZoneView
+}
+
+/** What an hour in another time zone needs: the hour there. */
+export interface CalendarHourZoneProps {
+  /** One of an hour's `zones`. */
+  zone: CalendarHourZoneView
 }
 
 /** What a button of the views needs: its view. */
@@ -626,6 +673,8 @@ export interface CalendarApi<Event extends CalendarEventData = CalendarEventData
   hours: CalendarHourView[]
   /** In a week or a day: the offset of the time zone on the first day, as `UTC+5`; else empty. */
   offset: string
+  /** In a week or a day: the zones of `secondaryTimeZones` the browser knows; else none. */
+  zones: CalendarZoneView[]
   /** How the keys work in the calendar, for screen readers. */
   instructions: string
   /** What the calendar last said of a drag, for the status part. */
@@ -671,6 +720,10 @@ export interface CalendarApi<Event extends CalendarEventData = CalendarEventData
   getTimesProps(): Props
   getAxisProps(): Props
   getHourProps(hour: CalendarHourView): Props
+  /** A time zone in the corner, with its offset in it. */
+  getZoneProps(props: CalendarZoneProps): Props
+  /** An hour in another time zone, in the hour, with its label in it. */
+  getHourZoneProps(props: CalendarHourZoneProps): Props
   getColumnProps(props: CalendarDayProps<Event>): Props
   /** The line of now, in the column of today. */
   getNowProps(): Props
@@ -679,6 +732,8 @@ export interface CalendarApi<Event extends CalendarEventData = CalendarEventData
   getDayNumberProps(props: CalendarDayProps<Event>): Props
   getEventProps(props: CalendarEventProps<Event>): Props
   getEventTimeProps(props: CalendarEventProps<Event>): Props
+  /** The time of an event in its own time zone, after its time, with `zoneTime` in it. */
+  getEventZoneProps(props: CalendarEventProps<Event>): Props
   getEventTitleProps(props: CalendarEventProps<Event>): Props
   /** The edge that a drag makes an event end earlier or later by: in a `resizable` event. */
   getEventResizeProps(props: CalendarEventProps<Event>): Props
@@ -736,9 +791,14 @@ const said = /* @__PURE__ */ new Set<string>()
 
 /** Each mistake once: a calendar renders again and again. */
 function once(message: string): void {
-  if (process.env.NODE_ENV === 'production' || said.has(message)) return
-  said.add(message)
-  warn(message)
+  if (process.env.NODE_ENV === 'production') return
+  // Bounded: a huge value is cut, and an app that gives new wrong values on each render does not
+  // fill the memory.
+  const text = message.length > 400 ? `${message.slice(0, 400)}…` : message
+  if (said.has(text)) return
+  if (said.size >= 200) said.clear()
+  said.add(text)
+  warn(text)
 }
 
 /** A value the app gave, as text for a key or a warning: it never throws, whatever it is. */
@@ -748,6 +808,37 @@ function textOf(value: unknown): string {
   if (typeof value === 'object' && value !== null) return '[object]'
   if (typeof value === 'function') return '[function]'
   return String(value)
+}
+
+const ownKey = Object.prototype.hasOwnProperty
+
+/** The city of a zone's name: `America/New_York` is `New York`; a zone with no city keeps its name. */
+function cityOf(zone: string): string {
+  const at = zone.lastIndexOf('/')
+  if (at < 0 || zone.startsWith('Etc/')) return zone
+  return zone.slice(at + 1).replace(/_/g, ' ')
+}
+
+/** The zones shown besides the calendar's: known to the browser, each once, at most three. */
+function zonesOf(given: unknown, main: string): string[] {
+  if (given === undefined) return []
+  if (!Array.isArray(given)) {
+    once("Calendar: `secondaryTimeZones` is a list of time zones, as `['America/New_York']`.")
+    return []
+  }
+  const out: string[] = []
+  // A few more than are shown are read, so that the warning below can come.
+  for (const one of given.slice(0, 8)) {
+    const known = timeZoneOf(one)
+    if (!known) {
+      once(`Calendar: the browser does not know the time zone "${textOf(one)}".`)
+      continue
+    }
+    if (known !== main && !out.includes(known)) out.push(known)
+  }
+  if (out.length > 3 || given.length > 8)
+    once('Calendar: it shows three of `secondaryTimeZones` at most.')
+  return out.slice(0, 3)
 }
 
 /** Where an event falls in `zone`, or `null` when its start cannot be read. */
@@ -1675,6 +1766,13 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
   const weekStart = weekStartFrom(options.startOfWeek, locale)
   const limit = limitOf(options.maxEvents)
   const shape = timeShape(locale, options.hourCycle)
+  const others = zonesOf(options.secondaryTimeZones, zone)
+  const names = words.zoneNames
+  /** A zone's name: the app's, in the texts, else its city. */
+  const zoneName = (id: string) => {
+    const named = names && ownKey.call(names, id) ? names[id] : undefined
+    return typeof named === 'string' && named ? named : cityOf(id)
+  }
   const today = dayInZone(Date.now(), zone)
   // Today is marked in the browser only: the server's day may not be the reader's.
   const marked = state.mounted ? today : undefined
@@ -1832,9 +1930,34 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     !question &&
     !one.event.disabled &&
     one.event.editable !== false
-  /** An event for screen readers: its name, when it is, and that it repeats. */
-  const labelOf = (one: Placed<Event>) =>
-    words.event(one.event.label, one.repeats ? `${whenOf(one)}, ${words.repeats}` : whenOf(one))
+  /**
+   * When an event with a time zone of its own is there, when the clock there is not the
+   * calendar's: `09:00 to 10:00 in New York`. Else empty.
+   */
+  const zoneWhenOf = (one: Placed<Event>): string => {
+    if (one.allDay || one.draft) return ''
+    const own = timeZoneOf(one.event.timeZone)
+    if (!own || own === zone || offsetAt(one.start, own) === offsetAt(one.start, zone)) return ''
+    const at = (ms: number) => formatTime(timeOfDayIn(ms, own), shape)
+    const first = dayInZone(one.start, own)
+    // An end at midnight is the end of the day before.
+    const last = dayInZone(Math.max(one.start, one.end - 1), own)
+    const when =
+      one.end === one.start
+        ? at(one.start)
+        : first === last
+          ? words.range(at(one.start), at(one.end))
+          : words.range(
+              words.at(dateText(first), at(one.start)),
+              words.at(dateText(last), at(one.end)),
+            )
+    return words.inZone(when, zoneName(own))
+  }
+  /** An event for screen readers: its name, when it is, when it is in its zone, if it repeats. */
+  const labelOf = (one: Placed<Event>, there = zoneWhenOf(one)) => {
+    const when = there ? `${whenOf(one)}, ${there}` : whenOf(one)
+    return words.event(one.event.label, one.repeats ? `${when}, ${words.repeats}` : when)
+  }
   /** The time of an event that repeats, in the forms the app wrote its start and end in. */
   const occurrenceOf = (one: Placed<Event>): CalendarOccurrence | undefined => {
     if (!one.repeats) return undefined
@@ -1893,6 +2016,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
           const startsBefore = one.start < open
           const endsAfter = one.end > close
           const movable = movableOf(one)
+          const there = zoneWhenOf(one)
           return {
             event: one.event,
             key: partId(one, iso),
@@ -1913,7 +2037,8 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
                 : one.end > one.start
                   ? words.range(time(one.start), time(one.end))
                   : time(one.start),
-            label: labelOf(one),
+            label: labelOf(one, there),
+            zoneTime: startsBefore || endsAfter ? '' : there,
             movable,
             resizable: movable && !endsAfter,
             dragging: !!one.dragging || !!one.draft,
@@ -1969,6 +2094,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         endsAfter,
         time: single ? time(one.start) : '',
         label: labelOf(one),
+        zoneTime: '',
         movable,
         resizable: movable && one.allDay && !endsAfter,
         dragging: !!one.dragging || !!one.draft,
@@ -2760,11 +2886,36 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     onItemKeyDown(keyboard, one.key)
   }
 
-  const hours: CalendarHourView[] = timed
-    ? Array.from({ length: 24 }, (_, hour) => ({
-        hour,
-        label: formatTime(`${two(hour)}:00`, shape),
+  // The other zones, on the first day shown: the offsets, and each hour there.
+  const firstMoment = startOfDayIn(gridStart, zone)
+  const zones: CalendarZoneView[] = timed
+    ? others.map((id) => ({
+        timeZone: id,
+        name: zoneName(id),
+        offset: offsetText(offsetAt(firstMoment, id)),
       }))
+    : []
+  const zoneColumn = (id: unknown) => {
+    const at = zones.findIndex((one) => one.timeZone === id)
+    return at < 0 ? 0 : zones.length - at
+  }
+  const hours: CalendarHourView[] = timed
+    ? Array.from({ length: 24 }, (_, hour) => {
+        const moment =
+          zones.length > 0
+            ? momentOfWall({ ...monthOfDay(gridStart), hour, minute: 0, second: 0 }, zone)
+            : 0
+        // An hour the clocks skip that day has no time in the other zones.
+        const skipped = zones.length > 0 && wallTimeOf(moment, zone).hour !== hour
+        return {
+          hour,
+          label: formatTime(`${two(hour)}:00`, shape),
+          zones: zones.map((one) => ({
+            timeZone: one.timeZone,
+            label: skipped ? '' : formatTime(timeOfDayIn(moment, one.timeZone), shape),
+          })),
+        }
+      })
     : []
   // Where the times open: at the start of work, else at eight.
   const opening = work?.from ?? 8 * 60
@@ -2780,7 +2931,8 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     weeks,
     months,
     hours,
-    offset: timed ? offsetText(offsetAt(startOfDayIn(gridStart, zone), zone)) : '',
+    offset: timed ? offsetText(offsetAt(firstMoment, zone)) : '',
+    zones,
     // A year draws no events to move.
     instructions:
       canChange && view !== 'year'
@@ -2844,7 +2996,13 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
       // The event the keys moved is not drawn here: the focus goes to the day, not to the page.
       else if (lost) document.getElementById(dayId(focusedIso))?.focus()
     },
-    getRootProps: () => part('root', { 'data-view': view, 'data-question': flag(!!question) }),
+    getRootProps: () =>
+      part('root', {
+        'data-view': view,
+        'data-question': flag(!!question),
+        // The side of the times is as wide as its zones.
+        style: zones.length > 0 ? { '--shapeon-calendar-zones': zones.length } : undefined,
+      }),
     // While the calendar asks, the rest of it waits: it takes no clicks and no focus.
     getHeaderProps: () => part('header', { inert: question ? true : undefined }),
     getTitleProps: () => part('title', { id: ids.title, 'aria-live': 'polite' }),
@@ -2972,6 +3130,18 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     getAxisProps: () => part('axis', { 'aria-hidden': true }),
     getHourProps: (hour) =>
       part('hour', { 'data-hour': hour.hour, style: { '--shapeon-calendar-hour': hour.hour } }),
+    getZoneProps: ({ zone: one }) =>
+      part('zone', {
+        'data-zone': one.timeZone,
+        title: one.name,
+        // Its column, counted from the calendar's own.
+        style: { '--shapeon-calendar-zone': zoneColumn(one.timeZone) },
+      }),
+    getHourZoneProps: ({ zone: one }) =>
+      part('hour-zone', {
+        'data-zone': one.timeZone,
+        style: { '--shapeon-calendar-zone': zoneColumn(one.timeZone) },
+      }),
     getColumnProps: ({ day }) => {
       const working = !!work && work.days.includes(day.weekday)
       return part('column', {
@@ -3078,6 +3248,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     getEventResizeProps: ({ event }) =>
       part('event-resize', { 'aria-hidden': true, 'data-area': event.area }),
     getEventTimeProps: () => part('event-time', { 'aria-hidden': true }),
+    getEventZoneProps: () => part('event-zone', { 'aria-hidden': true }),
     getEventTitleProps: () => part('event-title', { 'aria-hidden': true }),
     getMoreProps: ({ day }) => {
       const key = moreId(day.date)

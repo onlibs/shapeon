@@ -4,7 +4,10 @@ import { listCode, meetings } from './items'
 
 const lists = listCode('events', meetings)
 
-/** The configurator of the Calendar page: the view, where a week starts, the clock, the events of a day. */
+/**
+ * The configurator of the Calendar page: the view, where a week starts, the clock, other zones,
+ * the events of a day.
+ */
 export const calendar = {
   component: 'Calendar',
   from: 'calendar',
@@ -47,6 +50,21 @@ export const calendar = {
       ],
       default: 'language',
       target: { prop: 'hourCycle', as: { '12': 12, '24': 24 } },
+    },
+    {
+      kind: 'select',
+      name: 'zones',
+      label: 'Other time zones (a week, a day)',
+      options: [
+        { value: 'none', label: 'None' },
+        { value: 'york', label: 'New York' },
+        { value: 'two', label: 'New York and London' },
+      ],
+      default: 'none',
+      target: {
+        prop: 'secondaryTimeZones',
+        as: { york: ['America/New_York'], two: ['America/New_York', 'Europe/London'] },
+      },
     },
     {
       kind: 'range',

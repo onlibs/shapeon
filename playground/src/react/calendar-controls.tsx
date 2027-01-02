@@ -48,6 +48,9 @@ const repeating: CalendarEventData[] = [
   { value: 'rent', label: 'Rent', start: '2026-12-01', repeat: 'FREQ=MONTHLY' },
 ]
 
+// New York at the side of the times of a week and a day, besides Tashkent.
+const zones = ['America/New_York']
+
 export function Calendars() {
   const [date, setDate] = useState('2027-01-05')
   const [view, setView] = useState<CalendarViewName>('month')
@@ -86,6 +89,7 @@ export function Calendars() {
             ])
           }}
           timeZone="Asia/Tashkent"
+          secondaryTimeZones={zones}
           startOfWeek={1}
           hourCycle={24}
         />

@@ -86,6 +86,16 @@ export interface Texts {
     event: (label: string, when: string) => string
     /** Said after the time of an event that repeats: "Standup, 10:00 to 10:15, repeats". */
     repeats: string
+    /**
+     * When an event with a time zone of its own is there, shown and said after its time:
+     * "09:00 to 10:00 in New York".
+     */
+    inZone: (when: string, zone: string) => string
+    /**
+     * Names of time zones, by the names the browser gives them: `{ 'America/New_York': 'Nyu-York' }`.
+     * Without one, a zone is named by its city, `New York`.
+     */
+    zoneNames?: Readonly<Record<string, string>> | undefined
     /** How the keys work in the calendar, in each view, for screen readers. */
     instructions: { month: string; week: string; day: string; year: string }
     /**
@@ -545,6 +555,7 @@ export const en: Texts = {
     at: (day, time) => `${day}, ${time}`,
     event: (label, when) => `${label}, ${when}`,
     repeats: 'repeats',
+    inZone: (when, zone) => `${when} in ${zone}`,
     instructions: {
       month:
         'The arrow keys move between days, Page Up and Page Down between months. Enter goes to the events of a day, Escape back to the day.',
@@ -780,6 +791,7 @@ export const uz: Texts = {
     at: (day, time) => `${day}, ${time}`,
     event: (label, when) => `${label}, ${when}`,
     repeats: 'takrorlanadi',
+    inZone: (when, zone) => `${when} (${zone})`,
     instructions: {
       month:
         'Strelkalar kunlar orasida, Page Up va Page Down oylar orasida yuradi. Enter kunning tadbirlariga o‘tadi, Escape kunga qaytaradi.',
@@ -1072,6 +1084,7 @@ export const ru: Texts = {
     at: (day, time) => `${day}, ${time}`,
     event: (label, when) => `${label}, ${when}`,
     repeats: 'повторяется',
+    inZone: (when, zone) => `${when} (${zone})`,
     instructions: {
       month:
         'Стрелки переходят между днями, Page Up и Page Down — между месяцами. Enter переходит к событиям дня, Escape возвращает к дню.',

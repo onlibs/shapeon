@@ -3460,6 +3460,51 @@ it('calendar: an event that repeats comes on each of its days, and a click tells
   })
 })
 
+it('calendar: other time zones at the side of the times, and an event in its own zone', async () => {
+  const call = {
+    value: 'call',
+    label: 'Call',
+    start: '2027-01-05T09:00',
+    end: '2027-01-05T10:00',
+    timeZone: 'America/New_York',
+  }
+  const props = {
+    events: [call],
+    date: '2027-01-05',
+    view: 'week' as const,
+    timeZone: 'Asia/Tashkent',
+    startOfWeek: 1 as const,
+    hourCycle: 24 as const,
+    secondaryTimeZones: ['America/New_York', 'UTC'],
+  }
+  const html = renderToString(<Calendar {...props} />)
+  expect(html).toContain('--shapeon-calendar-zones:2')
+  await render(<Calendar {...props} />)
+  const corner = document.querySelector('[data-shapeon~="calendar-corner"]')
+  expect(
+    [...(corner?.querySelectorAll('[data-shapeon~="calendar-zone"]') ?? [])].map((one) => [
+      one.textContent,
+      one.getAttribute('title'),
+    ]),
+  ).toEqual([
+    ['UTC-5', 'New York'],
+    ['UTC', 'UTC'],
+  ])
+  expect(corner?.textContent).toBe('UTC-5 UTC UTC+5')
+  const nine = document.querySelector('[data-shapeon~="calendar-hour"][data-hour="9"]')
+  expect(
+    [...(nine?.querySelectorAll('[data-shapeon~="calendar-hour-zone"]') ?? [])].map(
+      (one) => one.textContent,
+    ),
+  ).toEqual(['23:00', '04:00'])
+  expect(nine?.lastChild?.textContent).toBe('09:00')
+  const event = document.querySelector('[data-shapeon~="calendar-event"]')
+  expect(event?.getAttribute('aria-label')).toBe('Call, 19:00 to 20:00, 09:00 to 10:00 in New York')
+  expect(event?.querySelector('[data-shapeon~="calendar-event-zone"]')?.textContent).toBe(
+    '09:00 to 10:00 in New York',
+  )
+})
+
 it('calendar: a year has its months, each a grid, and a day opens in the day view', async () => {
   const view = vi.fn()
   const html = renderToString(

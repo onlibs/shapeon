@@ -105,6 +105,7 @@ function create(range: CalendarRange) {
       :working-hours="working"
       :events="events"
       time-zone="Asia/Tashkent"
+      :secondary-time-zones="['America/New_York']"
       :start-of-week="1"
       :hour-cycle="24"
       @event-click="(event: CalendarEventData) => (clicked = String(event.value))"

@@ -193,6 +193,16 @@ const weekEvents = ref<CalendarEventData[]>([
     repeat: 'FREQ=WEEKLY;BYDAY=MO,WE,FR',
   },
 ])
+// A day with London and New York at the side of its times, and a meeting kept in London's time.
+const zoneEvents: CalendarEventData[] = [
+  {
+    value: 'london',
+    label: 'Londondagi uchrashuv',
+    start: '2027-01-05T07:00',
+    end: '2027-01-05T08:00',
+    timeZone: 'Europe/London',
+  },
+]
 // A time of an event that repeats changes the times the question was answered for.
 function moveEvent({ event, start, end, recurrence }: CalendarEventChange) {
   weekEvents.value = [
@@ -445,6 +455,16 @@ const workingHours = { start: '09:00', end: '18:00' }
             :working-hours="workingHours"
             @event-change="moveEvent"
             @event-create="addEvent"
+          />
+        </Card>
+        <Card as="section" title="Zonalar" class="wide">
+          <Calendar
+            :events="zoneEvents"
+            default-date="2027-01-05"
+            default-view="day"
+            :views="['day']"
+            time-zone="Asia/Tashkent"
+            :secondary-time-zones="['Europe/London', 'America/New_York']"
           />
         </Card>
         <Card as="section" title="Buyurtmalar" class="wide">

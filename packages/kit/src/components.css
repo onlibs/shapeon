@@ -2731,6 +2731,7 @@
     --shapeon-calendar-number-height: 1.75rem;
     --shapeon-calendar-hour-height: 3rem;
     --shapeon-calendar-axis-width: 4.25rem;
+    --shapeon-calendar-zone-width: 3.75rem;
     --shapeon-calendar-head-height: 3.75rem;
     --shapeon-calendar-columns: 7;
     display: flex;
@@ -2992,6 +2993,14 @@
     color: var(--shapeon-color-fg-muted);
     font-variant-numeric: tabular-nums;
   }
+  /* The time in the event's own zone, under its time. */
+  :where([data-shapeon~="calendar-event-zone"]) {
+    overflow: hidden;
+    color: var(--shapeon-color-fg-muted);
+    font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   :where([data-shapeon~="calendar-event-title"]) {
     min-inline-size: 0;
     overflow: hidden;
@@ -3057,10 +3066,13 @@
       [data-shapeon~="calendar-times"]
     ) {
     display: grid;
-    grid-template-columns: var(--shapeon-calendar-axis-width) repeat(
-        var(--shapeon-calendar-columns),
-        minmax(0, 1fr)
-      );
+    grid-template-columns:
+      calc(
+        var(--shapeon-calendar-axis-width) +
+        var(--shapeon-calendar-zones, 0) *
+        var(--shapeon-calendar-zone-width)
+      )
+      repeat(var(--shapeon-calendar-columns), minmax(0, 1fr));
   }
   :where([data-shapeon~="calendar-root"]:is([data-view="week"], [data-view="day"]))
     :where([data-shapeon~="calendar-head"], [data-shapeon~="calendar-week"]) {
@@ -3085,8 +3097,25 @@
     text-align: end;
   }
   :where([data-shapeon~="calendar-corner"]) {
+    position: relative;
     align-self: end;
     font-variant-numeric: tabular-nums;
+  }
+  /* The other zones, each a column before the calendar's own, in the corner and at each hour. */
+  :where([data-shapeon~="calendar-zone"]) {
+    position: absolute;
+    inset-block-end: var(--shapeon-space);
+    inset-inline-end: calc(
+      var(--shapeon-space) *
+      2 +
+      var(--shapeon-calendar-zone, 0) *
+      var(--shapeon-calendar-zone-width)
+    );
+  }
+  :where([data-shapeon~="calendar-hour-zone"]) {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: calc(var(--shapeon-calendar-zone, 0) * var(--shapeon-calendar-zone-width));
   }
   :where([data-shapeon~="calendar-all-day-label"]) {
     align-self: center;
