@@ -583,6 +583,36 @@ test('the kit page: a drag moves an event, its foot makes it longer, and empty t
   await expect(event(column('2027-01-09'), 'Yangi')).toHaveAccessibleName(/^Yangi, 14:00 . 15:30$/)
 })
 
+test('the kit page: a short event in the times keeps its name in sight, and its time is what is cut', async ({
+  page,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('vue'), 'the kit page is a Vue page')
+  await page.clock.setSystemTime(new Date('2027-01-05T12:00:00+05:00'))
+  await page.goto('/kit.html')
+  const calendar = page.locator('[data-shapeon~="calendar-root"][data-view="week"]')
+  await calendar.scrollIntoViewIfNeeded()
+  const box = async (element: ReturnType<typeof calendar.locator>) => {
+    const found = await element.boundingBox()
+    if (!found) throw new Error('not on the screen')
+    return found
+  }
+  // Half an hour: room for one line, which is its name.
+  const sync = calendar
+    .locator('[data-shapeon~="calendar-column"][data-date="2027-01-06"]')
+    .getByRole('button', { name: /^Kelishuv,/ })
+  const whole = await box(sync)
+  const title = await box(sync.locator('[data-shapeon~="calendar-event-title"]'))
+  const line = await sync
+    .locator('[data-shapeon~="calendar-event-title"]')
+    .evaluate((element) => Number.parseFloat(getComputedStyle(element).lineHeight))
+  expect(title.height).toBeGreaterThanOrEqual(line - 0.5)
+  expect(title.y).toBeGreaterThanOrEqual(whole.y)
+  expect(title.y + title.height).toBeLessThanOrEqual(whole.y + whole.height + 0.5)
+  // The time is under it, cut by the event.
+  const time = await box(sync.locator('[data-shapeon~="calendar-event-time"]'))
+  expect(time.y).toBeGreaterThanOrEqual(title.y + title.height - 0.5)
+})
+
 test('the kit page: other time zones stand in columns at the side of the times, each hour on its line', async ({
   page,
 }, testInfo) => {
