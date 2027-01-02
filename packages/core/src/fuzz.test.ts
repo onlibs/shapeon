@@ -237,6 +237,13 @@ describe('fuzz: times and events', () => {
                 ...(r.next() < 0.3 && {
                   snap: (r.next() < 0.5 ? r.int(-5, 90) : hostile(r)) as never,
                 }),
+                ...(r.next() < 0.4 && {
+                  timeZonePicker: (r.next() < 0.4
+                    ? true
+                    : r.next() < 0.7
+                      ? [hostile(r), r.pick(zones), hostile(r)]
+                      : hostile(r)) as never,
+                }),
               },
               texts: r.pick([en, uz, ru]),
               mounted: true,
@@ -245,6 +252,10 @@ describe('fuzz: times and events', () => {
               question: null,
               creating: null,
               editing: null,
+              zonePicker:
+                r.next() < 0.5
+                  ? { query: hostile(r), active: r.next() < 0.5 ? r.pick(zones) : hostile(r) }
+                  : null,
               announcement: '',
             },
             {
@@ -257,6 +268,8 @@ describe('fuzz: times and events', () => {
               setQuestion: () => {},
               setCreating: () => {},
               setEditing: () => {},
+              setZonePicker: () => {},
+              setTimeZone: () => {},
               announce: () => {},
             },
             createCalendarRuntime(),
@@ -279,6 +292,11 @@ describe('fuzz: times and events', () => {
           const style = (api.getColumnProps({ day }) as { style?: Record<string, unknown> }).style
           for (const value of Object.values(style ?? {})) expect(typeof value).toBe('number')
         }
+        // The zones of the picker: each one the browser knows, once, whatever was searched.
+        const picked = api.zonePicker?.choices ?? []
+        expect(new Set(picked.map((one) => one.timeZone)).size).toBe(picked.length)
+        expect(picked.filter((one) => one.active).length).toBeLessThanOrEqual(1)
+        for (const one of picked) expect(typeof one.offset).toBe('string')
       }
     } finally {
       console.error = error
@@ -330,6 +348,7 @@ describe('fuzz: times and events', () => {
           question: null,
           creating: null,
           editing: null,
+          zonePicker: null,
           announcement: '',
         }
         const actions = {
@@ -346,6 +365,8 @@ describe('fuzz: times and events', () => {
           setQuestion: () => {},
           setCreating: () => {},
           setEditing: () => {},
+          setZonePicker: () => {},
+          setTimeZone: () => {},
           announce: () => {},
         }
         const runtime = createCalendarRuntime()

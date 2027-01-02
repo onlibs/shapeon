@@ -849,7 +849,8 @@
     [data-shapeon~="multi-select-item"],
     [data-shapeon~="combobox-item"],
     [data-shapeon~="menu-item"],
-    [data-shapeon~="menu-content"] [data-shapeon~="menu-trigger"]
+    [data-shapeon~="menu-content"] [data-shapeon~="menu-trigger"],
+    [data-shapeon~="calendar-zone-option"]
   ) {
     display: flex;
     align-items: center;
@@ -869,7 +870,8 @@
     [data-shapeon~="multi-select-item"],
     [data-shapeon~="combobox-item"],
     [data-shapeon~="menu-item"],
-    [data-shapeon~="menu-trigger"]
+    [data-shapeon~="menu-trigger"],
+    [data-shapeon~="calendar-zone-option"]
   )[data-highlighted] {
     background-color: var(--shapeon-color-hover);
   }
@@ -2790,21 +2792,41 @@
   ):hover {
     background-color: var(--shapeon-color-hover);
   }
+  /* The button of the time zone picker: at the end of the header, before the views. */
+  :where([data-shapeon~="calendar-zone-trigger"]) {
+    min-block-size: var(--shapeon-control-sm);
+    margin-inline-start: auto;
+    padding-inline: calc(var(--shapeon-space) * 3);
+    border: 1px solid var(--shapeon-color-border-strong);
+    border-radius: var(--shapeon-radius-button);
+    background: none;
+    color: var(--shapeon-color-fg);
+    font: inherit;
+    font-size: var(--shapeon-text-sm);
+    font-weight: var(--shapeon-weight-medium);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+  :where([data-shapeon~="calendar-zone-trigger"]):hover {
+    background-color: var(--shapeon-color-hover);
+  }
   /*
-   * While it asks which times of an event that repeats to change, the name of a new event, or edits
-   * an event, its dialog stands over its middle.
+   * While it asks which times of an event that repeats to change, the name of a new event, edits
+   * an event, or offers the time zones, its dialog stands over its middle.
    */
   :where(
     [data-shapeon~="calendar-root"][data-question],
     [data-shapeon~="calendar-root"][data-new-event],
-    [data-shapeon~="calendar-root"][data-editing]
+    [data-shapeon~="calendar-root"][data-editing],
+    [data-shapeon~="calendar-root"][data-zone-picker]
   ) {
     position: relative;
   }
   :where(
     [data-shapeon~="calendar-question"],
     [data-shapeon~="calendar-new-event"],
-    [data-shapeon~="calendar-editor"]
+    [data-shapeon~="calendar-editor"],
+    [data-shapeon~="calendar-zone-picker"]
   ) {
     position: absolute;
     inset: 0;
@@ -2847,8 +2869,12 @@
   ):hover {
     background-color: var(--shapeon-color-hover);
   }
-  /* The editor of an event is drawn as the dialog of a new one. */
-  :where([data-shapeon~="calendar-new-event-title"], [data-shapeon~="calendar-editor-title"]) {
+  /* The editor of an event, and the time zone picker, are drawn as the dialog of a new one. */
+  :where(
+    [data-shapeon~="calendar-new-event-title"],
+    [data-shapeon~="calendar-editor-title"],
+    [data-shapeon~="calendar-zone-picker-title"]
+  ) {
     font-weight: var(--shapeon-weight-strong);
   }
   :where([data-shapeon~="calendar-new-event-when"], [data-shapeon~="calendar-editor-when"]) {
@@ -2867,7 +2893,11 @@
     :where([data-shapeon~="calendar-new-event-form"]) {
     opacity: 0.7;
   }
-  :where([data-shapeon~="calendar-new-event-input"], [data-shapeon~="calendar-editor-input"]) {
+  :where(
+    [data-shapeon~="calendar-new-event-input"],
+    [data-shapeon~="calendar-editor-input"],
+    [data-shapeon~="calendar-zone-picker-input"]
+  ) {
     flex: 1 0 100%;
     min-block-size: var(--shapeon-control-md);
     padding-inline: var(--shapeon-control-padding);
@@ -2879,7 +2909,8 @@
   }
   :where(
     [data-shapeon~="calendar-new-event-input"],
-    [data-shapeon~="calendar-editor-input"]
+    [data-shapeon~="calendar-editor-input"],
+    [data-shapeon~="calendar-zone-picker-input"]
   ):focus-visible {
     outline: none;
     border-color: var(--shapeon-color-focus);
@@ -2890,7 +2921,8 @@
     [data-shapeon~="calendar-new-event-cancel"],
     [data-shapeon~="calendar-editor-submit"],
     [data-shapeon~="calendar-editor-delete"],
-    [data-shapeon~="calendar-editor-cancel"]
+    [data-shapeon~="calendar-editor-cancel"],
+    [data-shapeon~="calendar-zone-picker-cancel"]
   ) {
     min-block-size: var(--shapeon-control-md);
     padding-inline: calc(var(--shapeon-space) * 3);
@@ -2912,9 +2944,39 @@
   :where(
     [data-shapeon~="calendar-new-event-cancel"],
     [data-shapeon~="calendar-editor-delete"],
-    [data-shapeon~="calendar-editor-cancel"]
+    [data-shapeon~="calendar-editor-cancel"],
+    [data-shapeon~="calendar-zone-picker-cancel"]
   ):hover {
     background-color: var(--shapeon-color-hover);
+  }
+  /* The zones scroll in their own box; the one the calendar shows is in the accent's colour. */
+  :where([data-shapeon~="calendar-zone-picker-list"]) {
+    max-block-size: min(16rem, 50vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  :where([data-shapeon~="calendar-zone-picker-list"]:empty) {
+    display: none;
+  }
+  :where([data-shapeon~="calendar-zone-option"][data-current]) {
+    color: var(--shapeon-color-accent-text);
+    font-weight: var(--shapeon-weight-medium);
+  }
+  :where([data-shapeon~="calendar-zone-option-offset"]) {
+    margin-inline-start: auto;
+    color: var(--shapeon-color-fg-muted);
+    font-size: var(--shapeon-text-sm);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  :where([data-shapeon~="calendar-zone-picker-empty"]) {
+    padding-block: calc(var(--shapeon-space) * 3);
+    color: var(--shapeon-color-fg-muted);
+    font-size: var(--shapeon-text-sm);
+    text-align: center;
+  }
+  :where([data-shapeon~="calendar-zone-picker-cancel"]) {
+    justify-self: end;
   }
   :where([data-shapeon~="calendar-new-event-submit"][aria-disabled="true"]) {
     opacity: 0.6;
@@ -3113,6 +3175,10 @@
     border: 1px solid var(--shapeon-input-border);
     border-radius: var(--shapeon-radius-md);
     background-color: var(--shapeon-input-bg);
+  }
+  /* Right after the button of the time zone picker, which is at the end already. */
+  :where([data-shapeon~="calendar-zone-trigger"] + [data-shapeon~="calendar-views"]) {
+    margin-inline-start: 0;
   }
   :where([data-shapeon~="calendar-view-trigger"]) {
     min-block-size: 1.75rem;
@@ -3561,6 +3627,10 @@
     :where([data-shapeon~="calendar-clock-change"]) {
       border-color: GrayText;
       color: GrayText;
+    }
+    :where([data-shapeon~="calendar-zone-option"][data-highlighted]) {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
     }
   }
 

@@ -568,6 +568,66 @@ test('calendar: the day the clocks change shows the hour they skip, and its name
   await expect(region.getByRole('button', { name: /^Night shift, 01:00 to 04:00/ })).toBeVisible()
 })
 
+test('calendar: the time zone picker finds a zone by what is typed; Enter or a click shows the events at its times', async ({
+  page,
+}) => {
+  const region = page.getByRole('region', { name: 'Time zone picker' })
+  const chosen = page.getByTestId('zone-state')
+  const trigger = region.locator('[data-shapeon~="calendar-zone-trigger"]')
+  const picker = region.getByRole('dialog', { name: 'Time zone' })
+  const field = picker.getByRole('combobox', { name: 'Search by city or UTC offset' })
+  const call = (times: string) =>
+    region.getByRole('button', { name: new RegExp(`^Call, ${times}`) })
+  await region.scrollIntoViewIfNeeded()
+  await expect(trigger).toHaveText('Tashkent (UTC+5)')
+  await expect(trigger).toHaveAccessibleName('Time zone: Tashkent (UTC+5)')
+  await expect(call('10:00 to 11:00')).toBeVisible()
+  await trigger.click()
+  await expect(field).toBeFocused()
+  // The keys are on the zone shown, as the list says it.
+  const own = picker.getByRole('option', { name: 'Tashkent UTC+5', exact: true })
+  await expect(own).toHaveAttribute('aria-selected', 'true')
+  await expect(own).toHaveAttribute('aria-current', 'true')
+  await expect(field).toHaveAttribute('aria-activedescendant', (await own.getAttribute('id')) ?? '')
+  await page.keyboard.type('new york')
+  await expect(picker.getByRole('option')).toHaveText(['New York UTC-5'])
+  await page.keyboard.press('Enter')
+  await expect(picker).toHaveCount(0)
+  await expect(chosen).toHaveText('America/New_York')
+  await expect(trigger).toBeFocused()
+  await expect(trigger).toHaveAccessibleName('Time zone: New York (UTC-5)')
+  // 10:00 in Tashkent is midnight in New York.
+  await expect(call('00:00 to 01:00')).toBeVisible()
+  // By its offset, and the arrow keys; a click chooses one.
+  await trigger.click()
+  await page.keyboard.type('utc+5 tash')
+  await expect(picker.getByRole('option')).toHaveText(['Tashkent UTC+5'])
+  await field.fill('gmt+5')
+  const five = picker.getByRole('option')
+  expect(await five.count()).toBeGreaterThan(3)
+  await expect(five.first()).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('ArrowDown')
+  await expect(five.nth(1)).toHaveAttribute('aria-selected', 'true')
+  await expect(five.first()).toHaveAttribute('aria-selected', 'false')
+  await picker.getByRole('option', { name: 'Tashkent UTC+5', exact: true }).click()
+  await expect(picker).toHaveCount(0)
+  await expect(chosen).toHaveText('Asia/Tashkent')
+  await expect(call('10:00 to 11:00')).toBeVisible()
+  // Escape closes it with the zone as it was; with nothing found, its words say so.
+  await trigger.click()
+  await page.keyboard.type('atlantis')
+  await expect(picker.getByRole('option')).toHaveCount(0)
+  await expect(picker.getByText('No time zone found', { exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(picker).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+  await trigger.click()
+  await picker.getByRole('button', { name: 'Cancel' }).click()
+  await expect(picker).toHaveCount(0)
+  await expect(chosen).toHaveText('Asia/Tashkent')
+  await expect(trigger).toHaveText('Tashkent (UTC+5)')
+})
+
 test('calendar: a click or Enter on an event opens its editor; Save renames it, Delete deletes it', async ({
   page,
 }) => {

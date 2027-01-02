@@ -81,6 +81,23 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2027-01-03: the first push of the time zone picker stopped in the pre-push hook: `pnpm: command not found`
+
+- **Where:** `git push` of `feat/calendar-zone-picker`, locally, before any test ran.
+- **Seen:** `.githooks/pre-push: line 92: pnpm: command not found`, then "pnpm check failed"; nothing was pushed.
+- **Status:** Environment.
+- **Cause:** the shell of the push had not run `nvm use`, so Node and pnpm were not on its `PATH`; the hook runs in the pushing shell. The same `pnpm check` had passed minutes before in a shell with `nvm use`.
+- **Fix:** none in the code; the push runs again from a shell with `nvm use 22.22.3`, as `CLAUDE.md` says for every shell that runs pnpm.
+
+### 2027-01-03: the new kit test of the time zone picker failed three times while it was written
+
+- **Where:** `kit.spec.ts` "the kit page: the time zone picker stands over the calendar, and its list scrolls to the zone the keys are on, not the page", `vue-chromium`, `vue-firefox` and `vue-webkit`, locally, on `feat/calendar-zone-picker`, before the first push. Copies of the logs and the traces in `.shapeon-failures/2027-01-03-zone-picker-kit/`.
+- **Seen:** (1) the button of the zone stood 279 px left of the views, not next to them; (2) the zone shown was outside the box of its list after it opened, though the list had scrolled; (3) with that fixed, in WebKit the page had scrolled by 136 px, and in Chromium the zone was still a pixel outside.
+- **Status:** Fixed.
+- **Cause:** (1) the kit rule `trigger + views { margin-inline-start: 0 }` came before the views' own rule, `margin-inline-start: auto`, of the same weight, so the later one won. (2) The list scrolled by distances measured with `getBoundingClientRect` while the dialog opened with `scale: 0.97` (the pop-in animation): the distance was 2.4% short. Measured in the trace: the list 0.976 of its size, the zone 262 px below the list's bottom. (3) The page had scrolled when the button was clicked, before the measurement (Playwright brings the button into view); the browser cut a fractional `scrollTop` to whole pixels.
+- **Fix:** the margin rule after the views' rule; the core divides the distances by the list's drawn size over its `offsetHeight` and rounds the scroll past the zone (`Math.floor` up, `Math.ceil` down); the test reads the page's scroll after the click.
+- **Proof:** the three runs failed as described and passed after each fix, in all three browsers; the full run of the specs touched passed (178 of 178).
+
 ### 2027-01-03: the parity check clicked into a menu before it was placed, and the menu opened upwards
 
 - **Where:** `parity.spec.ts` "React and Vue make the same DOM: menu open, with a menu in it", `react-chromium`, job "e2e 1/8" of the second CI run of pull request 179; its retry in the same job passed. Copies of the logs of every e2e job, the trace and the page snapshot are in `.shapeon-failures/2027-01-03-pr179-parity-menu/`.

@@ -209,6 +209,15 @@ const zoneEvents: CalendarEventData[] = [
 const shiftEvents: CalendarEventData[] = [
   { value: 'shift', label: 'Navbatchilik', start: '2027-03-28T01:00', end: '2027-03-28T04:00' },
 ]
+// A call at 10:00 in Tashkent: the zone chosen in the picker shows it at its time there.
+const callEvents: CalendarEventData[] = [
+  {
+    value: 'call',
+    label: 'Qoʻngʻiroq',
+    start: '2027-01-05T10:00:00+05:00',
+    end: '2027-01-05T11:00:00+05:00',
+  },
+]
 // A time of an event that repeats changes the times the question was answered for.
 function moveEvent({ event, start, end, recurrence }: CalendarEventChange) {
   weekEvents.value = [
@@ -498,6 +507,16 @@ const workingHours = { start: '09:00', end: '18:00' }
             default-view="day"
             :views="['day']"
             time-zone="Europe/Berlin"
+          />
+        </Card>
+        <Card as="section" title="Vaqt mintaqasi" class="wide">
+          <Calendar
+            :events="callEvents"
+            default-date="2027-01-05"
+            default-view="day"
+            :views="['day', 'week']"
+            default-time-zone="Asia/Tashkent"
+            time-zone-picker
           />
         </Card>
         <Card as="section" title="Buyurtmalar" class="wide">

@@ -79,7 +79,18 @@ const nightShift: CalendarEventData[] = [
   { value: 'night', label: 'Night shift', start: '2027-03-28T01:00', end: '2027-03-28T04:00' },
 ]
 
+// A call at 10:00 in Tashkent: another zone of the picker shows it at its time there.
+const call: CalendarEventData[] = [
+  {
+    value: 'call',
+    label: 'Call',
+    start: '2027-01-05T10:00:00+05:00',
+    end: '2027-01-05T11:00:00+05:00',
+  },
+]
+
 export function Calendars() {
+  const [zone, setZone] = useState<string | null>(null)
   const [date, setDate] = useState('2027-01-05')
   const [view, setView] = useState<CalendarViewName>('month')
   const [clicked, setClicked] = useState<string | null>(null)
@@ -211,6 +222,20 @@ export function Calendars() {
           timeZone="Europe/Berlin"
           hourCycle={24}
         />
+      </section>
+      <section aria-label="Time zone picker">
+        <h2>Time zone picker</h2>
+        <Calendar
+          events={call}
+          defaultDate="2027-01-05"
+          defaultView="day"
+          views={['day', 'week']}
+          defaultTimeZone="Asia/Tashkent"
+          timeZonePicker
+          hourCycle={24}
+          onTimeZoneChange={setZone}
+        />
+        <output data-testid="zone-state">{zone}</output>
       </section>
     </>
   )

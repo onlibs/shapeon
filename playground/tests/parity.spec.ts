@@ -197,6 +197,15 @@ const states: Record<string, (page: Page) => Promise<void>> = {
     await section.getByRole('button', { name: /^Planning,/ }).click()
     await expect(section.getByRole('textbox', { name: 'Name' })).toBeFocused()
   },
+  'calendar time zone picker searched': async (page) => {
+    const section = page.getByRole('region', { name: 'Time zone picker' })
+    await section.locator('[data-shapeon~="calendar-zone-trigger"]').click()
+    const field = section.getByRole('combobox', { name: 'Search by city or UTC offset' })
+    await expect(field).toBeFocused()
+    await page.keyboard.type('utc+5')
+    await page.keyboard.press('ArrowDown')
+    await expect(section.getByRole('option').nth(1)).toHaveAttribute('aria-selected', 'true')
+  },
   'kanban card held with the keys': async (page) => {
     const section = page.getByRole('region', { name: 'Boards', exact: true })
     const board = section.locator('[data-shapeon~="kanban-root"]').first()

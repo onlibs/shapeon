@@ -98,6 +98,8 @@ const editable: CalendarEventData[] = [
 // The app keeps the events to rename, and says what the editor gave last.
 const editEvents = ref(editable)
 const edited = ref('')
+// The zone chosen in the picker.
+const zone = ref<string | null>(null)
 /** Sets what the editor gives: a new name, or for a time that repeats, the times that take it. */
 function rename({ event, label, recurrence }: CalendarEventUpdate) {
   edited.value = `${event.value} ${label} ${recurrence?.scope ?? 'one'}`
@@ -206,5 +208,26 @@ function create(range: CalendarNewEventData) {
       time-zone="Europe/Berlin"
       :hour-cycle="24"
     />
+  </section>
+  <section aria-label="Time zone picker">
+    <h2>Time zone picker</h2>
+    <Calendar
+      :events="[
+        {
+          value: 'call',
+          label: 'Call',
+          start: '2027-01-05T10:00:00+05:00',
+          end: '2027-01-05T11:00:00+05:00',
+        },
+      ]"
+      default-date="2027-01-05"
+      default-view="day"
+      :views="['day', 'week']"
+      default-time-zone="Asia/Tashkent"
+      time-zone-picker
+      :hour-cycle="24"
+      @update:time-zone="zone = $event"
+    />
+    <output data-testid="zone-state">{{ zone }}</output>
   </section>
 </template>

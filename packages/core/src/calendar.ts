@@ -43,6 +43,7 @@ import {
   monthOfDay,
   offsetAt,
   readMoment,
+  readZoneOnce,
   startOfDayIn,
   startOfWeekOf,
   timeOfDayIn,
@@ -294,6 +295,8 @@ export interface CalendarOptions<Event extends CalendarEventData = CalendarEvent
    * With server rendering, give it: the server and the browser then draw the same times.
    */
   timeZone?: string | undefined
+  /** The time zone at first, when `timeZone` is not set. Default: the browser's. */
+  defaultTimeZone?: string | undefined
   /**
    * The language of the names of months and days, as for `Intl`. Default: the provider's, else
    * `en-US`.
@@ -338,6 +341,13 @@ export interface CalendarOptions<Event extends CalendarEventData = CalendarEvent
    * `['America/New_York']`.
    */
   secondaryTimeZones?: readonly string[] | undefined
+  /**
+   * A button in the header with the calendar's time zone, which opens a list to choose another,
+   * searched by city or offset: `true` for every zone the browser knows, or the ones to offer,
+   * `['Asia/Tashkent', 'Europe/Moscow']`. The calendar's own zone is always among them. The zone
+   * chosen is the calendar's `timeZone`: set it together with the change handler to control it.
+   */
+  timeZonePicker?: boolean | readonly string[] | undefined
   /**
    * Called when an event is moved, or made to end earlier or later, by a drag or the keys: give
    * the event its new `start` and `end`. With it, the events can be moved. A promise it gives back
@@ -398,6 +408,7 @@ export const calendarOptionKeys: Record<keyof CalendarOptions, true> =
     date: true,
     defaultDate: true,
     timeZone: true,
+    defaultTimeZone: true,
     locale: true,
     startOfWeek: true,
     hourCycle: true,
@@ -408,6 +419,7 @@ export const calendarOptionKeys: Record<keyof CalendarOptions, true> =
     views: true,
     workingHours: true,
     secondaryTimeZones: true,
+    timeZonePicker: true,
     onEventChange: true,
     repeatScope: true,
     onEventCreate: true,
@@ -451,8 +463,17 @@ export interface CalendarState<Event extends CalendarEventData = CalendarEventDa
   creating: CalendarCreating | null
   /** The event whose editor is open, by the key of its time; `null` for none. */
   editing: string | null
+  /** The time zone picker while it is open; `null` when it is not. */
+  zonePicker: CalendarZonePicking | null
   /** The words of the status part: what the calendar last said. */
   announcement: string
+}
+
+/** The time zone picker while it is open: the text searched, and the zone the keys are on. */
+export interface CalendarZonePicking {
+  query: string
+  /** The zone the keys are on, as the browser names it; `null` for none. */
+  active: string | null
 }
 
 /** The question the calendar asks of a moved time of an event that repeats: where it went. */
@@ -485,6 +506,9 @@ export interface CalendarActions {
   setQuestion(question: CalendarQuestion | null): void
   setCreating(creating: CalendarCreating | null): void
   setEditing(editing: string | null): void
+  setZonePicker(picker: CalendarZonePicking | null): void
+  /** Takes the time zone chosen in the picker, or given to `setTimeZone`. */
+  setTimeZone(zone: string): void
   announce(text: string): void
 }
 
@@ -524,6 +548,13 @@ export interface CalendarRuntime {
   editing?: string | undefined
   /** The name the editor's field gets once it is drawn. */
   editorFill?: string | undefined
+  /** The zone of the picker's list that was last scrolled into its view. */
+  zoneShown?: string | null | undefined
+  /**
+   * A zone chosen in the picker, from the zone shown then: it is said once the calendar shows it,
+   * not before, as an app that keeps `timeZone` may not take it.
+   */
+  zoneChosen?: { from: string; to: string } | undefined
 }
 
 /** A runtime for a new calendar. */
@@ -819,6 +850,12 @@ export interface CalendarApi<Event extends CalendarEventData = CalendarEventData
   newEvent: CalendarNewEventView | null
   /** The editor of an event, while it is open; `null` when it is not. */
   editor: CalendarEditorView | null
+  /** With `timeZonePicker`: its button, with the calendar's time zone; else `null`. */
+  zoneTrigger: CalendarZoneTriggerView | null
+  /** The time zone picker, while it is open; `null` when it is not. */
+  zonePicker: CalendarZonePickerView | null
+  /** Shows the events in another time zone, one the browser knows, as the picker does. */
+  setTimeZone(zone: string): void
   /** Shows the month, the week, the day or the year of a day. */
   setDate(date: IsoDate): void
   /** Shows a month, a week, a day or a year: of the day the keys are on. */
@@ -918,6 +955,22 @@ export interface CalendarApi<Event extends CalendarEventData = CalendarEventData
   /** Drawn when `editor.deletable`: it deletes the event, as its delete button does. */
   getEditorDeleteProps(): Props
   getEditorCancelProps(): Props
+  /** With `timeZonePicker`: the button that opens the time zone picker. */
+  getZoneTriggerProps(): Props
+  /** The time zone picker: a `dialog` named by its title. */
+  getZonePickerProps(): Props
+  getZonePickerTitleProps(): Props
+  /** Its search field: a `combobox` whose list is the zones that match. */
+  getZonePickerInputProps(): Props
+  /** The zones that match: a `listbox`. */
+  getZonePickerListProps(): Props
+  /** A zone of the list: an `option`, with its name and its offset in it. A click chooses it. */
+  getZoneOptionProps(props: CalendarZoneOptionProps): Props
+  getZoneOptionNameProps(): Props
+  getZoneOptionOffsetProps(): Props
+  /** Drawn instead of the zones when none matches. */
+  getZonePickerEmptyProps(): Props
+  getZonePickerCancelProps(): Props
 }
 
 /** The dialog that asks the name of a new event, as it is drawn. */
@@ -946,6 +999,42 @@ export interface CalendarEditorView {
   delete: string
   /** With `onEventDelete`, the editor has the button that deletes it. */
   deletable: boolean
+  cancel: string
+}
+
+/** The button of the time zone picker: the calendar's zone. */
+export interface CalendarZoneTriggerView extends CalendarZoneView {
+  /** What it shows: `Tashkent (UTC+5)`; the name alone when it says the offset, as `UTC`. */
+  text: string
+  /** Its name for screen readers, with what it shows: `Time zone: Tashkent (UTC+5)`. */
+  label: string
+}
+
+/** A time zone of the picker's list, with its offset on the first day shown. */
+export interface CalendarZoneChoice extends CalendarZoneView {
+  /** The id of its option. */
+  id: string
+  /** It is the calendar's zone now. */
+  current: boolean
+  /** The keys are on it: Enter chooses it. */
+  active: boolean
+}
+
+/** What a part of a zone of the picker's list needs: the zone. */
+export interface CalendarZoneOptionProps {
+  /** One of `zonePicker.choices`. */
+  choice: CalendarZoneChoice
+}
+
+/** The time zone picker, as it is drawn. */
+export interface CalendarZonePickerView {
+  title: string
+  /** The name of the search field. */
+  search: string
+  /** The zones that match what is typed, by their offset and then their name. */
+  choices: CalendarZoneChoice[]
+  /** Shown when no zone matches. */
+  empty: string
   cancel: string
 }
 
@@ -1007,11 +1096,31 @@ function textOf(value: unknown): string {
 
 const ownKey = Object.prototype.hasOwnProperty
 
+/**
+ * Cities some browsers still name as they were, as `Asia/Calcutta` in Chrome: by their names now,
+ * so that they read, and are found, as people name them.
+ */
+const renamedCities: Readonly<Record<string, string>> = {
+  Asmera: 'Asmara',
+  Calcutta: 'Kolkata',
+  'Coral Harbour': 'Atikokan',
+  Enderbury: 'Kanton',
+  Faeroe: 'Faroe',
+  Godthab: 'Nuuk',
+  Katmandu: 'Kathmandu',
+  Kiev: 'Kyiv',
+  Ponape: 'Pohnpei',
+  Rangoon: 'Yangon',
+  Saigon: 'Ho Chi Minh',
+  Truk: 'Chuuk',
+}
+
 /** The city of a zone's name: `America/New_York` is `New York`; a zone with no city keeps its name. */
 function cityOf(zone: string): string {
   const at = zone.lastIndexOf('/')
   if (at < 0 || zone.startsWith('Etc/')) return zone
-  return zone.slice(at + 1).replace(/_/g, ' ')
+  const city = zone.slice(at + 1).replace(/_/g, ' ')
+  return ownKey.call(renamedCities, city) ? (renamedCities[city] as string) : city
 }
 
 /** The zones shown besides the calendar's: known to the browser, each once, at most three. */
@@ -1034,6 +1143,99 @@ function zonesOf(given: unknown, main: string): string[] {
   if (out.length > 3 || given.length > 8)
     once('Calendar: it shows three of `secondaryTimeZones` at most.')
   return out.slice(0, 3)
+}
+
+/** Every zone the browser knows, read once; none where it cannot tell them. */
+let knownZones: readonly string[] | undefined
+
+function everyZone(): readonly string[] {
+  if (knownZones === undefined) {
+    let list: unknown
+    try {
+      list = (Intl as { supportedValuesOf?: (key: string) => unknown }).supportedValuesOf?.(
+        'timeZone',
+      )
+    } catch {
+      list = undefined
+    }
+    knownZones = Array.isArray(list)
+      ? list.filter((one): one is string => typeof one === 'string')
+      : []
+  }
+  return knownZones
+}
+
+/** The most zones of a list of `timeZonePicker` read: more than there are. */
+const pickerZoneLimit = 600
+
+/** A zone of the picker, as the browser names it, with its offset in milliseconds. */
+interface OfferedZone {
+  timeZone: string
+  offset: number
+}
+
+/**
+ * The zones of the picker at a moment, kept for the last few lists and moments: they are read as
+ * they are typed, and calendars side by side each have theirs.
+ */
+const offered = /* @__PURE__ */ new Map<string, OfferedZone[]>()
+
+/**
+ * The zones `timeZonePicker` offers, with the calendar's own, each once, with their offsets at a
+ * moment: every zone the browser knows for `true`.
+ */
+function offeredZones(given: unknown, main: string, moment: number): OfferedZone[] {
+  const names =
+    given === true ? everyZone() : Array.isArray(given) ? given.slice(0, pickerZoneLimit) : []
+  const key = `${given === true ? '*' : names.map(textOf).join('\n')}\n${main}\n${moment}`
+  const kept = offered.get(key)
+  if (kept) return kept
+  const seen = new Set<string>()
+  const list: OfferedZone[] = []
+  for (const one of [main, ...names]) {
+    const read = typeof one === 'string' ? readZoneOnce(one, moment) : undefined
+    if (!read) {
+      once(`Calendar: the browser does not know the time zone "${textOf(one)}".`)
+      continue
+    }
+    if (seen.has(read.timeZone)) continue
+    seen.add(read.timeZone)
+    list.push(read)
+  }
+  if (offered.size >= 4) offered.clear()
+  offered.set(key, list)
+  return list
+}
+
+/** Text as the picker's search compares it: no case, no apostrophes, spaces for underscores. */
+const folded = (text: string): string =>
+  text
+    .toLowerCase()
+    .replace(/[\u2018\u2019\u02bb\u02bc'`]/g, '')
+    .replace(/_/g, ' ')
+
+/** The words of a search of the picker, a few, of a short text: `GMT` is read as `UTC`. */
+const searchWords = (query: string): string[] =>
+  folded(query.slice(0, 100))
+    .replace(/gmt/g, 'utc')
+    .replace(/\u2212/g, '-')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 10)
+
+/** An offset searched, as `utc+5`, `+05:30` or `utc-3`: its sign, its hours and the minutes typed. */
+const offsetSearched = /^(?:utc)?([+-])(\d{1,2})(?::(\d{0,2}))?$/
+
+/**
+ * Whether a zone `minutes` from UTC has the offset of a word of a search, by its hours and the
+ * minutes typed: `utc+5` is UTC+5, UTC+5:30 and UTC+5:45, not UTC+15; `undefined` for another word.
+ */
+function offsetMatches(word: string, minutes: number): boolean | undefined {
+  const found = offsetSearched.exec(word)
+  if (!found) return undefined
+  const size = Math.abs(minutes)
+  if (minutes !== 0 && minutes < 0 !== (found[1] === '-')) return false
+  return Math.floor(size / 60) === Number(found[2]) && two(size % 60).startsWith(found[3] ?? '')
 }
 
 /** Where an event falls in `zone`, or `null` when its start cannot be read. */
@@ -2028,7 +2230,13 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
       ? { key: editingKey, event: edited, place: editedPlace }
       : null
   /** While the calendar asks, the rest of it waits: it takes no clicks and no focus. */
-  const asking = !!question || !!creating || !!editing
+  // The time zone picker: its button, with `timeZonePicker`, and its list while it is open.
+  const pickerGiven = options.timeZonePicker
+  const zonePickable = pickerGiven === true || Array.isArray(pickerGiven)
+  if (pickerGiven !== undefined && typeof pickerGiven !== 'boolean' && !Array.isArray(pickerGiven))
+    once("Calendar: `timeZonePicker` is `true`, or a list of time zones, as `['Asia/Tashkent']`.")
+  const picking = zonePickable ? state.zonePicker : null
+  const asking = !!question || !!creating || !!editing || !!picking
   const { year, month } = monthOfDay(date)
   const monthKey = isoOfDay(firstOfMonth(year, month)).slice(0, 7)
   const firstDay = firstOfMonth(year, month)
@@ -2161,6 +2369,11 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     editorTitle: `${id}-editor-title`,
     editorWhen: `${id}-editor-when`,
     editorInput: `${id}-editor-input`,
+    zoneTrigger: `${id}-zone-trigger`,
+    zonePicker: `${id}-zone-picker`,
+    zonePickerTitle: `${id}-zone-picker-title`,
+    zonePickerInput: `${id}-zone-picker-input`,
+    zonePickerList: `${id}-zone-picker-list`,
   }
   const choiceId = (scope: CalendarRepeatScope | 'cancel') => `${id}-question-${scope}`
   const dayId = (day: IsoDate) => `${id}-day-${day}`
@@ -3560,6 +3773,79 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         }
       })
     : []
+  /** A zone as its button shows it: `Tashkent (UTC+5)`; `UTC`, whose name says its offset. */
+  const zoneText = (name: string, offset: string) =>
+    name === offset ? name : `${name} (${offset})`
+  const ownOffset = offsetText(offsetAt(firstMoment, zone))
+  const ownName = zoneName(zone)
+  const zoneTrigger: CalendarZoneTriggerView | null = zonePickable
+    ? {
+        timeZone: zone,
+        name: ownName,
+        offset: ownOffset,
+        text: zoneText(ownName, ownOffset),
+        label: words.zonePicker.trigger(zoneText(ownName, ownOffset)),
+      }
+    : null
+  /** The zones of the picker that match a search, by their offset and then their name. */
+  const zoneMatches = (query: string): CalendarZoneChoice[] => {
+    const all = offeredZones(pickerGiven, zone, firstMoment).map((one) => ({
+      ...one,
+      name: zoneName(one.timeZone),
+    }))
+    all.sort((a, b) => a.offset - b.offset || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    const searched = searchWords(query)
+    const out: CalendarZoneChoice[] = []
+    all.forEach((one, index) => {
+      const offset = offsetText(one.offset)
+      const minutes = Math.round(one.offset / 60_000)
+      const text = folded(`${one.name} ${cityOf(one.timeZone)} ${one.timeZone} ${offset}`)
+      if (!searched.every((word) => offsetMatches(word, minutes) ?? text.includes(word))) return
+      out.push({
+        // By its place in the whole list: it keeps its id while the search changes.
+        id: `${ids.zonePickerList}-${index}`,
+        timeZone: one.timeZone,
+        name: one.name,
+        offset,
+        current: one.timeZone === zone,
+        active: one.timeZone === picking?.active,
+      })
+    })
+    return out
+  }
+  const choices = picking ? zoneMatches(picking.query) : []
+  const activeChoice = choices.find((one) => one.active)
+  const openZonePicker = () => {
+    runtime.zoneShown = undefined
+    runtime.focusId = ids.zonePickerInput
+    actions.setZonePicker({ query: '', active: zone })
+  }
+  /** The picker closes and the keys go back to its button. */
+  const closeZonePicker = () => {
+    runtime.focusId = ids.zoneTrigger
+    actions.setZonePicker(null)
+  }
+  /** A zone of the list is chosen: the picker closes, and the calendar shows its times. */
+  const chooseZone = (choice: CalendarZoneChoice) => {
+    closeZonePicker()
+    if (choice.timeZone === zone) return
+    runtime.zoneChosen = { from: zone, to: choice.timeZone }
+    actions.setTimeZone(choice.timeZone)
+  }
+  /** The keys go by `step` zones in the list, and stop at its ends; from none, to its first or last. */
+  const moveInZones = (step: number) => {
+    if (!picking || choices.length === 0) return
+    const at = choices.findIndex((one) => one.active)
+    const next =
+      at < 0
+        ? step > 0
+          ? 0
+          : choices.length - 1
+        : Math.min(Math.max(at + step, 0), choices.length - 1)
+    const target = choices[next]
+    if (target) actions.setZonePicker({ query: picking.query, active: target.timeZone })
+  }
+
   // Where the times open: at the start of work, else at eight.
   const opening = work?.from ?? 8 * 60
 
@@ -3620,6 +3906,24 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
           cancel: words.edit.cancel,
         }
       : null,
+    zoneTrigger,
+    zonePicker: picking
+      ? {
+          title: words.zonePicker.title,
+          search: words.zonePicker.search,
+          choices,
+          empty: words.zonePicker.empty,
+          cancel: words.zonePicker.cancel,
+        }
+      : null,
+    setTimeZone(next) {
+      const known = timeZoneOf(next)
+      if (!known) {
+        once(`Calendar: setTimeZone takes a time zone the browser knows, not "${textOf(next)}".`)
+        return
+      }
+      if (known !== zone) actions.setTimeZone(known)
+    },
     setDate(next) {
       if (dayNumber(next) === undefined) {
         once(`Calendar: setDate takes a day as \`2027-01-05\`, not "${textOf(next)}".`)
@@ -3692,6 +3996,30 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
           document.getElementById(part ?? dayId(focusedIso))?.focus()
         }
       }
+      // A zone chosen is said once it is shown; one the app did not take is not.
+      const chosen = runtime.zoneChosen
+      if (chosen && zone === chosen.to) {
+        runtime.zoneChosen = undefined
+        say(words.zonePicker.chosen(zoneText(ownName, ownOffset)))
+      } else if (chosen && zone !== chosen.from) runtime.zoneChosen = undefined
+      // The list of the picker shows the zone the keys are on: it scrolls, and the page does not.
+      if (!picking) runtime.zoneShown = undefined
+      else if ((activeChoice?.timeZone ?? null) !== runtime.zoneShown) {
+        runtime.zoneShown = activeChoice?.timeZone ?? null
+        const list = document.getElementById(ids.zonePickerList)
+        const option = activeChoice ? document.getElementById(activeChoice.id) : null
+        if (list && option && list.offsetHeight > 0) {
+          const outer = list.getBoundingClientRect()
+          const inner = option.getBoundingClientRect()
+          // A dialog that grows as it opens is drawn smaller: its distances count at its own size,
+          // in whole pixels past the zone, as a browser may cut a scroll to whole pixels.
+          const scale = outer.height / list.offsetHeight || 1
+          if (inner.top < outer.top)
+            list.scrollTop = Math.floor(list.scrollTop - (outer.top - inner.top) / scale)
+          else if (inner.bottom > outer.bottom)
+            list.scrollTop = Math.ceil(list.scrollTop + (inner.bottom - outer.bottom) / scale)
+        }
+      }
     },
     getRootProps: () =>
       part('root', {
@@ -3699,6 +4027,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         'data-question': flag(!!question),
         'data-new-event': flag(!!creating),
         'data-editing': flag(!!editing),
+        'data-zone-picker': flag(!!picking),
         // The side of the times is as wide as its zones.
         style: zones.length > 0 ? { '--shapeon-calendar-zones': zones.length } : undefined,
       }),
@@ -4162,6 +4491,107 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         type: 'button',
         onClick: (event: MouseEvent) => {
           if (!event.defaultPrevented) closeEditor()
+        },
+      }),
+    getZoneTriggerProps: () =>
+      part('zone-trigger', {
+        id: ids.zoneTrigger,
+        type: 'button',
+        'aria-label': zoneTrigger?.label,
+        'aria-haspopup': 'dialog',
+        'aria-expanded': !!picking,
+        'aria-controls': picking ? ids.zonePicker : undefined,
+        onClick: (event: MouseEvent) => {
+          if (!event.defaultPrevented && zonePickable && !asking) openZonePicker()
+        },
+      }),
+    getZonePickerProps: () =>
+      part('zone-picker', {
+        id: ids.zonePicker,
+        role: 'dialog',
+        'aria-labelledby': ids.zonePickerTitle,
+        onKeyDown: (event: KeyboardEvent & { nativeEvent?: { isComposing?: boolean } }) => {
+          // Escape that ends the typing of a word is the input method's: Safari's has code 229.
+          if (event.key !== 'Escape' || event.defaultPrevented) return
+          if ((event.nativeEvent ?? event).isComposing || event.keyCode === 229) return
+          event.preventDefault()
+          event.stopPropagation()
+          closeZonePicker()
+        },
+      }),
+    getZonePickerTitleProps: () => part('zone-picker-title', { id: ids.zonePickerTitle }),
+    getZonePickerInputProps: () =>
+      part('zone-picker-input', {
+        id: ids.zonePickerInput,
+        type: 'text',
+        role: 'combobox',
+        'aria-label': words.zonePicker.search,
+        placeholder: words.zonePicker.search,
+        'aria-autocomplete': 'list',
+        // With nothing found, the list is empty, and the words that say so are read instead.
+        'aria-expanded': choices.length > 0,
+        'aria-controls': choices.length > 0 ? ids.zonePickerList : undefined,
+        'aria-activedescendant': activeChoice?.id,
+        autoComplete: 'off',
+        onInput: (event: globalThis.Event) => {
+          if (!picking) return
+          const query = (event.target as HTMLInputElement).value.slice(0, 100)
+          const found = zoneMatches(query)
+          // Nothing matches any more: it is said, as the list is not there to read.
+          if (found.length === 0 && choices.length > 0) say(words.zonePicker.empty)
+          actions.setZonePicker({ query, active: found[0]?.timeZone ?? null })
+        },
+        onKeyDown: (event: KeyboardEvent & { nativeEvent?: { isComposing?: boolean } }) => {
+          if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
+          if ((event.nativeEvent ?? event).isComposing || event.keyCode === 229) return
+          const step =
+            event.key === 'ArrowDown'
+              ? 1
+              : event.key === 'ArrowUp'
+                ? -1
+                : event.key === 'PageDown'
+                  ? 10
+                  : event.key === 'PageUp'
+                    ? -10
+                    : 0
+          if (step !== 0) {
+            event.preventDefault()
+            moveInZones(step)
+          } else if (event.key === 'Enter') {
+            event.preventDefault()
+            if (activeChoice) chooseZone(activeChoice)
+          }
+        },
+      }),
+    getZonePickerListProps: () =>
+      part('zone-picker-list', {
+        id: ids.zonePickerList,
+        role: 'listbox',
+        'aria-label': words.zonePicker.title,
+      }),
+    getZoneOptionProps: ({ choice }) =>
+      part('zone-option', {
+        id: choice.id,
+        role: 'option',
+        'aria-selected': choice.active,
+        'aria-current': choice.current ? 'true' : undefined,
+        'data-highlighted': flag(choice.active),
+        'data-current': flag(choice.current),
+        'data-value': choice.timeZone,
+        // The field keeps the focus, as a list of a field does.
+        onMouseDown: (event: MouseEvent) => event.preventDefault(),
+        onClick: (event: MouseEvent) => {
+          if (!event.defaultPrevented && picking) chooseZone(choice)
+        },
+      }),
+    getZoneOptionNameProps: () => part('zone-option-name', {}),
+    getZoneOptionOffsetProps: () => part('zone-option-offset', {}),
+    getZonePickerEmptyProps: () => part('zone-picker-empty', {}),
+    getZonePickerCancelProps: () =>
+      part('zone-picker-cancel', {
+        type: 'button',
+        onClick: (event: MouseEvent) => {
+          if (!event.defaultPrevented) closeZonePicker()
         },
       }),
   }
