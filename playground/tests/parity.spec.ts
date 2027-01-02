@@ -113,6 +113,9 @@ const states: Record<string, (page: Page) => Promise<void>> = {
   },
   'menu open, with a menu in it': async (page) => {
     await page.getByRole('button', { name: 'View' }).click()
+    // Placed first: a click on an item of a menu not yet placed scrolls the page to where it
+    // waits, above the top, and the menu then opens above its button instead of below.
+    await expect(page.getByRole('menuitem', { name: 'Share' })).toBeInViewport()
     await page.getByRole('menuitem', { name: 'Share' }).click()
     await expect(page.getByRole('menuitem', { name: 'Email' })).toBeInViewport()
   },
