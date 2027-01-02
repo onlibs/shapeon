@@ -579,8 +579,22 @@ test('the kit page: a drag moves an event, its foot makes it longer, and empty t
   })
   await expect(column('2027-01-09').locator('[data-draft]')).toHaveCount(1)
   await page.mouse.up()
+  // Its name is asked in a dialog over the middle of the calendar.
+  const dialog = calendar.getByRole('dialog', { name: 'Yangi tadbir' })
+  await expect(dialog.getByRole('textbox', { name: 'Nomi' })).toBeFocused()
+  // A card of at most 22rem, over the middle of the calendar both ways, not under its grid.
+  const asked = await box(dialog)
+  const whole = await box(calendar)
+  expect(asked.width).toBeLessThanOrEqual(22 * 16 + 0.5)
+  expect(Math.abs(asked.x + asked.width / 2 - (whole.x + whole.width / 2))).toBeLessThanOrEqual(1.5)
+  expect(Math.abs(asked.y + asked.height / 2 - (whole.y + whole.height / 2))).toBeLessThanOrEqual(
+    1.5,
+  )
+  await page.keyboard.type('Qahva')
+  await page.keyboard.press('Enter')
+  await expect(dialog).toHaveCount(0)
   await expect(column('2027-01-09').locator('[data-draft]')).toHaveCount(0)
-  await expect(event(column('2027-01-09'), 'Yangi')).toHaveAccessibleName(/^Yangi, 14:00 . 15:30$/)
+  await expect(event(column('2027-01-09'), 'Qahva')).toHaveAccessibleName(/^Qahva, 14:00 . 15:30$/)
 })
 
 test('the kit page: a short event in the times keeps its name in sight, and its time is what is cut', async ({

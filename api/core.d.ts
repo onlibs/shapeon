@@ -120,6 +120,7 @@ interface CalendarActions {
     setDrag(drag: CalendarDrag | null): void;
     setPending(pending: ReadonlyMap<string, CalendarPlace>): void;
     setQuestion(question: CalendarQuestion | null): void;
+    setCreating(creating: CalendarCreating | null): void;
     announce(text: string): void;
 }
 
@@ -139,6 +140,7 @@ interface CalendarApi<Event extends CalendarEventData = CalendarEventData, Props
     instructions: string;
     announcement: string;
     question: CalendarQuestionView | null;
+    newEvent: CalendarNewEventView | null;
     setDate(date: IsoDate): void;
     setView(view: CalendarViewName): void;
     goToPrev(): void;
@@ -187,9 +189,20 @@ interface CalendarApi<Event extends CalendarEventData = CalendarEventData, Props
     getQuestionTitleProps(): Props;
     getQuestionChoiceProps(props: CalendarQuestionChoiceProps): Props;
     getQuestionCancelProps(): Props;
+    getNewEventProps(): Props;
+    getNewEventTitleProps(): Props;
+    getNewEventWhenProps(): Props;
+    getNewEventFormProps(): Props;
+    getNewEventInputProps(): Props;
+    getNewEventSubmitProps(): Props;
+    getNewEventCancelProps(): Props;
 }
 
 function calendarColor(color: unknown): string | undefined;
+
+interface CalendarCreating extends CalendarPlace {
+    waiting: boolean;
+}
 
 interface CalendarDayProps<Event extends CalendarEventData = CalendarEventData> {
     day: CalendarDayView<Event>;
@@ -309,6 +322,19 @@ function calendarNearest(boxes: readonly {
     bottom: number;
 }[], point: DragPoint): number;
 
+interface CalendarNewEventData extends CalendarRange {
+    label: string;
+}
+
+interface CalendarNewEventView {
+    title: string;
+    when: string;
+    name: string;
+    submit: string;
+    cancel: string;
+    waiting: boolean;
+}
+
 interface CalendarOccurrence {
     start: string;
     end: string;
@@ -334,7 +360,7 @@ interface CalendarOptions<Event extends CalendarEventData = CalendarEventData> {
     secondaryTimeZones?: readonly string[] | undefined;
     onEventChange?: ((change: CalendarEventChange<Event>) => unknown) | undefined;
     repeatScope?: "ask" | CalendarRepeatScope | ((question: CalendarRepeatQuestion<Event>) => CalendarRepeatScope | null | undefined | PromiseLike<CalendarRepeatScope | null | undefined>) | undefined;
-    onEventCreate?: ((range: CalendarRange) => void) | undefined;
+    onEventCreate?: ((event: CalendarNewEventData) => unknown) | undefined;
     snap?: number | undefined;
 }
 
@@ -419,6 +445,9 @@ interface CalendarRuntime {
     quiet?: boolean | undefined;
     outside?: (() => void) | undefined;
     focusEvent?: string | undefined;
+    creating?: {
+        waiting: boolean;
+    } | undefined;
 }
 
 interface CalendarState<Event extends CalendarEventData = CalendarEventData> {
@@ -434,6 +463,7 @@ interface CalendarState<Event extends CalendarEventData = CalendarEventData> {
     drag: CalendarDrag | null;
     pending: ReadonlyMap<string, CalendarPlace>;
     question: CalendarQuestion | null;
+    creating: CalendarCreating | null;
     announcement: string;
 }
 
@@ -2973,6 +3003,13 @@ interface Texts {
             times: (minutes: number) => string;
         };
         newEvent: string;
+        create: {
+            name: string;
+            submit: string;
+            cancel: string;
+            added: (label: string, when: string) => string;
+            failed: (label: string, kept: boolean) => string;
+        };
         dropped: (label: string, when: string) => string;
         canceled: (label: string, when: string) => string;
         failed: (label: string, when: string) => string;

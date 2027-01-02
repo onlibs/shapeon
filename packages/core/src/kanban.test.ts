@@ -1153,6 +1153,11 @@ describe('connectKanban with a form for a new card', () => {
     const typing = held({ key: 'Escape', isComposing: true })
     ;(k.api().getAddFormProps(k.where('doing')) as Part).onKeyDown(typing)
     expect(typing.defaultPrevented).toBe(false)
+    // Safari's, after the word is done, is not composing, but has code 229.
+    const safari = held({ key: 'Escape', keyCode: 229 })
+    ;(k.api().getAddFormProps(k.where('doing')) as Part).onKeyDown(safari)
+    expect(safari.defaultPrevented).toBe(false)
+    expect(k.store.adding).toBe('doing')
     const closing = held({ key: 'Escape' })
     ;(k.api().getAddFormProps(k.where('doing')) as Part).onKeyDown(closing)
     expect(closing.defaultPrevented).toBe(true)
@@ -1181,6 +1186,9 @@ describe('connectKanban with a form for a new card', () => {
     const { form, field } = k.open('todo')
     field.value = '   '
     field.blur()
+    k.submit('todo', form)
+    // Nor for marks that are not drawn: a zero-width space, a direction mark, a word joiner.
+    field.value = ' \u200b\u200e\u2060 '
     k.submit('todo', form)
     expect(k.added).toEqual([])
     expect(document.activeElement).toBe(field)

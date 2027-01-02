@@ -24,6 +24,7 @@ import {
   type CalendarEventChange,
   type CalendarEventData,
   CalendarGrid,
+  type CalendarNewEventData,
   CalendarRoot,
   CalendarTitle,
   type CalendarViewName,
@@ -3280,6 +3281,119 @@ it('calendar: moves an event with the keys and the pointer, says so, and stops w
     app = undefined
     dispatchEvent(pointer('pointerup', 640))
     expect(told).toHaveBeenCalledTimes(1)
+    expect(warn).not.toHaveBeenCalled()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('calendar: a drag over empty times asks the name of the new event, then the app adds it', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2027-01-05T07:00:00Z'))
+  try {
+    let answer: unknown
+    const made = vi.fn((_event: CalendarNewEventData) => answer)
+    const events = shallowRef<CalendarEventData[]>(meetings)
+    await render(() =>
+      h(Calendar, {
+        events: events.value,
+        defaultDate: '2027-01-05',
+        defaultView: 'week',
+        timeZone: 'Asia/Tashkent',
+        hourCycle: 24,
+        startOfWeek: 1,
+        onEventCreate: (event: CalendarNewEventData) => {
+          const given = made(event)
+          const add = () => {
+            events.value = [...events.value, { value: `new-${events.value.length}`, ...event }]
+          }
+          if (given instanceof Promise) return given.then(add)
+          add()
+        },
+      }),
+    )
+    const columns = () => [
+      ...document.querySelectorAll<HTMLElement>('[data-shapeon~="calendar-column"]'),
+    ]
+    const pointer = (type: string, y: number) =>
+      Object.assign(
+        new MouseEvent(type, { clientX: 250, clientY: y, bubbles: true, cancelable: true }),
+        { pointerId: 1, pointerType: 'mouse' },
+      )
+    const drag = async () => {
+      for (const [at, cell] of columns().entries())
+        cell.getBoundingClientRect = () =>
+          ({ left: at * 100, right: at * 100 + 100, top: 0, bottom: 1440, height: 1440 }) as DOMRect
+      columns()[2]?.dispatchEvent(pointer('pointerdown', 600))
+      dispatchEvent(pointer('pointermove', 700))
+      dispatchEvent(pointer('pointerup', 700))
+      await nextTick()
+      await nextTick()
+    }
+    const field = () => find('[data-shapeon~="calendar-new-event-input"]') as HTMLInputElement
+    const status = () => find('[data-shapeon~="calendar-status"]').textContent
+    const send = async (text: string) => {
+      field().value = text
+      ;(field().form as HTMLFormElement).requestSubmit()
+      await nextTick()
+      await nextTick()
+    }
+    await drag()
+    const dialog = find('[role="dialog"]')
+    expect(dialog.getAttribute('data-shapeon')).toContain('calendar-new-event')
+    const named = (attribute: string) =>
+      document.getElementById(dialog.getAttribute(attribute) ?? '')?.textContent
+    expect(named('aria-labelledby')).toBe('New event')
+    expect(named('aria-describedby')).toBe('Wednesday, January 6, 2027, 10:00 to 11:45')
+    expect(document.activeElement).toBe(field())
+    expect(field().getAttribute('aria-label')).toBe('Name')
+    expect([...dialog.querySelectorAll('button')].map((one) => one.textContent)).toEqual([
+      'Add',
+      'Cancel',
+    ])
+    expect(find('[data-shapeon~="calendar-grid"]').hasAttribute('inert')).toBe(true)
+    expect(find('[data-draft]')).not.toBeNull()
+    expect(made).not.toHaveBeenCalled()
+    // Spaces alone send nothing; a name goes to the app without the spaces around it.
+    await send('   ')
+    expect(made).not.toHaveBeenCalled()
+    await send('  Review ')
+    expect(made).toHaveBeenLastCalledWith({
+      start: '2027-01-06T10:00',
+      end: '2027-01-06T11:45',
+      allDay: false,
+      timeZone: 'Asia/Tashkent',
+      label: 'Review',
+    })
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(find('[data-draft]')).toBeNull()
+    expect(eventButton('Review').getAttribute('aria-label')).toBe('Review, 10:00 to 11:45')
+    expect(status()).toBe('Added Review: Wednesday, January 6, 2027, 10:00 to 11:45.')
+    expect(document.activeElement?.id).toMatch(/-day-2027-01-06$/)
+    // Escape closes it with nothing made.
+    await drag()
+    await pressKey(field(), 'Escape')
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(made).toHaveBeenCalledTimes(1)
+    // A promise keeps it waiting, the name read-only, until it settles.
+    let settle: () => void = () => {}
+    answer = new Promise<void>((resolve) => {
+      settle = resolve
+    })
+    await drag()
+    await send('Call')
+    expect(find('[role="dialog"]').hasAttribute('data-pending')).toBe(true)
+    expect(field().readOnly).toBe(true)
+    expect(field().value).toBe('Call')
+    expect(find('[data-shapeon~="calendar-new-event-submit"]').getAttribute('aria-disabled')).toBe(
+      'true',
+    )
+    settle()
+    await answer
+    await nextTick()
+    await nextTick()
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+    expect(eventButton('Call')).not.toBeNull()
     expect(warn).not.toHaveBeenCalled()
   } finally {
     vi.useRealTimers()

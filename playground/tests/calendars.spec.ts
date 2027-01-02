@@ -336,6 +336,81 @@ test('calendar: an event that repeats comes on each of its days, one left out, a
   await expect(column('2027-01-15').getByRole('button', { name: /^Standup/ })).toHaveCount(0)
 })
 
+test('calendar: a drag over empty times asks the name of the new event; Enter adds it, Escape calls it off', async ({
+  page,
+}) => {
+  await section(page).getByRole('button', { name: 'Week', exact: true }).click()
+  const column = (date: string) =>
+    section(page).locator(`[data-shapeon~="calendar-column"][data-date="${date}"]`)
+  const dialog = section(page).getByRole('dialog', { name: 'New event' })
+  const field = dialog.getByRole('textbox', { name: 'Name' })
+  // The plain page stacks the days and draws no times: here they get the kit's shape, side by
+  // side, a minute to a pixel, so a point on the screen is a time.
+  await page.addStyleTag({
+    content:
+      '[data-shapeon~="calendar-times"] { display: flex } [data-shapeon~="calendar-column"] { flex: 1; block-size: 1440px }',
+  })
+  /** Drags over empty Saturday from the hour `from` to the hour `to`. */
+  const drag = async (from: number, to: number) => {
+    const before = await column('2027-01-09').boundingBox()
+    if (!before) throw new Error('not on the screen')
+    // The mouse reaches only what is on the screen: the hour goes near its top.
+    await page.evaluate((by) => window.scrollBy(0, by), before.y + from * 60 - 200)
+    const saturday = await column('2027-01-09').boundingBox()
+    if (!saturday) throw new Error('not on the screen')
+    const x = saturday.x + saturday.width / 2
+    const at = (hour: number) => saturday.y + hour * 60
+    await page.mouse.move(x, at(from) + 4)
+    await page.mouse.down()
+    await page.mouse.move(x, at(to) - 4, { steps: 10 })
+    await page.mouse.up()
+  }
+  await drag(11, 12)
+  await expect(dialog).toHaveAccessibleDescription('Saturday, January 9, 2027, 11:00 to 12:00')
+  await expect(field).toBeFocused()
+  await expect(dialog.getByRole('button')).toHaveText(['Add', 'Cancel'])
+  // The new event stays drawn where it goes; the rest of the calendar waits.
+  await expect(column('2027-01-09').locator('[data-draft]')).toHaveCount(1)
+  await expect(section(page).locator('[data-shapeon~="calendar-grid"]')).toHaveAttribute(
+    'inert',
+    '',
+  )
+  // Spaces alone add nothing.
+  await field.fill('   ')
+  await page.keyboard.press('Enter')
+  await expect(dialog).toBeVisible()
+  expect((await state(page)).created).toBeNull()
+  await field.fill('  Retro ')
+  await page.keyboard.press('Enter')
+  await expect(dialog).toHaveCount(0)
+  expect((await state(page)).created).toEqual({
+    start: '2027-01-09T11:00',
+    end: '2027-01-09T12:00',
+    allDay: false,
+    timeZone: 'Asia/Tashkent',
+    label: 'Retro',
+  })
+  await expect(column('2027-01-09').getByRole('button', { name: /^Retro,/ })).toHaveAccessibleName(
+    'Retro, 11:00 to 12:00',
+  )
+  await expect(column('2027-01-09').locator('[data-draft]')).toHaveCount(0)
+  await expect(section(page).locator('[data-shapeon~="calendar-status"]')).toHaveText(
+    'Added Retro: Saturday, January 9, 2027, 11:00 to 12:00.',
+  )
+  expect(await focusedDate(page)).toBe('2027-01-09')
+  // Escape closes it with nothing made; so does Cancel.
+  await drag(13, 14)
+  await field.fill('Coffee')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(column('2027-01-09').locator('[data-draft]')).toHaveCount(0)
+  await drag(13, 14)
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toHaveCount(0)
+  expect((await state(page)).created).toMatchObject({ label: 'Retro' })
+  await expect(column('2027-01-09').getByRole('button', { name: /^Coffee,/ })).toHaveCount(0)
+})
+
 test('calendar: a moved time of an event that repeats asks which times change', async ({
   page,
   browserName,

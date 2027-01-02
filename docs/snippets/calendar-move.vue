@@ -3,7 +3,7 @@ import {
   Calendar,
   type CalendarEventChange,
   type CalendarEventData,
-  type CalendarRange,
+  type CalendarNewEventData,
 } from '@shapeon/vue/calendar'
 import { ref } from 'vue'
 
@@ -19,10 +19,11 @@ function move({ event, start, end }: CalendarEventChange) {
     one.value === event.value ? { ...one, start, end } : one,
   )
 }
-function create({ start, end, allDay }: CalendarRange) {
+// A new event comes with the name typed in the calendar's dialog.
+function create({ start, end, allDay, label }: CalendarNewEventData) {
   events.value = [
     ...events.value,
-    { value: `new-${events.value.length}`, label: 'New event', start, end, allDay },
+    { value: `new-${events.value.length}`, label, start, end, allDay },
   ]
 }
 </script>

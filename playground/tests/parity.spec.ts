@@ -153,6 +153,28 @@ const states: Record<string, (page: Page) => Promise<void>> = {
       'Planning, Wednesday, January 6, 2027, 09:15 to 10:15',
     )
   },
+  'calendar new event named': async (page) => {
+    const section = page.getByRole('region', { name: 'Calendars', exact: true })
+    await section.getByRole('button', { name: 'Week', exact: true }).click()
+    // The plain page stacks the days: here they stand side by side, a minute to a pixel.
+    await page.addStyleTag({
+      content:
+        '[data-shapeon~="calendar-times"] { display: flex } [data-shapeon~="calendar-column"] { flex: 1; block-size: 1440px }',
+    })
+    const saturday = section.locator('[data-shapeon~="calendar-column"][data-date="2027-01-09"]')
+    const before = await saturday.boundingBox()
+    if (!before) throw new Error('not on the screen')
+    // The mouse reaches only what is on the screen: 11:00 goes near its top.
+    await page.evaluate((by) => window.scrollBy(0, by), before.y + 660 - 200)
+    const box = await saturday.boundingBox()
+    if (!box) throw new Error('not on the screen')
+    const x = box.x + box.width / 2
+    await page.mouse.move(x, box.y + 664)
+    await page.mouse.down()
+    await page.mouse.move(x, box.y + 716, { steps: 10 })
+    await page.mouse.up()
+    await expect(section.getByRole('textbox', { name: 'Name' })).toBeFocused()
+  },
   'kanban card held with the keys': async (page) => {
     const section = page.getByRole('region', { name: 'Boards', exact: true })
     const board = section.locator('[data-shapeon~="kanban-root"]').first()

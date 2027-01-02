@@ -81,6 +81,22 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2027-01-02: the plain test page had no room for a drag over the times, and a test name was taken
+
+- **Where:** `calendars.spec.ts` "a drag over empty times asks the name of the new event", in all six projects, and `parity.spec.ts` "calendar new event named", locally, on `feat/calendar-new-event-name`: three runs. Copies, with the traces, in `.shapeon-failures/2027-01-02-new-event-name/`, `-2/` and `-3/`.
+- **Seen:** first, no dialog ("element(s) not found"); then a dialog for "Thursday, January 7, 2027, 02:00 to 15:45" instead of Saturday 11:00 to 12:00; then the last step saw one "Lunch" button where none was expected.
+- **Status:** Fixed.
+- **Cause:** all three were the new test's own. The trace of the first run shows the mouse at y 1187.5 in a viewport 720 tall: the test measured the hours on the Planning event, below the screen, so the press reached no column. A probe of the plain page then showed why the second run landed on Thursday: without the kit, the columns of a week stack, each as wide as the grid, and Saturday's is 0 px tall, while the core reads a point as the nearest column and a minute by that column's height over 24 hours. The third: the page already has "Lunch, 12:00" on Tuesday, and the test used that name for the event it called off.
+- **Fix:** the test gives the plain page's times the kit's shape with a style tag (days side by side, a minute to a pixel), scrolls the hour near the top of the screen, and names the events "Retro" and "Coffee", looked for in Saturday's column. 6 of 6 and the parity step then passed.
+
+### 2027-01-02: the new tests of a new event's name expected the wrong form of a date, and a name biome refuses
+
+- **Where:** `pnpm vitest run packages/core/src/calendar.test.ts` and `pnpm biome check`, locally, on `feat/calendar-new-event-name`.
+- **Seen:** 2 tests failed with `expected [] to deeply equal [...]`: the drag no longer gives the app the event before its name is asked. Then 5 new tests failed on "Tuesday, January 5, 2027" where they expected "Tuesday, 5 January"; biome refused a variable named `escape`, the name of a global.
+- **Status:** Fixed.
+- **Cause:** the change itself for the first two: the times of a new event now wait for the name, so the old tests send the dialog's form. The rest were mistakes in the new tests: the English date has the month first and the year, as every other test of this file shows.
+- **Fix:** the tests send the form with a name, the dates are written as the texts give them, and the variable is `closed`. 145 of 145 passed.
+
 ### 2027-01-02: the pre-push hook found no `pnpm`
 
 - **Where:** `git push` of `fix/calendar-short-event-name`, locally.

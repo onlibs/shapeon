@@ -3,8 +3,8 @@ import {
   Calendar,
   type CalendarEventChange,
   type CalendarEventData,
+  type CalendarNewEventData,
   type CalendarOccurrence,
-  type CalendarRange,
   type CalendarViewName,
 } from '@shapeon/vue/calendar'
 import { ref } from 'vue'
@@ -80,18 +80,24 @@ const clicked = ref<string | null>(null)
 // The app keeps its events: a move or a new event comes back to it.
 const events = ref(first)
 const changed = ref<string | null>(null)
-const created = ref<CalendarRange | null>(null)
+const created = ref<CalendarNewEventData | null>(null)
 function change({ event, start, end }: CalendarEventChange) {
   changed.value = `${event.value} ${start} ${end}`
   events.value = events.value.map((one) =>
     one.value === event.value ? { ...one, start, end } : one,
   )
 }
-function create(range: CalendarRange) {
+function create(range: CalendarNewEventData) {
   created.value = range
   events.value = [
     ...events.value,
-    { value: `new-${events.value.length}`, label: 'New', start: range.start, end: range.end },
+    {
+      value: `new-${events.value.length}`,
+      label: range.label,
+      start: range.start,
+      end: range.end,
+      allDay: range.allDay,
+    },
   ]
 }
 </script>

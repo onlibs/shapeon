@@ -103,8 +103,20 @@ export interface Texts {
      * end, in a month, and in the times of a week or a day, by `minutes`.
      */
     moveInstructions: { month: string; times: (minutes: number) => string }
-    /** The name of the new event a drag makes, as it is drawn. */
+    /** The name of the new event a drag makes, as it is drawn, and the title of its dialog. */
     newEvent: string
+    /**
+     * The dialog that asks the name of a new event: the name of its field, its buttons, and what
+     * it says once the app has the event, or when the app turned it down (`kept` while its name is
+     * still in the field).
+     */
+    create: {
+      name: string
+      submit: string
+      cancel: string
+      added: (label: string, when: string) => string
+      failed: (label: string, kept: boolean) => string
+    }
     /**
      * Said when an event is put down at its new times, called off or put down where it was, and
      * when the app did not take the change: `when` has its day.
@@ -570,6 +582,14 @@ export const en: Texts = {
         `On an event, Shift with the arrow keys moves it by ${minutes} minutes or a day, and Shift with Page Up or Page Down makes it end ${minutes} minutes earlier or later. Enter puts it down, Escape cancels.`,
     },
     newEvent: 'New event',
+    create: {
+      name: 'Name',
+      submit: 'Add',
+      cancel: 'Cancel',
+      added: (label, when) => `Added ${label}: ${when}.`,
+      failed: (label, kept) =>
+        `${label} was not added.${kept ? ' Its name is still in the field.' : ''}`,
+    },
     dropped: (label, when) => `${label} moved to ${when}`,
     canceled: (label, when) => `${label} stays at ${when}`,
     failed: (label, when) => `${label} could not be moved, and is back at ${when}`,
@@ -806,6 +826,13 @@ export const uz: Texts = {
         `Tadbirda Shift va strelkalar uni ${minutes} daqiqaga yoki bir kunga suradi, Shift va Page Up yoki Page Down uni ${minutes} daqiqa oldin yoki keyin tugatadi. Enter qo‘yadi, Escape bekor qiladi.`,
     },
     newEvent: 'Yangi tadbir',
+    create: {
+      name: 'Nomi',
+      submit: 'Qo‘shish',
+      cancel: 'Bekor qilish',
+      added: (label, when) => `${label} qo‘shildi: ${when}.`,
+      failed: (label, kept) => `${label} qo‘shilmadi.${kept ? ' Nomi maydonda qoldi.' : ''}`,
+    },
     dropped: (label, when) => `${label} ko‘chirildi: ${when}`,
     canceled: (label, when) => `${label} joyida qoldi: ${when}`,
     failed: (label, when) => `${label} ko‘chirilmadi, joyiga qaytdi: ${when}`,
@@ -1099,6 +1126,14 @@ export const ru: Texts = {
         `На событии Shift со стрелками переносит его на ${minutes} мин или на день, а Shift с Page Up или Page Down заканчивает его на ${minutes} мин раньше или позже. Enter ставит его, Escape отменяет.`,
     },
     newEvent: 'Новое событие',
+    create: {
+      name: 'Название',
+      submit: 'Добавить',
+      cancel: 'Отмена',
+      added: (label, when) => `Событие «${label}» добавлено: ${when}.`,
+      failed: (label, kept) =>
+        `Не удалось добавить событие «${label}».${kept ? ' Название осталось в поле.' : ''}`,
+    },
     dropped: (label, when) => `Перенесено: ${label}, ${when}`,
     canceled: (label, when) => `Осталось на месте: ${label}, ${when}`,
     failed: (label, when) => `Не удалось перенести: ${label}, снова ${when}`,
