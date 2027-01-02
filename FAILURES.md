@@ -81,6 +81,38 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2027-01-02: WebKit could not click while the screen was locked, and the axe scans timed out
+
+- **Where:** `quality.spec.ts` "axe finds nothing, closed and with lists open" and "… with dialogs, menus, tips and messages open", `react-webkit` and `vue-webkit`, locally, on `feat/calendar-clock-change`: one run, all four. The same tests passed on Chromium in that run. Copies in `.shapeon-failures/2027-01-02-pr179-axe-webkit/`.
+- **Seen:** "Test timeout of 180000ms exceeded" at `locator.click` on the "Controlled city" combobox: the element is visible, enabled and stable, then "`<html lang="en">…</html>` intercepts pointer events", retried 321 times.
+- **Status:** Environment.
+- **Cause:** the Mac's screen was locked: `ioreg` gave `CGSSessionScreenIsLocked=Yes`, locked since 23:24:23, with no input for 24 minutes; the run went from about 23:33 to 23:36:52. WebKit cannot click on a locked screen, with every click on any page failing this way (as on 2027-01-01 and 2026-12-31, below). WebKit tests without clicks passed in the same session: the new clock change tests on `react-webkit` and `vue-webkit`, and the kit tests. The same two axe tests passed on WebKit in 21 to 36 s earlier that day, before the screen was locked.
+- **Fix:** none in the code. WebKit's axe scans of this branch are checked by CI, on Linux.
+
+### 2027-01-02: the build stopped on a prop without a comment
+
+- **Where:** `pnpm build`, locally, on `feat/calendar-clock-change`: `packages/mcp` build.
+- **Seen:** "Props without a comment in the sources: day (packages/react/src/calendar.tsx:1062)", then "Failed".
+- **Status:** Fixed.
+- **Cause:** the MCP data of the components takes the comment of every prop from the React sources. The new `CalendarClockChange` gave its props as an inline `{ day: CalendarDayView }`, which has no comment; the other parts of a day use `CalendarDayProps`, whose `day` has one.
+- **Fix:** `CalendarClockChange` takes `CalendarDayProps` too. The build then passed.
+
+### 2027-01-02: the check of the clock change band pointed at it outside of the grid's view
+
+- **Where:** `kit.spec.ts` "the hour the clocks skip is a striped band behind the events, at its times", in all three Vue projects, locally, on `feat/calendar-clock-change`: one run. Copies in `.shapeon-failures/2027-01-02-pr179-kit-band/`.
+- **Seen:** `expect(received).toContain(expected)`, "Received has value: undefined", at the check that a point in the middle of the band is in the shift's button.
+- **Status:** Fixed.
+- **Cause:** the test's own. The times of a day open at eight, so the grid was scrolled down and the band, at two, was above its visible part: `document.elementFromPoint` found no element of the calendar there. The positions measured before it passed, as `boundingBox` measures an element wherever it is scrolled.
+- **Fix:** the test checks that the grid opened scrolled, then scrolls the band to the middle before it measures and points at it. All three projects then passed.
+
+### 2027-01-02: three new tests of clock changes expected the wrong things
+
+- **Where:** unit tests, locally, on `feat/calendar-clock-change`: `calendar.test.ts` "writes its times as the calendar does…" (one run), then "the day the clocks change shows the times they skip…" in `react.test.tsx` and `vue.test.ts` (one run), then `time.test.ts` "finds the changes of the clocks in a year…" after Boa Vista was added (one run).
+- **Seen:** `"before": "2:00 AM"` expected, `"02:00 AM"` received; `Sunday, March 28, 2027. Clocks go…` expected, `Sunday, March 28, 2027, 1 event. Clocks go…` received; for Boa Vista in 2000, a change on February 27 received that was not expected.
+- **Status:** Fixed.
+- **Cause:** both the tests' own. The calendar writes a time of a 12-hour clock with two digits, as the times of its events (`09:00 AM`). The adapters' test has an event on that day, so the day's name counts it before the clock change. Boa Vista also went back on 2000-02-27: the test had only the two October changes a search for the nearest pair had printed, and a scan of every minute of that year with `longOffset` finds all three.
+- **Fix:** the expectations; the code was not changed. The tests then passed.
+
 ### 2027-01-02: the axe scan ran past its 180 s on CI machines that ran every test about 1.6 to 1.8 times slower, twice
 
 - **Where:** `quality.spec.ts:4` "axe finds nothing, closed and open": `react-webkit` in shard 4/8 of the first CI run of pull request 178, then `vue-webkit` in shard 8/8 of its second run, each with its retry in the same job. Copies of the logs and traces, and of the same shard of pull request 177, in `.shapeon-failures/2027-01-02-pr178-axe/` and `.shapeon-failures/2027-01-02-pr178-run2/`.

@@ -205,6 +205,10 @@ const zoneEvents: CalendarEventData[] = [
     timeZone: 'Europe/London',
   },
 ]
+// Berlin puts its clocks from 02:00 to 03:00 that night: the shift goes across the skipped hour.
+const shiftEvents: CalendarEventData[] = [
+  { value: 'shift', label: 'Navbatchilik', start: '2027-03-28T01:00', end: '2027-03-28T04:00' },
+]
 // A time of an event that repeats changes the times the question was answered for.
 function moveEvent({ event, start, end, recurrence }: CalendarEventChange) {
   weekEvents.value = [
@@ -485,6 +489,15 @@ const workingHours = { start: '09:00', end: '18:00' }
             :views="['day']"
             time-zone="Asia/Tashkent"
             :secondary-time-zones="['Europe/London', 'America/New_York']"
+          />
+        </Card>
+        <Card as="section" title="Soat oʻzgarishi" class="wide">
+          <Calendar
+            :events="shiftEvents"
+            default-date="2027-03-28"
+            default-view="day"
+            :views="['day']"
+            time-zone="Europe/Berlin"
           />
         </Card>
         <Card as="section" title="Buyurtmalar" class="wide">

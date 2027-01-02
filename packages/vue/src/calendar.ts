@@ -10,6 +10,7 @@
 
 import {
   type CalendarApi,
+  type CalendarClockChangeView,
   type CalendarCreating,
   type CalendarDayView,
   type CalendarDrag,
@@ -79,6 +80,7 @@ import { useMounted } from './internal/popup'
 import { useTexts } from './internal/texts'
 
 export type {
+  CalendarClockChangeView,
   CalendarCreating,
   CalendarDayView,
   CalendarEditorView,
@@ -1038,8 +1040,9 @@ export const CalendarTimes: PartComponent<'div'> = /* @__PURE__ */ simplePart(
 export type CalendarColumnProps = PartProps<'div', { day: CalendarDayView }>
 
 /**
- * The times of one day: a cell of the grid. Give it its `day`; without a slot, its events at
- * their times, and the line of now on today.
+ * The times of one day: a cell of the grid. Give it its `day`; without a slot, on a day the clocks
+ * change the times they skip or pass twice, its events at their times, and the line of now on
+ * today.
  */
 export const CalendarColumn: PartComponent<'div', { day: CalendarDayView }> =
   /* @__PURE__ */ define('CalendarColumn', { day: anyProp }, [], (props, { attrs, slots }) => {
@@ -1053,9 +1056,33 @@ export const CalendarColumn: PartComponent<'div', { day: CalendarDayView }> =
         raw(api.value.getColumnProps({ day })),
         slots.default ??
           (() => [
+            day.clockChange && h(CalendarClockChange, { day }),
             day.timed.map((event) => h(CalendarEvent, { key: event.key, event })),
             day.today && h(CalendarNow),
           ]),
+      )
+    }
+  })
+
+export type CalendarClockChangeProps = PartProps<'div', { day: CalendarDayView }>
+
+/**
+ * On a day the clocks change, the times they skip or pass twice, in its column: seen only, as the
+ * name of the day says it. Give it its `day`; without a slot, the times the clocks show before and
+ * after, `02:00 → 03:00`.
+ */
+export const CalendarClockChange: PartComponent<'div', { day: CalendarDayView }> =
+  /* @__PURE__ */ define('CalendarClockChange', { day: anyProp }, [], (props, { attrs, slots }) => {
+    const api = useCalendarContext('CalendarClockChange')
+    return () => {
+      const day = props.day as CalendarDayView
+      const change = day.clockChange
+      return renderPart(
+        'div',
+        props.as,
+        attrs,
+        raw(api.value.getClockChangeProps({ day })),
+        slots.default ?? (() => change?.text ?? null),
       )
     }
   })

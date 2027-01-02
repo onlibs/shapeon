@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   addMonths,
+  clockChangesIn,
   dayInZone,
   dayNumber,
   firstOfMonth,
@@ -174,6 +175,82 @@ describe('time zones', () => {
     expect(startOfDayIn(day('2026-09-06'), 'America/Santiago')).toBe(at('2026-09-06T04:00Z'))
     expect(dayInZone(at('2026-09-06T04:00Z'), 'America/Santiago')).toBe(day('2026-09-06'))
     expect(dayInZone(at('2026-09-06T03:59Z'), 'America/Santiago')).toBe(day('2026-09-05'))
+  })
+
+  it('finds the changes of the clocks in a year, to the second, as a minute-by-minute scan does', () => {
+    const changes = (year: number, zone: string) =>
+      clockChangesIn(year, zone).map(
+        ({ ms, before, after }) =>
+          `${new Date(ms).toISOString()} ${before / 60_000} ${after / 60_000}`,
+      )
+    // The changes a scan of every minute of the year with `longOffset`, run once outside of these
+    // tests, found: another way of asking the browser.
+    expect(changes(2027, 'Europe/Berlin')).toEqual([
+      '2027-03-28T01:00:00.000Z 60 120',
+      '2027-10-31T01:00:00.000Z 120 60',
+    ])
+    expect(changes(2027, 'America/New_York')).toEqual([
+      '2027-03-14T07:00:00.000Z -300 -240',
+      '2027-11-07T06:00:00.000Z -240 -300',
+    ])
+    // Half an hour, and at midnight.
+    expect(changes(2027, 'Australia/Lord_Howe')).toEqual([
+      '2027-04-03T15:00:00.000Z 660 630',
+      '2027-10-02T15:30:00.000Z 630 660',
+    ])
+    expect(changes(2027, 'America/Santiago')).toEqual([
+      '2027-04-04T03:00:00.000Z -180 -240',
+      '2027-09-05T04:00:00.000Z -240 -180',
+    ])
+    // Once, for good: a zone that moved to another offset.
+    expect(changes(2020, 'Europe/Volgograd')).toEqual(['2020-12-26T22:00:00.000Z 240 180'])
+    expect(changes(2018, 'Asia/Pyongyang')).toEqual(['2018-05-04T15:00:00.000Z 510 540'])
+    expect(changes(2016, 'America/Caracas')).toEqual(['2016-05-01T07:00:00.000Z -270 -240'])
+    // The nearest two changes of any zone, a week apart, and a summer stopped for a month.
+    expect(changes(2000, 'America/Boa_Vista')).toEqual([
+      '2000-02-27T03:00:00.000Z -180 -240',
+      '2000-10-08T04:00:00.000Z -240 -180',
+      '2000-10-15T03:00:00.000Z -180 -240',
+    ])
+    expect(changes(2013, 'Africa/Casablanca')).toEqual([
+      '2013-04-28T02:00:00.000Z 0 60',
+      '2013-07-07T02:00:00.000Z 60 0',
+      '2013-08-10T02:00:00.000Z 0 60',
+      '2013-10-27T02:00:00.000Z 60 0',
+    ])
+    expect(changes(2027, 'Asia/Tashkent')).toEqual([])
+    expect(changes(2027, 'UTC')).toEqual([])
+  })
+
+  it('puts a change at midnight of a new year in UTC in that year, not in the one before', () => {
+    const years = (zone: string, year: number) =>
+      [year - 1, year].map((one) =>
+        clockChangesIn(one, zone).map(({ ms }) => new Date(ms).toISOString()),
+      )
+    // Casey went from UTC to UTC+8 as 1969 began in UTC.
+    expect(years('Antarctica/Casey', 1969)).toEqual([[], ['1969-01-01T00:00:00.000Z']])
+    expect(years('Europe/Madrid', 1901)).toEqual([[], ['1901-01-01T00:00:00.000Z']])
+  })
+
+  it('finds the changes of a zone and year once', () => {
+    const format = vi.spyOn(Intl.DateTimeFormat.prototype, 'formatToParts')
+    const first = clockChangesIn(2031, 'Europe/Paris')
+    const calls = format.mock.calls.length
+    expect(calls).toBeGreaterThan(50)
+    // A reading every five days, and about twenty for each change: a year is not read by the hour.
+    expect(calls).toBeLessThan(150)
+    expect(clockChangesIn(2031, 'Europe/Paris')).toBe(first)
+    expect(format.mock.calls.length).toBe(calls)
+    format.mockRestore()
+  })
+
+  it('keeps no more than 200 zones and years in memory', () => {
+    const first = clockChangesIn(1000, 'UTC')
+    expect(clockChangesIn(1000, 'UTC')).toBe(first)
+    // 200 more years: the memory starts over, and the first is read again.
+    for (let year = 1001; year <= 1200; year++) clockChangesIn(year, 'UTC')
+    expect(clockChangesIn(1000, 'UTC')).not.toBe(first)
+    expect(clockChangesIn(1000, 'UTC')).toEqual([])
   })
 
   it('tells the day and the time of a moment in a zone', () => {

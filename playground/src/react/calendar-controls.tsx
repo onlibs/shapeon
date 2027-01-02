@@ -74,6 +74,10 @@ function renamed(list: CalendarEventData[], { event, label, recurrence }: Calend
 
 // New York at the side of the times of a week and a day, besides Tashkent.
 const zones = ['America/New_York']
+// Berlin puts its clocks from 02:00 to 03:00 that night: the shift goes across the skipped hour.
+const nightShift: CalendarEventData[] = [
+  { value: 'night', label: 'Night shift', start: '2027-03-28T01:00', end: '2027-03-28T04:00' },
+]
 
 export function Calendars() {
   const [date, setDate] = useState('2027-01-05')
@@ -196,6 +200,17 @@ export function Calendars() {
           }}
         />
         <output data-testid="edit-state">{edited}</output>
+      </section>
+      <section aria-label="Clock changes">
+        <h2>Clock changes</h2>
+        <Calendar
+          events={nightShift}
+          defaultDate="2027-03-28"
+          defaultView="day"
+          views={['day']}
+          timeZone="Europe/Berlin"
+          hourCycle={24}
+        />
       </section>
     </>
   )

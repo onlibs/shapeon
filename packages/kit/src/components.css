@@ -3354,6 +3354,35 @@
     border-radius: 50%;
     background-color: var(--shapeon-color-danger);
   }
+  /*
+   * The times the clocks skip or pass twice, on the day they change: a striped band behind the
+   * events, with the times before and after at its top.
+   */
+  :where([data-shapeon~="calendar-clock-change"]) {
+    position: absolute;
+    inset-block-start: calc(var(--shapeon-calendar-change-from, 0) * 100% / 1440);
+    inset-inline: 0;
+    block-size: calc(
+      (var(--shapeon-calendar-change-to, 0) - var(--shapeon-calendar-change-from, 0)) *
+      100% /
+      1440
+    );
+    overflow: hidden;
+    padding-inline: var(--shapeon-space);
+    border-block: 1px dashed var(--shapeon-color-border-strong);
+    /* In the colour of the lines: the times around work are shaded, and the night is. */
+    background-image: repeating-linear-gradient(
+      -45deg,
+      var(--shapeon-color-border) 0 1px,
+      transparent 1px 6px
+    );
+    color: var(--shapeon-color-fg-muted);
+    font-size: var(--shapeon-text-xs);
+    font-variant-numeric: tabular-nums;
+    /* An hour holds two lines: a narrow column takes the time after on the second. */
+    line-height: 1.5;
+    pointer-events: none;
+  }
   /* With `onEventChange`: a hand that can take it. */
   :where([data-shapeon~="calendar-event"][data-movable]) {
     cursor: grab;
@@ -3522,6 +3551,10 @@
     }
     :where([data-shapeon~="calendar-now"])::before {
       background-color: Highlight;
+    }
+    :where([data-shapeon~="calendar-clock-change"]) {
+      border-color: GrayText;
+      color: GrayText;
     }
   }
 

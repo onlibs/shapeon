@@ -196,4 +196,15 @@ function create(range: CalendarNewEventData) {
     />
     <output data-testid="edit-state">{{ edited }}</output>
   </section>
+  <section aria-label="Clock changes">
+    <h2>Clock changes</h2>
+    <Calendar
+      :events="[{ value: 'night', label: 'Night shift', start: '2027-03-28T01:00', end: '2027-03-28T04:00' }]"
+      default-date="2027-03-28"
+      default-view="day"
+      :views="['day']"
+      time-zone="Europe/Berlin"
+      :hour-cycle="24"
+    />
+  </section>
 </template>
