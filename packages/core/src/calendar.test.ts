@@ -7,8 +7,10 @@ import {
   type CalendarEventChange,
   type CalendarEventData,
   type CalendarEventView,
+  type CalendarHourZoneView,
   type CalendarOptions,
   type CalendarState,
+  type CalendarZoneView,
   calendarColor,
   calendarMinuteAt,
   calendarNearest,
@@ -1053,7 +1055,7 @@ describe('a week and a day', () => {
     ])
     expect(api.weeks[0]?.days.some((one) => one.outside)).toBe(false)
     expect(api.hours).toHaveLength(24)
-    expect(api.hours[9]).toEqual({ hour: 9, label: '09:00' })
+    expect(api.hours[9]).toEqual({ hour: 9, label: '09:00', zones: [] })
     expect(api.offset).toBe('UTC+5')
     expect(api.instructions).toContain('between weeks')
     expect(props(api.getRootProps())['data-view']).toBe('week')
@@ -1364,6 +1366,358 @@ describe('a week and a day', () => {
       hourCycle: 24,
     }).api()
     expect(timed(api, '2027-11-07')).toEqual([['back', 90, 90, 0, 1, '01:30 to 01:15']])
+  })
+})
+
+describe('other time zones', () => {
+  const options: CalendarOptions = {
+    date: '2027-01-05',
+    timeZone: 'Asia/Tashkent',
+    startOfWeek: 1,
+    hourCycle: 24,
+    view: 'week',
+    secondaryTimeZones: ['America/New_York', 'UTC'],
+  }
+
+  it('shows each hour in the other zones too, with their offsets, at the side of the times', () => {
+    const api = harness(options).api()
+    expect(api.zones).toEqual([
+      { timeZone: 'America/New_York', name: 'New York', offset: 'UTC-5' },
+      { timeZone: 'UTC', name: 'UTC', offset: 'UTC' },
+    ])
+    // 09:00 in Tashkent is 04:00 in UTC, and 23:00 of the day before in New York.
+    expect(api.hours[9]?.zones).toEqual([
+      { timeZone: 'America/New_York', label: '23:00' },
+      { timeZone: 'UTC', label: '04:00' },
+    ])
+    expect(api.hours[0]?.zones.map((one) => one.label)).toEqual(['14:00', '19:00'])
+    const root = api.getRootProps() as { style?: Record<string, unknown> }
+    expect(root.style).toEqual({ '--shapeon-calendar-zones': 2 })
+    // Read from the start of the line in their order: the calendar's own is nearest the times.
+    const [york, utc] = api.zones
+    expect(api.getZoneProps({ zone: york as CalendarZoneView })).toMatchObject({
+      'data-shapeon': 'calendar-zone',
+      'data-zone': 'America/New_York',
+      title: 'New York',
+      style: { '--shapeon-calendar-zone': 2 },
+    })
+    expect(api.getZoneProps({ zone: utc as CalendarZoneView })).toMatchObject({
+      style: { '--shapeon-calendar-zone': 1 },
+    })
+    expect(
+      api.getHourZoneProps({ zone: api.hours[9]?.zones[0] as CalendarHourZoneView }),
+    ).toMatchObject({
+      'data-shapeon': 'calendar-hour-zone',
+      'data-zone': 'America/New_York',
+      style: { '--shapeon-calendar-zone': 2 },
+    })
+  })
+
+  it('shows them in the day too, and in neither the month nor the year', () => {
+    expect(harness({ ...options, view: 'day' }).api().zones).toHaveLength(2)
+    for (const view of ['month', 'year'] as const) {
+      const api = harness({ ...options, view }).api()
+      expect(api.zones).toEqual([])
+      expect(api.hours).toEqual([])
+      expect((api.getRootProps() as { style?: unknown }).style).toBeUndefined()
+    }
+    const none = harness({ ...options, secondaryTimeZones: undefined }).api()
+    expect(none.zones).toEqual([])
+    expect(none.hours[9]?.zones).toEqual([])
+    expect((none.getRootProps() as { style?: unknown }).style).toBeUndefined()
+  })
+
+  it('takes the offsets of the first day shown, as the clocks there are then', () => {
+    // On March 14, 2027, New York moves to summer time: in the next week it is UTC-4.
+    const api = harness({ ...options, date: '2027-03-15' }).api()
+    expect(api.zones[0]?.offset).toBe('UTC-4')
+    expect(api.hours[9]?.zones[0]?.label).toBe('00:00')
+  })
+
+  it('keeps each known zone once, not the calendar’s own, and says which it does not know', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const api = harness({
+      ...options,
+      secondaryTimeZones: [
+        'asia/tashkent',
+        'Mars/Olympus_Mons',
+        'Europe/Paris',
+        'Europe/Paris',
+        42 as unknown as string,
+        'Asia/Tokyo',
+        'Europe/London',
+        'Australia/Sydney',
+      ],
+    }).api()
+    const messages = error.mock.calls.map(([message]) => String(message))
+    error.mockRestore()
+    expect(api.zones.map((one) => one.timeZone)).toEqual([
+      'Europe/Paris',
+      'Asia/Tokyo',
+      'Europe/London',
+    ])
+    expect(messages).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('does not know the time zone "Mars/Olympus_Mons"'),
+        expect.stringContaining('does not know the time zone "42"'),
+        expect.stringContaining('three of `secondaryTimeZones` at most'),
+      ]),
+    )
+  })
+
+  it('reads no more than a few of a huge list, and no list that is not one', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const huge = Array.from({ length: 100_000 }, () => 'Nowhere/At_All')
+    const api = harness({ ...options, secondaryTimeZones: huge }).api()
+    const text = harness({
+      ...options,
+      secondaryTimeZones: 'America/New_York' as unknown as string[],
+    }).api()
+    const messages = error.mock.calls.map(([message]) => String(message))
+    error.mockRestore()
+    expect(api.zones).toEqual([])
+    expect(text.zones).toEqual([])
+    // The first eight are read: a zone after them is not.
+    const late = harness({
+      ...options,
+      secondaryTimeZones: [...Array.from({ length: 8 }, () => 'Nowhere/At_All'), 'Europe/Paris'],
+    }).api()
+    expect(late.zones).toEqual([])
+    expect(messages).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('does not know the time zone "Nowhere/At_All"'),
+        expect.stringContaining('`secondaryTimeZones` is a list of time zones'),
+      ]),
+    )
+  })
+
+  it('cuts a huge zone in its warning, and forgets old warnings past two hundred', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const huge = `Far/${'x'.repeat(100_000)}`
+    harness({ ...options, secondaryTimeZones: [huge] }).api()
+    const cut = error.mock.calls.map(([message]) => String(message))
+    expect(cut).toHaveLength(1)
+    // 400 of the message, the mark of the cut, and the `[shapeon] ` before it.
+    expect(cut[0]?.length).toBe(411)
+    expect(cut[0]).toMatch(/…$/)
+    // Said once, then 200 other warnings, then again: the first is said a second time.
+    const first = ['Seen/Before']
+    harness({ ...options, secondaryTimeZones: first }).api()
+    for (let at = 0; at < 25; at += 1)
+      harness({
+        ...options,
+        secondaryTimeZones: Array.from({ length: 8 }, (_, one) => `Other/Zone_${at}_${one}`),
+      }).api()
+    harness({ ...options, secondaryTimeZones: first }).api()
+    const seen = error.mock.calls.filter(([message]) => String(message).includes('"Seen/Before"'))
+    error.mockRestore()
+    expect(seen).toHaveLength(2)
+  })
+
+  it('shows no time in the other zones for an hour the clocks skip', () => {
+    // March 14, 2027, in New York: from 02:00 the clocks go to 03:00.
+    const api = harness({
+      date: '2027-03-14',
+      timeZone: 'America/New_York',
+      view: 'day',
+      hourCycle: 24,
+      secondaryTimeZones: ['Europe/London'],
+    }).api()
+    expect(api.hours.slice(1, 4).map((hour) => [hour.label, hour.zones[0]?.label])).toEqual([
+      ['01:00', '06:00'],
+      ['02:00', ''],
+      ['03:00', '07:00'],
+    ])
+  })
+
+  it('names a zone as the texts name it, never by a name they inherit', () => {
+    const named = {
+      ...en,
+      calendar: { ...en.calendar, zoneNames: { 'America/New_York': 'Head office' } },
+    }
+    expect(harness(options, named).api().zones[0]?.name).toBe('Head office')
+    const inherited = {
+      ...en,
+      calendar: {
+        ...en.calendar,
+        zoneNames: Object.create({ 'America/New_York': 'Inherited' }) as Record<string, string>,
+      },
+    }
+    expect(harness(options, inherited).api().zones[0]?.name).toBe('New York')
+    const empty = {
+      ...en,
+      calendar: { ...en.calendar, zoneNames: { 'America/New_York': '' } },
+    }
+    expect(harness(options, empty).api().zones[0]?.name).toBe('New York')
+    const city = harness({ ...options, secondaryTimeZones: ['America/Argentina/Buenos_Aires'] })
+    expect(city.api().zones[0]?.name).toBe('Buenos Aires')
+    const etc = harness({ ...options, secondaryTimeZones: ['Etc/GMT-3'] })
+    expect(etc.api().zones[0]).toEqual({
+      timeZone: 'Etc/GMT-3',
+      name: 'Etc/GMT-3',
+      offset: 'UTC+3',
+    })
+  })
+})
+
+describe('an event in a time zone of its own', () => {
+  const options: CalendarOptions = {
+    date: '2027-01-05',
+    timeZone: 'Asia/Tashkent',
+    startOfWeek: 1,
+    hourCycle: 24,
+    view: 'week',
+  }
+  const viewOf = (api: CalendarApi, value: string) =>
+    api.weeks
+      .flatMap((week) => week.days)
+      .flatMap((one) => [...one.timed, ...one.events])
+      .find((one) => one.event.value === value)
+
+  it('shows when it is there, after its time, when the clock there is not the calendar’s', () => {
+    const api = harness({
+      ...options,
+      events: [
+        {
+          value: 'call',
+          label: 'Call',
+          start: '2027-01-05T09:00',
+          end: '2027-01-05T10:00',
+          timeZone: 'America/New_York',
+        },
+      ],
+    }).api()
+    const call = viewOf(api, 'call')
+    expect(call?.time).toBe('19:00 to 20:00')
+    expect(call?.zoneTime).toBe('09:00 to 10:00 in New York')
+    expect(call?.label).toBe('Call, 19:00 to 20:00, 09:00 to 10:00 in New York')
+    expect(api.getEventZoneProps({ event: call as CalendarEventView })).toMatchObject({
+      'data-shapeon': 'calendar-event-zone',
+      'aria-hidden': true,
+    })
+  })
+
+  it('shows nothing more when its zone is the calendar’s, or has the same clock, or is unknown', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const api = harness({
+      ...options,
+      events: [
+        { value: 'same', label: 'Same', start: '2027-01-05T09:00', timeZone: 'Asia/Tashkent' },
+        { value: 'twin', label: 'Twin', start: '2027-01-05T10:00', timeZone: 'Asia/Samarkand' },
+        { value: 'none', label: 'None', start: '2027-01-05T11:00', timeZone: 'Moon/Base' },
+        { value: 'plain', label: 'Plain', start: '2027-01-05T12:00' },
+      ],
+    }).api()
+    error.mockRestore()
+    for (const value of ['same', 'twin', 'none', 'plain']) {
+      const one = viewOf(api, value)
+      expect(one?.zoneTime).toBe('')
+      expect(one?.label).not.toContain(' in ')
+    }
+  })
+
+  it('says its days there when it is not all in one day there', () => {
+    const api = harness({
+      ...options,
+      events: [
+        {
+          value: 'late',
+          label: 'Late',
+          start: '2027-01-05T23:00',
+          end: '2027-01-06T01:00',
+          timeZone: 'America/Los_Angeles',
+        },
+      ],
+    }).api()
+    // In Tashkent, 12:00 to 14:00 of January 6: in Los Angeles, it crosses midnight.
+    const late = viewOf(api, 'late')
+    expect(late?.time).toBe('12:00 to 14:00')
+    expect(late?.zoneTime).toBe(
+      'Tuesday, January 5, 2027, 23:00 to Wednesday, January 6, 2027, 01:00 in Los Angeles',
+    )
+  })
+
+  it('ends at midnight there on the day it started', () => {
+    const api = harness({
+      ...options,
+      events: [
+        {
+          value: 'eve',
+          label: 'Eve',
+          start: '2027-01-05T22:00',
+          end: '2027-01-06T00:00',
+          timeZone: 'Europe/Paris',
+        },
+      ],
+    }).api()
+    expect(viewOf(api, 'eve')?.zoneTime).toBe('22:00 to 00:00 in Paris')
+  })
+
+  it('names the zone as the texts do, in their words', () => {
+    const uzbek = harness(
+      {
+        ...options,
+        events: [
+          {
+            value: 'call',
+            label: 'Qo‘ng‘iroq',
+            start: '2027-01-05T09:00',
+            end: '2027-01-05T10:00',
+            timeZone: 'America/New_York',
+          },
+        ],
+      },
+      { ...uz, calendar: { ...uz.calendar, zoneNames: { 'America/New_York': 'Nyu-York' } } },
+    ).api()
+    expect(viewOf(uzbek, 'call')?.zoneTime).toBe('09:00 – 10:00 (Nyu-York)')
+  })
+
+  it('shows it only in the times, and only when all of it is there; says it always', () => {
+    const api = harness({
+      ...options,
+      view: 'month',
+      events: [
+        {
+          value: 'call',
+          label: 'Call',
+          start: '2027-01-05T09:00',
+          end: '2027-01-05T10:00',
+          timeZone: 'America/New_York',
+        },
+        {
+          value: 'trip',
+          label: 'Trip',
+          start: '2027-01-05',
+          end: '2027-01-07',
+          timeZone: 'America/New_York',
+        },
+      ],
+    }).api()
+    const call = viewOf(api, 'call')
+    expect(call?.area).toBe('days')
+    expect(call?.zoneTime).toBe('')
+    expect(call?.label).toContain('09:00 to 10:00 in New York')
+    // An event of whole days is on the same days in every zone.
+    expect(viewOf(api, 'trip')?.label).not.toContain('New York')
+    const week = harness({
+      ...options,
+      events: [
+        {
+          value: 'night',
+          label: 'Night',
+          start: '2027-01-05T08:00',
+          end: '2027-01-05T20:00',
+          timeZone: 'America/New_York',
+        },
+      ],
+    }).api()
+    const parts = week.weeks
+      .flatMap((one) => one.days)
+      .flatMap((one) => one.timed)
+      .filter((one) => one.event.value === 'night')
+    expect(parts).toHaveLength(2)
+    expect(parts.map((one) => one.zoneTime)).toEqual(['', ''])
+    expect(parts[0]?.label).toContain('08:00 to 20:00 in New York')
   })
 })
 

@@ -16,6 +16,7 @@ import {
   type CalendarEventData,
   type CalendarEventView,
   type CalendarHourView,
+  type CalendarHourZoneView,
   type CalendarMonthView,
   type CalendarOccurrence,
   type CalendarOptions,
@@ -31,6 +32,7 @@ import {
   type CalendarWeekdayView,
   type CalendarWeekView,
   type CalendarWorkingHours,
+  type CalendarZoneView,
   type CalendarQuestionChoiceProps as ChoicePartProps,
   connectCalendar,
   createCalendarRuntime,
@@ -75,6 +77,7 @@ export type {
   CalendarEventData,
   CalendarEventView,
   CalendarHourView,
+  CalendarHourZoneView,
   CalendarMonthView,
   CalendarOccurrence,
   CalendarOptions,
@@ -89,6 +92,7 @@ export type {
   CalendarWeekdayView,
   CalendarWeekView,
   CalendarWorkingHours,
+  CalendarZoneView,
   IsoDate,
 }
 
@@ -244,10 +248,13 @@ const rootProps = {
   defaultView: anyProp,
   views: anyProp,
   workingHours: anyProp,
+  secondaryTimeZones: anyProp,
   onEventChange: anyProp,
+  repeatScope: anyProp,
   onEventCreate: anyProp,
   snap: anyProp,
-}
+  // Each option is a prop: one left out would land on the root as an attribute, unread.
+} satisfies Record<keyof CalendarOptions | 'api', typeof anyProp>
 
 export interface CalendarRootOptions<Event extends CalendarEventData = CalendarEventData>
   extends CalendarOptions<Event>,
@@ -532,7 +539,18 @@ export const CalendarGrid: PartComponent<'div'> = /* @__PURE__ */ simplePart(
           ]
         : [
             h('div', raw(api.getHeadProps()), [
-              h('div', raw(api.getCornerProps()), api.offset),
+              h('div', raw(api.getCornerProps()), [
+                // A space after each: its words are apart with no styles too.
+                ...api.zones.flatMap((zone: CalendarZoneView) => [
+                  h(
+                    'span',
+                    { key: zone.timeZone, ...raw(api.getZoneProps({ zone })) },
+                    zone.offset,
+                  ),
+                  ' ',
+                ]),
+                api.offset,
+              ]),
               (api.weeks[0]?.days ?? []).map((day) => h(CalendarDayHeader, { key: day.date, day })),
             ]),
             api.weeks.map((week) => h(CalendarWeek, { key: week.key, week })),
@@ -700,6 +718,9 @@ export const CalendarEvent: PartComponent<'button', { event: CalendarEventView }
                 ...(event.time
                   ? [' ', h('span', raw(calendar.getEventTimeProps({ event })), event.time)]
                   : []),
+                ...(event.zoneTime
+                  ? [' ', h('span', raw(calendar.getEventZoneProps({ event })), event.zoneTime)]
+                  : []),
               ])
       return renderPart(
         'button',
@@ -774,7 +795,13 @@ export const CalendarTimes: PartComponent<'div'> = /* @__PURE__ */ simplePart(
       'div',
       raw(api.getAxisProps()),
       api.hours.map((hour: CalendarHourView) =>
-        h('div', { key: hour.hour, ...raw(api.getHourProps(hour)) }, hour.label),
+        h('div', { key: hour.hour, ...raw(api.getHourProps(hour)) }, [
+          ...hour.zones.flatMap((zone: CalendarHourZoneView) => [
+            h('span', { key: zone.timeZone, ...raw(api.getHourZoneProps({ zone })) }, zone.label),
+            ' ',
+          ]),
+          hour.label,
+        ]),
       ),
     ),
     (api.weeks[0]?.days ?? []).map((day) => h(CalendarColumn, { key: day.date, day })),

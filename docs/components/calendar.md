@@ -164,6 +164,26 @@ A time of an event that repeats, moved or made longer, asks over the calendar wh
 { value: 'call', label: 'Call with New York', start: '2027-01-06T09:00', timeZone: 'America/New_York' }
 ```
 
+In a week and a day, such an event also shows its time there, under its time here: "09:00 to 10:00 in New York". It does so when the clock there differs from the calendar's on that day, and when all of the event is in the day shown.
+
+`secondaryTimeZones` puts more zones at the side of the times, up to three: each hour is also shown in each of them, and their offsets are in the corner, before the calendar's own. The offsets and hours are those of the first day shown. A zone the browser does not know is left out, with a warning in development; so are a second copy and the calendar's own zone, which a list may well hold when the calendar takes the browser's zone. An hour the clocks skip that day has no time in the other zones.
+
+<Demo name="calendar-zones" />
+
+::: code-group
+
+<<< @/snippets/calendar-zones.tsx [React]
+
+<<< @/snippets/calendar-zones.vue [Vue]
+
+:::
+
+A zone is named by the city of its name, `New York` for `America/New_York`, and the offset in the corner carries the name as its `title`. `zoneNames` in the calendar's texts gives names of your own, in your language:
+
+```ts
+calendar: { zoneNames: { 'America/New_York': 'Nyu-York' } }
+```
+
 ### A busy day
 
 A day shows up to `maxEvents` events, 3 by default; past that, its last place says "+2 more". Pressing it shows every event of its week and becomes "Show less". `Infinity` shows them all: each week is then as tall as its busiest day.
@@ -194,13 +214,13 @@ The parts are `CalendarRoot`, `CalendarHeader`, `CalendarTitle`, `CalendarPrevTr
 | <kbd>Escape</kbd> | From an event, back to its day; while it is moved, or asked which times change, calls the move off. |
 | <kbd>Tab</kbd> | Leaves the grid; it is one stop, and <kbd>Tab</kbd> back comes to the same day. |
 
-The grid is a `grid` named by the month, with a column header for each day of the week, and hidden instructions with `aria-describedby`. The number of a day is the button the keys move to, named by the whole date and how many events it has, "Tuesday, January 5, 2027, 4 events"; today has `aria-current="date"`. An event is a button named by its name and its time or days, "Planning, 09:00 AM to 10:00 AM"; a bar is named once by all its days. An event that repeats says so after its time, "Standup, 10:00 to 10:15, repeats". Each name has the words the button shows, in their order, so one who speaks to the page finds it by them. "+2 more" says which day it is for and has `aria-expanded`. The month's title is a live region, so a screen reader says the new month. In a week or a day, the head of each day is a column header with its number as the button the keys move to; the row of whole days is named "all day"; each day's times are a cell, and the words at the side of the rows (the zone, the hours) are only seen. In a year, the grid is a group named by the year, and each month a `grid` named by its month: the arrow keys go on from one month into the next, and the days of the months around are empty cells. The buttons of the views are a group, with the one shown pressed. With `onEventChange`, the instructions also say how the keys move an event; each step is said in a status region, "Planning, Tuesday, January 5, 2027, 09:15 to 10:15", and so is where it was put down, that it stays where it was, or that the app did not take the move. The new event a drag makes is only seen: it is not an event until the app adds it. The question of which times change is a `dialog` named by its title, "Standup repeats: which times to change?", with the focus on its first answer; meanwhile the header and the grid are `inert`, the time waits with `aria-busy`, and the Space or a held Enter that put the time down does not answer it. Once answered, the focus goes to the day the time went to; called off, back to the time. The words are in the texts of the provider, in English, Uzbek and Russian.
+The grid is a `grid` named by the month, with a column header for each day of the week, and hidden instructions with `aria-describedby`. The number of a day is the button the keys move to, named by the whole date and how many events it has, "Tuesday, January 5, 2027, 4 events"; today has `aria-current="date"`. An event is a button named by its name and its time or days, "Planning, 09:00 AM to 10:00 AM"; a bar is named once by all its days. An event that repeats says so after its time, "Standup, 10:00 to 10:15, repeats". An event with a time zone of its own says its time there too, "Call, 19:00 to 20:00, 09:00 to 10:00 in New York", in a month as well. Each name has the words the button shows, in their order, so one who speaks to the page finds it by them. "+2 more" says which day it is for and has `aria-expanded`. The month's title is a live region, so a screen reader says the new month. In a week or a day, the head of each day is a column header with its number as the button the keys move to; the row of whole days is named "all day"; each day's times are a cell, and the words at the side of the rows (the zones, the hours) are only seen. In a year, the grid is a group named by the year, and each month a `grid` named by its month: the arrow keys go on from one month into the next, and the days of the months around are empty cells. The buttons of the views are a group, with the one shown pressed. With `onEventChange`, the instructions also say how the keys move an event; each step is said in a status region, "Planning, Tuesday, January 5, 2027, 09:15 to 10:15", and so is where it was put down, that it stays where it was, or that the app did not take the move. The new event a drag makes is only seen: it is not an event until the app adds it. The question of which times change is a `dialog` named by its title, "Standup repeats: which times to change?", with the focus on its first answer; meanwhile the header and the grid are `inert`, the time waits with `aria-busy`, and the Space or a held Enter that put the time down does not answer it. Once answered, the focus goes to the day the time went to; called off, back to the time. The words are in the texts of the provider, in English, Uzbek and Russian.
 
 ## Styling
 
 | Part | Element | States |
 |---|---|---|
-| `calendar-root` | `<div>` | `data-view`, `data-question` while it asks |
+| `calendar-root` | `<div>` | `data-view`, `data-question` while it asks; in a week or a day with `secondaryTimeZones`, `--shapeon-calendar-zones`, how many are shown |
 | `calendar-header` | `<div>` | |
 | `calendar-title` | `<div>` | `aria-live="polite"` |
 | `calendar-prev-trigger` | `<button>` | |
@@ -212,6 +232,7 @@ The grid is a `grid` named by the month, with a column header for each day of th
 | `calendar-head` | `<div>` | `role="row"` |
 | `calendar-weekday` | `<div>` | `data-weekday` (0 for Sunday) |
 | `calendar-corner` | `<div>` | In a week or a day; `aria-hidden` |
+| `calendar-zone` | `<span>` | In the corner, for each of `secondaryTimeZones`; `data-zone`, `title`; `--shapeon-calendar-zone`, its column from the calendar's own |
 | `calendar-day-header` | `<div>` | `data-date`, `data-weekday`, `data-today` |
 | `calendar-day-name` | `<span>` | `aria-hidden` |
 | `calendar-all-day-label` | `<div>` | `aria-hidden` |
@@ -221,11 +242,13 @@ The grid is a `grid` named by the month, with a column header for each day of th
 | `calendar-event` | `<button>` | `data-area` (`days` or `times`), `data-all-day`, `data-timed`, `data-starts-before`, `data-ends-after`, `data-colored`, `data-disabled`, `data-movable`, `data-dragging`, `data-pending` (`aria-busy`), `data-repeat` for a time of an event that repeats, `data-draft` for the new event of a drag (`aria-hidden`); on the days `--shapeon-calendar-slot`, its row, and `--shapeon-calendar-span`, its days; in the times `--shapeon-calendar-from` and `--shapeon-calendar-to`, in minutes of the day, `--shapeon-calendar-lane` and `--shapeon-calendar-lanes`; and `--shapeon-calendar-event-color` |
 | `calendar-event-title` | `<span>` | |
 | `calendar-event-time` | `<span>` | |
+| `calendar-event-zone` | `<span>` | In the times, for an event in a zone of its own |
 | `calendar-event-resize` | `<span>` | In a `resizable` event; `data-area`; `aria-hidden` |
 | `calendar-more` | `<button>` | `data-expanded`; `--shapeon-calendar-slot` |
 | `calendar-times` | `<div>` | `role="row"` |
 | `calendar-axis` | `<div>` | `aria-hidden` |
 | `calendar-hour` | `<div>` | `data-hour`; `--shapeon-calendar-hour` |
+| `calendar-hour-zone` | `<span>` | In each hour, for each of `secondaryTimeZones`; `data-zone`; `--shapeon-calendar-zone` |
 | `calendar-column` | `<div>` | `role="gridcell"`, `data-date`, `data-today`, `data-working`; `--shapeon-calendar-work-from` and `--shapeon-calendar-work-to`, in minutes |
 | `calendar-now` | `<div>` | `aria-hidden`; `--shapeon-calendar-now`, in minutes |
 | `calendar-month` | `<div>` | In a year; `data-month`, as `2027-01` |
@@ -238,7 +261,7 @@ The grid is a `grid` named by the month, with a column header for each day of th
 | `calendar-instructions` | `<div>` | `hidden` |
 | `calendar-status` | `<div>` | `role="status"`, visually hidden |
 
-The weeks are rows of seven days. An event stands in its day by its row, `--shapeon-calendar-slot`, and a bar reaches across `--shapeon-calendar-span` days; a day makes room for `--shapeon-calendar-slots` rows. The kit sets their sizes with `--shapeon-calendar-event-height` (1.375rem), `--shapeon-calendar-event-gap` (2px) and `--shapeon-calendar-number-height` (1.75rem). Days of the months around are muted, and the number of today is on the accent. A bar is tinted with its colour, with a stripe of it at its start; an event of one day has a dot of its colour, and its time stays at its end while a long name is cut. In a week, an hour is `--shapeon-calendar-hour-height` (3rem) tall, the side is `--shapeon-calendar-axis-width` (4.25rem) wide, and the head of the days `--shapeon-calendar-head-height` (3.75rem); an event is at least half an hour tall, and the line of now is in the danger colour. An event that can move has a hand that takes it; while it is dragged it is lifted, while its change waits it is faded, and the new event of a drag is a dashed outline. The question stands over the middle of the calendar, a card with its answers one under another. In a year, the months are at least 14rem wide, a day is its number only, and a busy day's dot is drawn in the colour of its number (it keeps it in forced colours).
+The weeks are rows of seven days. An event stands in its day by its row, `--shapeon-calendar-slot`, and a bar reaches across `--shapeon-calendar-span` days; a day makes room for `--shapeon-calendar-slots` rows. The kit sets their sizes with `--shapeon-calendar-event-height` (1.375rem), `--shapeon-calendar-event-gap` (2px) and `--shapeon-calendar-number-height` (1.75rem). Days of the months around are muted, and the number of today is on the accent. A bar is tinted with its colour, with a stripe of it at its start; an event of one day has a dot of its colour, and its time stays at its end while a long name is cut. In a week, an hour is `--shapeon-calendar-hour-height` (3rem) tall, the side is `--shapeon-calendar-axis-width` (4.25rem) wide and `--shapeon-calendar-zone-width` (3.75rem) more for each of `secondaryTimeZones`, and the head of the days `--shapeon-calendar-head-height` (3.75rem); an event is at least half an hour tall, and the line of now is in the danger colour. An event that can move has a hand that takes it; while it is dragged it is lifted, while its change waits it is faded, and the new event of a drag is a dashed outline. The question stands over the middle of the calendar, a card with its answers one under another. In a year, the months are at least 14rem wide, a day is its number only, and a busy day's dot is drawn in the colour of its number (it keeps it in forced colours).
 
 ## API
 

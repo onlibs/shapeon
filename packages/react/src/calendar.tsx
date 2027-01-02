@@ -17,6 +17,7 @@ import {
   type CalendarEventData,
   type CalendarEventView,
   type CalendarHourView,
+  type CalendarHourZoneView,
   type CalendarMonthView,
   type CalendarOccurrence,
   type CalendarOptions,
@@ -33,6 +34,7 @@ import {
   type CalendarWeekdayView,
   type CalendarWeekView,
   type CalendarWorkingHours,
+  type CalendarZoneView,
   type CalendarQuestionChoiceProps as ChoicePartProps,
   calendarOptionKeys,
   connectCalendar,
@@ -52,6 +54,7 @@ import { normalizeProps } from '@zag-js/react'
 import {
   type ComponentPropsWithRef,
   createContext,
+  Fragment,
   type HTMLAttributes,
   type ReactNode,
   useContext,
@@ -73,6 +76,7 @@ export type {
   CalendarEventData,
   CalendarEventView,
   CalendarHourView,
+  CalendarHourZoneView,
   CalendarMonthView,
   CalendarOccurrence,
   CalendarOptions,
@@ -87,6 +91,7 @@ export type {
   CalendarWeekdayView,
   CalendarWeekView,
   CalendarWorkingHours,
+  CalendarZoneView,
   IsoDate,
 }
 
@@ -480,7 +485,15 @@ export const CalendarGrid: PartComponent<'div'> = /* @__PURE__ */ definePart<'di
       ) : (
         <>
           <div {...api.getHeadProps()}>
-            <div {...api.getCornerProps()}>{api.offset}</div>
+            <div {...api.getCornerProps()}>
+              {/* A space after each: its words are apart with no styles too. */}
+              {api.zones.map((zone) => (
+                <Fragment key={zone.timeZone}>
+                  <span {...api.getZoneProps({ zone })}>{zone.offset}</span>{' '}
+                </Fragment>
+              ))}
+              {api.offset}
+            </div>
             {days.map((day) => (
               <CalendarDayHeader key={day.date} day={day} />
             ))}
@@ -642,6 +655,12 @@ export const CalendarEvent: PartComponent<'button', EventPartProps> = /* @__PURE
             <span {...api.getEventTimeProps({ event })}>{event.time}</span>
           </>
         )}
+        {event.zoneTime && (
+          <>
+            {' '}
+            <span {...api.getEventZoneProps({ event })}>{event.zoneTime}</span>
+          </>
+        )}
       </>
     )
   // The edge goes after what the event shows, its own or the app's.
@@ -716,6 +735,11 @@ export const CalendarTimes: PartComponent<'div'> = /* @__PURE__ */ definePart<'d
         <div {...api.getAxisProps()}>
           {api.hours.map((hour) => (
             <div key={hour.hour} {...api.getHourProps(hour)}>
+              {hour.zones.map((zone) => (
+                <Fragment key={zone.timeZone}>
+                  <span {...api.getHourZoneProps({ zone })}>{zone.label}</span>{' '}
+                </Fragment>
+              ))}
               {hour.label}
             </div>
           ))}

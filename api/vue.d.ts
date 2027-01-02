@@ -335,6 +335,7 @@ interface CalendarEventView<Event extends CalendarEventData = CalendarEventData>
     endsAfter: boolean;
     time: string;
     label: string;
+    zoneTime: string;
     movable: boolean;
     resizable: boolean;
     dragging: boolean;
@@ -353,6 +354,12 @@ type CalendarHeaderProps = PartProps<"div">;
 
 interface CalendarHourView {
     hour: number;
+    label: string;
+    zones: CalendarHourZoneView[];
+}
+
+interface CalendarHourZoneView {
+    timeZone: string;
     label: string;
 }
 
@@ -406,6 +413,7 @@ interface CalendarOptions<Event extends CalendarEventData = CalendarEventData> {
     defaultView?: CalendarViewName | undefined;
     views?: readonly CalendarViewName[] | undefined;
     workingHours?: CalendarWorkingHours | undefined;
+    secondaryTimeZones?: readonly string[] | undefined;
     onEventChange?: ((change: CalendarEventChange<Event>) => unknown) | undefined;
     repeatScope?: "ask" | CalendarRepeatScope | ((question: CalendarRepeatQuestion<Event>) => CalendarRepeatScope | null | undefined | PromiseLike<CalendarRepeatScope | null | undefined>) | undefined;
     onEventCreate?: ((range: CalendarRange) => void) | undefined;
@@ -559,6 +567,12 @@ interface CalendarWorkingHours {
     start: string;
     end: string;
     days?: readonly number[] | undefined;
+}
+
+interface CalendarZoneView {
+    timeZone: string;
+    name: string;
+    offset: string;
 }
 
 type IsoDate = string;
@@ -3769,6 +3783,8 @@ interface Texts {
         at: (day: string, time: string) => string;
         event: (label: string, when: string) => string;
         repeats: string;
+        inZone: (when: string, zone: string) => string;
+        zoneNames?: Readonly<Record<string, string>> | undefined;
         instructions: {
             month: string;
             week: string;

@@ -583,6 +583,54 @@ test('the kit page: a drag moves an event, its foot makes it longer, and empty t
   await expect(event(column('2027-01-09'), 'Yangi')).toHaveAccessibleName(/^Yangi, 14:00 . 15:30$/)
 })
 
+test('the kit page: other time zones stand in columns at the side of the times, each hour on its line', async ({
+  page,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('vue'), 'the kit page is a Vue page')
+  await page.clock.setSystemTime(new Date('2027-01-05T12:00:00+05:00'))
+  await page.goto('/kit.html')
+  const calendar = page.locator('[data-shapeon~="calendar-root"][data-view="day"]')
+  await calendar.scrollIntoViewIfNeeded()
+  const box = async (element: ReturnType<typeof calendar.locator>) => {
+    const found = await element.boundingBox()
+    if (!found) throw new Error('not on the screen')
+    return found
+  }
+  const axis = await box(calendar.locator('[data-shapeon~="calendar-axis"]'))
+  const column = await box(calendar.locator('[data-shapeon~="calendar-column"]'))
+  // The side is as wide as its zones: the kit's width and a column for each of the two.
+  expect(axis.width).toBeCloseTo(4.25 * 16 + 2 * 3.75 * 16, 0)
+  expect(Math.abs(axis.x + axis.width - column.x)).toBeLessThanOrEqual(1)
+  // At noon: seven in London, two at night in New York, each in its column, all on one line.
+  const noon = calendar.locator('[data-shapeon~="calendar-hour"][data-hour="12"]')
+  const london = await box(noon.locator('[data-zone="Europe/London"]'))
+  const york = await box(noon.locator('[data-zone="America/New_York"]'))
+  await expect(noon.locator('[data-zone="Europe/London"]')).toHaveText('07:00')
+  await expect(noon.locator('[data-zone="America/New_York"]')).toHaveText('02:00')
+  const own = await box(noon)
+  expect(london.x).toBeGreaterThanOrEqual(axis.x)
+  expect(london.x + london.width).toBeLessThan(york.x)
+  expect(york.x + york.width).toBeLessThan(own.x + own.width - york.width)
+  for (const one of [london, york])
+    expect(Math.abs(one.y + one.height / 2 - (own.y + own.height / 2))).toBeLessThanOrEqual(1)
+  // The offsets in the corner end where their hours end.
+  const corner = calendar.locator('[data-shapeon~="calendar-corner"]')
+  await expect(corner).toHaveText('UTC UTC-5 UTC+5')
+  const londonOffset = await box(corner.locator('[data-zone="Europe/London"]'))
+  const yorkOffset = await box(corner.locator('[data-zone="America/New_York"]'))
+  expect(
+    Math.abs(londonOffset.x + londonOffset.width - (london.x + london.width)),
+  ).toBeLessThanOrEqual(1)
+  expect(Math.abs(yorkOffset.x + yorkOffset.width - (york.x + york.width))).toBeLessThanOrEqual(1)
+  // The meeting kept in London's time shows it under its time here, inside it.
+  const meeting = calendar.getByRole('button', { name: /^Londondagi uchrashuv,/ })
+  await expect(meeting).toHaveText('Londondagi uchrashuv 12:00 – 13:00 07:00 – 08:00 (London)')
+  const there = await box(meeting.locator('[data-shapeon~="calendar-event-zone"]'))
+  const whole = await box(meeting)
+  expect(there.y + there.height).toBeLessThanOrEqual(whole.y + whole.height + 0.5)
+  expect(there.x + there.width).toBeLessThanOrEqual(whole.x + whole.width + 0.5)
+})
+
 test('the kit page: a time of an event that repeats, dragged, asks over the calendar which times change', async ({
   page,
 }, testInfo) => {

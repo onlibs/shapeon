@@ -3045,6 +3045,95 @@ it('calendar: an event that repeats comes on each of its days, and a click tells
   })
 })
 
+it('calendar: `repeatScope` as a prop changes the times it names, with no question', async () => {
+  const told = vi.fn()
+  await render(() =>
+    h(Calendar, {
+      events: [
+        {
+          value: 'standup',
+          label: 'Standup',
+          start: '2027-01-04T10:00',
+          end: '2027-01-04T10:15',
+          repeat: 'FREQ=WEEKLY;BYDAY=MO,WE,FR',
+        },
+      ],
+      date: '2027-01-05',
+      view: 'week',
+      timeZone: 'Asia/Tashkent',
+      hourCycle: 24,
+      startOfWeek: 1,
+      repeatScope: 'all',
+      onEventChange: told,
+    }),
+  )
+  const root = document.querySelector('[data-shapeon~="calendar-root"]')
+  expect(root?.hasAttribute('repeatscope')).toBe(false)
+  expect(root?.hasAttribute('repeat-scope')).toBe(false)
+  const standup = document.querySelector<HTMLElement>(
+    '[data-shapeon~="calendar-column"][data-date="2027-01-06"] [data-shapeon~="calendar-event"]',
+  )
+  standup?.focus()
+  for (const [key, shiftKey] of [
+    ['ArrowDown', true],
+    ['Enter', false],
+  ] as const) {
+    standup?.dispatchEvent(
+      new KeyboardEvent('keydown', { key, shiftKey, bubbles: true, cancelable: true }),
+    )
+    await nextTick()
+  }
+  await nextTick()
+  expect(document.querySelector('[role="dialog"]')).toBe(null)
+  expect(told.mock.calls[0]?.[0].recurrence.scope).toBe('all')
+})
+
+it('calendar: other time zones at the side of the times, and an event in its own zone', async () => {
+  const call = {
+    value: 'call',
+    label: 'Call',
+    start: '2027-01-05T09:00',
+    end: '2027-01-05T10:00',
+    timeZone: 'America/New_York',
+  }
+  await render(() =>
+    h(Calendar, {
+      events: [call],
+      date: '2027-01-05',
+      view: 'week',
+      timeZone: 'Asia/Tashkent',
+      startOfWeek: 1,
+      hourCycle: 24,
+      secondaryTimeZones: ['America/New_York', 'UTC'],
+    }),
+  )
+  const root = document.querySelector<HTMLElement>('[data-shapeon~="calendar-root"]')
+  expect(root?.style.getPropertyValue('--shapeon-calendar-zones')).toBe('2')
+  const corner = document.querySelector('[data-shapeon~="calendar-corner"]')
+  expect(
+    [...(corner?.querySelectorAll('[data-shapeon~="calendar-zone"]') ?? [])].map((one) => [
+      one.textContent,
+      one.getAttribute('title'),
+    ]),
+  ).toEqual([
+    ['UTC-5', 'New York'],
+    ['UTC', 'UTC'],
+  ])
+  expect(corner?.textContent).toBe('UTC-5 UTC UTC+5')
+  const nine = document.querySelector('[data-shapeon~="calendar-hour"][data-hour="9"]')
+  expect(
+    [...(nine?.querySelectorAll('[data-shapeon~="calendar-hour-zone"]') ?? [])].map(
+      (one) => one.textContent,
+    ),
+  ).toEqual(['23:00', '04:00'])
+  expect(nine?.lastChild?.textContent).toBe('09:00')
+  const event = document.querySelector('[data-shapeon~="calendar-event"]')
+  expect(event?.getAttribute('aria-label')).toBe('Call, 19:00 to 20:00, 09:00 to 10:00 in New York')
+  expect(event?.querySelector('[data-shapeon~="calendar-event-zone"]')?.textContent).toBe(
+    '09:00 to 10:00 in New York',
+  )
+})
+
 it('calendar: a year has its months, each a grid, and a day opens in the day view', async () => {
   const view = vi.fn()
   await render(() =>

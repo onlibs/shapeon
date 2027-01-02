@@ -135,6 +135,7 @@ interface CalendarApi<Event extends CalendarEventData = CalendarEventData, Props
     months: CalendarMonthView<Event>[];
     hours: CalendarHourView[];
     offset: string;
+    zones: CalendarZoneView[];
     instructions: string;
     announcement: string;
     question: CalendarQuestionView | null;
@@ -163,6 +164,8 @@ interface CalendarApi<Event extends CalendarEventData = CalendarEventData, Props
     getTimesProps(): Props;
     getAxisProps(): Props;
     getHourProps(hour: CalendarHourView): Props;
+    getZoneProps(props: CalendarZoneProps): Props;
+    getHourZoneProps(props: CalendarHourZoneProps): Props;
     getColumnProps(props: CalendarDayProps<Event>): Props;
     getNowProps(): Props;
     getWeekProps(props: CalendarWeekProps<Event>): Props;
@@ -170,6 +173,7 @@ interface CalendarApi<Event extends CalendarEventData = CalendarEventData, Props
     getDayNumberProps(props: CalendarDayProps<Event>): Props;
     getEventProps(props: CalendarEventProps<Event>): Props;
     getEventTimeProps(props: CalendarEventProps<Event>): Props;
+    getEventZoneProps(props: CalendarEventProps<Event>): Props;
     getEventTitleProps(props: CalendarEventProps<Event>): Props;
     getEventResizeProps(props: CalendarEventProps<Event>): Props;
     getMoreProps(props: CalendarDayProps<Event>): Props;
@@ -259,6 +263,7 @@ interface CalendarEventView<Event extends CalendarEventData = CalendarEventData>
     endsAfter: boolean;
     time: string;
     label: string;
+    zoneTime: string;
     movable: boolean;
     resizable: boolean;
     dragging: boolean;
@@ -269,6 +274,16 @@ interface CalendarEventView<Event extends CalendarEventData = CalendarEventData>
 
 interface CalendarHourView {
     hour: number;
+    label: string;
+    zones: CalendarHourZoneView[];
+}
+
+interface CalendarHourZoneProps {
+    zone: CalendarHourZoneView;
+}
+
+interface CalendarHourZoneView {
+    timeZone: string;
     label: string;
 }
 
@@ -316,6 +331,7 @@ interface CalendarOptions<Event extends CalendarEventData = CalendarEventData> {
     defaultView?: CalendarViewName | undefined;
     views?: readonly CalendarViewName[] | undefined;
     workingHours?: CalendarWorkingHours | undefined;
+    secondaryTimeZones?: readonly string[] | undefined;
     onEventChange?: ((change: CalendarEventChange<Event>) => unknown) | undefined;
     repeatScope?: "ask" | CalendarRepeatScope | ((question: CalendarRepeatQuestion<Event>) => CalendarRepeatScope | null | undefined | PromiseLike<CalendarRepeatScope | null | undefined>) | undefined;
     onEventCreate?: ((range: CalendarRange) => void) | undefined;
@@ -484,6 +500,16 @@ interface CalendarWorkingHours {
     start: string;
     end: string;
     days?: readonly number[] | undefined;
+}
+
+interface CalendarZoneProps {
+    zone: CalendarZoneView;
+}
+
+interface CalendarZoneView {
+    timeZone: string;
+    name: string;
+    offset: string;
 }
 
 interface CarouselApi<Props = Attrs> {
@@ -2934,6 +2960,8 @@ interface Texts {
         at: (day: string, time: string) => string;
         event: (label: string, when: string) => string;
         repeats: string;
+        inZone: (when: string, zone: string) => string;
+        zoneNames?: Readonly<Record<string, string>> | undefined;
         instructions: {
             month: string;
             week: string;
