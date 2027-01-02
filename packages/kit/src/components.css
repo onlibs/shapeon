@@ -3239,6 +3239,11 @@
     :where([data-shapeon~="calendar-event-time"]) {
     margin-inline-start: 0;
   }
+  /* A short event keeps its name: its time, under it, is what is cut. */
+  :where([data-shapeon~="calendar-event"][data-area="times"])
+    :where([data-shapeon~="calendar-event-title"]) {
+    flex: none;
+  }
   /* Now, in the column of today: a line with a dot at its start. */
   :where([data-shapeon~="calendar-now"]) {
     position: absolute;

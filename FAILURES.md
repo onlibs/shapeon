@@ -81,6 +81,22 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2027-01-02: the pre-push hook found no `pnpm`
+
+- **Where:** `git push` of `fix/calendar-short-event-name`, locally.
+- **Seen:** `.githooks/pre-push: line 92: pnpm: command not found`, then "pnpm check failed" and the push refused.
+- **Status:** Environment.
+- **Cause:** the shell that ran the push had not loaded nvm, so Node 22 and its `pnpm` were not on the `PATH`; the hook runs in the shell's environment. The same check passed minutes before in a shell with nvm loaded.
+- **Fix:** the push again with `source ~/.nvm/nvm.sh && nvm use` first, as the setup rule says for every shell that runs pnpm. Never `--no-verify`.
+
+### 2027-01-02: `pnpm check` with kit.css 23 B over its limit
+
+- **Where:** `pnpm check`, locally, on `fix/calendar-short-event-name`.
+- **Seen:** "Package size limit has exceeded by 23 B" for `kit/kit.css`.
+- **Status:** Fixed.
+- **Cause:** the new rule that keeps the name of a short event (`flex: none` on the title in the times, with its comment); the kit's CSS is measured as written, not minified.
+- **Fix:** the limit raised to the file's 17 313 B, rounded up: 17.32 kB. The next run passed.
+
 ### 2027-01-02: a cut warning was 10 characters longer than the test took
 
 - **Where:** `calendar.test.ts` "cuts a huge zone in its warning, and forgets old warnings past two hundred", locally, on `feat/calendar-zones`, its first run.
