@@ -13,6 +13,7 @@
 
 import {
   type CalendarApi,
+  type CalendarClockChangeView,
   type CalendarCreating,
   type CalendarDayView,
   type CalendarDrag,
@@ -80,6 +81,7 @@ import { useHydrated } from './internal/popup'
 import { useTexts } from './internal/texts'
 
 export type {
+  CalendarClockChangeView,
   CalendarCreating,
   CalendarDayView,
   CalendarEditorView,
@@ -1014,8 +1016,9 @@ export const CalendarTimes: PartComponent<'div'> = /* @__PURE__ */ definePart<'d
 export type CalendarColumnProps = PartProps<'div', DayPartProps>
 
 /**
- * The times of one day: a cell of the grid. Give it its `day`; without children, its events at
- * their times, and the line of now on today.
+ * The times of one day: a cell of the grid. Give it its `day`; without children, on a day the
+ * clocks change the times they skip or pass twice, its events at their times, and the line of now
+ * on today.
  */
 export const CalendarColumn: PartComponent<'div', DayPartProps> = /* @__PURE__ */ definePart<
   'div',
@@ -1029,6 +1032,7 @@ export const CalendarColumn: PartComponent<'div', DayPartProps> = /* @__PURE__ *
     { ...api.getColumnProps({ day }) },
     ref,
     <>
+      {day.clockChange && <CalendarClockChange day={day} />}
       {day.timed.map((event) => (
         <CalendarEvent key={event.key} event={event} />
       ))}
@@ -1047,6 +1051,23 @@ export const CalendarNow: PartComponent<'div'> = /* @__PURE__ */ definePart<'div
     return renderPart('div', props, { ...api.getNowProps() }, ref, null)
   },
 )
+
+export type CalendarClockChangeProps = PartProps<'div', DayPartProps>
+
+/**
+ * On a day the clocks change, the times they skip or pass twice, in its column: seen only, as the
+ * name of the day says it. Give it its `day`; without children, the times the clocks show before
+ * and after, `02:00 → 03:00`.
+ */
+export const CalendarClockChange: PartComponent<'div', DayPartProps> = /* @__PURE__ */ definePart<
+  'div',
+  DayPartProps
+>('CalendarClockChange', (props, ref) => {
+  const { day, ...rest } = props as DayPartProps & Record<string, unknown>
+  const api = useCalendarContext('CalendarClockChange')
+  const change = day.clockChange
+  return renderPart('div', rest, { ...api.getClockChangeProps({ day }) }, ref, change?.text ?? null)
+})
 
 export type CalendarProps<Event extends CalendarEventData = CalendarEventData> =
   CalendarRootProps<Event> & {

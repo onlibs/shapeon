@@ -764,13 +764,79 @@ test('the kit page: a short event in the times keeps its name in sight, and its 
   expect(time.y).toBeGreaterThanOrEqual(title.y + title.height - 0.5)
 })
 
+test('the kit page: the hour the clocks skip is a striped band behind the events, at its times', async ({
+  page,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('vue'), 'the kit page is a Vue page')
+  await page.clock.setSystemTime(new Date('2027-01-05T12:00:00+05:00'))
+  await page.goto('/kit.html')
+  const calendar = page
+    .locator('[data-shapeon~="calendar-root"][data-view="day"]')
+    .filter({ has: page.locator('[data-clock-change]') })
+  const column = calendar.locator('[data-shapeon~="calendar-column"]')
+  const band = column.locator('[data-shapeon~="calendar-clock-change"]')
+  const shift = calendar.getByRole('button', { name: /^Navbatchilik,/ })
+  await calendar.scrollIntoViewIfNeeded()
+  const box = async (element: typeof band) => {
+    const found = await element.boundingBox()
+    if (!found) throw new Error('not on the screen')
+    return found
+  }
+  expect(await band.textContent()).toBe('02:00\u00a0→ 03:00')
+  await expect(band).toHaveAttribute('title', 'Soat 02:00 da vaqt 1 soat oldinga suriladi')
+  // The times open at eight, below it: down to it, in the middle of the grid, to point at it.
+  const grid = calendar.getByRole('grid')
+  expect(await grid.evaluate((one) => one.scrollTop)).toBeGreaterThan(0)
+  await band.evaluate((one) => one.scrollIntoView({ block: 'center' }))
+  const day = await box(column)
+  const hour = day.height / 24
+  const stripe = await box(band)
+  // From two to three: an hour tall, the width of the column.
+  expect(Math.abs(stripe.y - day.y - 2 * hour)).toBeLessThanOrEqual(1.5)
+  expect(Math.abs(stripe.height - hour)).toBeLessThanOrEqual(1.5)
+  expect(Math.abs(stripe.x - day.x)).toBeLessThanOrEqual(1.5)
+  expect(Math.abs(stripe.width - day.width)).toBeLessThanOrEqual(1.5)
+  const style = await band.evaluate((one) => {
+    const css = getComputedStyle(one)
+    return {
+      stripes: css.backgroundImage.startsWith('repeating-linear-gradient('),
+      top: css.borderTopStyle,
+      bottom: css.borderBottomStyle,
+      events: css.pointerEvents,
+      overflow: css.overflow,
+      wrap: css.whiteSpace,
+    }
+  })
+  expect(style).toEqual({
+    stripes: true,
+    top: 'dashed',
+    bottom: 'dashed',
+    events: 'none',
+    overflow: 'hidden',
+    wrap: 'normal',
+  })
+  // The shift from one to four goes across it, and is drawn over it: a click on the band is its.
+  const over = await box(shift)
+  expect(over.y).toBeLessThan(stripe.y)
+  expect(over.y + over.height).toBeGreaterThan(stripe.y + stripe.height)
+  const hit = await page.evaluate(
+    ([x, y]) => document.elementFromPoint(x as number, y as number)?.closest('button')?.textContent,
+    [over.x + over.width / 2, stripe.y + stripe.height / 2],
+  )
+  expect(hit).toContain('Navbatchilik')
+  // It is painted over the band too: the band comes first in the column.
+  expect(await band.evaluate((one) => one === one.parentElement?.firstElementChild)).toBe(true)
+})
+
 test('the kit page: other time zones stand in columns at the side of the times, each hour on its line', async ({
   page,
 }, testInfo) => {
   test.skip(!testInfo.project.name.startsWith('vue'), 'the kit page is a Vue page')
   await page.clock.setSystemTime(new Date('2027-01-05T12:00:00+05:00'))
   await page.goto('/kit.html')
-  const calendar = page.locator('[data-shapeon~="calendar-root"][data-view="day"]')
+  const calendar = page
+    .locator('[data-shapeon~="calendar-root"][data-view="day"]')
+    .filter({ has: page.locator('[data-shapeon~="calendar-zone"]') })
   await calendar.scrollIntoViewIfNeeded()
   const box = async (element: ReturnType<typeof calendar.locator>) => {
     const found = await element.boundingBox()

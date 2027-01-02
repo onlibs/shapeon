@@ -151,6 +151,59 @@ export function offsetAt(ms: number, zone: string): number {
   return wallMs(wallTimeOf(second, zone)) - second
 }
 
+/** A change of a zone's clocks: summer time starts or ends. */
+export interface ClockChange {
+  /** The first moment of the new offset, in milliseconds since 1970-01-01 in UTC. */
+  ms: number
+  /** The offsets before and after it, in milliseconds, as `offsetAt` gives them. */
+  before: number
+  after: number
+}
+
+/** The changes already found, by zone and year: they stay the same while the page is open. */
+const clockChanges = /* @__PURE__ */ new Map<string, readonly ClockChange[]>()
+const clockChangeLimit = 200
+
+/**
+ * The changes of a zone's clocks in a year, counted in UTC: from its first moment on, to the next
+ * year's. The offset is read every five days; where two readings differ, the moment of the change
+ * is looked for between them, to the second. No two changes of a zone are closer: from 1000 to
+ * 2400 the nearest are 6.96 days apart (Boa Vista in 2000, Gaza in 2040), and from 1850 to 2037
+ * readings every six hours find the same changes in every zone. 74 readings and about 20 for each
+ * change, once per zone and year.
+ */
+export function clockChangesIn(year: number, zone: string): readonly ClockChange[] {
+  const key = `${zone}\u0000${year}`
+  const known = clockChanges.get(key)
+  if (known) return known
+  const found: ClockChange[] = []
+  // From the last second before the year: a change is found at the first second of its offset,
+  // so one at the very start of the year is this year's, and one at the start of the next is not.
+  const end = Date.UTC(year + 1, 0, 1) - 1000
+  let at = Date.UTC(year, 0, 1) - 1000
+  let offset = offsetAt(at, zone)
+  while (at < end) {
+    const next = Math.min(at + 5 * msDay, end)
+    const then = offsetAt(next, zone)
+    if (then !== offset) {
+      // The last second of the old offset and the first of another close in on each other.
+      let low = at
+      let high = next
+      while (high - low > 1000) {
+        const middle = low + Math.floor((high - low) / 2000) * 1000
+        if (offsetAt(middle, zone) === offset) low = middle
+        else high = middle
+      }
+      found.push({ ms: high, before: offset, after: then })
+    }
+    at = next
+    offset = then
+  }
+  if (clockChanges.size >= clockChangeLimit) clockChanges.clear()
+  clockChanges.set(key, found)
+  return found
+}
+
 /**
  * The moment of a wall time in a zone. A time that clocks skip when they go forward (02:30 on
  * the night summer time starts) is taken after the jump, 03:30; a time they pass twice when they

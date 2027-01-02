@@ -87,6 +87,11 @@ export interface Texts {
     /** Said after the time of an event that repeats: "Standup, 10:00 to 10:15, repeats". */
     repeats: string
     /**
+     * On a day the clocks of the calendar's time zone change, said after the day and shown on its
+     * times: "Clocks go forward 1 hour at 02:00". `time` is what the clocks show just before.
+     */
+    clockChange: (forward: boolean, time: string, minutes: number) => string
+    /**
      * When an event with a time zone of its own is there, shown and said after its time:
      * "09:00 to 10:00 in New York".
      */
@@ -583,6 +588,13 @@ export const en: Texts = {
     at: (day, time) => `${day}, ${time}`,
     event: (label, when) => `${label}, ${when}`,
     repeats: 'repeats',
+    clockChange: (forward, time, minutes) =>
+      `Clocks go ${forward ? 'forward' : 'back'} ${[
+        minutes >= 60 && `${Math.floor(minutes / 60)} hour${minutes >= 120 ? 's' : ''}`,
+        minutes % 60 > 0 && `${minutes % 60} minute${minutes % 60 === 1 ? '' : 's'}`,
+      ]
+        .filter(Boolean)
+        .join(' ')} at ${time}`,
     inZone: (when, zone) => `${when} in ${zone}`,
     instructions: {
       month:
@@ -839,6 +851,13 @@ export const uz: Texts = {
     at: (day, time) => `${day}, ${time}`,
     event: (label, when) => `${label}, ${when}`,
     repeats: 'takrorlanadi',
+    clockChange: (forward, time, minutes) =>
+      `Soat ${time} da vaqt ${[
+        minutes >= 60 && `${Math.floor(minutes / 60)} soat`,
+        minutes % 60 > 0 && `${minutes % 60} daqiqa`,
+      ]
+        .filter(Boolean)
+        .join(' ')} ${forward ? 'oldinga' : 'orqaga'} suriladi`,
     inZone: (when, zone) => `${when} (${zone})`,
     instructions: {
       month:
@@ -1151,6 +1170,15 @@ export const ru: Texts = {
     at: (day, time) => `${day}, ${time}`,
     event: (label, when) => `${label}, ${when}`,
     repeats: 'повторяется',
+    clockChange: (forward, time, minutes) =>
+      `В ${time} часы переводятся на ${[
+        minutes >= 60 &&
+          `${Math.floor(minutes / 60)} ${forCount(Math.floor(minutes / 60), 'час', 'часа', 'часов')}`,
+        minutes % 60 > 0 &&
+          `${minutes % 60} ${forCount(minutes % 60, 'минуту', 'минуты', 'минут')}`,
+      ]
+        .filter(Boolean)
+        .join(' ')} ${forward ? 'вперёд' : 'назад'}`,
     inZone: (when, zone) => `${when} (${zone})`,
     instructions: {
       month:

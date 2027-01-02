@@ -546,6 +546,28 @@ test('calendar: a deleted time of an event that repeats asks which times go', as
   await expect(standup('2027-01-04')).toHaveCount(0)
 })
 
+test('calendar: the day the clocks change shows the hour they skip, and its name says so', async ({
+  page,
+}) => {
+  const region = page.getByRole('region', { name: 'Clock changes' })
+  const column = region.locator('[data-shapeon~="calendar-column"][data-date="2027-03-28"]')
+  await region.scrollIntoViewIfNeeded()
+  await expect(column).toHaveAttribute('data-clock-change', 'forward')
+  const band = column.locator('[data-shapeon~="calendar-clock-change"]')
+  expect(await band.textContent()).toBe('02:00\u00a0→ 03:00')
+  await expect(band).toHaveAttribute('title', 'Clocks go forward 1 hour at 02:00')
+  // Only seen: a screen reader hears it with the name of the day.
+  await expect(band).toHaveAttribute('aria-hidden', 'true')
+  await expect(
+    region.getByRole('button', {
+      name: 'Sunday, March 28, 2027, 1 event. Clocks go forward 1 hour at 02:00',
+      exact: true,
+    }),
+  ).toBeVisible()
+  // The shift across it keeps its times on the clock.
+  await expect(region.getByRole('button', { name: /^Night shift, 01:00 to 04:00/ })).toBeVisible()
+})
+
 test('calendar: a click or Enter on an event opens its editor; Save renames it, Delete deletes it', async ({
   page,
 }) => {

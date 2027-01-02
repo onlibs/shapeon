@@ -220,6 +220,20 @@ type ButtonProps = PartProps<"button", ButtonOptions>;
 
 function Calendar<Event extends CalendarEventData>({ renderEvent, ...root }: CalendarProps<Event>): ReactNode;
 
+const CalendarClockChange: PartComponent<"div", CalendarDayProps>
+
+type CalendarClockChangeProps = PartProps<"div", CalendarDayProps>;
+
+interface CalendarClockChangeView {
+    direction: "forward" | "back";
+    before: string;
+    after: string;
+    from: number;
+    to: number;
+    text: string;
+    label: string;
+}
+
 const CalendarColumn: PartComponent<"div", CalendarDayProps>
 
 type CalendarColumnProps = PartProps<"div", CalendarDayProps>;
@@ -252,6 +266,7 @@ interface CalendarDayView<Event extends CalendarEventData = CalendarEventData> {
     count: number;
     more: number;
     label: string;
+    clockChange: CalendarClockChangeView | null;
 }
 
 const CalendarEditor: PartComponent<"div">
@@ -3610,6 +3625,7 @@ interface Texts {
         at: (day: string, time: string) => string;
         event: (label: string, when: string) => string;
         repeats: string;
+        clockChange: (forward: boolean, time: string, minutes: number) => string;
         inZone: (when: string, zone: string) => string;
         zoneNames?: Readonly<Record<string, string>> | undefined;
         instructions: {

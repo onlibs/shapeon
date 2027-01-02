@@ -172,6 +172,7 @@ interface CalendarApi<Event extends CalendarEventData = CalendarEventData, Props
     getHourZoneProps(props: CalendarHourZoneProps): Props;
     getColumnProps(props: CalendarDayProps<Event>): Props;
     getNowProps(): Props;
+    getClockChangeProps(props: CalendarDayProps<Event>): Props;
     getWeekProps(props: CalendarWeekProps<Event>): Props;
     getDayProps(props: CalendarDayProps<Event>): Props;
     getDayNumberProps(props: CalendarDayProps<Event>): Props;
@@ -209,6 +210,16 @@ interface CalendarApi<Event extends CalendarEventData = CalendarEventData, Props
     getEditorCancelProps(): Props;
 }
 
+interface CalendarClockChangeView {
+    direction: "forward" | "back";
+    before: string;
+    after: string;
+    from: number;
+    to: number;
+    text: string;
+    label: string;
+}
+
 function calendarColor(color: unknown): string | undefined;
 
 interface CalendarCreating extends CalendarPlace {
@@ -240,6 +251,7 @@ interface CalendarDayView<Event extends CalendarEventData = CalendarEventData> {
     count: number;
     more: number;
     label: string;
+    clockChange: CalendarClockChangeView | null;
 }
 
 interface CalendarDrag extends CalendarPlace {
@@ -918,6 +930,14 @@ function checkItems(component: string, items: readonly {
 function checkPicture(image: HTMLImageElement, done: (loaded: boolean) => void): void;
 
 function clampStep(step: unknown, count: number): number;
+
+interface ClockChange {
+    ms: number;
+    before: number;
+    after: number;
+}
+
+function clockChangesIn(year: number, zone: string): readonly ClockChange[];
 
 const columnValue: <Row>(column: DataTableColumn<Row>, row: Row) => unknown
 
@@ -3039,6 +3059,7 @@ interface Texts {
         at: (day: string, time: string) => string;
         event: (label: string, when: string) => string;
         repeats: string;
+        clockChange: (forward: boolean, time: string, minutes: number) => string;
         inZone: (when: string, zone: string) => string;
         zoneNames?: Readonly<Record<string, string>> | undefined;
         instructions: {

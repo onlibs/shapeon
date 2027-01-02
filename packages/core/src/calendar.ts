@@ -33,6 +33,7 @@ import { visibleText } from './safe'
 import { type CalendarWords, type Texts, weekStartOf } from './texts'
 import {
   addMonths,
+  clockChangesIn,
   dayInZone,
   dayNumber,
   firstOfMonth,
@@ -624,7 +625,34 @@ export interface CalendarDayView<Event extends CalendarEventData = CalendarEvent
    * week is opened they are shown, and the same button says "Show less".
    */
   more: number
-  /** The day and its number of events, for screen readers. */
+  /**
+   * The day and its number of events, for screen readers; on a day the clocks change, what they
+   * do, after it.
+   */
+  label: string
+  /** On a day the clocks of the calendar's time zone change: how; else `null`. */
+  clockChange: CalendarClockChangeView | null
+}
+
+/**
+ * A change of the clocks of the calendar's time zone, on the day it is seen on: summer time starts
+ * and the clocks skip a time, or it ends and they pass a time twice.
+ */
+export interface CalendarClockChangeView {
+  /** `forward` skips the times from `from` to `to`; `back` passes them twice. */
+  direction: 'forward' | 'back'
+  /** The time the clocks show just before they change, and right after, as `02:00` and `03:00`. */
+  before: string
+  after: string
+  /** The times skipped, or passed twice, in minutes from the day's midnight: 120 to 180. */
+  from: number
+  to: number
+  /**
+   * What its mark shows, `02:00 → 03:00`: each time kept on one line, so a narrow column puts the
+   * one after on the next.
+   */
+  text: string
+  /** What is said of it: "Clocks go forward 1 hour at 02:00". */
   label: string
 }
 
@@ -834,6 +862,8 @@ export interface CalendarApi<Event extends CalendarEventData = CalendarEventData
   getColumnProps(props: CalendarDayProps<Event>): Props
   /** The line of now, in the column of today. */
   getNowProps(): Props
+  /** On a day the clocks change, the times they skip or pass twice, in its column. */
+  getClockChangeProps(props: CalendarDayProps<Event>): Props
   getWeekProps(props: CalendarWeekProps<Event>): Props
   getDayProps(props: CalendarDayProps<Event>): Props
   getDayNumberProps(props: CalendarDayProps<Event>): Props
@@ -2040,6 +2070,56 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
       ? own.date(d, m, y, weekdayOfDay(day))
       : formatOf(locale, 'date').format(new Date(day * msDay))
   }
+  /**
+   * The changes of the zone's clocks on the days shown, by day. A change forward is on the day of
+   * the times it skips, one back on the day of the times it passes twice: on the day before, when
+   * the clocks go back at midnight.
+   */
+  const clockChangeOf = new Map<number, CalendarClockChangeView>()
+  const clockAt = (wall: number) => {
+    const inDay = ((wall % msDay) + msDay) % msDay
+    return formatTime(
+      `${two(Math.floor(inDay / 3_600_000))}:${two(Math.floor(inDay / 60_000) % 60)}`,
+      shape,
+    )
+  }
+  /** A time on one line: a narrow column breaks its mark after the arrow only. */
+  const whole = (time: string) => time.replace(/ /g, '\u00a0')
+  // A change seen on these days is from the first moment of the first one to that of the day after
+  // the last: their years in UTC, not the days', as a zone east of it is in the next one sooner.
+  for (
+    let year = new Date(startOfDayIn(gridStart, zone)).getUTCFullYear();
+    year <= new Date(startOfDayIn(gridEnd + 1, zone)).getUTCFullYear();
+    year++
+  )
+    for (const change of clockChangesIn(year, zone)) {
+      const forward = change.after > change.before
+      const minutes = Math.round(Math.abs(change.after - change.before) / 60_000)
+      // Some zones moved from the time of their town by seconds: that is not a change of the clock.
+      if (minutes === 0) continue
+      // Where the clocks were before it and after it, as if in UTC: the times between are the ones.
+      const before = change.ms + change.before
+      const after = change.ms + change.after
+      const first = forward ? before : after
+      const day = Math.floor(first / msDay)
+      const from = Math.floor((first - day * msDay) / 60_000)
+      const shown = { before: clockAt(before), after: clockAt(after) }
+      clockChangeOf.set(day, {
+        direction: forward ? 'forward' : 'back',
+        ...shown,
+        from,
+        // Back at 00:01, as Goose Bay once went: the minute after midnight is the next day's.
+        to: Math.min(from + minutes, 1440),
+        text: `${whole(shown.before)}\u00a0→ ${whole(shown.after)}`,
+        label: words.clockChange(forward, shown.before, minutes),
+      })
+    }
+  /** The name of a day, for screen readers: with what the clocks do, on a day they change. */
+  const dayLabel = (day: number, count: number) => {
+    const label = words.day(dateText(day), count)
+    const change = clockChangeOf.get(day)
+    return change ? `${label}. ${change.label}` : label
+  }
   const monthTitle = (day: number) => {
     const { year: y, month: m } = monthOfDay(day)
     return own ? own.title(m, y) : formatOf(locale, 'title').format(firstOfMonth(y, m) * msDay)
@@ -2367,7 +2447,8 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         timed,
         count,
         more: hidden,
-        label: words.day(dateText(day), count),
+        label: dayLabel(day, count),
+        clockChange: clockChangeOf.get(day) ?? null,
       }
     })
     for (const [at, one] of shown.entries()) {
@@ -2439,7 +2520,8 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
             timed: [],
             count,
             more: 0,
-            label: words.day(dateText(day), count),
+            label: dayLabel(day, count),
+            clockChange: outside ? null : (clockChangeOf.get(day) ?? null),
           }
         })
         return { key: isoOfDay(start + row * 7), days, slots: 0, expanded: false }
@@ -3703,6 +3785,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         'data-outside': flag(day.outside),
         'data-today': flag(day.today),
         'data-focused': flag(day.focused),
+        'data-clock-change': day.clockChange?.direction,
         // In a year, how many events it has: the kit marks a day that has some.
         'data-count': view === 'year' && day.count > 0 ? day.count : undefined,
         // A drag across empty days makes the days of a new event.
@@ -3767,6 +3850,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         'data-date': day.date,
         'data-today': flag(day.today),
         'data-working': flag(working),
+        'data-clock-change': day.clockChange?.direction,
         // A drag over its empty times makes the times of a new event.
         onPointerDown:
           canCreate && !asking
@@ -3789,6 +3873,19 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         'aria-hidden': true,
         style: { '--shapeon-calendar-now': minuteOf(Date.now()) },
       }),
+    // The name of the day says it: this is only seen, and its whole words are in its title.
+    getClockChangeProps: ({ day }) => {
+      const change = day.clockChange
+      return part('clock-change', {
+        'aria-hidden': true,
+        title: change?.label,
+        'data-direction': change?.direction,
+        style: change && {
+          '--shapeon-calendar-change-from': change.from,
+          '--shapeon-calendar-change-to': change.to,
+        },
+      })
+    },
     getEventProps: ({ event }) => {
       const one = eventOf.get(event.key) ?? event
       const color = calendarColor(one.event.color)

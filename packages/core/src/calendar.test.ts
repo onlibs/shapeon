@@ -1379,6 +1379,253 @@ describe('a week and a day', () => {
   })
 })
 
+describe('clock changes', () => {
+  const options: CalendarOptions = {
+    date: '2027-03-28',
+    timeZone: 'Europe/Berlin',
+    startOfWeek: 1,
+    hourCycle: 24,
+    view: 'week',
+  }
+  const changeOf = (options: CalendarOptions, date: string, texts = en) =>
+    dayOf(harness(options, texts).api(), date).clockChange
+
+  it('marks the day the clocks go forward: the times they skip, in its column and its name', () => {
+    const api = harness(options).api()
+    const sunday = dayOf(api, '2027-03-28')
+    const change = {
+      direction: 'forward',
+      before: '02:00',
+      after: '03:00',
+      from: 120,
+      to: 180,
+      text: '02:00\u00a0→ 03:00',
+      label: 'Clocks go forward 1 hour at 02:00',
+    }
+    expect(sunday.clockChange).toEqual(change)
+    expect(sunday.label).toBe('Sunday, March 28, 2027. Clocks go forward 1 hour at 02:00')
+    expect(props(api.getDayNumberProps({ day: sunday }))['aria-label']).toBe(sunday.label)
+    expect(props(api.getColumnProps({ day: sunday }))['data-clock-change']).toBe('forward')
+    expect(props(api.getClockChangeProps({ day: sunday }))).toMatchObject({
+      'aria-hidden': true,
+      title: change.label,
+      'data-direction': 'forward',
+      style: { '--shapeon-calendar-change-from': 120, '--shapeon-calendar-change-to': 180 },
+    })
+    // The other days of the week have none.
+    const saturday = dayOf(api, '2027-03-27')
+    expect(saturday.clockChange).toBeNull()
+    expect(saturday.label).toBe('Saturday, March 27, 2027')
+    expect(props(api.getColumnProps({ day: saturday }))['data-clock-change']).toBeUndefined()
+  })
+
+  it('marks the day they go back: the times they pass twice, by the time they show before', () => {
+    expect(changeOf({ ...options, date: '2027-10-31' }, '2027-10-31')).toEqual({
+      direction: 'back',
+      before: '03:00',
+      after: '02:00',
+      from: 120,
+      to: 180,
+      text: '03:00\u00a0→ 02:00',
+      label: 'Clocks go back 1 hour at 03:00',
+    })
+    expect(changeOf({ ...options, date: '2027-10-31' }, '2027-10-30')).toBeNull()
+  })
+
+  it('marks changes at midnight, of half an hour, and of a whole day, on the day of their times', () => {
+    // Santiago goes from 24:00 on Saturday back to 23:00: the hour passed twice is Saturday's.
+    const santiago = { ...options, timeZone: 'America/Santiago', date: '2027-04-03' }
+    expect(changeOf(santiago, '2027-04-03')).toMatchObject({
+      direction: 'back',
+      before: '00:00',
+      after: '23:00',
+      from: 1380,
+      to: 1440,
+      label: 'Clocks go back 1 hour at 00:00',
+    })
+    expect(changeOf(santiago, '2027-04-04')).toBeNull()
+    // And on to summer time from 00:00 to 01:00: the first hour of Sunday is skipped.
+    expect(changeOf({ ...santiago, date: '2027-09-05' }, '2027-09-05')).toMatchObject({
+      direction: 'forward',
+      before: '00:00',
+      after: '01:00',
+      from: 0,
+      to: 60,
+    })
+    expect(
+      changeOf({ ...options, timeZone: 'Australia/Lord_Howe', date: '2027-04-04' }, '2027-04-04'),
+    ).toMatchObject({
+      direction: 'back',
+      before: '02:00',
+      after: '01:30',
+      from: 90,
+      to: 120,
+      label: 'Clocks go back 30 minutes at 02:00',
+    })
+    // Enderbury went from UTC-11 to UTC+13 on the last day of 1994: a whole day was skipped.
+    expect(
+      changeOf(
+        { ...options, timeZone: 'Pacific/Enderbury', date: '1994-12-31', view: 'day' },
+        '1994-12-31',
+      ),
+    ).toMatchObject({ from: 0, to: 1440, label: 'Clocks go forward 24 hours at 00:00' })
+  })
+
+  it('finds a change in the UTC year of the days, not in their own', () => {
+    // Khandyga skipped the first hour of 2004 at 15:00 on the last day of 2003 in UTC.
+    expect(
+      changeOf(
+        { ...options, timeZone: 'Asia/Khandyga', date: '2004-01-01', view: 'day' },
+        '2004-01-01',
+      ),
+    ).toMatchObject({ direction: 'forward', from: 0, to: 60 })
+    // Casey went from UTC to UTC+8 as 1969 began in UTC: its first eight hours were skipped.
+    expect(
+      changeOf(
+        { ...options, timeZone: 'Antarctica/Casey', date: '1969-01-01', view: 'day' },
+        '1969-01-01',
+      ),
+    ).toMatchObject({ direction: 'forward', before: '00:00', after: '08:00', from: 0, to: 480 })
+    // Kosrae passed the last hour of 1998 twice, at noon of that day in UTC.
+    expect(
+      changeOf(
+        { ...options, timeZone: 'Pacific/Kosrae', date: '1998-12-31', view: 'day' },
+        '1998-12-31',
+      ),
+    ).toMatchObject({ direction: 'back', from: 1380, to: 1440 })
+  })
+
+  it('finds a change after the UTC new year on the last day of a year west of it', () => {
+    // Galapagos passed the last hour of 1985 twice, at five on the first day of 1986 in UTC.
+    expect(
+      changeOf(
+        { ...options, timeZone: 'Pacific/Galapagos', date: '1985-12-31', view: 'day' },
+        '1985-12-31',
+      ),
+    ).toMatchObject({ direction: 'back', before: '00:00', after: '23:00', from: 1380, to: 1440 })
+  })
+
+  it('keeps a change in its day, before 1970 too, and takes no change of seconds', () => {
+    // Goose Bay went back at 00:01: the times passed twice end at midnight on the day.
+    expect(
+      changeOf(
+        { ...options, timeZone: 'America/Goose_Bay', date: '1987-10-24', view: 'day' },
+        '1987-10-24',
+      ),
+    ).toMatchObject({ direction: 'back', before: '00:01', after: '23:01', from: 1381, to: 1440 })
+    // Britain put its clocks forward in February 1968, before the moments count from.
+    expect(
+      changeOf(
+        { ...options, timeZone: 'Europe/London', date: '1968-02-18', view: 'day' },
+        '1968-02-18',
+      ),
+    ).toMatchObject({ before: '02:00', after: '03:00', from: 120, to: 180 })
+    // Denver left the time of its town by four seconds in 1883: no clock was changed.
+    expect(
+      changeOf(
+        { ...options, timeZone: 'America/Denver', date: '1883-11-18', view: 'day' },
+        '1883-11-18',
+      ),
+    ).toBeNull()
+  })
+
+  it('marks the day in a month and a year too, but not as a day of the months around', () => {
+    const month = harness({ ...options, view: 'month' }).api()
+    const day = dayOf(month, '2027-03-28')
+    expect(day.clockChange?.direction).toBe('forward')
+    expect(props(month.getDayProps({ day }))['data-clock-change']).toBe('forward')
+    expect(day.label).toBe('Sunday, March 28, 2027. Clocks go forward 1 hour at 02:00')
+    // Weeks from Sunday: March 28 and October 31 also start the grids of April and November.
+    const year = harness({ ...options, view: 'year', startOfWeek: 0 }).api()
+    const days = year.months.flatMap((one) => one.weeks.flatMap((week) => week.days))
+    const marked = days.filter((one) => one.clockChange)
+    expect(marked.map((one) => [one.date, one.clockChange?.direction])).toEqual([
+      ['2027-03-28', 'forward'],
+      ['2027-10-31', 'back'],
+    ])
+    expect(marked.map((one) => one.label)).toEqual([
+      'Sunday, March 28, 2027. Clocks go forward 1 hour at 02:00',
+      'Sunday, October 31, 2027. Clocks go back 1 hour at 03:00',
+    ])
+  })
+
+  it('shows the first and the last years a calendar takes', () => {
+    const first = harness({ ...options, date: '1000-01-01', view: 'year' }).api()
+    expect(
+      first.months
+        .flatMap((one) => one.weeks.flatMap((week) => week.days))
+        .some((day) => day.clockChange),
+    ).toBe(false)
+    const last = harness({ ...options, date: '9999-03-28', view: 'year' }).api()
+    const marked = last.months
+      .flatMap((one) => one.weeks.flatMap((week) => week.days))
+      .filter((day) => day.clockChange)
+      .map((day) => [day.date, day.clockChange?.direction])
+    expect(marked).toEqual([
+      ['9999-03-28', 'forward'],
+      ['9999-10-31', 'back'],
+    ])
+  })
+
+  it('marks nothing in a zone whose clocks stay', () => {
+    const api = harness({ ...options, timeZone: 'Asia/Tashkent' }).api()
+    for (const day of api.weeks.flatMap((week) => week.days)) {
+      expect(day.clockChange).toBeNull()
+      expect(props(api.getColumnProps({ day }))['data-clock-change']).toBeUndefined()
+    }
+    const none = props(api.getClockChangeProps({ day: dayOf(api, '2027-03-28') }))
+    expect(none.title).toBeUndefined()
+    expect(none.style).toBeFalsy()
+  })
+
+  it('writes its times as the calendar does, and says it in Uzbek and Russian', () => {
+    expect(changeOf({ ...options, hourCycle: 12 }, '2027-03-28')).toMatchObject({
+      before: '02:00 AM',
+      after: '03:00 AM',
+      // Each time on one line: a narrow column breaks after the arrow only.
+      text: '02:00\u00a0AM\u00a0→ 03:00\u00a0AM',
+      label: 'Clocks go forward 1 hour at 02:00 AM',
+    })
+    expect(changeOf(options, '2027-03-28', uz)?.label).toBe(
+      'Soat 02:00 da vaqt 1 soat oldinga suriladi',
+    )
+    expect(changeOf({ ...options, date: '2027-10-31' }, '2027-10-31', ru)?.label).toBe(
+      'В 03:00 часы переводятся на 1 час назад',
+    )
+    const length = (words: typeof en) =>
+      [1, 30, 60, 90, 120, 121, 300].map((minutes) =>
+        words.calendar.clockChange(true, '00:00', minutes),
+      )
+    expect(length(en)).toEqual([
+      'Clocks go forward 1 minute at 00:00',
+      'Clocks go forward 30 minutes at 00:00',
+      'Clocks go forward 1 hour at 00:00',
+      'Clocks go forward 1 hour 30 minutes at 00:00',
+      'Clocks go forward 2 hours at 00:00',
+      'Clocks go forward 2 hours 1 minute at 00:00',
+      'Clocks go forward 5 hours at 00:00',
+    ])
+    expect(length(uz)).toEqual([
+      'Soat 00:00 da vaqt 1 daqiqa oldinga suriladi',
+      'Soat 00:00 da vaqt 30 daqiqa oldinga suriladi',
+      'Soat 00:00 da vaqt 1 soat oldinga suriladi',
+      'Soat 00:00 da vaqt 1 soat 30 daqiqa oldinga suriladi',
+      'Soat 00:00 da vaqt 2 soat oldinga suriladi',
+      'Soat 00:00 da vaqt 2 soat 1 daqiqa oldinga suriladi',
+      'Soat 00:00 da vaqt 5 soat oldinga suriladi',
+    ])
+    expect(length(ru)).toEqual([
+      'В 00:00 часы переводятся на 1 минуту вперёд',
+      'В 00:00 часы переводятся на 30 минут вперёд',
+      'В 00:00 часы переводятся на 1 час вперёд',
+      'В 00:00 часы переводятся на 1 час 30 минут вперёд',
+      'В 00:00 часы переводятся на 2 часа вперёд',
+      'В 00:00 часы переводятся на 2 часа 1 минуту вперёд',
+      'В 00:00 часы переводятся на 5 часов вперёд',
+    ])
+  })
+})
+
 describe('other time zones', () => {
   const options: CalendarOptions = {
     date: '2027-01-05',

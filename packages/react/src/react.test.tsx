@@ -3507,6 +3507,35 @@ it('calendar: other time zones at the side of the times, and an event in its own
   )
 })
 
+it('calendar: the day the clocks change shows the times they skip, and its name says it', async () => {
+  const props = {
+    events: [{ value: 'run', label: 'Run', start: '2027-03-28T01:00', end: '2027-03-28T04:00' }],
+    date: '2027-03-28',
+    view: 'week' as const,
+    timeZone: 'Europe/Berlin',
+    startOfWeek: 1 as const,
+    hourCycle: 24 as const,
+  }
+  expect(renderToString(<Calendar {...props} />)).toContain('02:00\u00a0→ 03:00')
+  await render(<Calendar {...props} />)
+  const column = document.querySelector('[data-shapeon~="calendar-column"][data-date="2027-03-28"]')
+  expect(column?.getAttribute('data-clock-change')).toBe('forward')
+  const band = column?.querySelector<HTMLElement>('[data-shapeon~="calendar-clock-change"]')
+  expect(band?.textContent).toBe('02:00\u00a0→ 03:00')
+  expect(band?.getAttribute('aria-hidden')).toBe('true')
+  expect(band?.getAttribute('title')).toBe('Clocks go forward 1 hour at 02:00')
+  expect(band?.style.getPropertyValue('--shapeon-calendar-change-from')).toBe('120')
+  expect(band?.style.getPropertyValue('--shapeon-calendar-change-to')).toBe('180')
+  // It is behind the events of the day: before them in the column.
+  expect(column?.firstElementChild).toBe(band)
+  expect(
+    document
+      .querySelector('[data-shapeon~="calendar-day-number"][data-date="2027-03-28"]')
+      ?.getAttribute('aria-label'),
+  ).toBe('Sunday, March 28, 2027, 1 event. Clocks go forward 1 hour at 02:00')
+  expect(document.querySelectorAll('[data-shapeon~="calendar-clock-change"]')).toHaveLength(1)
+})
+
 it('calendar: a year has its months, each a grid, and a day opens in the day view', async () => {
   const view = vi.fn()
   const html = renderToString(
