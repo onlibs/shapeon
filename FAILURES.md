@@ -81,6 +81,14 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2027-01-02: the axe scan ran past its 180 s on a CI machine that ran every test about 1.8 times slower
+
+- **Where:** `quality.spec.ts:4` "axe finds nothing, closed and open", `react-webkit`, shard 4/8 of the first CI run of pull request 178, and its retry in the same job. Copies of the log, both traces and the log of the same shard of pull request 177 in `.shapeon-failures/2027-01-02-pr178-axe/`.
+- **Seen:** "Test timeout of 180000ms exceeded", after 3.3 m and 3.2 m. The trace shows no step stuck: each of the twelve scans took 15 to 18 s, one after another, and the test was on its last scans when time ran out.
+- **Status:** Environment.
+- **Cause:** the machine of that job was slow. The same shard of pull request 177, on the same runner image (`ubuntu-26.04`, 20261220.41.1), ran this test in 1.7 m. The 155 tests the two shards share, apart from calendar and kit tests, took 1044 s in this run against 579 s there: each one 1.3 to 2.7 times longer, 1.77 times at the median. These are the rating, search, select, kanban and other specs, untouched by this pull request. The whole shard took 13.8 m against 6.5 m. In the same run the test took as long as before in its other projects: 1.9 m on vue-webkit, 1.6 m on vue-chromium, 1.2 m on react-chromium. Locally it takes 34 s on both react-webkit and vue-webkit, on this branch too.
+- **Fix:** none in the code; the checks run again with the next push. 1.7 m times 1.77 is past 180 s: on a machine that slow the test has no room, so if it comes again, split its twelve scans over two tests.
+
 ### 2027-01-02: three new tests of the event editor expected the wrong things
 
 - **Where:** unit tests, locally, on `feat/calendar-edit-event`: in `calendar.test.ts` "opens the editor by a click on an event…" and "sends nothing for no name…" (one run), then in `react.test.tsx` and `vue.test.ts` "a click on an event opens its editor…" (one run).
