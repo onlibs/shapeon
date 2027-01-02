@@ -855,8 +855,14 @@ test('the kit page: the time zone picker stands over the calendar, and its list 
   expect(button.x).toBeGreaterThan(header.x + header.width / 2)
   expect(button.x + button.width).toBeLessThanOrEqual(views.x)
   expect(views.x - (button.x + button.width)).toBeLessThan(12)
+  // With the button at the bottom of the screen, the field of the list is below it: the focus
+  // brings it into view. WebKit does so a little after the focus, Chromium and Firefox at once:
+  // the page is read once the field is in sight.
+  await trigger.evaluate((one) => one.scrollIntoView({ block: 'end' }))
   await trigger.click()
-  await expect(picker.locator('[data-shapeon~="calendar-zone-picker-input"]')).toBeFocused()
+  const field = picker.locator('[data-shapeon~="calendar-zone-picker-input"]')
+  await expect(field).toBeFocused()
+  await expect(field).toBeInViewport({ ratio: 1 })
   const scrolled = await page.evaluate(() => window.scrollY)
   // Over the middle of the calendar, as its other dialogs.
   const whole = await box(calendar)
