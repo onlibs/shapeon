@@ -24,6 +24,7 @@ import {
   type CalendarEventChange,
   type CalendarEventData,
   type CalendarEventDeletion,
+  type CalendarEventUpdate,
   CalendarGrid,
   type CalendarNewEventData,
   CalendarRoot,
@@ -3464,6 +3465,120 @@ it('calendar: the button on an event and Delete on it delete it; a time that rep
     expect(standup('2027-01-06')).toBeNull()
     expect(standup('2027-01-08')).not.toBeNull()
     expect(status()).toBe('Deleted Standup: Wednesday, January 6, 2027, 11:00 to 11:15.')
+    expect(warn).not.toHaveBeenCalled()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+/** Sets what the editor and its Delete give, as an app would. */
+const applyEdit = (
+  list: CalendarEventData[],
+  { event, label, recurrence }: CalendarEventUpdate,
+): CalendarEventData[] => {
+  const changed = list.map((one) =>
+    one.value === event.value ? { ...one, ...(recurrence ? recurrence.update : { label }) } : one,
+  )
+  return recurrence?.add
+    ? [...changed, { ...event, ...recurrence.add, value: `${event.value}-${changed.length}` }]
+    : changed
+}
+
+it('calendar: a click on an event opens its editor, which renames or deletes it', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2027-01-05T07:00:00Z'))
+  try {
+    const events = shallowRef<CalendarEventData[]>([
+      ...meetings,
+      {
+        value: 'standup',
+        label: 'Standup',
+        start: '2027-01-04T11:00',
+        end: '2027-01-04T11:15',
+        repeat: 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR',
+      },
+    ])
+    await render(() =>
+      h(Calendar, {
+        events: events.value,
+        defaultDate: '2027-01-05',
+        defaultView: 'week',
+        timeZone: 'Asia/Tashkent',
+        hourCycle: 24,
+        startOfWeek: 1,
+        onEventUpdate: (update: CalendarEventUpdate) => {
+          events.value = applyEdit(events.value, update)
+        },
+        onEventDelete: ({ event }: CalendarEventDeletion) => {
+          events.value = events.value.filter((one) => one.value !== event.value)
+        },
+      }),
+    )
+    const click = async (element: HTMLElement | null | undefined) => {
+      element?.click()
+      await nextTick()
+      await frame()
+      await nextTick()
+    }
+    const send = async (text: string) => {
+      field().value = text
+      ;(field().form as HTMLFormElement).requestSubmit()
+      await nextTick()
+      await frame()
+      await nextTick()
+    }
+    const status = () => find('[data-shapeon~="calendar-status"]').textContent
+    const field = () => find('[data-shapeon~="calendar-editor-input"]') as HTMLInputElement
+    const dialog = () => find('[data-shapeon~="calendar-editor"]')
+    const standup = (date: string) =>
+      find(
+        `[data-shapeon~="calendar-column"][data-date="${date}"] [data-shapeon~="calendar-event"]`,
+      )
+    const planning = eventButton('Planning')
+    expect(planning.getAttribute('aria-haspopup')).toBe('dialog')
+    await click(planning)
+    expect(dialog().getAttribute('role')).toBe('dialog')
+    const named = (attribute: string) =>
+      document.getElementById(dialog().getAttribute(attribute) ?? '')?.textContent
+    expect(named('aria-labelledby')).toBe('Edit event')
+    expect(named('aria-describedby')).toBe('Tuesday, January 5, 2027, 09:00 to 10:00')
+    expect(field().value).toBe('Planning')
+    expect(document.activeElement).toBe(field())
+    expect([field().selectionStart, field().selectionEnd]).toEqual([0, 8])
+    expect([...dialog().querySelectorAll('button')].map((one) => one.textContent)).toEqual([
+      'Save',
+      'Delete',
+      'Cancel',
+    ])
+    expect(find('[data-shapeon~="calendar-grid"]').hasAttribute('inert')).toBe(true)
+    await send(' Planning 2 ')
+    expect(document.querySelector('[data-shapeon~="calendar-editor"]')).toBeNull()
+    expect(eventButton('Planning 2')).not.toBeUndefined()
+    expect(status()).toBe('Saved Planning 2.')
+    expect(document.activeElement).toBe(eventButton('Planning 2'))
+    // Escape closes it with the name as it was, the keys back on the event.
+    await click(eventButton('Lunch'))
+    await pressKey(field(), 'Escape')
+    expect(document.querySelector('[data-shapeon~="calendar-editor"]')).toBeNull()
+    expect(document.activeElement).toBe(eventButton('Lunch'))
+    // Its Delete deletes the event: the keys go to its day.
+    await click(eventButton('Lunch'))
+    await click(find('[data-shapeon~="calendar-editor-delete"]'))
+    expect(eventButton('Lunch')).toBeUndefined()
+    expect(status()).toMatch(/^Deleted Lunch: Tuesday, January 5, 2027, 12:00/)
+    expect(document.activeElement?.id).toMatch(/-day-2027-01-05$/)
+    // A time of an event that repeats asks which of its times take the name.
+    await click(standup('2027-01-06'))
+    await send('Daily')
+    expect(document.querySelector('[data-shapeon~="calendar-editor"]')).toBeNull()
+    const question = find('[data-shapeon~="calendar-question"]')
+    expect(
+      document.getElementById(question.getAttribute('aria-labelledby') ?? '')?.textContent,
+    ).toBe('Standup repeats: which times to change?')
+    await click(find('[data-shapeon~="calendar-question-choice"]'))
+    expect(standup('2027-01-06').getAttribute('aria-label')).toMatch(/^Daily,/)
+    expect(standup('2027-01-08').getAttribute('aria-label')).toMatch(/^Standup,/)
+    expect(status()).toBe('Saved Daily.')
     expect(warn).not.toHaveBeenCalled()
   } finally {
     vi.useRealTimers()

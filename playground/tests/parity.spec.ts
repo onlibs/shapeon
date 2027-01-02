@@ -185,6 +185,11 @@ const states: Record<string, (page: Page) => Promise<void>> = {
     await page.keyboard.press('Delete')
     await expect(section.getByRole('button', { name: 'This event' })).toBeFocused()
   },
+  'calendar event editor open': async (page) => {
+    const section = page.getByRole('region', { name: 'Editing events' })
+    await section.getByRole('button', { name: /^Planning,/ }).click()
+    await expect(section.getByRole('textbox', { name: 'Name' })).toBeFocused()
+  },
   'kanban card held with the keys': async (page) => {
     const section = page.getByRole('region', { name: 'Boards', exact: true })
     const board = section.locator('[data-shapeon~="kanban-root"]').first()

@@ -81,6 +81,24 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2027-01-02: the axe scan ran past its 180 s on CI machines that ran every test about 1.6 to 1.8 times slower, twice
+
+- **Where:** `quality.spec.ts:4` "axe finds nothing, closed and open": `react-webkit` in shard 4/8 of the first CI run of pull request 178, then `vue-webkit` in shard 8/8 of its second run, each with its retry in the same job. Copies of the logs and traces, and of the same shard of pull request 177, in `.shapeon-failures/2027-01-02-pr178-axe/` and `.shapeon-failures/2027-01-02-pr178-run2/`.
+- **Seen:** "Test timeout of 180000ms exceeded", after 3.3 m and 3.2 m. The trace shows no step stuck: each of the twelve scans took 15 to 18 s, one after another, and the test was on its last scans when time ran out.
+- **Status:** Environment.
+- **Cause:** the machine of that job was slow. The same shard of pull request 177, on the same runner image (`ubuntu-26.04`, 20261220.41.1), ran this test in 1.7 m. The 155 tests the two shards share, apart from calendar and kit tests, took 1044 s in this run against 579 s there: each one 1.3 to 2.7 times longer, 1.77 times at the median. These are the rating, search, select, kanban and other specs, untouched by this pull request. The whole shard took 13.8 m against 6.5 m. In the same run the test took as long as before in its other projects: 1.9 m on vue-webkit, 1.6 m on vue-chromium, 1.2 m on react-chromium. Locally it takes 34 s on both react-webkit and vue-webkit, on this branch too.
+- **The second run:** the same code, apart from this journal. Shard by shard, the same tests took 0.59 to 1.58 times as long as in the first run: shards 2 and 4 were slow in the first, shards 1 and 8 in the second, each time about two of the eight. The axe test's WebKit projects are in shards 4 and 8, so it lands on such a machine in about half the runs. On a usual machine it took 1.9 m on this branch, as before (1.7 to 2.1 m in pull requests 176 and 177). The new "Editing events" week adds about 4 %: locally 33.8 to 34.4 s with it, 32.3 to 33.7 s without it.
+- **Fix:** the room was too small for the machines CI gets, whatever this branch adds. The twelve scans are now two tests of six: "closed and with lists open", and "with dialogs, menus, tips and messages open", which starts on a fresh page. Each keeps 180 s, about twice what it needs on a slow machine. Locally, all eight projects pass (21 to 36 s each).
+
+### 2027-01-02: three new tests of the event editor expected the wrong things
+
+- **Where:** unit tests, locally, on `feat/calendar-edit-event`: in `calendar.test.ts` "opens the editor by a click on an event…" and "sends nothing for no name…" (one run), then in `react.test.tsx` and `vue.test.ts` "a click on an event opens its editor…" (one run).
+- **Seen:** `expected 'plan' to be 'c-event-plan-2027-01'`; the focus on another button where the field was expected; `Cannot read properties of null (reading 'getAttribute')` in both adapters.
+- **Status:** Fixed.
+- **Cause:** all three the tests' own. The editor keeps the key of the event, `plan`, not the id of its drawn part: the test took the part's id. `visibleText` counts a combining mark alone (`\u0301`) as drawn, as the new-event dialog does, so the name was sent and the editor closed: the test now uses the invisible marks of the new-event test (`\u200b \u200e\u2060`). The adapters' test read the title of the editor after saving a time that repeats, when the editor is already closed and the question is open: it now checks that the editor is gone.
+- **Fix:** the expectations. The code was not changed; the same tests then passed (15 of 15 in core, 2 of 2 in the adapters).
+
+
 ### 2027-01-02: the check of an event's edges picked an event with no edge, then lost its calendar
 
 - **Where:** `kit.spec.ts` "the delete button of an event shows where the keys or the mouse are, and deletes it", in all three Vue projects, locally, on `feat/calendar-delete`, after the review found the delete button over the resize edge: two runs. Copies in `.shapeon-failures/2027-01-02-delete-kit-3/` and `-4/`.

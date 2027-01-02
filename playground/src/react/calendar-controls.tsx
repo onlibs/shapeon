@@ -1,6 +1,7 @@
 import {
   Calendar,
   type CalendarEventData,
+  type CalendarEventUpdate,
   type CalendarNewEventData,
   type CalendarViewName,
 } from '@shapeon/react/calendar'
@@ -48,6 +49,29 @@ const repeating: CalendarEventData[] = [
   { value: 'rent', label: 'Rent', start: '2026-12-01', repeat: 'FREQ=MONTHLY' },
 ]
 
+// Events to rename: a click opens the editor. The standup repeats on Monday, Wednesday and Friday.
+const editable: CalendarEventData[] = [
+  { value: 'plan', label: 'Planning', start: '2027-01-05T09:00', end: '2027-01-05T10:00' },
+  { value: 'fixed', label: 'Fixed', start: '2027-01-05T14:00', editable: false },
+  {
+    value: 'standup',
+    label: 'Standup',
+    start: '2027-01-04T11:00',
+    end: '2027-01-04T11:15',
+    repeat: 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR',
+  },
+]
+
+/** Sets what the editor gives: a new name, or for a time that repeats, the times that take it. */
+function renamed(list: CalendarEventData[], { event, label, recurrence }: CalendarEventUpdate) {
+  const changed = list.map((one) =>
+    one.value === event.value ? { ...one, ...(recurrence ? recurrence.update : { label }) } : one,
+  )
+  return recurrence?.add
+    ? [...changed, { ...event, ...recurrence.add, value: `${event.value}-${list.length}` }]
+    : changed
+}
+
 // New York at the side of the times of a week and a day, besides Tashkent.
 const zones = ['America/New_York']
 
@@ -64,6 +88,9 @@ export function Calendars() {
   // The app keeps the events that repeat: it sets what a change of their times gives.
   const [repeatEvents, setRepeatEvents] = useState(repeating)
   const [repeatChanged, setRepeatChanged] = useState('')
+  // The app keeps the events to rename, and says what the editor gave last.
+  const [editEvents, setEditEvents] = useState(editable)
+  const [edited, setEdited] = useState('')
   return (
     <>
       <section aria-label="Calendars">
@@ -149,6 +176,26 @@ export function Calendars() {
         />
         <output data-testid="repeat-state">{repeatClicked}</output>
         <output data-testid="repeat-change">{repeatChanged}</output>
+      </section>
+      <section aria-label="Editing events">
+        <h2>Editing events</h2>
+        <Calendar
+          events={editEvents}
+          defaultDate="2027-01-05"
+          defaultView="week"
+          timeZone="Asia/Tashkent"
+          startOfWeek={1}
+          hourCycle={24}
+          onEventUpdate={(update) => {
+            setEdited(`${update.event.value} ${update.label} ${update.recurrence?.scope ?? 'one'}`)
+            setEditEvents((list) => renamed(list, update))
+          }}
+          onEventDelete={({ event }) => {
+            setEdited(`deleted ${event.value}`)
+            setEditEvents((list) => list.filter((one) => one.value !== event.value))
+          }}
+        />
+        <output data-testid="edit-state">{edited}</output>
       </section>
     </>
   )

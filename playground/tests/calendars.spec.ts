@@ -545,3 +545,64 @@ test('calendar: a deleted time of an event that repeats asks which times go', as
   await expect(changed).toHaveText('deleted this 2027-01-04T10:00')
   await expect(standup('2027-01-04')).toHaveCount(0)
 })
+
+test('calendar: a click or Enter on an event opens its editor; Save renames it, Delete deletes it', async ({
+  page,
+}) => {
+  const region = page.getByRole('region', { name: 'Editing events' })
+  const edited = page.getByTestId('edit-state')
+  const named = (label: string) => region.getByRole('button', { name: new RegExp(`^${label},`) })
+  const editor = region.getByRole('dialog', { name: 'Edit event' })
+  const field = editor.getByRole('textbox', { name: 'Name' })
+  await region.scrollIntoViewIfNeeded()
+  await expect(named('Planning')).toHaveAttribute('aria-haspopup', 'dialog')
+  await named('Planning').click()
+  // Its name in the field, selected: typing replaces it.
+  await expect(field).toBeFocused()
+  await expect(field).toHaveValue('Planning')
+  expect(
+    await field.evaluate((one: HTMLInputElement) => [one.selectionStart, one.selectionEnd]),
+  ).toEqual([0, 8])
+  await expect(editor).toHaveAccessibleDescription('Tuesday, January 5, 2027, 09:00 to 10:00')
+  await expect(editor.getByRole('button')).toHaveText(['Save', 'Delete', 'Cancel'])
+  await expect(region.locator('[data-shapeon~="calendar-grid"]')).toHaveAttribute('inert', '')
+  await page.keyboard.type('Planning 2')
+  await page.keyboard.press('Enter')
+  await expect(editor).toHaveCount(0)
+  await expect(edited).toHaveText('plan Planning 2 one')
+  await expect(named('Planning 2')).toBeFocused()
+  // Enter on it opens the editor again; Escape closes it with the name as it was.
+  await page.keyboard.press('Enter')
+  await expect(field).toBeFocused()
+  await page.keyboard.type('Other')
+  await page.keyboard.press('Escape')
+  await expect(editor).toHaveCount(0)
+  await expect(named('Planning 2')).toBeFocused()
+  await expect(edited).toHaveText('plan Planning 2 one')
+  // An event the app keeps fixed opens nothing.
+  await expect(named('Fixed')).not.toHaveAttribute('aria-haspopup')
+  await named('Fixed').click()
+  await expect(editor).toHaveCount(0)
+  // Its Delete deletes the event: the keys go to its day.
+  await named('Planning 2').click()
+  await editor.getByRole('button', { name: 'Delete' }).click()
+  await expect(named('Planning 2')).toHaveCount(0)
+  await expect(edited).toHaveText('deleted plan')
+  expect(await focusedDate(page)).toBe('2027-01-05')
+  // A time of an event that repeats asks which of its times take the name.
+  const standup = (date: string) =>
+    region
+      .locator(`[data-shapeon~="calendar-column"][data-date="${date}"]`)
+      .locator('[data-shapeon~="calendar-event"]')
+  await standup('2027-01-06').click()
+  await page.keyboard.type('Daily')
+  await page.keyboard.press('Enter')
+  const question = region.getByRole('dialog', {
+    name: 'Standup repeats: which times to change?',
+  })
+  await expect(question.getByRole('button', { name: 'This event' })).toBeFocused()
+  await question.getByRole('button', { name: 'This event' }).click()
+  await expect(edited).toHaveText('standup Daily this')
+  await expect(standup('2027-01-06')).toHaveAccessibleName(/^Daily,/)
+  await expect(standup('2027-01-08')).toHaveAccessibleName(/^Standup,/)
+})

@@ -4,6 +4,7 @@ import {
   type CalendarEventChange,
   type CalendarEventData,
   type CalendarEventDeletion,
+  type CalendarEventUpdate,
   type CalendarNewEventData,
   type CalendarOccurrence,
   type CalendarViewName,
@@ -82,6 +83,37 @@ function clickRepeating(event: CalendarEventData, occurrence?: CalendarOccurrenc
   repeatClicked.value = `${event.value} ${occurrence?.start}`
 }
 
+// Events to rename: a click opens the editor. The standup repeats on Monday, Wednesday and Friday.
+const editable: CalendarEventData[] = [
+  { value: 'plan', label: 'Planning', start: '2027-01-05T09:00', end: '2027-01-05T10:00' },
+  { value: 'fixed', label: 'Fixed', start: '2027-01-05T14:00', editable: false },
+  {
+    value: 'standup',
+    label: 'Standup',
+    start: '2027-01-04T11:00',
+    end: '2027-01-04T11:15',
+    repeat: 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR',
+  },
+]
+// The app keeps the events to rename, and says what the editor gave last.
+const editEvents = ref(editable)
+const edited = ref('')
+/** Sets what the editor gives: a new name, or for a time that repeats, the times that take it. */
+function rename({ event, label, recurrence }: CalendarEventUpdate) {
+  edited.value = `${event.value} ${label} ${recurrence?.scope ?? 'one'}`
+  const list = editEvents.value
+  const changed = list.map((one) =>
+    one.value === event.value ? { ...one, ...(recurrence ? recurrence.update : { label }) } : one,
+  )
+  editEvents.value = recurrence?.add
+    ? [...changed, { ...event, ...recurrence.add, value: `${event.value}-${list.length}` }]
+    : changed
+}
+function removeEdited({ event }: CalendarEventDeletion) {
+  edited.value = `deleted ${event.value}`
+  editEvents.value = editEvents.value.filter((one) => one.value !== event.value)
+}
+
 const date = ref('2027-01-05')
 const view = ref<CalendarViewName>('month')
 const working = { start: '09:00', end: '18:00' }
@@ -149,5 +181,19 @@ function create(range: CalendarNewEventData) {
     />
     <output data-testid="repeat-state">{{ repeatClicked }}</output>
     <output data-testid="repeat-change">{{ repeatChanged }}</output>
+  </section>
+  <section aria-label="Editing events">
+    <h2>Editing events</h2>
+    <Calendar
+      :events="editEvents"
+      default-date="2027-01-05"
+      default-view="week"
+      time-zone="Asia/Tashkent"
+      :start-of-week="1"
+      :hour-cycle="24"
+      @event-update="rename"
+      @event-delete="removeEdited"
+    />
+    <output data-testid="edit-state">{{ edited }}</output>
   </section>
 </template>

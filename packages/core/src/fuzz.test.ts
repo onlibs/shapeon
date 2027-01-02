@@ -244,6 +244,7 @@ describe('fuzz: times and events', () => {
               pending: new Map(),
               question: null,
               creating: null,
+              editing: null,
               announcement: '',
             },
             {
@@ -255,6 +256,7 @@ describe('fuzz: times and events', () => {
               setPending: () => {},
               setQuestion: () => {},
               setCreating: () => {},
+              setEditing: () => {},
               announce: () => {},
             },
             createCalendarRuntime(),
@@ -327,6 +329,7 @@ describe('fuzz: times and events', () => {
           pending: new Map(),
           question: null,
           creating: null,
+          editing: null,
           announcement: '',
         }
         const actions = {
@@ -342,6 +345,7 @@ describe('fuzz: times and events', () => {
           setPending: () => {},
           setQuestion: () => {},
           setCreating: () => {},
+          setEditing: () => {},
           announce: () => {},
         }
         const runtime = createCalendarRuntime()

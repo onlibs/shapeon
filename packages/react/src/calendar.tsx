@@ -5,7 +5,8 @@
  * with the events that overlap side by side. A year has its months, with a dot on each day with
  * events; a day opens it. With `onEventChange`, a drag or the keys move an event or change its end;
  * with `onEventCreate`, a drag over empty times makes a new one, named in a dialog; with
- * `onEventDelete`, the button on an event, or Delete on it, deletes it.
+ * `onEventDelete`, the button on an event, or Delete on it, deletes it; with `onEventUpdate`, a
+ * click on an event opens its editor, which renames it.
  *
  * @packageDocumentation
  */
@@ -15,9 +16,11 @@ import {
   type CalendarCreating,
   type CalendarDayView,
   type CalendarDrag,
+  type CalendarEditorView,
   type CalendarEventChange,
   type CalendarEventData,
   type CalendarEventDeletion,
+  type CalendarEventUpdate,
   type CalendarEventView,
   type CalendarHourView,
   type CalendarHourZoneView,
@@ -79,9 +82,11 @@ import { useTexts } from './internal/texts'
 export type {
   CalendarCreating,
   CalendarDayView,
+  CalendarEditorView,
   CalendarEventChange,
   CalendarEventData,
   CalendarEventDeletion,
+  CalendarEventUpdate,
   CalendarEventView,
   CalendarHourView,
   CalendarHourZoneView,
@@ -144,6 +149,7 @@ export function useCalendar<Event extends CalendarEventData>(
   const [pending, setPending] = useState<ReadonlyMap<string, CalendarPlace>>(() => new Map())
   const [question, setQuestion] = useState<CalendarQuestionState | null>(null)
   const [creating, setCreating] = useState<CalendarCreating | null>(null)
+  const [editing, setEditing] = useState<string | null>(null)
   const [announcement, announce] = useState('')
   const mounted = useHydrated()
   const runtime = useRef<CalendarRuntime | null>(null)
@@ -163,6 +169,7 @@ export function useCalendar<Event extends CalendarEventData>(
       pending,
       question,
       creating,
+      editing,
       announcement,
     },
     {
@@ -180,6 +187,7 @@ export function useCalendar<Event extends CalendarEventData>(
       setPending,
       setQuestion,
       setCreating,
+      setEditing,
       announce,
     },
     runtime.current,
@@ -276,6 +284,7 @@ export const CalendarRoot: <Event extends CalendarEventData>(
           )}
           {api.question && <CalendarQuestion />}
           {api.newEvent && <CalendarNewEvent />}
+          {api.editor && <CalendarEditor />}
           <div {...api.getInstructionsProps()}>{api.instructions}</div>
           <div {...api.getStatusProps()}>{api.announcement}</div>
         </>,
@@ -442,6 +451,123 @@ export const CalendarQuestionCancel: PartComponent<'button'> = /* @__PURE__ */ d
       ref,
       api.question?.cancel,
     )
+  },
+)
+
+export type CalendarEditorProps = PartProps<'div'>
+
+/**
+ * The editor of an event, drawn while it is open: a click on an event, or Enter on it, opens it.
+ * Without children, `CalendarEditorTitle`, `CalendarEditorWhen` and `CalendarEditorForm`.
+ */
+export const CalendarEditor: PartComponent<'div'> = /* @__PURE__ */ definePart<'div'>(
+  'CalendarEditor',
+  (props, ref) => {
+    const api = useCalendarContext('CalendarEditor')
+    if (!api.editor) return null
+    return renderPart(
+      'div',
+      props,
+      { ...api.getEditorProps() },
+      ref,
+      <>
+        <CalendarEditorTitle />
+        <CalendarEditorWhen />
+        <CalendarEditorForm />
+      </>,
+    )
+  },
+)
+
+export type CalendarEditorTitleProps = PartProps<'div'>
+
+/** The title of the editor, which names it. Without children, the words of the texts: `Edit event`. */
+export const CalendarEditorTitle: PartComponent<'div'> = /* @__PURE__ */ definePart<'div'>(
+  'CalendarEditorTitle',
+  (props, ref) => {
+    const api = useCalendarContext('CalendarEditorTitle')
+    return renderPart('div', props, { ...api.getEditorTitleProps() }, ref, api.editor?.title)
+  },
+)
+
+export type CalendarEditorWhenProps = PartProps<'div'>
+
+/** The day and times of the event, which describe the editor. */
+export const CalendarEditorWhen: PartComponent<'div'> = /* @__PURE__ */ definePart<'div'>(
+  'CalendarEditorWhen',
+  (props, ref) => {
+    const api = useCalendarContext('CalendarEditorWhen')
+    return renderPart('div', props, { ...api.getEditorWhenProps() }, ref, api.editor?.when)
+  },
+)
+
+export type CalendarEditorFormProps = PartProps<'form'>
+
+/**
+ * The form of the editor: Enter or its button gives the app the new name. Without children,
+ * `CalendarEditorInput`, `CalendarEditorSubmit`, `CalendarEditorDelete` (with `onEventDelete`)
+ * and `CalendarEditorCancel`.
+ */
+export const CalendarEditorForm: PartComponent<'form'> = /* @__PURE__ */ definePart<'form'>(
+  'CalendarEditorForm',
+  (props, ref) => {
+    const api = useCalendarContext('CalendarEditorForm')
+    return renderPart(
+      'form',
+      props,
+      { ...api.getEditorFormProps() },
+      ref,
+      <>
+        <CalendarEditorInput />
+        <CalendarEditorSubmit />
+        {api.editor?.deletable && <CalendarEditorDelete />}
+        <CalendarEditorCancel />
+      </>,
+    )
+  },
+)
+
+export type CalendarEditorInputProps = PartProps<'input'>
+
+/** The field of the name: an `<input>` that keeps its own text, opened with the event's name. */
+export const CalendarEditorInput: PartComponent<'input'> = /* @__PURE__ */ definePart<'input'>(
+  'CalendarEditorInput',
+  (props, ref) => {
+    const api = useCalendarContext('CalendarEditorInput')
+    return renderPart('input', props, { ...api.getEditorInputProps() }, ref)
+  },
+)
+
+export type CalendarEditorSubmitProps = PartProps<'button'>
+
+/** The button that gives the app the new name. Without children, the word of the texts: `Save`. */
+export const CalendarEditorSubmit: PartComponent<'button'> = /* @__PURE__ */ definePart<'button'>(
+  'CalendarEditorSubmit',
+  (props, ref) => {
+    const api = useCalendarContext('CalendarEditorSubmit')
+    return renderPart('button', props, { ...api.getEditorSubmitProps() }, ref, api.editor?.submit)
+  },
+)
+
+export type CalendarEditorDeleteProps = PartProps<'button'>
+
+/** The button that deletes the event, with `onEventDelete`. Without children: `Delete`. */
+export const CalendarEditorDelete: PartComponent<'button'> = /* @__PURE__ */ definePart<'button'>(
+  'CalendarEditorDelete',
+  (props, ref) => {
+    const api = useCalendarContext('CalendarEditorDelete')
+    return renderPart('button', props, { ...api.getEditorDeleteProps() }, ref, api.editor?.delete)
+  },
+)
+
+export type CalendarEditorCancelProps = PartProps<'button'>
+
+/** The button that closes the editor with the name as it was. Without children: `Cancel`. */
+export const CalendarEditorCancel: PartComponent<'button'> = /* @__PURE__ */ definePart<'button'>(
+  'CalendarEditorCancel',
+  (props, ref) => {
+    const api = useCalendarContext('CalendarEditorCancel')
+    return renderPart('button', props, { ...api.getEditorCancelProps() }, ref, api.editor?.cancel)
   },
 )
 

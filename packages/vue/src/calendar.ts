@@ -13,9 +13,11 @@ import {
   type CalendarCreating,
   type CalendarDayView,
   type CalendarDrag,
+  type CalendarEditorView,
   type CalendarEventChange,
   type CalendarEventData,
   type CalendarEventDeletion,
+  type CalendarEventUpdate,
   type CalendarEventView,
   type CalendarHourView,
   type CalendarHourZoneView,
@@ -79,9 +81,11 @@ import { useTexts } from './internal/texts'
 export type {
   CalendarCreating,
   CalendarDayView,
+  CalendarEditorView,
   CalendarEventChange,
   CalendarEventData,
   CalendarEventDeletion,
+  CalendarEventUpdate,
   CalendarEventView,
   CalendarHourView,
   CalendarHourZoneView,
@@ -139,6 +143,7 @@ export function useCalendar<Event extends CalendarEventData>(
   const pending = shallowRef<ReadonlyMap<string, CalendarPlace>>(new Map())
   const question = shallowRef<CalendarQuestionState | null>(null)
   const creating = shallowRef<CalendarCreating | null>(null)
+  const editing = shallowRef<string | null>(null)
   const announcement = shallowRef('')
   const mounted = useMounted()
   const runtime = createCalendarRuntime()
@@ -161,6 +166,7 @@ export function useCalendar<Event extends CalendarEventData>(
         pending: pending.value,
         question: question.value,
         creating: creating.value,
+        editing: editing.value,
         announcement: announcement.value,
       },
       {
@@ -190,6 +196,9 @@ export function useCalendar<Event extends CalendarEventData>(
         },
         setCreating: (next) => {
           creating.value = next
+        },
+        setEditing: (next) => {
+          editing.value = next
         },
         announce: (text) => {
           announcement.value = text
@@ -268,6 +277,7 @@ const rootProps = {
   repeatScope: anyProp,
   onEventCreate: anyProp,
   onEventDelete: anyProp,
+  onEventUpdate: anyProp,
   snap: anyProp,
   // Each option is a prop: one left out would land on the root as an attribute, unread.
 } satisfies Record<keyof CalendarOptions | 'api', typeof anyProp>
@@ -314,6 +324,7 @@ export const CalendarRoot: <Event extends CalendarEventData>(
         slots.default ? slots.default() : [h(CalendarHeader), h(CalendarGrid)],
         calendar.question ? h(CalendarQuestion) : null,
         calendar.newEvent ? h(CalendarNewEvent) : null,
+        calendar.editor ? h(CalendarEditor) : null,
         h('div', raw(calendar.getInstructionsProps()), calendar.instructions),
         h('div', raw(calendar.getStatusProps()), calendar.announcement),
       ])
@@ -506,6 +517,110 @@ export const CalendarQuestionCancel: PartComponent<'button'> = /* @__PURE__ */ s
   'button',
   (api) => api.getQuestionCancelProps(),
   (api) => api.question?.cancel,
+)
+
+export type CalendarEditorProps = PartProps<'div'>
+
+/**
+ * The editor of an event, drawn while it is open: a click on an event, or Enter on it, opens it.
+ * Without a slot, `CalendarEditorTitle`, `CalendarEditorWhen` and `CalendarEditorForm`.
+ */
+export const CalendarEditor: PartComponent<'div'> = /* @__PURE__ */ define(
+  'CalendarEditor',
+  {},
+  [],
+  (props, { attrs, slots }) => {
+    const api = useCalendarContext('CalendarEditor')
+    return () => {
+      if (!api.value.editor) return null
+      return renderPart(
+        'div',
+        props.as,
+        attrs,
+        raw(api.value.getEditorProps()),
+        slots.default ??
+          (() => [h(CalendarEditorTitle), h(CalendarEditorWhen), h(CalendarEditorForm)]),
+      )
+    }
+  },
+)
+
+export type CalendarEditorTitleProps = PartProps<'div'>
+
+/** The title of the editor, which names it. Without a slot, the words of the texts: `Edit event`. */
+export const CalendarEditorTitle: PartComponent<'div'> = /* @__PURE__ */ simplePart(
+  'CalendarEditorTitle',
+  'div',
+  (api) => api.getEditorTitleProps(),
+  (api) => api.editor?.title,
+)
+
+export type CalendarEditorWhenProps = PartProps<'div'>
+
+/** The day and times of the event, which describe the editor. */
+export const CalendarEditorWhen: PartComponent<'div'> = /* @__PURE__ */ simplePart(
+  'CalendarEditorWhen',
+  'div',
+  (api) => api.getEditorWhenProps(),
+  (api) => api.editor?.when,
+)
+
+export type CalendarEditorFormProps = PartProps<'form'>
+
+/**
+ * The form of the editor: Enter or its button gives the app the new name. Without a slot,
+ * `CalendarEditorInput`, `CalendarEditorSubmit`, `CalendarEditorDelete` (with `onEventDelete`)
+ * and `CalendarEditorCancel`.
+ */
+export const CalendarEditorForm: PartComponent<'form'> = /* @__PURE__ */ simplePart(
+  'CalendarEditorForm',
+  'form',
+  (api) => api.getEditorFormProps(),
+  (api) => [
+    h(CalendarEditorInput),
+    h(CalendarEditorSubmit),
+    api.editor?.deletable ? h(CalendarEditorDelete) : null,
+    h(CalendarEditorCancel),
+  ],
+)
+
+export type CalendarEditorInputProps = PartProps<'input'>
+
+/** The field of the name: an `<input>` that keeps its own text, opened with the event's name. */
+export const CalendarEditorInput: PartComponent<'input'> = /* @__PURE__ */ simplePart(
+  'CalendarEditorInput',
+  'input',
+  (api) => api.getEditorInputProps(),
+)
+
+export type CalendarEditorSubmitProps = PartProps<'button'>
+
+/** The button that gives the app the new name. Without a slot, the word of the texts: `Save`. */
+export const CalendarEditorSubmit: PartComponent<'button'> = /* @__PURE__ */ simplePart(
+  'CalendarEditorSubmit',
+  'button',
+  (api) => api.getEditorSubmitProps(),
+  (api) => api.editor?.submit,
+)
+
+export type CalendarEditorDeleteProps = PartProps<'button'>
+
+/** The button that deletes the event, with `onEventDelete`. Without a slot: `Delete`. */
+export const CalendarEditorDelete: PartComponent<'button'> = /* @__PURE__ */ simplePart(
+  'CalendarEditorDelete',
+  'button',
+  (api) => api.getEditorDeleteProps(),
+  (api) => api.editor?.delete,
+)
+
+export type CalendarEditorCancelProps = PartProps<'button'>
+
+/** The button that closes the editor with the name as it was. Without a slot: `Cancel`. */
+export const CalendarEditorCancel: PartComponent<'button'> = /* @__PURE__ */ simplePart(
+  'CalendarEditorCancel',
+  'button',
+  (api) => api.getEditorCancelProps(),
+  (api) => api.editor?.cancel,
 )
 
 export type CalendarNewEventProps = PartProps<'div'>
