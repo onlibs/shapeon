@@ -457,6 +457,66 @@ test('the kit page: a week puts events at their times, side by side, under a hea
   expect((await box(event('Reja'))).y).toBeLessThan(head.y)
 })
 
+test('the kit page: the number of today in the head of a week is on the accent, and a ring round a number stays in the head', async ({
+  page,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('vue'), 'the kit page is a Vue page')
+  await page.clock.setSystemTime(new Date('2027-01-05T12:00:00+05:00'))
+  await page.goto('/kit.html')
+  const calendar = page.locator('[data-shapeon~="calendar-root"][data-view="week"]')
+  const number = (date: string) =>
+    calendar.locator(
+      `[data-shapeon~="calendar-day-header"] [data-shapeon~="calendar-day-number"][data-date="${date}"]`,
+    )
+  await calendar.scrollIntoViewIfNeeded()
+  const look = (date: string) =>
+    number(date).evaluate((element) => {
+      const style = getComputedStyle(element)
+      const probe = document.createElement('span')
+      probe.style.color = 'var(--shapeon-color-accent-fg)'
+      element.append(probe)
+      const accent = getComputedStyle(probe).color
+      probe.remove()
+      return { color: style.color, background: style.backgroundColor, accent }
+    })
+  // Today: the colour made for the accent, never the colour of the page's words on it.
+  const today = await look('2027-01-05')
+  expect(today.background).not.toBe('rgba(0, 0, 0, 0)')
+  expect(today.color).toBe(today.accent)
+  expect(today.color).not.toBe(today.background)
+  // Another day keeps the words' colour, on nothing.
+  const other = await look('2027-01-06')
+  expect(other.background).toBe('rgba(0, 0, 0, 0)')
+  expect(other.color).not.toBe(other.accent)
+  // The keys' ring round a number, today's and another's, is whole inside the head of its day,
+  // also on a page whose lines are tall, as a theme of docs sets them.
+  await page.evaluate(() => {
+    document.body.style.lineHeight = '24px'
+  })
+  for (const date of ['2027-01-05', '2027-01-06']) {
+    await number(date).focus()
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowLeft')
+    await expect(number(date)).toBeFocused()
+    const ring = await number(date).evaluate((element) => {
+      const style = getComputedStyle(element)
+      const reach = Number.parseFloat(style.outlineOffset) + Number.parseFloat(style.outlineWidth)
+      const own = element.getBoundingClientRect()
+      const head = element.closest('[data-shapeon~="calendar-day-header"]')?.getBoundingClientRect()
+      return {
+        style: style.outlineStyle,
+        top: own.top - reach,
+        bottom: own.bottom + reach,
+        headTop: head?.top ?? Number.NaN,
+        headBottom: head?.bottom ?? Number.NaN,
+      }
+    })
+    expect(ring.style).toBe('solid')
+    expect(ring.top).toBeGreaterThanOrEqual(ring.headTop)
+    expect(ring.bottom).toBeLessThanOrEqual(ring.headBottom - 1)
+  }
+})
+
 test('the kit page: the delete button of an event shows where the keys or the mouse are, and deletes it', async ({
   page,
   browser,

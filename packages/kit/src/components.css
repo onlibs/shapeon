@@ -2739,7 +2739,7 @@
     --shapeon-calendar-hour-height: 3rem;
     --shapeon-calendar-axis-width: 4.25rem;
     --shapeon-calendar-zone-width: 3.75rem;
-    --shapeon-calendar-head-height: 3.75rem;
+    --shapeon-calendar-head-height: 4.25rem;
     --shapeon-calendar-columns: 7;
     display: flex;
     flex-direction: column;
@@ -3225,11 +3225,17 @@
     color: var(--shapeon-color-fg-muted);
     font-size: var(--shapeon-text-xs);
     font-weight: var(--shapeon-weight-medium);
+    /* Its own, not the page's: a page's tall lines would push the number's ring out of the head. */
+    line-height: 1.5;
   }
   :where([data-shapeon~="calendar-day-header"]) :where([data-shapeon~="calendar-day-number"]) {
     --shapeon-calendar-number-height: 2rem;
-    color: var(--shapeon-color-fg);
     font-size: var(--shapeon-text-lg);
+  }
+  /* Today's keeps the colour of the accent it stands on. */
+  :where([data-shapeon~="calendar-day-header"]:not([data-today]))
+    :where([data-shapeon~="calendar-day-number"]) {
+    color: var(--shapeon-color-fg);
   }
   /* The row of whole days: as tall as its events, with no number in its days. */
   :where([data-shapeon~="calendar-root"]:is([data-view="week"], [data-view="day"]))
