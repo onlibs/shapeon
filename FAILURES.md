@@ -81,6 +81,15 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2027-01-02: three new tests of the event editor expected the wrong things
+
+- **Where:** unit tests, locally, on `feat/calendar-edit-event`: in `calendar.test.ts` "opens the editor by a click on an event…" and "sends nothing for no name…" (one run), then in `react.test.tsx` and `vue.test.ts` "a click on an event opens its editor…" (one run).
+- **Seen:** `expected 'plan' to be 'c-event-plan-2027-01'`; the focus on another button where the field was expected; `Cannot read properties of null (reading 'getAttribute')` in both adapters.
+- **Status:** Fixed.
+- **Cause:** all three the tests' own. The editor keeps the key of the event, `plan`, not the id of its drawn part: the test took the part's id. `visibleText` counts a combining mark alone (`\u0301`) as drawn, as the new-event dialog does, so the name was sent and the editor closed: the test now uses the invisible marks of the new-event test (`\u200b \u200e\u2060`). The adapters' test read the title of the editor after saving a time that repeats, when the editor is already closed and the question is open: it now checks that the editor is gone.
+- **Fix:** the expectations. The code was not changed; the same tests then passed (15 of 15 in core, 2 of 2 in the adapters).
+
+
 ### 2027-01-02: the check of an event's edges picked an event with no edge, then lost its calendar
 
 - **Where:** `kit.spec.ts` "the delete button of an event shows where the keys or the mouse are, and deletes it", in all three Vue projects, locally, on `feat/calendar-delete`, after the review found the delete button over the resize edge: two runs. Copies in `.shapeon-failures/2027-01-02-delete-kit-3/` and `-4/`.

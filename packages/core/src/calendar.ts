@@ -157,6 +157,8 @@ export interface CalendarRepeatFields {
   start?: string
   end?: string
   allDay?: boolean
+  /** For a new name: on all the times, or on the new event of those renamed. */
+  label?: string
   repeat?: string | string[] | undefined
   except?: (string | Date)[] | undefined
 }
@@ -181,12 +183,14 @@ export interface CalendarRecurrenceChange {
 }
 
 /**
- * The question of which times to change, when a time of an event that repeats is moved, or which
- * to delete, when one is deleted.
+ * The question of which times to change, when a time of an event that repeats is moved or
+ * renamed, or which to delete, when one is deleted.
  */
 export interface CalendarRepeatQuestion<Event extends CalendarEventData = CalendarEventData> {
-  type: 'move' | 'resize' | 'delete'
+  type: 'move' | 'resize' | 'update' | 'delete'
   event: Event
+  /** For `update`, the new name. */
+  label?: string | undefined
   /** The time moved, where it was; or the time deleted. */
   occurrence: CalendarOccurrence
   /** Its new times; for `delete`, its times. */
@@ -220,6 +224,22 @@ export interface CalendarRecurrenceDeletion {
    * event goes.
    */
   update?: CalendarRepeatFields | undefined
+}
+
+/**
+ * An event given a new name in the calendar's editor, for the app to set: `{ ...event, label }`;
+ * for a time of one that repeats, which of its times take it.
+ */
+export interface CalendarEventUpdate<Event extends CalendarEventData = CalendarEventData> {
+  event: Event
+  /** The new name, without the spaces around it, never empty. */
+  label: string
+  /**
+   * For a time of an event that repeats, as for a move: set `{ ...event, ...update }`, and add
+   * `{ ...event, ...add, value }` when there is `add`. The new name is in them: on all the times
+   * for `all`, on the new event for `this` and `following`.
+   */
+  recurrence?: CalendarRecurrenceChange | undefined
 }
 
 /** The times a drag made for a new event. */
@@ -357,6 +377,14 @@ export interface CalendarOptions<Event extends CalendarEventData = CalendarEvent
    */
   onEventDelete?: ((deletion: CalendarEventDeletion<Event>) => unknown) | undefined
   /**
+   * Called when an event is given a new name. With it, a click on an event, or Enter on it, opens
+   * the calendar's editor: its name in a field, its times, Save, Delete with `onEventDelete`, and
+   * Cancel; `onEventClick` is still called. A time of an event that repeats asks first which of
+   * its times take the name (`repeatScope` answers in the app's own way). A promise keeps the event
+   * faded until it settles; if it fails, the event keeps its name and the calendar says so.
+   */
+  onEventUpdate?: ((update: CalendarEventUpdate<Event>) => unknown) | undefined
+  /**
    * The minutes a drag or a key moves an event by in the times, and the minutes the times of a new
    * event snap to: a whole number from 1 to 60. Default 15.
    */
@@ -383,6 +411,7 @@ export const calendarOptionKeys: Record<keyof CalendarOptions, true> =
     repeatScope: true,
     onEventCreate: true,
     onEventDelete: true,
+    onEventUpdate: true,
     snap: true,
   }))
 
@@ -419,15 +448,19 @@ export interface CalendarState<Event extends CalendarEventData = CalendarEventDa
   question: CalendarQuestion | null
   /** The new event whose name the calendar asks; `null` for none. */
   creating: CalendarCreating | null
+  /** The event whose editor is open, by the key of its time; `null` for none. */
+  editing: string | null
   /** The words of the status part: what the calendar last said. */
   announcement: string
 }
 
 /** The question the calendar asks of a moved time of an event that repeats: where it went. */
 export interface CalendarQuestion extends CalendarPlace {
-  type: 'move' | 'resize' | 'delete'
+  type: 'move' | 'resize' | 'update' | 'delete'
   /** The time, by its key. */
   key: string
+  /** For `update`, the new name. */
+  label?: string | undefined
   by: 'pointer' | 'keyboard'
   scopes: CalendarRepeatScope[]
 }
@@ -450,6 +483,7 @@ export interface CalendarActions {
   setPending(pending: ReadonlyMap<string, CalendarPlace>): void
   setQuestion(question: CalendarQuestion | null): void
   setCreating(creating: CalendarCreating | null): void
+  setEditing(editing: string | null): void
   announce(text: string): void
 }
 
@@ -485,6 +519,10 @@ export interface CalendarRuntime {
    * comes once it has closed, or once another has opened, leaves the dialog alone.
    */
   creating?: { waiting: boolean } | undefined
+  /** The event whose editor is open, by key, until it is saved or closed: it is saved once. */
+  editing?: string | undefined
+  /** The name the editor's field gets once it is drawn. */
+  editorFill?: string | undefined
 }
 
 /** A runtime for a new calendar. */
@@ -550,6 +588,8 @@ export interface CalendarEventView<Event extends CalendarEventData = CalendarEve
   resizable: boolean
   /** With `onEventDelete`: its button, or Delete or Backspace, can delete it now. */
   deletable: boolean
+  /** With `onEventUpdate`: a click, or Enter, opens its editor now. */
+  updatable: boolean
   /** It is being dragged: drawn where the drag puts it. */
   dragging: boolean
   /** Its change waits for the app's answer. */
@@ -749,6 +789,8 @@ export interface CalendarApi<Event extends CalendarEventData = CalendarEventData
    * words of its buttons; else `null`.
    */
   newEvent: CalendarNewEventView | null
+  /** The editor of an event, while it is open; `null` when it is not. */
+  editor: CalendarEditorView | null
   /** Shows the month, the week, the day or the year of a day. */
   setDate(date: IsoDate): void
   /** Shows a month, a week, a day or a year: of the day the keys are on. */
@@ -834,6 +876,18 @@ export interface CalendarApi<Event extends CalendarEventData = CalendarEventData
   getNewEventInputProps(): Props
   getNewEventSubmitProps(): Props
   getNewEventCancelProps(): Props
+  /** The editor of an event: a `dialog` named by its title and described by its times. */
+  getEditorProps(): Props
+  getEditorTitleProps(): Props
+  getEditorWhenProps(): Props
+  /** A `<form>`: Enter in the field, or Save, gives the app the new name. */
+  getEditorFormProps(): Props
+  /** An `<input>` that keeps its own text: give it no `value`. It opens with the name, selected. */
+  getEditorInputProps(): Props
+  getEditorSubmitProps(): Props
+  /** Drawn when `editor.deletable`: it deletes the event, as its delete button does. */
+  getEditorDeleteProps(): Props
+  getEditorCancelProps(): Props
 }
 
 /** The dialog that asks the name of a new event, as it is drawn. */
@@ -847,6 +901,22 @@ export interface CalendarNewEventView {
   cancel: string
   /** While the app adds it: the field is read-only and a press adds nothing. */
   waiting: boolean
+}
+
+/** The editor of an event, as it is drawn. */
+export interface CalendarEditorView {
+  title: string
+  /** Its day and times, as a new event's are said. */
+  when: string
+  /** Its name now, which the field opens with. */
+  label: string
+  /** The name of the field. */
+  name: string
+  submit: string
+  delete: string
+  /** With `onEventDelete`, the editor has the button that deletes it. */
+  deletable: boolean
+  cancel: string
 }
 
 /** The question of which times of a moved event that repeats to change, as it is drawn. */
@@ -1193,6 +1263,26 @@ function timeOfKey(key: string): { key: string; start: number } | undefined {
   const cut = key.lastIndexOf('\u0000')
   if (cut < 0 || !/^-?\d+$/u.test(key.slice(cut + 1))) return undefined
   return { key: key.slice(0, cut), start: Number(key.slice(cut + 1)) }
+}
+
+/** The event of a key in a list: itself, or the event that repeats whose time it is. */
+function eventByKey<Event extends CalendarEventData>(
+  list: readonly Event[],
+  key: string,
+): Event | undefined {
+  const found = list.find((one) => usable(one) && keyOf(one) === key)
+  const time = found ? undefined : timeOfKey(key)
+  return (
+    found ??
+    (time && list.find((one) => usable(one) && one.repeat !== undefined && keyOf(one) === time.key))
+  )
+}
+
+/** Where the event or the time of a key is. */
+function placeByKey(one: CalendarEventData, key: string, zone: string): CalendarPlace | null {
+  const time = keyOf(one) === key ? undefined : timeOfKey(key)
+  if (!time) return place(one, zone)
+  return occurrenceAt(one, zone, time.start) ?? null
 }
 
 /** The time of an event that repeats which starts at `ms`, if it has one there. */
@@ -1690,6 +1780,7 @@ const gridPart = '[data-shapeon~="calendar-grid"]'
 const resizePart = '[data-shapeon~="calendar-event-resize"]'
 const deletePart = '[data-shapeon~="calendar-event-delete"]'
 const newEventInputPart = '[data-shapeon~="calendar-new-event-input"]'
+const editorInputPart = '[data-shapeon~="calendar-editor-input"]'
 
 /** The views the header offers: those of the list, each once; all four when there is none. */
 function viewsOf(value: unknown): CalendarViewName[] {
@@ -1890,6 +1981,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
   const canChange = typeof options.onEventChange === 'function'
   const canCreate = typeof options.onEventCreate === 'function'
   const canDelete = typeof options.onEventDelete === 'function'
+  const canUpdate = typeof options.onEventUpdate === 'function'
   const pending: ReadonlyMap<string, CalendarPlace> =
     state.pending instanceof Map ? state.pending : new Map()
   const drag = state.drag ?? null
@@ -1897,8 +1989,16 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
   // Without a handler there is no one to give the new event to: the dialog is not drawn.
   const creating =
     canCreate && state.creating && typeof state.creating.first === 'number' ? state.creating : null
+  // The event whose editor is open, as the app has it now: gone meanwhile, no editor is drawn.
+  const editingKey = canUpdate && typeof state.editing === 'string' ? state.editing : null
+  const edited = editingKey === null ? undefined : eventByKey(events, editingKey)
+  const editedPlace = edited && editingKey !== null ? placeByKey(edited, editingKey, zone) : null
+  const editing =
+    edited && editedPlace && editingKey !== null
+      ? { key: editingKey, event: edited, place: editedPlace }
+      : null
   /** While the calendar asks, the rest of it waits: it takes no clicks and no focus. */
-  const asking = !!question || !!creating
+  const asking = !!question || !!creating || !!editing
   const { year, month } = monthOfDay(date)
   const monthKey = isoOfDay(firstOfMonth(year, month)).slice(0, 7)
   const firstDay = firstOfMonth(year, month)
@@ -1977,6 +2077,10 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     newEventTitle: `${id}-new-event-title`,
     newEventWhen: `${id}-new-event-when`,
     newEventInput: `${id}-new-event-input`,
+    editor: `${id}-editor`,
+    editorTitle: `${id}-editor-title`,
+    editorWhen: `${id}-editor-when`,
+    editorInput: `${id}-editor-input`,
   }
   const choiceId = (scope: CalendarRepeatScope | 'cancel') => `${id}-question-${scope}`
   const dayId = (day: IsoDate) => `${id}-day-${day}`
@@ -2035,7 +2139,15 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     canChange &&
     !one.draft &&
     !one.pending &&
-    !question &&
+    !asking &&
+    !one.event.disabled &&
+    one.event.editable !== false
+  /** Whether a click, or Enter, opens the editor of an event now. */
+  const updatableOf = (one: Placed<Event>) =>
+    canUpdate &&
+    !one.draft &&
+    !one.pending &&
+    !asking &&
     !one.event.disabled &&
     one.event.editable !== false
   /** Whether its button, or Delete or Backspace, can delete an event now. */
@@ -2158,6 +2270,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
             movable,
             resizable: movable && !endsAfter,
             deletable: deletableOf(one),
+            updatable: updatableOf(one),
             dragging: !!one.dragging || !!one.draft,
             pending: !!one.pending,
             draft: !!one.draft,
@@ -2215,6 +2328,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         movable,
         resizable: movable && one.allDay && !endsAfter,
         deletable: deletableOf(one),
+        updatable: updatableOf(one),
         dragging: !!one.dragging || !!one.draft,
         pending: !!one.pending,
         draft: !!one.draft,
@@ -2548,21 +2662,10 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
   /** The app's event of a key, as it is now: the events may change during a drag. */
   const eventOfKey = (key: string): Event | undefined => {
     const given = (runtime.latest?.state.options.events ?? events) as readonly Event[]
-    if (!Array.isArray(given)) return undefined
-    const found = given.find((one) => usable(one) && keyOf(one) === key)
-    const time = found ? undefined : timeOfKey(key)
-    return (
-      found ??
-      (time &&
-        given.find((one) => usable(one) && one.repeat !== undefined && keyOf(one) === time.key))
-    )
+    return Array.isArray(given) ? eventByKey(given, key) : undefined
   }
   /** Where the event or the time of a key is now, before a drag. */
-  const placeOfKey = (one: Event, key: string): CalendarPlace | null => {
-    const time = keyOf(one) === key ? undefined : timeOfKey(key)
-    if (!time) return place(one, zone)
-    return occurrenceAt(one, zone, time.start) ?? null
-  }
+  const placeOfKey = (one: Event, key: string): CalendarPlace | null => placeByKey(one, key, zone)
   const changeOf = (one: Event, from: CalendarPlace, to: CalendarPlace) => {
     const own = zoneOfEvent(one)
     const type: 'move' | 'resize' =
@@ -2677,6 +2780,41 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
       done()
     }
   }
+  /** Calls the app; a promise it gives back keeps the event, faded, until it settles. */
+  const waitFor = (
+    key: string,
+    from: CalendarPlace,
+    call: () => unknown,
+    done: () => void,
+    failed: () => void,
+  ) => {
+    let answer: unknown
+    try {
+      answer = call()
+    } catch (error) {
+      failed()
+      throw error
+    }
+    if (!isThenable(answer)) {
+      done()
+      return
+    }
+    const release = hold(key, from)
+    try {
+      answer.then(
+        () => {
+          release()
+          done()
+        },
+        () => {
+          release()
+          failed()
+        },
+      )
+    } catch {
+      release()
+    }
+  }
   /** Tells the app an event is deleted; a promise it gives back keeps it, faded, until it settles. */
   const tellDeleted = (
     one: Event,
@@ -2686,41 +2824,41 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     gone?: () => void,
   ) => {
     const given = (runtime.latest?.state.options ?? options) as CalendarOptions<Event>
-    if (typeof given.onEventDelete !== 'function') return
-    let answer: unknown
-    try {
-      answer = given.onEventDelete(deletion)
-    } catch (error) {
-      say(words.notDeleted(one.label))
-      throw error
-    }
-    const deleted = () => {
-      gone?.()
-      say(words.deleted(one.label, fullWhen(from)))
-    }
-    if (!isThenable(answer)) {
-      deleted()
-      return
-    }
-    const done = hold(key, from)
-    try {
-      answer.then(
-        () => {
-          done()
-          deleted()
-        },
-        () => {
-          done()
-          say(words.notDeleted(one.label))
-        },
-      )
-    } catch {
-      done()
-    }
+    const handler = given.onEventDelete
+    if (typeof handler !== 'function') return
+    waitFor(
+      key,
+      from,
+      () => handler(deletion),
+      () => {
+        gone?.()
+        say(words.deleted(one.label, fullWhen(from)))
+      },
+      () => say(words.notDeleted(one.label)),
+    )
+  }
+  /** Tells the app an event has a new name; a promise keeps it, faded, until it settles. */
+  const tellUpdated = (
+    one: Event,
+    from: CalendarPlace,
+    key: string,
+    update: CalendarEventUpdate<Event>,
+  ) => {
+    const given = (runtime.latest?.state.options ?? options) as CalendarOptions<Event>
+    const handler = given.onEventUpdate
+    if (typeof handler !== 'function') return
+    waitFor(
+      key,
+      from,
+      () => handler(update),
+      () => say(words.edit.saved(update.label)),
+      () => say(words.edit.notSaved(one.label)),
+    )
   }
   /**
    * The answers there are, and what each sets, for a time of an event that repeats: moved to `to`,
-   * or deleted. A deletion can always take all of them, and keeps the event for the others.
+   * renamed or deleted. A new name or a deletion can always take all of them, as the times stay
+   * where they are.
    */
   const scopesOf = (
     one: Event,
@@ -2728,8 +2866,9 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     to: CalendarPlace,
     type: CalendarQuestion['type'],
   ) => {
-    const recurrence = recurrenceOf(one, zone, from, type === 'delete' ? from : to)
-    if (type === 'delete' && !recurrence.scopes.includes('all')) recurrence.scopes.push('all')
+    const still = type === 'delete' || type === 'update'
+    const recurrence = recurrenceOf(one, zone, from, still ? from : to)
+    if (still && !recurrence.scopes.includes('all')) recurrence.scopes.push('all')
     return recurrence
   }
   /** The change of a moved time of an event that repeats, for an answer; `null` calls it off. */
@@ -2740,12 +2879,36 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     key: string,
     scope: unknown,
     type: CalendarQuestion['type'],
+    label = '',
   ) => {
     if (scope === null || scope === undefined) {
       say(words.canceled(one.label, fullWhen(from)))
       return
     }
     const recurrence = scopesOf(one, from, to, type)
+    if (type === 'update') {
+      const picked = scope as CalendarRepeatScope
+      const ready = recurrence.scopes.includes(picked) ? recurrence.changes[picked] : undefined
+      if (!recurrence.scopes.includes(picked) || (picked !== 'all' && !ready)) {
+        once(
+          `Calendar: the event "${keyOf(one)}" cannot rename "${textOf(scope).slice(0, 40)}" of its times: it is one of ${recurrence.scopes.join(', ')}.`,
+        )
+        say(words.edit.notSaved(one.label))
+        return
+      }
+      // The times stay where they are: all of them take the name, or the new event does.
+      tellUpdated(one, from, key, {
+        event: one,
+        label,
+        recurrence: {
+          scope: picked,
+          occurrence: recurrence.occurrence,
+          update: picked === 'all' || !ready ? { label } : ready.update,
+          ...(picked !== 'all' && ready?.add && { add: { ...ready.add, label } }),
+        },
+      })
+      return
+    }
     if (type === 'delete') {
       if (!recurrence.scopes.includes(scope as CalendarRepeatScope)) {
         once(
@@ -2797,12 +2960,19 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     key: string,
     type: CalendarQuestion['type'],
     by: CalendarQuestion['by'],
+    label?: string,
   ): boolean => {
     const given = (runtime.latest?.state.options ?? options) as CalendarOptions<Event>
     const how = given.repeatScope ?? 'ask'
     const recurrence = scopesOf(one, from, to, type)
     const failed = () =>
-      say(type === 'delete' ? words.notDeleted(one.label) : words.failed(one.label, fullWhen(from)))
+      say(
+        type === 'delete'
+          ? words.notDeleted(one.label)
+          : type === 'update'
+            ? words.edit.notSaved(one.label)
+            : words.failed(one.label, fullWhen(from)),
+      )
     if (how === 'ask') {
       hold(key, to)
       ;(runtime.latest?.actions ?? actions).setQuestion({
@@ -2811,13 +2981,14 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         key,
         by,
         scopes: recurrence.scopes,
+        ...(label !== undefined && { label }),
       })
       runtime.focusId = choiceId(recurrence.scopes[0] ?? 'this')
       runtime.focusEvent = undefined
       return true
     }
     if (typeof how !== 'function') {
-      answer(one, from, to, key, how, type)
+      answer(one, from, to, key, how, type, label)
       return false
     }
     let picked: unknown
@@ -2825,6 +2996,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
       picked = how({
         type,
         event: one,
+        ...(label !== undefined && { label }),
         occurrence: recurrence.occurrence,
         ...recurrence.moved,
         scopes: [...recurrence.scopes],
@@ -2834,7 +3006,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
       throw error
     }
     if (!isThenable(picked)) {
-      answer(one, from, to, key, picked, type)
+      answer(one, from, to, key, picked, type, label)
       return false
     }
     // Until the app's own question is answered, the time stays where it went.
@@ -2843,7 +3015,8 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
       picked.then(
         (scope) => {
           release()
-          if (scope === null || scope === undefined) return answer(one, from, to, key, scope, type)
+          if (scope === null || scope === undefined)
+            return answer(one, from, to, key, scope, type, label)
           // The app may have changed the event meanwhile: the answer goes to the event as it is.
           const now = eventOfKey(key)
           const was = now && placeOfKey(now, key)
@@ -2851,7 +3024,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
             failed()
             return
           }
-          answer(now, was, to, key, scope, type)
+          answer(now, was, to, key, scope, type, label)
         },
         () => {
           release()
@@ -2884,14 +3057,14 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
       ;(runtime.latest?.actions ?? actions).setFocused(day, null)
       runtime.focusId = dayId(day)
     }
-    answer(one, from, to, asked.key, scope, asked.type)
+    answer(one, from, to, asked.key, scope, asked.type, asked.label)
   }
   /**
-   * An event is deleted by its button or its keys; a time of one that repeats asks first which
-   * times go. When the keys were on it, they go to its day.
+   * An event is deleted by its button, its keys, or its editor (`part` null); a time of one that
+   * repeats asks first which times go. When the keys were on it, or in its editor, they go to its
+   * day.
    */
-  const remove = (view: CalendarEventView<Event>, by: CalendarQuestion['by']) => {
-    const key = keyOfPart(view)
+  const remove = (key: string, part: string | null, by: CalendarQuestion['by']) => {
     const one = eventOfKey(key)
     const from = one && placeOfKey(one, key)
     const now = runtime.latest?.state ?? state
@@ -2904,6 +3077,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
       one.editable === false ||
       now.question ||
       now.creating ||
+      (part !== null && now.editing) ||
       runtime.pending?.has(key)
     )
       return
@@ -2911,13 +3085,77 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
       ask(one, from, from, key, 'delete', by)
       return
     }
-    const day = daysOfItem.get(view.key)?.[0]
+    const day =
+      part === null
+        ? isoOfDay(from.allDay ? from.first : dayInZone(from.start, zone))
+        : daysOfItem.get(part)?.[0]
     tellDeleted(one, from, key, { event: one }, () => {
       const active = document.activeElement
-      if (!day || (active && active !== document.body && active.id !== view.key)) return
+      if (!day) return
+      // The editor's button is gone with it; from the event, the focus may have gone on.
+      if (part !== null && active && active !== document.body && active.id !== part) return
       ;(runtime.latest?.actions ?? actions).setFocused(day, null)
       runtime.focusId = dayId(day)
     })
+  }
+  /** Opens the editor of the event of a drawn part: its field takes the focus, with its name. */
+  const openEditor = (view: CalendarEventView<Event>) => {
+    const key = keyOfPart(view)
+    runtime.editing = key
+    runtime.editorFill = typeof view.event.label === 'string' ? view.event.label : ''
+    runtime.focusId = ids.editorInput
+    ;(runtime.latest?.actions ?? actions).setEditing(key)
+  }
+  /**
+   * The editor closes and the keys go back to its event, or to its day once it is gone. It gives
+   * the event's key.
+   */
+  const closeEditor = () => {
+    const key = runtime.editing ?? (runtime.latest?.state ?? state).editing
+    runtime.editing = undefined
+    runtime.editorFill = undefined
+    ;(runtime.latest?.actions ?? actions).setEditing(null)
+    if (typeof key === 'string') runtime.focusEvent = key
+    return key
+  }
+  /** Gives the app the name typed in the editor, once: the editor then closes. */
+  const save = (field: HTMLInputElement | null) => {
+    const given = (runtime.latest?.state.options ?? options) as CalendarOptions<Event>
+    const key = runtime.editing
+    // Once: a second press, or the form of an editor closed and not drawn again yet, saves nothing.
+    if (typeof key !== 'string' || typeof given.onEventUpdate !== 'function') return
+    // Spaces, or marks that are not drawn, are no name: nothing is sent, the field keeps the focus.
+    const label = (field?.value ?? '').trim()
+    if (!visibleText(label)) {
+      field?.focus()
+      return
+    }
+    closeEditor()
+    const one = eventOfKey(key)
+    const from = one && placeOfKey(one, key)
+    // Gone meanwhile, or the same name: there is nothing to tell. Locked meanwhile, it keeps its name.
+    if (!one || !from || label === one.label) return
+    if (one.disabled || one.editable === false || runtime.pending?.has(key)) {
+      say(words.edit.notSaved(one.label))
+      return
+    }
+    if (keyOf(one) !== key) {
+      ask(one, from, from, key, 'update', 'keyboard', label)
+      return
+    }
+    tellUpdated(one, from, key, { event: one, label })
+  }
+  /** The editor's Delete: it closes, and the event is deleted as by its own button. */
+  const removeEdited = () => {
+    const key = closeEditor()
+    if (typeof key !== 'string') return
+    const one = eventOfKey(key)
+    // Locked, or waiting for the app, meanwhile: it stays, and the calendar says so, as Save does.
+    if (one && (one.disabled || one.editable === false || runtime.pending?.has(key))) {
+      say(words.notDeleted(one.label))
+      return
+    }
+    remove(key, null, 'keyboard')
   }
   /** The dialog of a new event closes: the keys go back to its first day. */
   const closeCreating = (asked: CalendarPlace) => {
@@ -3187,7 +3425,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     ) {
       keyboard.preventDefault()
       // A held key would delete the events the keys go to next.
-      if (!keyboard.repeat) remove(one, 'keyboard')
+      if (!keyboard.repeat) remove(keyOfPart(one), one.key, 'keyboard')
       return
     }
     if (
@@ -3288,6 +3526,18 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
           waiting: creating.waiting,
         }
       : null,
+    editor: editing
+      ? {
+          title: words.edit.title,
+          when: fullWhen(editing.place),
+          label: typeof editing.event.label === 'string' ? editing.event.label : '',
+          name: words.create.name,
+          submit: words.edit.submit,
+          delete: words.edit.delete,
+          deletable: canDelete,
+          cancel: words.edit.cancel,
+        }
+      : null,
     setDate(next) {
       if (dayNumber(next) === undefined) {
         once(`Calendar: setDate takes a day as \`2027-01-05\`, not "${textOf(next)}".`)
@@ -3332,15 +3582,41 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
       runtime.focusId = undefined
       runtime.focusEvent = undefined
       const target = focusId === undefined ? null : document.getElementById(focusId)
+      // The editor opens with the event's name in its field, selected: typing replaces it.
+      const fill = runtime.editorFill
+      const field =
+        fill === undefined ? null : (document.getElementById(ids.editorInput) as HTMLInputElement)
+      if (field && fill !== undefined) {
+        field.value = fill
+        runtime.editorFill = undefined
+      }
       if (target) target.focus()
       // The event the keys moved is not drawn here: the focus goes to the day, not to the page.
       else if (lost) document.getElementById(dayId(focusedIso))?.focus()
+      field?.select()
+      // The event of the open editor is gone, or may no longer take a name: the editor closes. The
+      // focus it had goes to the event, where it is still drawn, or to the day, not to the page.
+      if (runtime.editing !== undefined && !editing && state.editing === runtime.editing) {
+        const key = closeEditor()
+        runtime.focusEvent = undefined
+        const active = document.activeElement
+        if (!active || active === document.body) {
+          let part: string | undefined
+          for (const [id, one] of eventOf)
+            if (!one.draft && keyOfPart(one) === key) {
+              part = id
+              break
+            }
+          document.getElementById(part ?? dayId(focusedIso))?.focus()
+        }
+      }
     },
     getRootProps: () =>
       part('root', {
         'data-view': view,
         'data-question': flag(!!question),
         'data-new-event': flag(!!creating),
+        'data-editing': flag(!!editing),
         // The side of the times is as wide as its zones.
         style: zones.length > 0 ? { '--shapeon-calendar-zones': zones.length } : undefined,
       }),
@@ -3555,6 +3831,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         'data-colored': flag(color),
         'data-movable': flag(one.movable),
         'data-deletable': flag(one.deletable),
+        'aria-haspopup': one.updatable ? 'dialog' : undefined,
         'data-dragging': flag(one.dragging),
         'data-pending': flag(one.pending),
         'data-repeat': flag(!!one.occurrence),
@@ -3576,11 +3853,12 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
           }
           if (disabled) return
           if (one.deletable && (click.target as Element | null)?.closest?.(deletePart)) {
-            remove(one, 'pointer')
+            remove(keyOfPart(one), one.key, 'pointer')
             return
           }
           if (one.occurrence) options.onEventClick?.(one.event, one.occurrence)
           else options.onEventClick?.(one.event)
+          if (one.updatable) openEditor(one)
         },
         onPointerDown: one.movable
           ? (pointer: PointerEvent) => {
@@ -3735,6 +4013,58 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         type: 'button',
         onClick: (event: MouseEvent) => {
           if (!event.defaultPrevented) cancelCreating()
+        },
+      }),
+    getEditorProps: () =>
+      part('editor', {
+        id: ids.editor,
+        role: 'dialog',
+        'aria-labelledby': ids.editorTitle,
+        'aria-describedby': ids.editorWhen,
+        onKeyDown: (event: KeyboardEvent & { nativeEvent?: { isComposing?: boolean } }) => {
+          // Escape that ends the typing of a word is the input method's: Safari's has code 229.
+          if (event.key !== 'Escape' || event.defaultPrevented) return
+          if ((event.nativeEvent ?? event).isComposing || event.keyCode === 229) return
+          event.preventDefault()
+          event.stopPropagation()
+          closeEditor()
+        },
+      }),
+    getEditorTitleProps: () => part('editor-title', { id: ids.editorTitle }),
+    getEditorWhenProps: () => part('editor-when', { id: ids.editorWhen }),
+    getEditorFormProps: () =>
+      part('editor-form', {
+        onSubmit: (submit: globalThis.Event) => {
+          // The page goes nowhere, whatever the app's own handler did.
+          const stopped = submit.defaultPrevented
+          submit.preventDefault()
+          if (stopped) return
+          const form = submit.currentTarget as HTMLFormElement
+          const field = [...form.querySelectorAll<HTMLInputElement>(editorInputPart)].find(
+            (one) => one.form === form,
+          )
+          save(field ?? null)
+        },
+      }),
+    getEditorInputProps: () =>
+      part('editor-input', {
+        id: ids.editorInput,
+        'aria-label': words.create.name,
+        autoComplete: 'off',
+      }),
+    getEditorSubmitProps: () => part('editor-submit', { type: 'submit' }),
+    getEditorDeleteProps: () =>
+      part('editor-delete', {
+        type: 'button',
+        onClick: (event: MouseEvent) => {
+          if (!event.defaultPrevented) removeEdited()
+        },
+      }),
+    getEditorCancelProps: () =>
+      part('editor-cancel', {
+        type: 'button',
+        onClick: (event: MouseEvent) => {
+          if (!event.defaultPrevented) closeEditor()
         },
       }),
   }

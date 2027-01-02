@@ -2791,16 +2791,21 @@
     background-color: var(--shapeon-color-hover);
   }
   /*
-   * While it asks which times of an event that repeats to change, or the name of a new event, its
-   * dialog stands over its middle.
+   * While it asks which times of an event that repeats to change, the name of a new event, or edits
+   * an event, its dialog stands over its middle.
    */
   :where(
     [data-shapeon~="calendar-root"][data-question],
-    [data-shapeon~="calendar-root"][data-new-event]
+    [data-shapeon~="calendar-root"][data-new-event],
+    [data-shapeon~="calendar-root"][data-editing]
   ) {
     position: relative;
   }
-  :where([data-shapeon~="calendar-question"], [data-shapeon~="calendar-new-event"]) {
+  :where(
+    [data-shapeon~="calendar-question"],
+    [data-shapeon~="calendar-new-event"],
+    [data-shapeon~="calendar-editor"]
+  ) {
     position: absolute;
     inset: 0;
     z-index: 3;
@@ -2842,14 +2847,15 @@
   ):hover {
     background-color: var(--shapeon-color-hover);
   }
-  :where([data-shapeon~="calendar-new-event-title"]) {
+  /* The editor of an event is drawn as the dialog of a new one. */
+  :where([data-shapeon~="calendar-new-event-title"], [data-shapeon~="calendar-editor-title"]) {
     font-weight: var(--shapeon-weight-strong);
   }
-  :where([data-shapeon~="calendar-new-event-when"]) {
+  :where([data-shapeon~="calendar-new-event-when"], [data-shapeon~="calendar-editor-when"]) {
     color: var(--shapeon-color-fg-muted);
     font-size: var(--shapeon-text-sm);
   }
-  :where([data-shapeon~="calendar-new-event-form"]) {
+  :where([data-shapeon~="calendar-new-event-form"], [data-shapeon~="calendar-editor-form"]) {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
@@ -2861,7 +2867,7 @@
     :where([data-shapeon~="calendar-new-event-form"]) {
     opacity: 0.7;
   }
-  :where([data-shapeon~="calendar-new-event-input"]) {
+  :where([data-shapeon~="calendar-new-event-input"], [data-shapeon~="calendar-editor-input"]) {
     flex: 1 0 100%;
     min-block-size: var(--shapeon-control-md);
     padding-inline: var(--shapeon-control-padding);
@@ -2871,12 +2877,21 @@
     color: var(--shapeon-color-fg);
     font: inherit;
   }
-  :where([data-shapeon~="calendar-new-event-input"]):focus-visible {
+  :where(
+    [data-shapeon~="calendar-new-event-input"],
+    [data-shapeon~="calendar-editor-input"]
+  ):focus-visible {
     outline: none;
     border-color: var(--shapeon-color-focus);
     box-shadow: 0 0 0 3px color-mix(in oklab, var(--shapeon-color-focus) 30%, transparent);
   }
-  :where([data-shapeon~="calendar-new-event-submit"], [data-shapeon~="calendar-new-event-cancel"]) {
+  :where(
+    [data-shapeon~="calendar-new-event-submit"],
+    [data-shapeon~="calendar-new-event-cancel"],
+    [data-shapeon~="calendar-editor-submit"],
+    [data-shapeon~="calendar-editor-delete"],
+    [data-shapeon~="calendar-editor-cancel"]
+  ) {
     min-block-size: var(--shapeon-control-md);
     padding-inline: calc(var(--shapeon-space) * 3);
     border: 1px solid transparent;
@@ -2887,11 +2902,18 @@
     font-weight: var(--shapeon-weight-medium);
     cursor: pointer;
   }
-  :where([data-shapeon~="calendar-new-event-submit"]) {
+  :where([data-shapeon~="calendar-new-event-submit"], [data-shapeon~="calendar-editor-submit"]) {
     background-color: var(--shapeon-color-accent);
     color: var(--shapeon-color-accent-fg);
   }
-  :where([data-shapeon~="calendar-new-event-cancel"]):hover {
+  :where([data-shapeon~="calendar-editor-delete"]) {
+    color: var(--shapeon-color-danger-text);
+  }
+  :where(
+    [data-shapeon~="calendar-new-event-cancel"],
+    [data-shapeon~="calendar-editor-delete"],
+    [data-shapeon~="calendar-editor-cancel"]
+  ):hover {
     background-color: var(--shapeon-color-hover);
   }
   :where([data-shapeon~="calendar-new-event-submit"][aria-disabled="true"]) {

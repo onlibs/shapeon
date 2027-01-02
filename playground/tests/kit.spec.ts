@@ -538,6 +538,62 @@ test('the kit page: the delete button of an event shows where the keys or the mo
   }
 })
 
+test('the kit page: a click on an event opens its editor over the middle of the calendar', async ({
+  page,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('vue'), 'the kit page is a Vue page')
+  await page.clock.setSystemTime(new Date('2027-01-05T12:00:00+05:00'))
+  await page.goto('/kit.html')
+  const calendar = page.locator('[data-shapeon~="calendar-root"][data-view="week"]')
+  const event = (name: string) => calendar.getByRole('button', { name: new RegExp(`^${name},`) })
+  await calendar.scrollIntoViewIfNeeded()
+  await event('Reja').first().click()
+  const editor = calendar.getByRole('dialog', { name: 'Tadbirni tahrirlash' })
+  const field = editor.getByRole('textbox', { name: 'Nomi' })
+  await expect(field).toBeFocused()
+  await expect(field).toHaveValue('Reja')
+  await expect(editor.getByRole('button')).toHaveText(['Saqlash', 'O‘chirish', 'Bekor qilish'])
+  // A card over the middle of the calendar, as the dialog of a new event; the field across it.
+  const root = await calendar.boundingBox()
+  const card = await editor.boundingBox()
+  const line = await field.boundingBox()
+  if (!root || !card || !line) throw new Error('not on the screen')
+  expect(Math.abs(card.x + card.width / 2 - (root.x + root.width / 2))).toBeLessThanOrEqual(2)
+  expect(card.y).toBeGreaterThanOrEqual(root.y)
+  expect(card.y + card.height).toBeLessThanOrEqual(root.y + root.height)
+  expect(line.width).toBeGreaterThan(card.width * 0.7)
+  const look = await editor.evaluate((one) => {
+    const style = (part: string) =>
+      getComputedStyle(one.querySelector(`[data-shapeon~="calendar-editor-${part}"]`) as Element)
+    const probe = document.createElement('span')
+    probe.style.color = 'var(--shapeon-color-danger-text)'
+    one.append(probe)
+    const danger = getComputedStyle(probe).color
+    probe.style.color = 'var(--shapeon-color-accent)'
+    const accent = getComputedStyle(probe).color
+    probe.remove()
+    return {
+      position: getComputedStyle(one).position,
+      shadow: getComputedStyle(one).boxShadow,
+      save: style('submit').backgroundColor,
+      remove: style('delete').color,
+      cancel: style('cancel').backgroundColor,
+      danger,
+      accent,
+    }
+  })
+  expect(look.position).toBe('absolute')
+  expect(look.shadow).not.toBe('none')
+  expect(look.save).toBe(look.accent)
+  expect(look.remove).toBe(look.danger)
+  expect(look.cancel).toBe('rgba(0, 0, 0, 0)')
+  await field.fill('Reja 2')
+  await editor.getByRole('button', { name: 'Saqlash' }).click()
+  await expect(editor).toHaveCount(0)
+  await expect(event('Reja 2')).toHaveCount(1)
+  await expect(calendar.locator('[data-shapeon~="calendar-status"]')).toHaveText('Reja 2 saqlandi.')
+})
+
 test('the kit page: a year puts its months side by side, with a dot under each busy day', async ({
   page,
 }, testInfo) => {

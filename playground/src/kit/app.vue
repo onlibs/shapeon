@@ -9,6 +9,7 @@ import {
   type CalendarEventChange,
   type CalendarEventData,
   type CalendarEventDeletion,
+  type CalendarEventUpdate,
   type CalendarNewEventData,
 } from '@shapeon/vue/calendar'
 import { Card } from '@shapeon/vue/card'
@@ -224,6 +225,15 @@ function addEvent({ start, end, allDay, label }: CalendarNewEventData) {
     ...weekEvents.value,
     { value: `new-${weekEvents.value.length}`, label, start, end, allDay },
   ]
+}
+function renameEvent({ event, label, recurrence }: CalendarEventUpdate) {
+  const list = weekEvents.value
+  const changed = list.map((one) =>
+    one.value === event.value ? { ...one, ...(recurrence ? recurrence.update : { label }) } : one,
+  )
+  weekEvents.value = recurrence?.add
+    ? [...changed, { ...event, ...recurrence.add, value: `${event.value}-${list.length}` }]
+    : changed
 }
 function deleteEvent({ event, recurrence }: CalendarEventDeletion) {
   weekEvents.value = recurrence?.update
@@ -464,6 +474,7 @@ const workingHours = { start: '09:00', end: '18:00' }
             @event-change="moveEvent"
             @event-create="addEvent"
             @event-delete="deleteEvent"
+            @event-update="renameEvent"
           />
         </Card>
         <Card as="section" title="Zonalar" class="wide">

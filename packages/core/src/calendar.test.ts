@@ -7,6 +7,7 @@ import {
   type CalendarEventChange,
   type CalendarEventData,
   type CalendarEventDeletion,
+  type CalendarEventUpdate,
   type CalendarEventView,
   type CalendarHourZoneView,
   type CalendarOptions,
@@ -45,6 +46,7 @@ function harness(options: CalendarOptions, texts = en) {
     pending: new Map(),
     question: null,
     creating: null,
+    editing: null,
     announcement: '',
   }
   const runtime = createCalendarRuntime()
@@ -78,6 +80,9 @@ function harness(options: CalendarOptions, texts = en) {
     },
     setCreating: (creating) => {
       state.creating = creating
+    },
+    setEditing: (editing) => {
+      state.editing = editing
     },
     announce: (text) => {
       state.announcement = text
@@ -3837,6 +3842,579 @@ describe('moving a time of an event that repeats', () => {
     expect(calendar.api().question?.choices.map((one) => one.scope)).toEqual(['this'])
     choose(calendar, 'this')
     expect(changes[0]?.recurrence?.update.except).toEqual([...many, '2027-01-06T10:00'])
+  })
+})
+
+describe('editing events', () => {
+  const plan: CalendarEventData = {
+    value: 'plan',
+    label: 'Plan',
+    start: '2027-01-05T10:00',
+    end: '2027-01-05T11:00',
+  }
+  const standup: CalendarEventData = {
+    value: 'standup',
+    label: 'Standup',
+    start: '2027-01-04T10:00',
+    end: '2027-01-04T10:15',
+    repeat: 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR',
+  }
+  const updates: CalendarEventUpdate[] = []
+  const deletions: CalendarEventDeletion[] = []
+  const options = (extra: Partial<CalendarOptions> = {}): CalendarOptions => ({
+    events: [plan, standup],
+    date: '2027-01-05',
+    timeZone: 'Asia/Tashkent',
+    startOfWeek: 1,
+    hourCycle: 24,
+    view: 'week',
+    onEventUpdate: (update) => {
+      updates.push(update)
+    },
+    ...extra,
+  })
+  const forms: HTMLFormElement[] = []
+  beforeEach(() => {
+    updates.splice(0)
+    deletions.splice(0)
+  })
+  afterEach(() => {
+    for (const form of forms.splice(0)) form.remove()
+  })
+  const timeOn = (api: CalendarApi, date: string, value: string) => {
+    const found = dayOf(api, date).timed.find((one) => one.event.value === value)
+    if (!found) throw new Error(`no ${value} on ${date}`)
+    return found
+  }
+  /** Clicks a time of an event, as the browser would: the editor opens with its name. */
+  const open = (calendar: ReturnType<typeof harness>, date: string, value: string) => {
+    const api = calendar.api()
+    props(api.getEventProps({ event: timeOn(api, date, value) })).onClick?.({
+      target: document.createElement('span'),
+    })
+  }
+  /** Draws the editor's form with its field, as the adapter would, and settles; gives them. */
+  const draw = (calendar: ReturnType<typeof harness>) => {
+    const api = calendar.api()
+    const form = document.createElement('form')
+    const field = document.createElement('input')
+    field.id = String(props(api.getEditorInputProps()).id)
+    field.setAttribute('data-shapeon', 'calendar-editor-input')
+    form.append(field)
+    document.body.append(form)
+    forms.push(form)
+    api.settle()
+    return { form, field }
+  }
+  /** Sends the editor's form with a name; true when the page went nowhere. */
+  const save = (calendar: ReturnType<typeof harness>, form: HTMLFormElement, name: string) => {
+    const field = form.querySelector('input') as HTMLInputElement
+    field.value = name
+    let prevented = false
+    props(calendar.api().getEditorFormProps()).onSubmit?.({
+      currentTarget: form,
+      defaultPrevented: false,
+      preventDefault() {
+        prevented = true
+      },
+    })
+    return prevented
+  }
+  const choose = (calendar: ReturnType<typeof harness>, scope: 'this' | 'following' | 'all') =>
+    props(calendar.api().getQuestionChoiceProps({ scope })).onClick?.({})
+
+  it('opens the editor by a click on an event, its name in the field, selected', () => {
+    const clicks: unknown[] = []
+    const calendar = harness(options({ onEventClick: (event) => clicks.push(event.value) }))
+    const api = calendar.api()
+    const one = timeOn(api, '2027-01-05', 'plan')
+    expect(one.updatable).toBe(true)
+    expect(props(api.getEventProps({ event: one }))['aria-haspopup']).toBe('dialog')
+    expect(api.editor).toBeNull()
+    open(calendar, '2027-01-05', 'plan')
+    // The app still hears of the click.
+    expect(clicks).toEqual(['plan'])
+    expect(calendar.state.editing).toBe('plan')
+    const shown = calendar.api()
+    expect(shown.editor).toEqual({
+      title: 'Edit event',
+      when: 'Tuesday, January 5, 2027, 10:00 to 11:00',
+      label: 'Plan',
+      name: 'Name',
+      submit: 'Save',
+      delete: 'Delete',
+      deletable: false,
+      cancel: 'Cancel',
+    })
+    expect(props(shown.getRootProps())['data-editing']).toBe('')
+    expect(props(shown.getEditorProps())).toMatchObject({
+      'data-shapeon': 'calendar-editor',
+      role: 'dialog',
+      id: 'c-editor',
+      'aria-labelledby': 'c-editor-title',
+      'aria-describedby': 'c-editor-when',
+    })
+    expect(props(shown.getEditorTitleProps()).id).toBe('c-editor-title')
+    expect(props(shown.getEditorWhenProps()).id).toBe('c-editor-when')
+    expect(props(shown.getEditorInputProps())).toMatchObject({
+      id: 'c-editor-input',
+      'aria-label': 'Name',
+      autoComplete: 'off',
+    })
+    expect(props(shown.getEditorSubmitProps()).type).toBe('submit')
+    expect(props(shown.getEditorDeleteProps()).type).toBe('button')
+    expect(props(shown.getEditorCancelProps()).type).toBe('button')
+    // While it is open, the rest of the calendar waits: nothing else opens or moves.
+    expect(props(shown.getGridProps()).inert).toBe(true)
+    expect(props(shown.getHeaderProps()).inert).toBe(true)
+    const waiting = timeOn(shown, '2027-01-05', 'plan')
+    expect([waiting.updatable, waiting.movable]).toEqual([false, false])
+    const { field } = draw(calendar)
+    expect(field.value).toBe('Plan')
+    expect(document.activeElement).toBe(field)
+    expect([field.selectionStart, field.selectionEnd]).toEqual([0, 4])
+    // Drawn again, the field keeps what was typed in it.
+    field.value = 'Plan B'
+    calendar.api().settle()
+    expect(field.value).toBe('Plan B')
+  })
+
+  it('saves the new name, once, says so, and gives the keys back to the event', () => {
+    const calendar = harness(options())
+    open(calendar, '2027-01-05', 'plan')
+    const { form } = draw(calendar)
+    const key = calendar.state.editing
+    expect(save(calendar, form, '  Plan B  ')).toBe(true)
+    expect(updates).toEqual([{ event: plan, label: 'Plan B' }])
+    expect(lastOf(calendar.said)).toBe('Saved Plan B.')
+    expect(calendar.state.editing).toBeNull()
+    expect(calendar.runtime.focusEvent).toBe(key)
+    const api = calendar.api()
+    expect(api.editor).toBeNull()
+    expect(calendar.runtime.focusId).toBe(timeOn(api, '2027-01-05', 'plan').key)
+    // A second press before the calendar is drawn again saves nothing more.
+    save(calendar, form, 'Plan C')
+    expect(updates).toHaveLength(1)
+  })
+
+  it('sends nothing for no name, for spaces or for marks not drawn: the field keeps the focus', () => {
+    const calendar = harness(options())
+    open(calendar, '2027-01-05', 'plan')
+    const { form, field } = draw(calendar)
+    const away = document.createElement('button')
+    document.body.append(away)
+    try {
+      for (const name of ['', '   ', '\u200b \u200e\u2060']) {
+        away.focus()
+        save(calendar, form, name)
+        expect(document.activeElement).toBe(field)
+      }
+    } finally {
+      away.remove()
+    }
+    expect(updates).toEqual([])
+    expect(calendar.state.editing).not.toBeNull()
+  })
+
+  it('tells nothing for the same name, nor for a form the app sent nowhere itself', () => {
+    const calendar = harness(options())
+    open(calendar, '2027-01-05', 'plan')
+    const { form } = draw(calendar)
+    props(calendar.api().getEditorFormProps()).onSubmit?.({
+      currentTarget: form,
+      defaultPrevented: true,
+      preventDefault() {},
+    })
+    expect(calendar.state.editing).not.toBeNull()
+    save(calendar, form, ' Plan ')
+    expect(updates).toEqual([])
+    expect(calendar.state.editing).toBeNull()
+  })
+
+  it('closes by Cancel or Escape with the name as it was, but not by the input method’s Escape', () => {
+    const calendar = harness(options())
+    open(calendar, '2027-01-05', 'plan')
+    const key = calendar.state.editing
+    const dialog = calendar.api().getEditorProps()
+    expect(press(dialog, 'Escape', { isComposing: true }).prevented).toBe(false)
+    expect(press(dialog, 'Escape', { keyCode: 229 }).prevented).toBe(false)
+    expect(press(dialog, 'Enter').prevented).toBe(false)
+    expect(press(dialog, 'Escape', { defaultPrevented: true } as never).prevented).toBe(false)
+    expect(calendar.state.editing).toBe(key)
+    const escaped = press(dialog, 'Escape')
+    expect(escaped.prevented).toBe(true)
+    expect(calendar.state.editing).toBeNull()
+    expect(calendar.runtime.focusEvent).toBe(key)
+    open(calendar, '2027-01-05', 'plan')
+    const cancel = props(calendar.api().getEditorCancelProps())
+    cancel.onClick?.({ defaultPrevented: true })
+    expect(calendar.state.editing).toBe(key)
+    cancel.onClick?.({ defaultPrevented: false })
+    expect(calendar.state.editing).toBeNull()
+    expect(updates).toEqual([])
+  })
+
+  it('opens no editor without the handler, nor on a disabled or fixed event', () => {
+    const clicks: unknown[] = []
+    const none = harness(
+      options({ onEventUpdate: undefined, onEventClick: (event) => clicks.push(event.value) }),
+    )
+    const api = none.api()
+    const one = timeOn(api, '2027-01-05', 'plan')
+    expect(one.updatable).toBe(false)
+    expect(props(api.getEventProps({ event: one }))['aria-haspopup']).toBeUndefined()
+    open(none, '2027-01-05', 'plan')
+    expect(clicks).toEqual(['plan'])
+    expect(none.state.editing).toBeNull()
+    // An editor the app left open is not drawn without the handler.
+    none.state.editing = 'plan'
+    expect(none.api().editor).toBeNull()
+    const held = harness(
+      options({
+        events: [
+          { ...plan, value: 'off', disabled: true },
+          { ...plan, value: 'fixed', editable: false },
+        ],
+      }),
+    )
+    const shown = held.api()
+    expect(['off', 'fixed'].map((value) => timeOn(shown, '2027-01-05', value).updatable)).toEqual([
+      false,
+      false,
+    ])
+    open(held, '2027-01-05', 'fixed')
+    expect(held.state.editing).toBeNull()
+  })
+
+  it('keeps the name it had when the event was locked, or taken, while the editor was open', () => {
+    for (const locked of [{ editable: false }, { disabled: true }]) {
+      const calendar = harness(options())
+      open(calendar, '2027-01-05', 'plan')
+      const { form } = draw(calendar)
+      calendar.state.options = options({ events: [{ ...plan, ...locked }, standup] })
+      save(calendar, form, 'Plan B')
+      expect(lastOf(calendar.said)).toBe('Plan was not saved.')
+      expect(calendar.state.editing).toBeNull()
+    }
+    const gone = harness(options())
+    open(gone, '2027-01-05', 'plan')
+    const { form } = draw(gone)
+    gone.state.options = options({ events: [standup] })
+    save(gone, form, 'Plan B')
+    expect(gone.said).toEqual([])
+    expect(updates).toEqual([])
+  })
+
+  it('closes when its event is gone, or takes no name, the focus going to the event or its day', () => {
+    const made: HTMLElement[] = []
+    const element = (id: string) => {
+      const one = document.createElement('button')
+      one.id = id
+      document.body.append(one)
+      made.push(one)
+      return one
+    }
+    try {
+      const calendar = harness(options())
+      open(calendar, '2027-01-05', 'plan')
+      const { form } = draw(calendar)
+      // The adapter takes the editor away with its field: the focus is on the page.
+      form.remove()
+      const tuesday = element('c-day-2027-01-05')
+      calendar.state.options = options({ events: [standup] })
+      const api = calendar.api()
+      expect(api.editor).toBeNull()
+      expect(props(api.getGridProps()).inert).toBeUndefined()
+      api.settle()
+      expect(calendar.state.editing).toBeNull()
+      expect(calendar.runtime.focusEvent).toBeUndefined()
+      expect(document.activeElement).toBe(tuesday)
+      // Without the handler, the event is still drawn: the focus goes to it.
+      const kept = harness(options())
+      open(kept, '2027-01-05', 'plan')
+      draw(kept).form.remove()
+      kept.state.options = options({ onEventUpdate: undefined })
+      const shown = kept.api()
+      const plan = element(timeOn(shown, '2027-01-05', 'plan').key)
+      shown.settle()
+      expect(kept.state.editing).toBeNull()
+      expect(document.activeElement).toBe(plan)
+      // A focus the page moved on meanwhile stays where it is.
+      const away = harness(options())
+      open(away, '2027-01-05', 'plan')
+      draw(away).form.remove()
+      const other = element('other')
+      other.focus()
+      away.state.options = options({ events: [standup] })
+      away.api().settle()
+      expect(away.state.editing).toBeNull()
+      expect(document.activeElement).toBe(other)
+    } finally {
+      for (const one of made) one.remove()
+    }
+  })
+
+  it('lets nothing else move while it is open, and deletes nothing locked meanwhile', () => {
+    const calendar = harness(
+      options({
+        onEventChange: () => {},
+        onEventDelete: (deletion) => {
+          deletions.push(deletion)
+        },
+      }),
+    )
+    const before = calendar.api()
+    expect(timeOn(before, '2027-01-05', 'plan').movable).toBe(true)
+    const stale = before.getEventProps({ event: timeOn(before, '2027-01-05', 'plan') })
+    open(calendar, '2027-01-05', 'plan')
+    const shown = timeOn(calendar.api(), '2027-01-05', 'plan')
+    expect([shown.movable, shown.resizable, shown.deletable]).toEqual([false, false, false])
+    // Its keys, drawn before the editor opened, delete nothing while it is open.
+    press(stale, 'Delete')
+    expect(deletions).toEqual([])
+    expect(calendar.state.editing).toBe('plan')
+    calendar.state.options = options({
+      onEventChange: () => {},
+      onEventDelete: (deletion) => {
+        deletions.push(deletion)
+      },
+      events: [{ ...plan, editable: false }, standup],
+    })
+    props(calendar.api().getEditorDeleteProps()).onClick?.({ defaultPrevented: false })
+    expect(deletions).toEqual([])
+    expect(calendar.state.editing).toBeNull()
+    expect(lastOf(calendar.said)).toBe('Plan could not be deleted.')
+  })
+
+  it('deletes the event from the editor with onEventDelete, the keys going to its day', () => {
+    const calendar = harness(
+      options({
+        onEventDelete: (deletion) => {
+          deletions.push(deletion)
+        },
+      }),
+    )
+    open(calendar, '2027-01-05', 'plan')
+    const api = calendar.api()
+    expect(api.editor?.deletable).toBe(true)
+    // Its own delete button and keys wait while the editor is open.
+    expect(timeOn(api, '2027-01-05', 'plan').deletable).toBe(false)
+    const button = props(api.getEditorDeleteProps())
+    button.onClick?.({ defaultPrevented: true })
+    expect(deletions).toEqual([])
+    button.onClick?.({ defaultPrevented: false })
+    expect(deletions).toEqual([{ event: plan }])
+    expect(calendar.state.editing).toBeNull()
+    expect(lastOf(calendar.said)).toBe('Deleted Plan: Tuesday, January 5, 2027, 10:00 to 11:00.')
+    expect(calendar.state.focused).toBe('2027-01-05')
+    calendar.api()
+    calendar.api().settle()
+    expect(document.activeElement?.id ?? '').not.toBe('c-editor-input')
+    // A time of an event that repeats asks which of its times go.
+    open(calendar, '2027-01-06', 'standup')
+    props(calendar.api().getEditorDeleteProps()).onClick?.({ defaultPrevented: false })
+    expect(calendar.state.editing).toBeNull()
+    expect(calendar.state.question).toMatchObject({
+      type: 'delete',
+      scopes: ['this', 'following', 'all'],
+    })
+    expect(calendar.runtime.focusId).toBe('c-question-this')
+  })
+
+  it('asks which times of an event that repeats take the name', () => {
+    const calendar = harness(options())
+    open(calendar, '2027-01-06', 'standup')
+    const { form } = draw(calendar)
+    save(calendar, form, 'Daily')
+    expect(updates).toEqual([])
+    expect(calendar.state.editing).toBeNull()
+    expect(calendar.state.question).toMatchObject({
+      type: 'update',
+      label: 'Daily',
+      scopes: ['this', 'following', 'all'],
+    })
+    const api = calendar.api()
+    expect(api.question?.title).toBe('Standup repeats: which times to change?')
+    // The time waits where it is.
+    const waiting = timeOn(api, '2027-01-06', 'standup')
+    expect([waiting.from, waiting.pending]).toEqual([600, true])
+    expect(calendar.runtime.focusId).toBe('c-question-this')
+    choose(calendar, 'this')
+    const occurrence = { start: '2027-01-06T10:00', end: '2027-01-06T10:15', allDay: false }
+    expect(updates).toEqual([
+      {
+        event: standup,
+        label: 'Daily',
+        recurrence: {
+          scope: 'this',
+          occurrence,
+          update: { except: ['2027-01-06T10:00'] },
+          add: { ...occurrence, repeat: undefined, except: undefined, label: 'Daily' },
+        },
+      },
+    ])
+    expect(lastOf(calendar.said)).toBe('Saved Daily.')
+    expect(calendar.state.pending.size).toBe(0)
+  })
+
+  it('starts a new event for "this and following", and renames them all for "all"', () => {
+    const calendar = harness(options())
+    for (const scope of ['following', 'all'] as const) {
+      open(calendar, '2027-01-06', 'standup')
+      save(calendar, draw(calendar).form, 'Daily')
+      choose(calendar, scope)
+    }
+    const occurrence = { start: '2027-01-06T10:00', end: '2027-01-06T10:15', allDay: false }
+    expect(updates.map((one) => one.recurrence)).toEqual([
+      {
+        scope: 'following',
+        occurrence,
+        update: { repeat: 'RRULE:FREQ=WEEKLY;UNTIL=20270106T045959Z;BYDAY=MO,WE,FR' },
+        add: {
+          ...occurrence,
+          repeat: 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR',
+          except: undefined,
+          label: 'Daily',
+        },
+      },
+      { scope: 'all', occurrence, update: { label: 'Daily' } },
+    ])
+    // Its first time has no times before it: "this and following" is all of them.
+    open(calendar, '2027-01-04', 'standup')
+    save(calendar, draw(calendar).form, 'Daily')
+    expect(calendar.state.question?.scopes).toEqual(['this', 'all'])
+    // Called off, nothing is renamed.
+    props(calendar.api().getQuestionCancelProps()).onClick?.({})
+    expect(updates).toHaveLength(2)
+  })
+
+  it('can always rename all the times, where a move could change only the one', () => {
+    // More exceptions than the calendar reads: a move could not move them all; a name is no move.
+    const many = Array.from(
+      { length: 1001 },
+      (_, index) => `2030-01-${String((index % 28) + 1).padStart(2, '0')}T10:00`,
+    )
+    const calendar = harness(options({ events: [{ ...standup, except: many }] }))
+    open(calendar, '2027-01-06', 'standup')
+    save(calendar, draw(calendar).form, 'Daily')
+    expect(calendar.state.question?.scopes).toEqual(['this', 'all'])
+    choose(calendar, 'all')
+    expect(updates[0]?.recurrence).toMatchObject({ scope: 'all', update: { label: 'Daily' } })
+  })
+
+  it('takes the app’s own answer, and renames nothing for one there is not', async () => {
+    const warn = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const fixed = harness(options({ repeatScope: 'following' }))
+      open(fixed, '2027-01-06', 'standup')
+      save(fixed, draw(fixed).form, 'Daily')
+      expect(updates[0]?.recurrence?.scope).toBe('following')
+      open(fixed, '2027-01-04', 'standup')
+      save(fixed, draw(fixed).form, 'Daily')
+      expect(updates).toHaveLength(1)
+      expect(lastOf(fixed.said)).toBe('Standup was not saved.')
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('cannot rename "following" of its times: it is one of this, all'),
+      )
+      const asked: unknown[] = []
+      const own = harness(
+        options({
+          repeatScope: (question) => {
+            asked.push(question)
+            return Promise.resolve('all' as const)
+          },
+        }),
+      )
+      open(own, '2027-01-06', 'standup')
+      save(own, draw(own).form, 'Daily')
+      expect(asked).toEqual([
+        {
+          type: 'update',
+          event: standup,
+          label: 'Daily',
+          occurrence: { start: '2027-01-06T10:00', end: '2027-01-06T10:15', allDay: false },
+          start: '2027-01-06T10:00',
+          end: '2027-01-06T10:15',
+          allDay: false,
+          scopes: ['this', 'following', 'all'],
+        },
+      ])
+      await Promise.resolve()
+      await Promise.resolve()
+      expect(updates[1]?.recurrence).toMatchObject({ scope: 'all', update: { label: 'Daily' } })
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  it('keeps the event, faded, while the app saves it: then says if it could not', async () => {
+    let settle: (ok: boolean) => void = () => {}
+    const calendar = harness(
+      options({
+        onEventUpdate: (update) => {
+          updates.push(update)
+          return new Promise<void>((resolve, reject) => {
+            settle = (ok) => (ok ? resolve() : reject(new Error('offline')))
+          })
+        },
+      }),
+    )
+    open(calendar, '2027-01-05', 'plan')
+    save(calendar, draw(calendar).form, 'Plan B')
+    const waiting = timeOn(calendar.api(), '2027-01-05', 'plan')
+    expect([waiting.pending, waiting.updatable, waiting.movable]).toEqual([true, false, false])
+    settle(false)
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(calendar.state.pending.size).toBe(0)
+    expect(lastOf(calendar.said)).toBe('Plan was not saved.')
+    open(calendar, '2027-01-05', 'plan')
+    save(calendar, draw(calendar).form, 'Plan B')
+    settle(true)
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(lastOf(calendar.said)).toBe('Saved Plan B.')
+    expect(updates).toHaveLength(2)
+  })
+
+  it('says the name stays when the app throws, and throws on', () => {
+    const calendar = harness(
+      options({
+        onEventUpdate: () => {
+          throw new Error('broken')
+        },
+      }),
+    )
+    open(calendar, '2027-01-05', 'plan')
+    const { form } = draw(calendar)
+    expect(() => save(calendar, form, 'Plan B')).toThrow('broken')
+    expect(lastOf(calendar.said)).toBe('Plan was not saved.')
+  })
+
+  it('speaks Uzbek and Russian', () => {
+    for (const [texts, title, saved, failed, submit, remove] of [
+      [uz, 'Tadbirni tahrirlash', 'Reja 2 saqlandi.', 'Plan saqlanmadi.', 'Saqlash', 'O‘chirish'],
+      [
+        ru,
+        'Изменить событие',
+        'Событие «Reja 2» сохранено.',
+        'Не удалось сохранить событие «Plan».',
+        'Сохранить',
+        'Удалить',
+      ],
+    ] as const) {
+      const calendar = harness(options(), texts)
+      open(calendar, '2027-01-05', 'plan')
+      const api = calendar.api()
+      expect([api.editor?.title, api.editor?.submit, api.editor?.delete]).toEqual([
+        title,
+        submit,
+        remove,
+      ])
+      save(calendar, draw(calendar).form, 'Reja 2')
+      expect(lastOf(calendar.said)).toBe(saved)
+      expect(texts.calendar.edit.notSaved('Plan')).toBe(failed)
+    }
   })
 })
 

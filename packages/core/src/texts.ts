@@ -115,6 +115,15 @@ export interface Texts {
      * it says once the app has the event, or when the app turned it down (`kept` while its name is
      * still in the field).
      */
+    /** The editor of an event: its title, its buttons, and what is said once it is saved or not. */
+    edit: {
+      title: string
+      submit: string
+      delete: string
+      cancel: string
+      saved: (label: string) => string
+      notSaved: (label: string) => string
+    }
     create: {
       name: string
       submit: string
@@ -592,6 +601,14 @@ export const en: Texts = {
     deleted: (label, when) => `Deleted ${label}: ${when}.`,
     notDeleted: (label) => `${label} could not be deleted.`,
     newEvent: 'New event',
+    edit: {
+      title: 'Edit event',
+      submit: 'Save',
+      delete: 'Delete',
+      cancel: 'Cancel',
+      saved: (label) => `Saved ${label}.`,
+      notSaved: (label) => `${label} was not saved.`,
+    },
     create: {
       name: 'Name',
       submit: 'Add',
@@ -840,6 +857,14 @@ export const uz: Texts = {
     deleted: (label, when) => `${label} o‘chirildi: ${when}.`,
     notDeleted: (label) => `${label} o‘chirilmadi.`,
     newEvent: 'Yangi tadbir',
+    edit: {
+      title: 'Tadbirni tahrirlash',
+      submit: 'Saqlash',
+      delete: 'O‘chirish',
+      cancel: 'Bekor qilish',
+      saved: (label) => `${label} saqlandi.`,
+      notSaved: (label) => `${label} saqlanmadi.`,
+    },
     create: {
       name: 'Nomi',
       submit: 'Qo‘shish',
@@ -1144,6 +1169,14 @@ export const ru: Texts = {
     deleted: (label, when) => `Событие «${label}» удалено: ${when}.`,
     notDeleted: (label) => `Не удалось удалить событие «${label}».`,
     newEvent: 'Новое событие',
+    edit: {
+      title: 'Изменить событие',
+      submit: 'Сохранить',
+      delete: 'Удалить',
+      cancel: 'Отмена',
+      saved: (label) => `Событие «${label}» сохранено.`,
+      notSaved: (label) => `Не удалось сохранить событие «${label}».`,
+    },
     create: {
       name: 'Название',
       submit: 'Добавить',

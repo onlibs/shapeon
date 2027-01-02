@@ -296,6 +296,49 @@ interface CalendarDayView<Event extends CalendarEventData = CalendarEventData> {
     label: string;
 }
 
+const CalendarEditor: PartComponent<"div">
+
+const CalendarEditorCancel: PartComponent<"button">
+
+type CalendarEditorCancelProps = PartProps<"button">;
+
+const CalendarEditorDelete: PartComponent<"button">
+
+type CalendarEditorDeleteProps = PartProps<"button">;
+
+const CalendarEditorForm: PartComponent<"form">
+
+type CalendarEditorFormProps = PartProps<"form">;
+
+const CalendarEditorInput: PartComponent<"input">
+
+type CalendarEditorInputProps = PartProps<"input">;
+
+type CalendarEditorProps = PartProps<"div">;
+
+const CalendarEditorSubmit: PartComponent<"button">
+
+type CalendarEditorSubmitProps = PartProps<"button">;
+
+const CalendarEditorTitle: PartComponent<"div">
+
+type CalendarEditorTitleProps = PartProps<"div">;
+
+interface CalendarEditorView {
+    title: string;
+    when: string;
+    label: string;
+    name: string;
+    submit: string;
+    delete: string;
+    deletable: boolean;
+    cancel: string;
+}
+
+const CalendarEditorWhen: PartComponent<"div">
+
+type CalendarEditorWhenProps = PartProps<"div">;
+
 const CalendarEvent: PartComponent<"button", {
     event: CalendarEventView;
 }>
@@ -329,6 +372,12 @@ type CalendarEventProps = PartProps<"button", {
     event: CalendarEventView;
 }>;
 
+interface CalendarEventUpdate<Event extends CalendarEventData = CalendarEventData> {
+    event: Event;
+    label: string;
+    recurrence?: CalendarRecurrenceChange | undefined;
+}
+
 interface CalendarEventView<Event extends CalendarEventData = CalendarEventData> {
     event: Event;
     key: string;
@@ -348,6 +397,7 @@ interface CalendarEventView<Event extends CalendarEventData = CalendarEventData>
     movable: boolean;
     resizable: boolean;
     deletable: boolean;
+    updatable: boolean;
     dragging: boolean;
     pending: boolean;
     draft: boolean;
@@ -469,6 +519,7 @@ interface CalendarOptions<Event extends CalendarEventData = CalendarEventData> {
     repeatScope?: "ask" | CalendarRepeatScope | ((question: CalendarRepeatQuestion<Event>) => CalendarRepeatScope | null | undefined | PromiseLike<CalendarRepeatScope | null | undefined>) | undefined;
     onEventCreate?: ((event: CalendarNewEventData) => unknown) | undefined;
     onEventDelete?: ((deletion: CalendarEventDeletion<Event>) => unknown) | undefined;
+    onEventUpdate?: ((update: CalendarEventUpdate<Event>) => unknown) | undefined;
     snap?: number | undefined;
 }
 
@@ -492,8 +543,9 @@ type CalendarQuestionProps = PartProps<"div">;
 
 // exported as CalendarQuestionState
 interface CalendarQuestion extends CalendarPlace {
-    type: "move" | "resize" | "delete";
+    type: "move" | "resize" | "update" | "delete";
     key: string;
+    label?: string | undefined;
     by: "pointer" | "keyboard";
     scopes: CalendarRepeatScope[];
 }
@@ -535,13 +587,15 @@ interface CalendarRepeatFields {
     start?: string;
     end?: string;
     allDay?: boolean;
+    label?: string;
     repeat?: string | string[] | undefined;
     except?: (string | Date)[] | undefined;
 }
 
 interface CalendarRepeatQuestion<Event extends CalendarEventData = CalendarEventData> {
-    type: "move" | "resize" | "delete";
+    type: "move" | "resize" | "update" | "delete";
     event: Event;
+    label?: string | undefined;
     occurrence: CalendarOccurrence;
     start: string;
     end: string;
@@ -3857,6 +3911,14 @@ interface Texts {
         deleted: (label: string, when: string) => string;
         notDeleted: (label: string) => string;
         newEvent: string;
+        edit: {
+            title: string;
+            submit: string;
+            delete: string;
+            cancel: string;
+            saved: (label: string) => string;
+            notSaved: (label: string) => string;
+        };
         create: {
             name: string;
             submit: string;
