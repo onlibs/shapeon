@@ -175,6 +175,16 @@ const states: Record<string, (page: Page) => Promise<void>> = {
     await page.mouse.up()
     await expect(section.getByRole('textbox', { name: 'Name' })).toBeFocused()
   },
+  'calendar time asked before it is deleted': async (page) => {
+    const section = page.getByRole('region', { name: 'Repeating events' })
+    await section.getByRole('button', { name: 'Week', exact: true }).click()
+    await section
+      .locator('[data-shapeon~="calendar-column"][data-date="2027-01-06"]')
+      .getByRole('button', { name: /^Standup,/ })
+      .focus()
+    await page.keyboard.press('Delete')
+    await expect(section.getByRole('button', { name: 'This event' })).toBeFocused()
+  },
   'kanban card held with the keys': async (page) => {
     const section = page.getByRole('region', { name: 'Boards', exact: true })
     const board = section.locator('[data-shapeon~="kanban-root"]').first()

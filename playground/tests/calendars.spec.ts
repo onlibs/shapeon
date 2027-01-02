@@ -25,6 +25,7 @@ const state = async (page: Page) =>
     clicked: string | null
     changed: string | null
     created: unknown
+    deleted: string | null
   }
 const focusedDate = (page: Page) =>
   page.evaluate(() => document.activeElement?.getAttribute('data-date') ?? null)
@@ -473,4 +474,74 @@ test('calendar: a moved time of an event that repeats asks which times change', 
   await expect(changed).toHaveText('this 2027-01-04T10:30')
   await expect(standup('2027-01-04')).toHaveAccessibleName('Standup, 10:30 to 10:45')
   await expect(repeating).toHaveCount(2)
+})
+
+test('calendar: the button on an event deletes it, and so do Delete and Backspace on it', async ({
+  page,
+}) => {
+  const status = section(page).locator('[data-shapeon~="calendar-status"]')
+  const cross = (label: string) =>
+    event(page, label).locator('[data-shapeon~="calendar-event-delete"]')
+  await expect(event(page, 'Call with New York')).toHaveAttribute('data-deletable', '')
+  await expect(cross('Call with New York')).toHaveAttribute('aria-hidden', 'true')
+  // The plain page draws the button with no size: the click comes to it as the browser sends one.
+  await cross('Call with New York').dispatchEvent('click')
+  await expect(event(page, 'Call with New York')).toHaveCount(0)
+  expect(await state(page)).toMatchObject({ deleted: 'call', clicked: null })
+  await expect(status).toHaveText(/^Deleted Call with New York: Wednesday, January 6, 2027, /)
+  await event(page, 'Design').focus()
+  await page.keyboard.press('Delete')
+  await expect(event(page, 'Design')).toHaveCount(0)
+  // The keys go to its day, not to the page.
+  expect(await focusedDate(page)).toBe('2027-01-07')
+  await event(page, 'Pairing').focus()
+  await page.keyboard.press('Backspace')
+  await expect(event(page, 'Pairing')).toHaveCount(0)
+  expect((await state(page)).deleted).toBe('pairing')
+  // A disabled event has no button, and the keys leave it.
+  await expect(event(page, 'Locked')).not.toHaveAttribute('data-deletable')
+  await expect(cross('Locked')).toHaveCount(0)
+  await event(page, 'Locked').focus()
+  await page.keyboard.press('Delete')
+  await expect(event(page, 'Locked')).toHaveCount(1)
+})
+
+test('calendar: a deleted time of an event that repeats asks which times go', async ({ page }) => {
+  const region = page.getByRole('region', { name: 'Repeating events' })
+  await region.getByRole('button', { name: 'Week', exact: true }).click()
+  const standup = (date: string) =>
+    region
+      .locator(`[data-shapeon~="calendar-column"][data-date="${date}"]`)
+      .getByRole('button', { name: /^Standup,/ })
+  const question = region.getByRole('dialog', { name: 'Standup repeats: which times to delete?' })
+  const changed = page.getByTestId('repeat-change')
+  await standup('2027-01-06').focus()
+  await page.keyboard.press('Delete')
+  await expect(question.getByRole('button', { name: 'This event' })).toBeFocused()
+  await expect(question.getByRole('button')).toHaveText([
+    'This event',
+    'This and following events',
+    'All events',
+    'Cancel',
+  ])
+  // It waits where it is, and the rest of the calendar waits for the answer.
+  await expect(standup('2027-01-06')).toHaveAttribute('aria-busy', 'true')
+  await expect(region.locator('[data-shapeon~="calendar-grid"]')).toHaveAttribute('inert', '')
+  await page.keyboard.press('Escape')
+  await expect(question).toHaveCount(0)
+  await expect(changed).toHaveText('')
+  await expect(standup('2027-01-06')).toBeFocused()
+  await page.keyboard.press('Delete')
+  await question.getByRole('button', { name: 'This and following events' }).click()
+  await expect(changed).toHaveText('deleted following 2027-01-06T10:00')
+  await expect(standup('2027-01-06')).toHaveCount(0)
+  await expect(standup('2027-01-08')).toHaveCount(0)
+  await expect(standup('2027-01-04')).toHaveCount(1)
+  // The first time: "this and following" is all of them, and is not asked.
+  await standup('2027-01-04').focus()
+  await page.keyboard.press('Delete')
+  await expect(question.getByRole('button')).toHaveText(['This event', 'All events', 'Cancel'])
+  await question.getByRole('button', { name: 'This event' }).click()
+  await expect(changed).toHaveText('deleted this 2027-01-04T10:00')
+  await expect(standup('2027-01-04')).toHaveCount(0)
 })

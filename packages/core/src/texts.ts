@@ -103,6 +103,11 @@ export interface Texts {
      * end, in a month, and in the times of a week or a day, by `minutes`.
      */
     moveInstructions: { month: string; times: (minutes: number) => string }
+    /** With `onEventDelete`, said after them: how the keys delete an event. */
+    deleteInstructions: string
+    /** Said when an event is deleted, and when the app did not take it: `when` has its day. */
+    deleted: (label: string, when: string) => string
+    notDeleted: (label: string) => string
     /** The name of the new event a drag makes, as it is drawn, and the title of its dialog. */
     newEvent: string
     /**
@@ -130,6 +135,8 @@ export interface Texts {
      */
     question: {
       title: (label: string) => string
+      /** The title when a time is deleted. */
+      deleteTitle: (label: string) => string
       this: string
       following: string
       all: string
@@ -581,6 +588,9 @@ export const en: Texts = {
       times: (minutes) =>
         `On an event, Shift with the arrow keys moves it by ${minutes} minutes or a day, and Shift with Page Up or Page Down makes it end ${minutes} minutes earlier or later. Enter puts it down, Escape cancels.`,
     },
+    deleteInstructions: 'Delete or Backspace on an event deletes it.',
+    deleted: (label, when) => `Deleted ${label}: ${when}.`,
+    notDeleted: (label) => `${label} could not be deleted.`,
     newEvent: 'New event',
     create: {
       name: 'Name',
@@ -595,6 +605,7 @@ export const en: Texts = {
     failed: (label, when) => `${label} could not be moved, and is back at ${when}`,
     question: {
       title: (label) => `${label} repeats: which times to change?`,
+      deleteTitle: (label) => `${label} repeats: which times to delete?`,
       this: 'This event',
       following: 'This and following events',
       all: 'All events',
@@ -825,6 +836,9 @@ export const uz: Texts = {
       times: (minutes) =>
         `Tadbirda Shift va strelkalar uni ${minutes} daqiqaga yoki bir kunga suradi, Shift va Page Up yoki Page Down uni ${minutes} daqiqa oldin yoki keyin tugatadi. Enter qo‘yadi, Escape bekor qiladi.`,
     },
+    deleteInstructions: 'Tadbirda Delete yoki Backspace uni o‘chiradi.',
+    deleted: (label, when) => `${label} o‘chirildi: ${when}.`,
+    notDeleted: (label) => `${label} o‘chirilmadi.`,
     newEvent: 'Yangi tadbir',
     create: {
       name: 'Nomi',
@@ -838,6 +852,7 @@ export const uz: Texts = {
     failed: (label, when) => `${label} ko‘chirilmadi, joyiga qaytdi: ${when}`,
     question: {
       title: (label) => `${label} takrorlanadi: qaysi vaqtlarini o‘zgartirish kerak?`,
+      deleteTitle: (label) => `${label} takrorlanadi: qaysi vaqtlarini o‘chirish kerak?`,
       this: 'Shu tadbir',
       following: 'Shu va keyingi tadbirlar',
       all: 'Barcha tadbirlar',
@@ -1125,6 +1140,9 @@ export const ru: Texts = {
       times: (minutes) =>
         `На событии Shift со стрелками переносит его на ${minutes} мин или на день, а Shift с Page Up или Page Down заканчивает его на ${minutes} мин раньше или позже. Enter ставит его, Escape отменяет.`,
     },
+    deleteInstructions: 'На событии Delete или Backspace удаляет его.',
+    deleted: (label, when) => `Событие «${label}» удалено: ${when}.`,
+    notDeleted: (label) => `Не удалось удалить событие «${label}».`,
     newEvent: 'Новое событие',
     create: {
       name: 'Название',
@@ -1139,6 +1157,7 @@ export const ru: Texts = {
     failed: (label, when) => `Не удалось перенести: ${label}, снова ${when}`,
     question: {
       title: (label) => `${label} повторяется: какие повторы изменить?`,
+      deleteTitle: (label) => `${label} повторяется: какие повторы удалить?`,
       this: 'Это событие',
       following: 'Это и последующие события',
       all: 'Все события',

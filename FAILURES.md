@@ -81,6 +81,31 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2027-01-02: the check of an event's edges picked an event with no edge, then lost its calendar
+
+- **Where:** `kit.spec.ts` "the delete button of an event shows where the keys or the mouse are, and deletes it", in all three Vue projects, locally, on `feat/calendar-delete`, after the review found the delete button over the resize edge: two runs. Copies in `.shapeon-failures/2027-01-02-delete-kit-3/` and `-4/`.
+- **Seen:** first, under the end of "Samarqand safari" `calendar-event-delete` (Chromium, WebKit) or `calendar-grid` (Firefox) where `calendar-event-resize` was expected; then a timeout waiting for "Dam olish kuni" with an edge.
+- **Status:** Fixed.
+- **Cause:** both the test's own. A probe of the page shows the trip's part in the week with `data-ends-after` and no resize edge among its children: it goes on past the week, and an event has its end edge only where it ends. The test then switched the calendar to its month, but looked for it as `[data-view="week"]`, which it no longer was.
+- **Fix:** the check looks only at events with an edge, `:has(> [data-shapeon~="calendar-event-resize"])`, on the whole page, where only this calendar moves events. 3 of 3 then passed, and the two mutations of the fix (the button back over the end edge, over the foot) fail it.
+
+
+### 2027-01-02: Chromium's media emulation does not change `hover`, and a rerun went with the old test
+
+- **Where:** `kit.spec.ts` "the delete button of an event shows where the keys or the mouse are, and deletes it", `vue-chromium` only, locally, on `feat/calendar-delete`: two runs. Copies, with the traces, in `.shapeon-failures/2027-01-02-delete-kit/` and `-2/`.
+- **Seen:** `expect.poll(opacity('Tungi navbat')).toBe('1')` timed out with "0", after `Emulation.setEmulatedMedia` with `hover: none`.
+- **Status:** Fixed.
+- **Cause:** the test's own. A probe in Chromium shows `matchMedia('(hover: none)').matches` false and `(hover: hover)` true both before and after `Emulation.setEmulatedMedia({ features: [{ name: 'hover', value: 'none' }] })`: the call takes the feature and changes nothing, so the kit's `(hover: hover)` rule kept the button hidden. In a context with `hasTouch` and `isMobile` the same probe gives `(hover: none)` true. The second run failed the same way because the fix had not been written: the script that edits the test looked for the text as it was before biome formatted it, stopped, and the run went on with the old test.
+- **Fix:** the touch part of the test opens the kit page in a Chromium context with `hasTouch` and `isMobile`, where there is no hover. 3 of 3 then passed.
+
+### 2027-01-02: the new delete tests spied on the wrong console, and the Vue calendar did not take `onEventDelete`
+
+- **Where:** `pnpm vitest run packages/core/src/calendar.test.ts`, the Vue adapter test, and `pnpm typecheck`, locally, on `feat/calendar-delete`.
+- **Seen:** "expected "warn" to be called with arguments"; in Vue, `data-deletable` missing on the events; then `Cannot find name 'CalendarEventDeletion'` in both adapters.
+- **Status:** Fixed.
+- **Cause:** the core test spied on `console.warn`, while the calendar's warnings go out with `console.error` (the test of a moved time checks `error` for the same reason). The Vue calendar lists each option as a prop, and `onEventDelete` was not in the list: it landed on the root as an attribute, unread, as the comment over the list says. The adapters re-exported the two new types without importing them.
+- **Fix:** the test spies on `console.error`; `onEventDelete` is in the props of the Vue calendar; both adapters import the types they re-export.
+
 ### 2027-01-02: the plain test page had no room for a drag over the times, and a test name was taken
 
 - **Where:** `calendars.spec.ts` "a drag over empty times asks the name of the new event", in all six projects, and `parity.spec.ts` "calendar new event named", locally, on `feat/calendar-new-event-name`: three runs. Copies, with the traces, in `.shapeon-failures/2027-01-02-new-event-name/`, `-2/` and `-3/`.

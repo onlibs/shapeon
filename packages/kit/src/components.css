@@ -543,6 +543,13 @@
     background-color: currentColor;
     mask: var(--shapeon-icon-close) center / contain no-repeat;
   }
+  :where([data-shapeon~="calendar-event-delete"]:empty)::before {
+    content: "";
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    background-color: currentColor;
+    mask: var(--shapeon-icon-close) center / contain no-repeat;
+  }
   :where(:root) {
     --shapeon-icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     --shapeon-icon-calendar: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E");
@@ -3364,6 +3371,59 @@
     inset-inline-end: 0;
     inline-size: 0.5rem;
     cursor: ew-resize;
+  }
+  /*
+   * The button that deletes an event, at its end, on the look of the event under it. With a mouse,
+   * it shows on the event the pointer is over or the keys are on; with none, always, with room
+   * kept for it.
+   */
+  :where([data-shapeon~="calendar-event-delete"]) {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    display: grid;
+    place-items: center;
+    inline-size: var(--shapeon-calendar-event-height);
+    block-size: var(--shapeon-calendar-event-height);
+    border-radius: var(--shapeon-radius-sm);
+    background-color: inherit;
+    color: var(--shapeon-color-fg-muted);
+    cursor: pointer;
+  }
+  :where([data-shapeon~="calendar-event-delete"]):hover {
+    color: var(--shapeon-color-fg);
+  }
+  /* The edge of an event stays the edge's: the button stands before it, or above the foot. */
+  :where([data-shapeon~="calendar-event-resize"][data-area="days"])
+    ~ :where([data-shapeon~="calendar-event-delete"]) {
+    inset-inline-end: 0.5rem;
+  }
+  :where([data-shapeon~="calendar-event-resize"][data-area="times"])
+    ~ :where([data-shapeon~="calendar-event-delete"]) {
+    block-size: min(var(--shapeon-calendar-event-height), 100% - 0.5rem);
+  }
+  @media (hover: hover) {
+    :where([data-shapeon~="calendar-event-delete"]) {
+      opacity: 0;
+    }
+    :where([data-shapeon~="calendar-event"]):hover
+      > :where([data-shapeon~="calendar-event-delete"]),
+    :where([data-shapeon~="calendar-event"]):focus-visible
+      > :where([data-shapeon~="calendar-event-delete"]) {
+      opacity: 1;
+    }
+  }
+  @media (hover: none) {
+    :where([data-shapeon~="calendar-event"][data-deletable]) {
+      padding-inline-end: var(--shapeon-calendar-event-height);
+    }
+    :where(
+        [data-shapeon~="calendar-event"][data-deletable]:has(
+          > [data-shapeon~="calendar-event-resize"][data-area="days"]
+        )
+      ) {
+      padding-inline-end: calc(var(--shapeon-calendar-event-height) + 0.5rem);
+    }
   }
   /*
    * A year: its months side by side, as many as fit. A day is its number only, a button that opens
