@@ -161,32 +161,13 @@ A time of an event that repeats, moved or made longer, asks over the calendar wh
 
 With `onEventDelete`, an event has a button that deletes it, at its end, and <kbd>Delete</kbd> or <kbd>Backspace</kbd> on it does the same. With a mouse, the button shows on the event the pointer is over or the keys are on; on a touch screen, where nothing is under a pointer, it always shows. `onEventDelete` gets `{ event }`: take it out of your events.
 
+<Demo name="calendar-delete" />
+
 ::: code-group
 
-```tsx [React]
-<Calendar
-  events={events}
-  onEventDelete={({ event, recurrence }) =>
-    setEvents((list) =>
-      recurrence?.update
-        ? list.map((one) => (one.value === event.value ? { ...one, ...recurrence.update } : one))
-        : list.filter((one) => one.value !== event.value),
-    )
-  }
-/>
-```
+<<< @/snippets/calendar-delete.tsx [React]
 
-```vue [Vue]
-<Calendar :events="events" @event-delete="remove" />
-
-<script setup lang="ts">
-function remove({ event, recurrence }: CalendarEventDeletion) {
-  events.value = recurrence?.update
-    ? events.value.map((one) => (one.value === event.value ? { ...one, ...recurrence.update } : one))
-    : events.value.filter((one) => one.value !== event.value)
-}
-</script>
-```
+<<< @/snippets/calendar-delete.vue [Vue]
 
 :::
 
