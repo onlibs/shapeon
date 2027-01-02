@@ -81,13 +81,14 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
-### 2027-01-02: the axe scan ran past its 180 s on a CI machine that ran every test about 1.8 times slower
+### 2027-01-02: the axe scan ran past its 180 s on CI machines that ran every test about 1.6 to 1.8 times slower, twice
 
-- **Where:** `quality.spec.ts:4` "axe finds nothing, closed and open", `react-webkit`, shard 4/8 of the first CI run of pull request 178, and its retry in the same job. Copies of the log, both traces and the log of the same shard of pull request 177 in `.shapeon-failures/2027-01-02-pr178-axe/`.
+- **Where:** `quality.spec.ts:4` "axe finds nothing, closed and open": `react-webkit` in shard 4/8 of the first CI run of pull request 178, then `vue-webkit` in shard 8/8 of its second run, each with its retry in the same job. Copies of the logs and traces, and of the same shard of pull request 177, in `.shapeon-failures/2027-01-02-pr178-axe/` and `.shapeon-failures/2027-01-02-pr178-run2/`.
 - **Seen:** "Test timeout of 180000ms exceeded", after 3.3 m and 3.2 m. The trace shows no step stuck: each of the twelve scans took 15 to 18 s, one after another, and the test was on its last scans when time ran out.
 - **Status:** Environment.
 - **Cause:** the machine of that job was slow. The same shard of pull request 177, on the same runner image (`ubuntu-26.04`, 20261220.41.1), ran this test in 1.7 m. The 155 tests the two shards share, apart from calendar and kit tests, took 1044 s in this run against 579 s there: each one 1.3 to 2.7 times longer, 1.77 times at the median. These are the rating, search, select, kanban and other specs, untouched by this pull request. The whole shard took 13.8 m against 6.5 m. In the same run the test took as long as before in its other projects: 1.9 m on vue-webkit, 1.6 m on vue-chromium, 1.2 m on react-chromium. Locally it takes 34 s on both react-webkit and vue-webkit, on this branch too.
-- **Fix:** none in the code; the checks run again with the next push. 1.7 m times 1.77 is past 180 s: on a machine that slow the test has no room, so if it comes again, split its twelve scans over two tests.
+- **The second run:** the same code, apart from this journal. Shard by shard, the same tests took 0.59 to 1.58 times as long as in the first run: shards 2 and 4 were slow in the first, shards 1 and 8 in the second, each time about two of the eight. The axe test's WebKit projects are in shards 4 and 8, so it lands on such a machine in about half the runs. On a usual machine it took 1.9 m on this branch, as before (1.7 to 2.1 m in pull requests 176 and 177). The new "Editing events" week adds about 4 %: locally 33.8 to 34.4 s with it, 32.3 to 33.7 s without it.
+- **Fix:** the room was too small for the machines CI gets, whatever this branch adds. The twelve scans are now two tests of six: "closed and with lists open", and "with dialogs, menus, tips and messages open", which starts on a fresh page. Each keeps 180 s, about twice what it needs on a slow machine. Locally, all eight projects pass (21 to 36 s each).
 
 ### 2027-01-02: three new tests of the event editor expected the wrong things
 

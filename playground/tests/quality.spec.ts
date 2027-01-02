@@ -1,18 +1,23 @@
 import AxeBuilder from '@axe-core/playwright'
+import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 
-test('axe finds nothing, closed and open', async ({ page, browserName }) => {
+/** The rules axe breaks on the whole playground, as it is now. */
+const scanOf = (page: Page) => async () =>
+  // `region`: a popup at the end of <body> is outside of the landmarks by design.
+  (await new AxeBuilder({ page }).disableRules('region').analyze()).violations.map(
+    ({ id, nodes }) => `${id}: ${nodes.map((node) => node.html).join(' | ')}`,
+  )
+
+// Each scan reads the whole playground, which grows with every component: about 10 s a scan on
+// WebKit in CI, and up to 18 s on the slower machines CI sometimes gets, which run every test
+// about 1.7 times slower. Twelve scans in one test ran past 180 s there (January 2027): six in
+// each of two tests leave room for such a machine.
+test('axe finds nothing, closed and with lists open', async ({ page, browserName }) => {
   // Playwright's Firefox crashes on a role query after a scan, on static HTML too.
   test.skip(browserName === 'firefox', 'The rules do not depend on the browser.')
-  // Twelve scans of the whole playground, which grows with every component: in a full push run
-  // WebKit took 46 s in December 2026, 66 to 72 s after 0.8, and once ran past the 90 s of
-  // `test.slow()` while still scanning. Room for a busy computer too.
   test.setTimeout(180_000)
-  const scan = async () =>
-    // `region`: a popup at the end of <body> is outside of the landmarks by design.
-    (await new AxeBuilder({ page }).disableRules('region').analyze()).violations.map(
-      ({ id, nodes }) => `${id}: ${nodes.map((node) => node.html).join(' | ')}`,
-    )
+  const scan = scanOf(page)
   expect(await scan()).toEqual([])
   await page.getByRole('combobox', { name: 'Controlled city' }).click()
   await expect(page.getByRole('listbox')).toBeVisible()
@@ -36,7 +41,15 @@ test('axe finds nothing, closed and open', async ({ page, browserName }) => {
   await page.getByRole('combobox', { name: 'Search' }).fill('mavze')
   await expect(page.getByRole('listbox', { name: 'Search' }).getByRole('option')).toHaveCount(2)
   expect(await scan()).toEqual([])
-  await page.keyboard.press('Escape')
+})
+
+test('axe finds nothing with dialogs, menus, tips and messages open', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === 'firefox', 'The rules do not depend on the browser.')
+  test.setTimeout(180_000)
+  const scan = scanOf(page)
   await page.getByRole('button', { name: 'Simple' }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.waitForTimeout(250)
