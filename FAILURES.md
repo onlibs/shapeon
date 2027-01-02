@@ -81,6 +81,15 @@ Every failure of a test, a check or a push gets an entry here, also when a run a
 
 ## Closed
 
+### 2027-01-03: the parity check clicked into a menu before it was placed, and the menu opened upwards
+
+- **Where:** `parity.spec.ts` "React and Vue make the same DOM: menu open, with a menu in it", `react-chromium`, job "e2e 1/8" of the second CI run of pull request 179; its retry in the same job passed. Copies of the logs of every e2e job, the trace and the page snapshot are in `.shapeon-failures/2027-01-03-pr179-parity-menu/`.
+- **Seen:** the snapshots differed in the placement of the "View" menu only: `data-placement="top-start"` on the React page, `bottom-start` on the Vue page.
+- **Status:** Fixed.
+- **Cause:** the test's own. The step clicked "Share" in the menu right after the click that opened it. On that slow machine the menu was not placed yet: Zag keeps an unplaced menu at `translate3d(0, -100vh, 0)`, out of sight. The trace shows "Share" visible and stable at 328.62 s, then "scrolling into view if needed", then "element is outside of the viewport", four times. Its frames show the page scrolled to the very top at 328.65 s and 328.73 s, with the "View" button far below. The menu was then placed by a button off the screen. Playwright scrolled until the item was in view, and the menu ended up opening above its button. Zag's own focus uses `preventScroll`, so the menu did not scroll the page itself. Proven locally, with the CPU throttled eight times on `react-chromium`: six runs of the step as it was all scrolled the page to the top and opened the menu above (`top-start`); six runs that first wait for "Share" to be in the viewport all opened it below (`bottom-start`), and none scrolled to the top.
+- **Fix:** the step waits for "Share" to be in the viewport before it clicks it. All 28 parity tests pass.
+- **Seen again:** in the CI run of pull request 181, whose branch came off `dev` before this fix. It was the same job, "e2e 1/8", with the same placements (`top-start` on the React page, `bottom-start` on the Vue page), and its trace again shows the click on "Share" failing four times with "element is outside of the viewport". The retry passed. The logs and trace are in `.shapeon-failures/2027-01-03-pr181-parity-menu/`.
+
 ### 2027-01-03: the parity check saw midnight in Tashkent between its React and Vue pages
 
 - **Where:** `parity.spec.ts` "React and Vue make the same DOM: dialog open", `react-chromium`, job "e2e react18 2/2" of the first CI run of pull request 179; its retry in the same job passed. The logs of every e2e job of that run are in `.shapeon-failures/2027-01-03-pr179-parity-dialog/`.
