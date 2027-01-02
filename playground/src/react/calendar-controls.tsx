@@ -59,6 +59,7 @@ export function Calendars() {
   const [events, setEvents] = useState(first)
   const [changed, setChanged] = useState<string | null>(null)
   const [created, setCreated] = useState<CalendarNewEventData | null>(null)
+  const [deleted, setDeleted] = useState<string | null>(null)
   const [repeatClicked, setRepeatClicked] = useState('')
   // The app keeps the events that repeat: it sets what a change of their times gives.
   const [repeatEvents, setRepeatEvents] = useState(repeating)
@@ -94,13 +95,17 @@ export function Calendars() {
               },
             ])
           }}
+          onEventDelete={({ event }) => {
+            setDeleted(String(event.value))
+            setEvents((list) => list.filter((one) => one.value !== event.value))
+          }}
           timeZone="Asia/Tashkent"
           secondaryTimeZones={zones}
           startOfWeek={1}
           hourCycle={24}
         />
         <output data-testid="calendar-state">
-          {JSON.stringify({ date, view, clicked, changed, created })}
+          {JSON.stringify({ date, view, clicked, changed, created, deleted })}
         </output>
       </section>
       <section aria-label="Repeating events">
@@ -128,6 +133,18 @@ export function Calendars() {
                 ? [{ ...event, ...recurrence.add, value: `${event.value}-${list.length}` }]
                 : []),
             ])
+          }}
+          onEventDelete={({ event, recurrence }) => {
+            setRepeatChanged(
+              `deleted ${recurrence?.scope ?? 'one'} ${recurrence?.occurrence.start}`,
+            )
+            setRepeatEvents((list) =>
+              recurrence?.update
+                ? list.map((one) =>
+                    one.value === event.value ? { ...one, ...recurrence.update } : one,
+                  )
+                : list.filter((one) => one.value !== event.value),
+            )
           }}
         />
         <output data-testid="repeat-state">{repeatClicked}</output>

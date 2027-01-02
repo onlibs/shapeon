@@ -178,6 +178,7 @@ interface CalendarApi<Event extends CalendarEventData = CalendarEventData, Props
     getEventZoneProps(props: CalendarEventProps<Event>): Props;
     getEventTitleProps(props: CalendarEventProps<Event>): Props;
     getEventResizeProps(props: CalendarEventProps<Event>): Props;
+    getEventDeleteProps(props: CalendarEventProps<Event>): Props;
     getMoreProps(props: CalendarDayProps<Event>): Props;
     getMonthProps(props: CalendarMonthProps<Event>): Props;
     getMonthTitleProps(props: CalendarMonthProps<Event>): Props;
@@ -257,6 +258,11 @@ interface CalendarEventData<Value extends ItemValue = ItemValue> extends ItemDat
     editable?: boolean | undefined;
 }
 
+interface CalendarEventDeletion<Event extends CalendarEventData = CalendarEventData> {
+    event: Event;
+    recurrence?: CalendarRecurrenceDeletion | undefined;
+}
+
 interface CalendarEventProps<Event extends CalendarEventData = CalendarEventData> {
     event: CalendarEventView<Event>;
 }
@@ -279,6 +285,7 @@ interface CalendarEventView<Event extends CalendarEventData = CalendarEventData>
     zoneTime: string;
     movable: boolean;
     resizable: boolean;
+    deletable: boolean;
     dragging: boolean;
     pending: boolean;
     draft: boolean;
@@ -361,6 +368,7 @@ interface CalendarOptions<Event extends CalendarEventData = CalendarEventData> {
     onEventChange?: ((change: CalendarEventChange<Event>) => unknown) | undefined;
     repeatScope?: "ask" | CalendarRepeatScope | ((question: CalendarRepeatQuestion<Event>) => CalendarRepeatScope | null | undefined | PromiseLike<CalendarRepeatScope | null | undefined>) | undefined;
     onEventCreate?: ((event: CalendarNewEventData) => unknown) | undefined;
+    onEventDelete?: ((deletion: CalendarEventDeletion<Event>) => unknown) | undefined;
     snap?: number | undefined;
 }
 
@@ -375,7 +383,7 @@ interface CalendarPlace {
 function calendarPlaced<Event extends CalendarEventData>(events: readonly Event[], zone: string, from: number, to: number, moved?: ReadonlyMap<string, CalendarPlace>): Placed<Event>[];
 
 interface CalendarQuestion extends CalendarPlace {
-    type: "move" | "resize";
+    type: "move" | "resize" | "delete";
     key: string;
     by: "pointer" | "keyboard";
     scopes: CalendarRepeatScope[];
@@ -408,6 +416,12 @@ interface CalendarRecurrenceChange {
     add?: CalendarRepeatFields | undefined;
 }
 
+interface CalendarRecurrenceDeletion {
+    scope: CalendarRepeatScope;
+    occurrence: CalendarOccurrence;
+    update?: CalendarRepeatFields | undefined;
+}
+
 interface CalendarRepeatFields {
     start?: string;
     end?: string;
@@ -417,7 +431,7 @@ interface CalendarRepeatFields {
 }
 
 interface CalendarRepeatQuestion<Event extends CalendarEventData = CalendarEventData> {
-    type: "move" | "resize";
+    type: "move" | "resize" | "delete";
     event: Event;
     occurrence: CalendarOccurrence;
     start: string;
@@ -3002,6 +3016,9 @@ interface Texts {
             month: string;
             times: (minutes: number) => string;
         };
+        deleteInstructions: string;
+        deleted: (label: string, when: string) => string;
+        notDeleted: (label: string) => string;
         newEvent: string;
         create: {
             name: string;
@@ -3015,6 +3032,7 @@ interface Texts {
         failed: (label: string, when: string) => string;
         question: {
             title: (label: string) => string;
+            deleteTitle: (label: string) => string;
             this: string;
             following: string;
             all: string;

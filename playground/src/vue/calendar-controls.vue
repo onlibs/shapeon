@@ -3,6 +3,7 @@ import {
   Calendar,
   type CalendarEventChange,
   type CalendarEventData,
+  type CalendarEventDeletion,
   type CalendarNewEventData,
   type CalendarOccurrence,
   type CalendarViewName,
@@ -69,6 +70,14 @@ function changeRepeating({ event, start, end, recurrence }: CalendarEventChange)
       : []),
   ]
 }
+function removeRepeating({ event, recurrence }: CalendarEventDeletion) {
+  repeatChanged.value = `deleted ${recurrence?.scope ?? 'one'} ${recurrence?.occurrence.start}`
+  repeatEvents.value = recurrence?.update
+    ? repeatEvents.value.map((one) =>
+        one.value === event.value ? { ...one, ...recurrence.update } : one,
+      )
+    : repeatEvents.value.filter((one) => one.value !== event.value)
+}
 function clickRepeating(event: CalendarEventData, occurrence?: CalendarOccurrence) {
   repeatClicked.value = `${event.value} ${occurrence?.start}`
 }
@@ -81,6 +90,11 @@ const clicked = ref<string | null>(null)
 const events = ref(first)
 const changed = ref<string | null>(null)
 const created = ref<CalendarNewEventData | null>(null)
+const deleted = ref<string | null>(null)
+function remove({ event }: CalendarEventDeletion) {
+  deleted.value = String(event.value)
+  events.value = events.value.filter((one) => one.value !== event.value)
+}
 function change({ event, start, end }: CalendarEventChange) {
   changed.value = `${event.value} ${start} ${end}`
   events.value = events.value.map((one) =>
@@ -117,8 +131,9 @@ function create(range: CalendarNewEventData) {
       @event-click="(event: CalendarEventData) => (clicked = String(event.value))"
       @event-change="change"
       @event-create="create"
+      @event-delete="remove"
     />
-    <output data-testid="calendar-state">{{ JSON.stringify({ date, view, clicked, changed, created }) }}</output>
+    <output data-testid="calendar-state">{{ JSON.stringify({ date, view, clicked, changed, created, deleted }) }}</output>
   </section>
   <section aria-label="Repeating events">
     <h2>Repeating events</h2>
@@ -130,6 +145,7 @@ function create(range: CalendarNewEventData) {
       :hour-cycle="24"
       @event-click="clickRepeating"
       @event-change="changeRepeating"
+      @event-delete="removeRepeating"
     />
     <output data-testid="repeat-state">{{ repeatClicked }}</output>
     <output data-testid="repeat-change">{{ repeatChanged }}</output>

@@ -4,7 +4,8 @@
  * counted in its "+2 more", which shows the whole week. A week or a day has the times of its days,
  * with the events that overlap side by side. A year has its months, with a dot on each day with
  * events; a day opens it. With `onEventChange`, a drag or the keys move an event or change its end;
- * with `onEventCreate`, a drag over empty times makes a new one, named in a dialog.
+ * with `onEventCreate`, a drag over empty times makes a new one, named in a dialog; with
+ * `onEventDelete`, the button on an event, or Delete on it, deletes it.
  *
  * @packageDocumentation
  */
@@ -16,6 +17,7 @@ import {
   type CalendarDrag,
   type CalendarEventChange,
   type CalendarEventData,
+  type CalendarEventDeletion,
   type CalendarEventView,
   type CalendarHourView,
   type CalendarHourZoneView,
@@ -29,6 +31,7 @@ import {
   type CalendarQuestionView,
   type CalendarRange,
   type CalendarRecurrenceChange,
+  type CalendarRecurrenceDeletion,
   type CalendarRepeatFields,
   type CalendarRepeatQuestion,
   type CalendarRepeatScope,
@@ -78,6 +81,7 @@ export type {
   CalendarDayView,
   CalendarEventChange,
   CalendarEventData,
+  CalendarEventDeletion,
   CalendarEventView,
   CalendarHourView,
   CalendarHourZoneView,
@@ -90,6 +94,7 @@ export type {
   CalendarQuestionView,
   CalendarRange,
   CalendarRecurrenceChange,
+  CalendarRecurrenceDeletion,
   CalendarRepeatFields,
   CalendarRepeatQuestion,
   CalendarRepeatScope,
@@ -789,13 +794,15 @@ export const CalendarEvent: PartComponent<'button', EventPartProps> = /* @__PURE
         )}
       </>
     )
-  // The edge goes after what the event shows, its own or the app's.
-  const shown = event.resizable ? (
-    <>
-      {rest.children !== undefined ? (rest.children as ReactNode) : drawn}
-      <span {...api.getEventResizeProps({ event })} />
-    </>
-  ) : undefined
+  // The edge and the delete button go after what the event shows, its own or the app's.
+  const shown =
+    event.resizable || event.deletable ? (
+      <>
+        {rest.children !== undefined ? (rest.children as ReactNode) : drawn}
+        {event.resizable && <span {...api.getEventResizeProps({ event })} />}
+        {event.deletable && <span {...api.getEventDeleteProps({ event })} />}
+      </>
+    ) : undefined
   return renderPart(
     'button',
     shown ? { ...rest, children: shown } : rest,

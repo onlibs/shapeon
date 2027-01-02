@@ -15,6 +15,7 @@ import {
   type CalendarDrag,
   type CalendarEventChange,
   type CalendarEventData,
+  type CalendarEventDeletion,
   type CalendarEventView,
   type CalendarHourView,
   type CalendarHourZoneView,
@@ -28,6 +29,7 @@ import {
   type CalendarQuestionView,
   type CalendarRange,
   type CalendarRecurrenceChange,
+  type CalendarRecurrenceDeletion,
   type CalendarRepeatFields,
   type CalendarRepeatQuestion,
   type CalendarRepeatScope,
@@ -79,6 +81,7 @@ export type {
   CalendarDayView,
   CalendarEventChange,
   CalendarEventData,
+  CalendarEventDeletion,
   CalendarEventView,
   CalendarHourView,
   CalendarHourZoneView,
@@ -91,6 +94,7 @@ export type {
   CalendarQuestionView,
   CalendarRange,
   CalendarRecurrenceChange,
+  CalendarRecurrenceDeletion,
   CalendarRepeatFields,
   CalendarRepeatQuestion,
   CalendarRepeatScope,
@@ -263,6 +267,7 @@ const rootProps = {
   onEventChange: anyProp,
   repeatScope: anyProp,
   onEventCreate: anyProp,
+  onEventDelete: anyProp,
   snap: anyProp,
   // Each option is a prop: one left out would land on the root as an attribute, unread.
 } satisfies Record<keyof CalendarOptions | 'api', typeof anyProp>
@@ -830,9 +835,13 @@ export const CalendarEvent: PartComponent<'button', { event: CalendarEventView }
         props.as,
         attrs,
         raw(calendar.getEventProps({ event })),
-        // The edge goes after what the event shows, its own or the app's.
-        event.resizable
-          ? () => [shown(), h('span', raw(calendar.getEventResizeProps({ event })))]
+        // The edge and the delete button go after what the event shows, its own or the app's.
+        event.resizable || event.deletable
+          ? () => [
+              shown(),
+              event.resizable ? h('span', raw(calendar.getEventResizeProps({ event }))) : null,
+              event.deletable ? h('span', raw(calendar.getEventDeleteProps({ event }))) : null,
+            ]
           : shown,
       )
     }

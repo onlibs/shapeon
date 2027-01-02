@@ -457,6 +457,87 @@ test('the kit page: a week puts events at their times, side by side, under a hea
   expect((await box(event('Reja'))).y).toBeLessThan(head.y)
 })
 
+test('the kit page: the delete button of an event shows where the keys or the mouse are, and deletes it', async ({
+  page,
+  browser,
+}, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith('vue'), 'the kit page is a Vue page')
+  await page.clock.setSystemTime(new Date('2027-01-05T12:00:00+05:00'))
+  await page.goto('/kit.html')
+  const calendar = page.locator('[data-shapeon~="calendar-root"][data-view="week"]')
+  const event = (name: string) => calendar.getByRole('button', { name: new RegExp(`^${name},`) })
+  const cross = (name: string) =>
+    event(name).first().locator('[data-shapeon~="calendar-event-delete"]')
+  const opacity = (name: string) => () =>
+    cross(name).evaluate((one) => getComputedStyle(one).opacity)
+  await calendar.scrollIntoViewIfNeeded()
+  await expect.poll(opacity('Reja')).toBe('0')
+  // The keys on an event, with no mouse before: its button shows.
+  await event('Reja').focus()
+  await expect.poll(opacity('Reja')).toBe('1')
+  await expect.poll(opacity('Kod koʻrigi')).toBe('0')
+  await event('Kod koʻrigi').hover()
+  await expect.poll(opacity('Kod koʻrigi')).toBe('1')
+  // At the top of its end, as tall as a row of the days, with the close icon in it.
+  const own = await event('Kod koʻrigi').boundingBox()
+  const button = await cross('Kod koʻrigi').boundingBox()
+  if (!own || !button) throw new Error('not on the screen')
+  expect(Math.abs(button.x + button.width - (own.x + own.width))).toBeLessThanOrEqual(1.5)
+  expect(Math.abs(button.y - own.y)).toBeLessThanOrEqual(1.5)
+  expect(button.width).toBeCloseTo(22, 0)
+  // The icon is drawn: a box of its own, the close icon as its mask.
+  const icon = await cross('Kod koʻrigi').evaluate((one) => {
+    const before = getComputedStyle(one, '::before')
+    return { content: before.content, mask: before.maskImage || before.webkitMaskImage }
+  })
+  expect(icon.content).not.toBe('none')
+  expect(icon.mask).toContain('svg')
+  await cross('Kod koʻrigi').click()
+  await expect(event('Kod koʻrigi')).toHaveCount(0)
+  await expect(calendar.locator('[data-shapeon~="calendar-status"]')).toHaveText(
+    /^Kod koʻrigi o‘chirildi: /u,
+  )
+  // The edge of an event stays the edge's, hidden button or not: the foot of a short event in the
+  // times, and in a month the end of an event of whole days. Only this calendar moves events, so
+  // only its events have edges, in whichever view it is.
+  const under = (name: string, corner: 'end' | 'foot') =>
+    page
+      .locator(
+        `[data-shapeon~="calendar-event"][aria-label^="${name},"]:has(> [data-shapeon~="calendar-event-resize"])`,
+      )
+      .first()
+      .evaluate((one, at) => {
+        one.scrollIntoView({ block: 'center' })
+        const edge = one.getBoundingClientRect()
+        const y = at === 'end' ? edge.top + edge.height / 2 : edge.bottom - 6
+        const found = document.elementFromPoint(edge.right - 2, y)
+        return found?.getAttribute('data-shapeon') ?? null
+      }, corner)
+  expect(await under('Kelishuv', 'foot')).toBe('calendar-event-resize')
+  await calendar.getByRole('button', { name: 'Oy', exact: true }).click()
+  expect(await under('Dam olish kuni', 'end')).toBe('calendar-event-resize')
+  expect(await under('Samarqand safari', 'end')).toBe('calendar-event-resize')
+  // With no mouse, as on a phone, it shows always, and the words of the event stop before it. The
+  // media `hover` is not emulated by itself: a phone of Chromium has none (Firefox has no phones).
+  if (testInfo.project.name.endsWith('chromium')) {
+    const phone = await browser.newContext({ hasTouch: true, isMobile: true })
+    try {
+      const touch = await phone.newPage()
+      await touch.clock.setSystemTime(new Date('2027-01-05T12:00:00+05:00'))
+      await touch.goto(new URL('/kit.html', page.url()).href)
+      const night = touch
+        .locator('[data-shapeon~="calendar-root"][data-view="week"]')
+        .getByRole('button', { name: /^Tungi navbat,/ })
+        .first()
+      const mark = night.locator('[data-shapeon~="calendar-event-delete"]')
+      await expect.poll(() => mark.evaluate((one) => getComputedStyle(one).opacity)).toBe('1')
+      expect(await night.evaluate((one) => getComputedStyle(one).paddingInlineEnd)).toBe('22px')
+    } finally {
+      await phone.close()
+    }
+  }
+})
+
 test('the kit page: a year puts its months side by side, with a dot under each busy day', async ({
   page,
 }, testInfo) => {

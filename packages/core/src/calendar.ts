@@ -90,7 +90,10 @@ export interface CalendarEventData<Value extends ItemValue = ItemValue> extends 
   except?: readonly (string | Date)[] | undefined
   /** Its colour, as a CSS colour: `#2563eb`, `rgb(…)`, `oklch(…)` or `var(--brand)`. */
   color?: string | undefined
-  /** With `onEventChange`: `false` keeps it where it is, neither moved nor made longer. */
+  /**
+   * With `onEventChange`: `false` keeps it where it is, neither moved nor made longer; with
+   * `onEventDelete`, not deleted either.
+   */
   editable?: boolean | undefined
 }
 
@@ -177,13 +180,16 @@ export interface CalendarRecurrenceChange {
   add?: CalendarRepeatFields | undefined
 }
 
-/** The question of which times to change, when a time of an event that repeats is moved. */
+/**
+ * The question of which times to change, when a time of an event that repeats is moved, or which
+ * to delete, when one is deleted.
+ */
 export interface CalendarRepeatQuestion<Event extends CalendarEventData = CalendarEventData> {
-  type: 'move' | 'resize'
+  type: 'move' | 'resize' | 'delete'
   event: Event
-  /** The time moved, where it was. */
+  /** The time moved, where it was; or the time deleted. */
   occurrence: CalendarOccurrence
-  /** Its new times. */
+  /** Its new times; for `delete`, its times. */
   start: string
   end: string
   allDay: boolean
@@ -192,6 +198,28 @@ export interface CalendarRepeatQuestion<Event extends CalendarEventData = Calend
    * and `all` only when the rule can follow the move (the 31st does not move to a day later).
    */
   scopes: CalendarRepeatScope[]
+}
+
+/**
+ * An event deleted, for the app to take out of `events`; for a time of one that repeats, which
+ * of its times go.
+ */
+export interface CalendarEventDeletion<Event extends CalendarEventData = CalendarEventData> {
+  event: Event
+  recurrence?: CalendarRecurrenceDeletion | undefined
+}
+
+/** Which times of an event that repeats are deleted, worked out for the app. */
+export interface CalendarRecurrenceDeletion {
+  scope: CalendarRepeatScope
+  /** The time deleted. */
+  occurrence: CalendarOccurrence
+  /**
+   * For `this` and `following` the event stays, with this set on it, `{ ...event, ...update }`:
+   * its `except` with the time, or its `repeat`, which ends before it. None for `all`: the whole
+   * event goes.
+   */
+  update?: CalendarRepeatFields | undefined
 }
 
 /** The times a drag made for a new event. */
@@ -297,11 +325,12 @@ export interface CalendarOptions<Event extends CalendarEventData = CalendarEvent
    */
   onEventChange?: ((change: CalendarEventChange<Event>) => unknown) | undefined
   /**
-   * When a time of an event that repeats is moved, which times change. `'ask'`, the default: the
-   * calendar asks, with the answers there are. `'this'`, `'following'` or `'all'`: always those; a
-   * move they cannot take goes back. Or a function that asks in the app's own way: it gives the
-   * answer, `null` to call the move off, or a promise of one; until then the time stays where it
-   * went.
+   * When a time of an event that repeats is moved or deleted, which times change or go. `'ask'`,
+   * the default: the calendar asks, with the answers there are. `'this'`, `'following'` or `'all'`:
+   * always those; a move they cannot take goes back, and the first time is not deleted with
+   * `'following'`. Or a function that asks in the app's own way, of a question of the `type`
+   * `move`, `resize` or `delete`: it gives the answer, `null` to call it off, or a promise of one;
+   * until then the time stays where it went, or waits to be deleted.
    */
   repeatScope?:
     | 'ask'
@@ -320,6 +349,13 @@ export interface CalendarOptions<Event extends CalendarEventData = CalendarEvent
    * makes them. A promise keeps the dialog waiting, the name in its field, until it settles.
    */
   onEventCreate?: ((event: CalendarNewEventData) => unknown) | undefined
+  /**
+   * Called when an event is deleted: by the button on it, or by Delete or Backspace on it. With
+   * it, they delete. A time of an event that repeats asks first which of its times go, as a move
+   * does (`repeatScope` answers in the app's own way). A promise keeps the event, faded, until it
+   * settles; if it fails, the event stays and the calendar says so.
+   */
+  onEventDelete?: ((deletion: CalendarEventDeletion<Event>) => unknown) | undefined
   /**
    * The minutes a drag or a key moves an event by in the times, and the minutes the times of a new
    * event snap to: a whole number from 1 to 60. Default 15.
@@ -346,6 +382,7 @@ export const calendarOptionKeys: Record<keyof CalendarOptions, true> =
     onEventChange: true,
     repeatScope: true,
     onEventCreate: true,
+    onEventDelete: true,
     snap: true,
   }))
 
@@ -388,7 +425,7 @@ export interface CalendarState<Event extends CalendarEventData = CalendarEventDa
 
 /** The question the calendar asks of a moved time of an event that repeats: where it went. */
 export interface CalendarQuestion extends CalendarPlace {
-  type: 'move' | 'resize'
+  type: 'move' | 'resize' | 'delete'
   /** The time, by its key. */
   key: string
   by: 'pointer' | 'keyboard'
@@ -511,6 +548,8 @@ export interface CalendarEventView<Event extends CalendarEventData = CalendarEve
    * of whole days, its part with its last day.
    */
   resizable: boolean
+  /** With `onEventDelete`: its button, or Delete or Backspace, can delete it now. */
+  deletable: boolean
   /** It is being dragged: drawn where the drag puts it. */
   dragging: boolean
   /** Its change waits for the app's answer. */
@@ -763,6 +802,11 @@ export interface CalendarApi<Event extends CalendarEventData = CalendarEventData
   getEventTitleProps(props: CalendarEventProps<Event>): Props
   /** The edge that a drag makes an event end earlier or later by: in a `resizable` event. */
   getEventResizeProps(props: CalendarEventProps<Event>): Props
+  /**
+   * The button that deletes a `deletable` event: a `<span>` in it, seen only (the keys delete with
+   * Delete or Backspace).
+   */
+  getEventDeleteProps(props: CalendarEventProps<Event>): Props
   getMoreProps(props: CalendarDayProps<Event>): Props
   /** In a year: a month, its name, and the grid of its days, which its name names. */
   getMonthProps(props: CalendarMonthProps<Event>): Props
@@ -1644,6 +1688,7 @@ const columnPart = '[data-shapeon~="calendar-column"]'
 const dayPart = '[data-shapeon~="calendar-day"]'
 const gridPart = '[data-shapeon~="calendar-grid"]'
 const resizePart = '[data-shapeon~="calendar-event-resize"]'
+const deletePart = '[data-shapeon~="calendar-event-delete"]'
 const newEventInputPart = '[data-shapeon~="calendar-new-event-input"]'
 
 /** The views the header offers: those of the list, each once; all four when there is none. */
@@ -1844,6 +1889,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
   const snap = snapOf(options.snap)
   const canChange = typeof options.onEventChange === 'function'
   const canCreate = typeof options.onEventCreate === 'function'
+  const canDelete = typeof options.onEventDelete === 'function'
   const pending: ReadonlyMap<string, CalendarPlace> =
     state.pending instanceof Map ? state.pending : new Map()
   const drag = state.drag ?? null
@@ -1992,6 +2038,14 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     !question &&
     !one.event.disabled &&
     one.event.editable !== false
+  /** Whether its button, or Delete or Backspace, can delete an event now. */
+  const deletableOf = (one: Placed<Event>) =>
+    canDelete &&
+    !one.draft &&
+    !one.pending &&
+    !asking &&
+    !one.event.disabled &&
+    one.event.editable !== false
   /**
    * When an event with a time zone of its own is there, when the clock there is not the
    * calendar's: `09:00 to 10:00 in New York`. Else empty.
@@ -2103,6 +2157,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
             zoneTime: startsBefore || endsAfter ? '' : there,
             movable,
             resizable: movable && !endsAfter,
+            deletable: deletableOf(one),
             dragging: !!one.dragging || !!one.draft,
             pending: !!one.pending,
             draft: !!one.draft,
@@ -2159,6 +2214,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         zoneTime: '',
         movable,
         resizable: movable && one.allDay && !endsAfter,
+        deletable: deletableOf(one),
         dragging: !!one.dragging || !!one.draft,
         pending: !!one.pending,
         draft: !!one.draft,
@@ -2566,7 +2622,15 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
       return false
     }
     const to = placeOf(current)
-    if (keyOf(one) !== current.key) return ask(one, from, current)
+    if (keyOf(one) !== current.key)
+      return ask(
+        one,
+        from,
+        placeOf(current),
+        current.key,
+        current.type === 'resize' ? 'resize' : 'move',
+        current.by,
+      )
     tell(one, from, to, current.key, changeOf(one, from, to))
     return false
   }
@@ -2613,6 +2677,61 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
       done()
     }
   }
+  /** Tells the app an event is deleted; a promise it gives back keeps it, faded, until it settles. */
+  const tellDeleted = (
+    one: Event,
+    from: CalendarPlace,
+    key: string,
+    deletion: CalendarEventDeletion<Event>,
+    gone?: () => void,
+  ) => {
+    const given = (runtime.latest?.state.options ?? options) as CalendarOptions<Event>
+    if (typeof given.onEventDelete !== 'function') return
+    let answer: unknown
+    try {
+      answer = given.onEventDelete(deletion)
+    } catch (error) {
+      say(words.notDeleted(one.label))
+      throw error
+    }
+    const deleted = () => {
+      gone?.()
+      say(words.deleted(one.label, fullWhen(from)))
+    }
+    if (!isThenable(answer)) {
+      deleted()
+      return
+    }
+    const done = hold(key, from)
+    try {
+      answer.then(
+        () => {
+          done()
+          deleted()
+        },
+        () => {
+          done()
+          say(words.notDeleted(one.label))
+        },
+      )
+    } catch {
+      done()
+    }
+  }
+  /**
+   * The answers there are, and what each sets, for a time of an event that repeats: moved to `to`,
+   * or deleted. A deletion can always take all of them, and keeps the event for the others.
+   */
+  const scopesOf = (
+    one: Event,
+    from: CalendarPlace,
+    to: CalendarPlace,
+    type: CalendarQuestion['type'],
+  ) => {
+    const recurrence = recurrenceOf(one, zone, from, type === 'delete' ? from : to)
+    if (type === 'delete' && !recurrence.scopes.includes('all')) recurrence.scopes.push('all')
+    return recurrence
+  }
   /** The change of a moved time of an event that repeats, for an answer; `null` calls it off. */
   const answer = (
     one: Event,
@@ -2620,12 +2739,33 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     to: CalendarPlace,
     key: string,
     scope: unknown,
+    type: CalendarQuestion['type'],
   ) => {
     if (scope === null || scope === undefined) {
       say(words.canceled(one.label, fullWhen(from)))
       return
     }
-    const recurrence = recurrenceOf(one, zone, from, to)
+    const recurrence = scopesOf(one, from, to, type)
+    if (type === 'delete') {
+      if (!recurrence.scopes.includes(scope as CalendarRepeatScope)) {
+        once(
+          `Calendar: the event "${keyOf(one)}" cannot delete "${textOf(scope).slice(0, 40)}" of its times: it is one of ${recurrence.scopes.join(', ')}.`,
+        )
+        say(words.notDeleted(one.label))
+        return
+      }
+      const update =
+        scope === 'all' ? undefined : recurrence.changes[scope as CalendarRepeatScope]?.update
+      tellDeleted(one, from, key, {
+        event: one,
+        recurrence: {
+          scope: scope as CalendarRepeatScope,
+          occurrence: recurrence.occurrence,
+          ...(update && { update }),
+        },
+      })
+      return
+    }
     // Asked of the answers there are, not of what an object has: "toString" is not one.
     const ready = recurrence.scopes.includes(scope as CalendarRepeatScope)
       ? recurrence.changes[scope as CalendarRepeatScope]
@@ -2646,21 +2786,30 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
       },
     })
   }
-  /** Which times change, when a time of an event that repeats is moved: asked, or the app's. */
-  const ask = (one: Event, from: CalendarPlace, current: CalendarDrag): boolean => {
-    const to = placeOf(current)
-    const key = current.key
+  /**
+   * Which times change, when a time of an event that repeats is moved, or which go, when it is
+   * deleted: asked, or the app's.
+   */
+  const ask = (
+    one: Event,
+    from: CalendarPlace,
+    to: CalendarPlace,
+    key: string,
+    type: CalendarQuestion['type'],
+    by: CalendarQuestion['by'],
+  ): boolean => {
     const given = (runtime.latest?.state.options ?? options) as CalendarOptions<Event>
     const how = given.repeatScope ?? 'ask'
-    const recurrence = recurrenceOf(one, zone, from, to)
-    const type = current.type === 'resize' ? 'resize' : 'move'
+    const recurrence = scopesOf(one, from, to, type)
+    const failed = () =>
+      say(type === 'delete' ? words.notDeleted(one.label) : words.failed(one.label, fullWhen(from)))
     if (how === 'ask') {
       hold(key, to)
       ;(runtime.latest?.actions ?? actions).setQuestion({
         ...to,
         type,
         key,
-        by: current.by,
+        by,
         scopes: recurrence.scopes,
       })
       runtime.focusId = choiceId(recurrence.scopes[0] ?? 'this')
@@ -2668,7 +2817,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
       return true
     }
     if (typeof how !== 'function') {
-      answer(one, from, to, key, how)
+      answer(one, from, to, key, how, type)
       return false
     }
     let picked: unknown
@@ -2681,11 +2830,11 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         scopes: [...recurrence.scopes],
       })
     } catch (error) {
-      say(words.failed(one.label, fullWhen(from)))
+      failed()
       throw error
     }
     if (!isThenable(picked)) {
-      answer(one, from, to, key, picked)
+      answer(one, from, to, key, picked, type)
       return false
     }
     // Until the app's own question is answered, the time stays where it went.
@@ -2694,19 +2843,19 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
       picked.then(
         (scope) => {
           release()
-          if (scope === null || scope === undefined) return answer(one, from, to, key, scope)
+          if (scope === null || scope === undefined) return answer(one, from, to, key, scope, type)
           // The app may have changed the event meanwhile: the answer goes to the event as it is.
           const now = eventOfKey(key)
           const was = now && placeOfKey(now, key)
           if (!now || !was) {
-            say(words.failed(one.label, fullWhen(from)))
+            failed()
             return
           }
-          answer(now, was, to, key, scope)
+          answer(now, was, to, key, scope, type)
         },
         () => {
           release()
-          say(words.failed(one.label, fullWhen(from)))
+          failed()
         },
       )
     } catch {
@@ -2735,7 +2884,40 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
       ;(runtime.latest?.actions ?? actions).setFocused(day, null)
       runtime.focusId = dayId(day)
     }
-    answer(one, from, to, asked.key, scope)
+    answer(one, from, to, asked.key, scope, asked.type)
+  }
+  /**
+   * An event is deleted by its button or its keys; a time of one that repeats asks first which
+   * times go. When the keys were on it, they go to its day.
+   */
+  const remove = (view: CalendarEventView<Event>, by: CalendarQuestion['by']) => {
+    const key = keyOfPart(view)
+    const one = eventOfKey(key)
+    const from = one && placeOfKey(one, key)
+    const now = runtime.latest?.state ?? state
+    // As the app has it now, not as it was drawn: locked, or asked about meanwhile, it stays. And
+    // once: a second press before the calendar is drawn again finds it waiting.
+    if (
+      !one ||
+      !from ||
+      one.disabled ||
+      one.editable === false ||
+      now.question ||
+      now.creating ||
+      runtime.pending?.has(key)
+    )
+      return
+    if (keyOf(one) !== key) {
+      ask(one, from, from, key, 'delete', by)
+      return
+    }
+    const day = daysOfItem.get(view.key)?.[0]
+    tellDeleted(one, from, key, { event: one }, () => {
+      const active = document.activeElement
+      if (!day || (active && active !== document.body && active.id !== view.key)) return
+      ;(runtime.latest?.actions ?? actions).setFocused(day, null)
+      runtime.focusId = dayId(day)
+    })
   }
   /** The dialog of a new event closes: the keys go back to its first day. */
   const closeCreating = (asked: CalendarPlace) => {
@@ -2996,6 +3178,19 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
       return
     }
     if (
+      (keyboard.key === 'Delete' || keyboard.key === 'Backspace') &&
+      one.deletable &&
+      !keyboard.shiftKey &&
+      !keyboard.altKey &&
+      !keyboard.ctrlKey &&
+      !keyboard.metaKey
+    ) {
+      keyboard.preventDefault()
+      // A held key would delete the events the keys go to next.
+      if (!keyboard.repeat) remove(one, 'keyboard')
+      return
+    }
+    if (
       keyboard.shiftKey &&
       one.movable &&
       !keyboard.altKey &&
@@ -3062,16 +3257,23 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     offset: timed ? offsetText(offsetAt(firstMoment, zone)) : '',
     zones,
     // A year draws no events to move.
-    instructions:
+    instructions: [
+      words.instructions[view],
       canChange && view !== 'year'
-        ? `${words.instructions[view]} ${
-            view === 'month' ? words.moveInstructions.month : words.moveInstructions.times(snap)
-          }`
-        : words.instructions[view],
+        ? view === 'month'
+          ? words.moveInstructions.month
+          : words.moveInstructions.times(snap)
+        : '',
+      canDelete && view !== 'year' ? words.deleteInstructions : '',
+    ]
+      .filter(Boolean)
+      .join(' '),
     announcement: state.announcement,
     question: question
       ? {
-          title: words.question.title(eventOfKey(question.key)?.label ?? ''),
+          title: (question.type === 'delete' ? words.question.deleteTitle : words.question.title)(
+            eventOfKey(question.key)?.label ?? '',
+          ),
           choices: question.scopes.map((scope) => ({ scope, label: words.question[scope] })),
           cancel: words.question.cancel,
         }
@@ -3352,6 +3554,7 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
         'data-disabled': flag(disabled),
         'data-colored': flag(color),
         'data-movable': flag(one.movable),
+        'data-deletable': flag(one.deletable),
         'data-dragging': flag(one.dragging),
         'data-pending': flag(one.pending),
         'data-repeat': flag(!!one.occurrence),
@@ -3366,19 +3569,25 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
             : { '--shapeon-calendar-slot': one.slot, '--shapeon-calendar-span': one.span }),
           ...(color && { '--shapeon-calendar-event-color': color }),
         },
-        onClick: () => {
+        onClick: (click: MouseEvent) => {
           if (runtime.quiet) {
             runtime.quiet = false
             return
           }
           if (disabled) return
+          if (one.deletable && (click.target as Element | null)?.closest?.(deletePart)) {
+            remove(one, 'pointer')
+            return
+          }
           if (one.occurrence) options.onEventClick?.(one.event, one.occurrence)
           else options.onEventClick?.(one.event)
         },
         onPointerDown: one.movable
           ? (pointer: PointerEvent) => {
-              const edge =
-                one.resizable && (pointer.target as Element | null)?.closest?.(resizePart)
+              const target = pointer.target as Element | null
+              // Its delete button is pressed, not the event: it does not move.
+              if (one.deletable && target?.closest?.(deletePart)) return
+              const edge = one.resizable && target?.closest?.(resizePart)
               press(pointer, edge ? 'resize' : 'move', one.area, one)
             }
           : undefined,
@@ -3388,6 +3597,8 @@ export function connectCalendar<Event extends CalendarEventData = CalendarEventD
     },
     getEventResizeProps: ({ event }) =>
       part('event-resize', { 'aria-hidden': true, 'data-area': event.area }),
+    getEventDeleteProps: ({ event }) =>
+      part('event-delete', { 'aria-hidden': true, 'data-area': event.area }),
     getEventTimeProps: () => part('event-time', { 'aria-hidden': true }),
     getEventZoneProps: () => part('event-zone', { 'aria-hidden': true }),
     getEventTitleProps: () => part('event-title', { 'aria-hidden': true }),

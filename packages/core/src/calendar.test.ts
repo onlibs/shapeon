@@ -6,6 +6,7 @@ import {
   type CalendarDayView,
   type CalendarEventChange,
   type CalendarEventData,
+  type CalendarEventDeletion,
   type CalendarEventView,
   type CalendarHourZoneView,
   type CalendarOptions,
@@ -2471,6 +2472,39 @@ describe('moving events', () => {
       expect(clicks).toEqual(['plan'])
     })
 
+    it('does not move an event from its delete button, which deletes it and opens nothing', () => {
+      const clicks: unknown[] = []
+      const deleted: unknown[] = []
+      const calendar = harness(
+        options({
+          onEventClick: (event) => clicks.push(event.value),
+          onEventDelete: ({ event }) => {
+            deleted.push(event.value)
+          },
+        }),
+      )
+      const api = calendar.api()
+      const { cells } = page(api, 'times')
+      const button = document.createElement('button')
+      const cross = document.createElement('span')
+      cross.setAttribute('data-shapeon', 'calendar-event-delete')
+      button.append(cross)
+      cells[1]?.append(button)
+      const attrs = api.getEventProps({ event: partOf(api, 'plan') })
+      down(attrs, cross, button, 150, 570)
+      dispatchEvent(pointer('pointermove', 260, 610))
+      expect(calendar.state.drag).toBeNull()
+      dispatchEvent(pointer('pointerup', 260, 610))
+      expect(changes).toEqual([])
+      props(attrs).onClick?.({ target: cross })
+      expect([deleted, clicks]).toEqual([['plan'], []])
+      // Pressed past the button, it moves as before.
+      down(attrs, button, button, 150, 570)
+      dispatchEvent(pointer('pointermove', 260, 610))
+      expect(calendar.state.drag).toMatchObject({ type: 'move', by: 'pointer' })
+      dispatchEvent(pointer('pointerup', 260, 610))
+    })
+
     it('leaves a drag to the pointer: other buttons, keys, and a drag whose end was lost', async () => {
       const clicks: unknown[] = []
       const calendar = harness(options({ onEventClick: (event) => clicks.push(event.value) }))
@@ -3803,5 +3837,382 @@ describe('moving a time of an event that repeats', () => {
     expect(calendar.api().question?.choices.map((one) => one.scope)).toEqual(['this'])
     choose(calendar, 'this')
     expect(changes[0]?.recurrence?.update.except).toEqual([...many, '2027-01-06T10:00'])
+  })
+})
+
+describe('deleting events', () => {
+  const plan: CalendarEventData = {
+    value: 'plan',
+    label: 'Plan',
+    start: '2027-01-05T10:00',
+    end: '2027-01-05T11:00',
+  }
+  const standup: CalendarEventData = {
+    value: 'standup',
+    label: 'Standup',
+    start: '2027-01-04T10:00',
+    end: '2027-01-04T10:15',
+    repeat: 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR',
+  }
+  const deletions: CalendarEventDeletion[] = []
+  const options = (extra: Partial<CalendarOptions> = {}): CalendarOptions => ({
+    events: [plan, standup],
+    date: '2027-01-05',
+    timeZone: 'Asia/Tashkent',
+    startOfWeek: 1,
+    hourCycle: 24,
+    view: 'week',
+    onEventDelete: (deletion) => {
+      deletions.push(deletion)
+    },
+    ...extra,
+  })
+  beforeEach(() => {
+    deletions.splice(0)
+  })
+  const timeOn = (api: CalendarApi, date: string, value: string) => {
+    const found = dayOf(api, date).timed.find((one) => one.event.value === value)
+    if (!found) throw new Error(`no ${value} on ${date}`)
+    return found
+  }
+  const key = (
+    calendar: ReturnType<typeof harness>,
+    date: string,
+    value: string,
+    name: string,
+    extra: Partial<KeyboardEvent> = {},
+  ) => {
+    const api = calendar.api()
+    return press(api.getEventProps({ event: timeOn(api, date, value) }), name, extra)
+  }
+  const choose = (calendar: ReturnType<typeof harness>, scope: 'this' | 'following' | 'all') =>
+    props(calendar.api().getQuestionChoiceProps({ scope })).onClick?.({})
+
+  it('deletes an event by Delete or Backspace on it, says so, and puts the keys on its day', () => {
+    const calendar = harness(options())
+    const api = calendar.api()
+    const one = timeOn(api, '2027-01-05', 'plan')
+    expect(one.deletable).toBe(true)
+    expect(props(api.getEventProps({ event: one }))['data-deletable']).toBe('')
+    expect(props(api.getEventDeleteProps({ event: one }))).toMatchObject({
+      'data-shapeon': 'calendar-event-delete',
+      'aria-hidden': true,
+      'data-area': 'times',
+    })
+    expect(api.instructions.endsWith(' Delete or Backspace on an event deletes it.')).toBe(true)
+    const pressed = key(calendar, '2027-01-05', 'plan', 'Delete')
+    expect(pressed.prevented).toBe(true)
+    expect(deletions).toEqual([{ event: plan }])
+    expect(lastOf(calendar.said)).toBe('Deleted Plan: Tuesday, January 5, 2027, 10:00 to 11:00.')
+    expect(calendar.state.focused).toBe('2027-01-05')
+    expect(calendar.runtime.focusId).toBe('c-day-2027-01-05')
+    key(calendar, '2027-01-05', 'plan', 'Backspace')
+    expect(deletions).toEqual([{ event: plan }, { event: plan }])
+  })
+
+  it('deletes nothing with other keys held, or by a held key, or where the focus went on', () => {
+    const calendar = harness(options())
+    for (const extra of [
+      { shiftKey: true },
+      { altKey: true },
+      { ctrlKey: true },
+      { metaKey: true },
+    ])
+      key(calendar, '2027-01-05', 'plan', 'Delete', extra)
+    expect(key(calendar, '2027-01-05', 'plan', 'Delete', { repeat: true }).prevented).toBe(true)
+    expect(deletions).toEqual([])
+    // The focus is on something else by now: it stays there.
+    const away = document.createElement('button')
+    away.id = 'away'
+    document.body.append(away)
+    away.focus()
+    try {
+      key(calendar, '2027-01-05', 'plan', 'Delete')
+      expect(calendar.runtime.focusId).toBeUndefined()
+    } finally {
+      away.remove()
+    }
+    expect(deletions).toEqual([{ event: plan }])
+  })
+
+  it('deletes nothing drawn before it was locked, or before the calendar asked', () => {
+    const calendar = harness(options())
+    const stale = calendar.api()
+    const attrs = stale.getEventProps({ event: timeOn(stale, '2027-01-05', 'plan') })
+    calendar.state.options = options({ events: [{ ...plan, editable: false }, standup] })
+    press(attrs, 'Delete')
+    calendar.state.options = options({ events: [{ ...plan, disabled: true }, standup] })
+    press(attrs, 'Delete')
+    expect(deletions).toEqual([])
+    calendar.state.options = options()
+    key(calendar, '2027-01-06', 'standup', 'Delete')
+    press(attrs, 'Delete')
+    expect(deletions).toEqual([])
+    calendar.state.question = null
+    calendar.state.creating = {
+      allDay: false,
+      start: at('2027-01-09T06:00:00Z'),
+      end: at('2027-01-09T07:00:00Z'),
+      first: day('2027-01-09'),
+      last: day('2027-01-09'),
+      waiting: false,
+    }
+    press(attrs, 'Delete')
+    expect(deletions).toEqual([])
+    calendar.state.creating = null
+    press(attrs, 'Delete')
+    expect(deletions).toEqual([{ event: plan }])
+  })
+
+  it('deletes by the button on the event, which opens nothing', () => {
+    const clicks: unknown[] = []
+    const calendar = harness(options({ onEventClick: (event) => clicks.push(event.value) }))
+    const api = calendar.api()
+    const attrs = props(api.getEventProps({ event: timeOn(api, '2027-01-05', 'plan') }))
+    const cross = document.createElement('span')
+    cross.setAttribute('data-shapeon', 'calendar-event-delete')
+    attrs.onClick?.({ target: cross })
+    expect([deletions, clicks]).toEqual([[{ event: plan }], []])
+    // A click past it opens the event, as before.
+    attrs.onClick?.({ target: document.createElement('span') })
+    expect(clicks).toEqual(['plan'])
+    expect(deletions).toHaveLength(1)
+  })
+
+  it('offers no delete without the handler, nor on a disabled, fixed or new event', () => {
+    const none = harness(options({ onEventDelete: undefined }))
+    const api = none.api()
+    const one = timeOn(api, '2027-01-05', 'plan')
+    expect(one.deletable).toBe(false)
+    expect(props(api.getEventProps({ event: one }))['data-deletable']).toBeUndefined()
+    expect(api.instructions).not.toContain('Delete or Backspace')
+    const cross = document.createElement('span')
+    cross.setAttribute('data-shapeon', 'calendar-event-delete')
+    props(api.getEventProps({ event: one })).onClick?.({ target: cross })
+    key(none, '2027-01-05', 'plan', 'Delete')
+    const held = harness(
+      options({
+        events: [
+          { ...plan, value: 'off', disabled: true },
+          { ...plan, value: 'fixed', editable: false },
+        ],
+      }),
+    )
+    const shown = held.api()
+    expect(['off', 'fixed'].map((value) => timeOn(shown, '2027-01-05', value).deletable)).toEqual([
+      false,
+      false,
+    ])
+    key(held, '2027-01-05', 'fixed', 'Delete')
+    props(shown.getEventProps({ event: timeOn(shown, '2027-01-05', 'fixed') })).onClick?.({
+      target: cross,
+    })
+    expect(deletions).toEqual([])
+    // A year draws no events: it says nothing of deleting them.
+    expect(harness(options({ view: 'year' })).api().instructions).not.toContain('Delete')
+  })
+
+  it('keeps the event, faded, while the app deletes it, and once: then says if it could not', async () => {
+    let settle: (ok: boolean) => void = () => {}
+    const calendar = harness(
+      options({
+        onEventDelete: (deletion) => {
+          deletions.push(deletion)
+          return new Promise<void>((resolve, reject) => {
+            settle = (ok) => (ok ? resolve() : reject(new Error('offline')))
+          })
+        },
+      }),
+    )
+    const stale = calendar.api()
+    const attrs = stale.getEventProps({ event: timeOn(stale, '2027-01-05', 'plan') })
+    press(attrs, 'Delete')
+    // A second press before the calendar is drawn again deletes nothing more.
+    press(attrs, 'Delete')
+    expect(deletions).toHaveLength(1)
+    const waiting = timeOn(calendar.api(), '2027-01-05', 'plan')
+    expect([waiting.pending, waiting.deletable, waiting.movable]).toEqual([true, false, false])
+    settle(false)
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(calendar.state.pending.size).toBe(0)
+    expect(lastOf(calendar.said)).toBe('Plan could not be deleted.')
+    expect(calendar.runtime.focusId).toBeUndefined()
+    key(calendar, '2027-01-05', 'plan', 'Delete')
+    expect(deletions).toHaveLength(2)
+    settle(true)
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(lastOf(calendar.said)).toBe('Deleted Plan: Tuesday, January 5, 2027, 10:00 to 11:00.')
+    expect(calendar.runtime.focusId).toBe('c-day-2027-01-05')
+  })
+
+  it('says the event stays when the app throws, and throws on', () => {
+    const calendar = harness(
+      options({
+        onEventDelete: () => {
+          throw new Error('broken')
+        },
+      }),
+    )
+    expect(() => key(calendar, '2027-01-05', 'plan', 'Delete')).toThrow('broken')
+    expect(lastOf(calendar.said)).toBe('Plan could not be deleted.')
+    expect(calendar.runtime.focusId).toBeUndefined()
+  })
+
+  it('asks which times of an event that repeats to delete, the time waiting where it is', () => {
+    const calendar = harness(options())
+    key(calendar, '2027-01-06', 'standup', 'Delete')
+    expect(deletions).toEqual([])
+    expect(calendar.state.question).toMatchObject({
+      type: 'delete',
+      by: 'keyboard',
+      scopes: ['this', 'following', 'all'],
+    })
+    const api = calendar.api()
+    expect(api.question).toEqual({
+      title: 'Standup repeats: which times to delete?',
+      choices: [
+        { scope: 'this', label: 'This event' },
+        { scope: 'following', label: 'This and following events' },
+        { scope: 'all', label: 'All events' },
+      ],
+      cancel: 'Cancel',
+    })
+    const waiting = timeOn(api, '2027-01-06', 'standup')
+    expect([waiting.from, waiting.pending, waiting.deletable]).toEqual([600, true, false])
+    // Nothing else is deleted meanwhile: the calendar waits for the answer.
+    expect(timeOn(api, '2027-01-05', 'plan').deletable).toBe(false)
+    expect(calendar.runtime.focusId).toBe('c-question-this')
+    choose(calendar, 'this')
+    expect(deletions).toEqual([
+      {
+        event: standup,
+        recurrence: {
+          scope: 'this',
+          occurrence: { start: '2027-01-06T10:00', end: '2027-01-06T10:15', allDay: false },
+          update: { except: ['2027-01-06T10:00'] },
+        },
+      },
+    ])
+    expect(calendar.state.question).toBeNull()
+    expect(calendar.state.pending.size).toBe(0)
+    expect(lastOf(calendar.said)).toBe(
+      'Deleted Standup: Wednesday, January 6, 2027, 10:00 to 10:15.',
+    )
+    expect(calendar.runtime.focusId).toBe('c-day-2027-01-06')
+  })
+
+  it('ends the rule before the time for "this and following", and takes the event for "all"', () => {
+    const calendar = harness(options())
+    key(calendar, '2027-01-06', 'standup', 'Delete')
+    choose(calendar, 'following')
+    key(calendar, '2027-01-06', 'standup', 'Backspace')
+    choose(calendar, 'all')
+    expect(deletions.map((one) => one.recurrence)).toEqual([
+      {
+        scope: 'following',
+        occurrence: { start: '2027-01-06T10:00', end: '2027-01-06T10:15', allDay: false },
+        update: { repeat: 'RRULE:FREQ=WEEKLY;UNTIL=20270106T045959Z;BYDAY=MO,WE,FR' },
+      },
+      {
+        scope: 'all',
+        occurrence: { start: '2027-01-06T10:00', end: '2027-01-06T10:15', allDay: false },
+      },
+    ])
+    expect(Object.keys(deletions[1]?.recurrence ?? {})).not.toContain('update')
+    // Its first time has no times before it: "this and following" is all of them.
+    key(calendar, '2027-01-04', 'standup', 'Delete')
+    expect(calendar.state.question?.scopes).toEqual(['this', 'all'])
+  })
+
+  it('deletes nothing when the question is called off', () => {
+    const calendar = harness(options())
+    key(calendar, '2027-01-06', 'standup', 'Delete')
+    props(calendar.api().getQuestionCancelProps()).onClick?.({})
+    expect(deletions).toEqual([])
+    expect(calendar.state.pending.size).toBe(0)
+    expect(lastOf(calendar.said)).toBe(
+      'Standup stays at Wednesday, January 6, 2027, 10:00 to 10:15',
+    )
+  })
+
+  it('takes the app’s own answer, and deletes nothing for one there is not', async () => {
+    const warn = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const fixed = harness(options({ repeatScope: 'following' }))
+      key(fixed, '2027-01-06', 'standup', 'Delete')
+      expect(deletions[0]?.recurrence?.scope).toBe('following')
+      // The first time has no "following" of its own.
+      key(fixed, '2027-01-04', 'standup', 'Delete')
+      expect(deletions).toHaveLength(1)
+      expect(lastOf(fixed.said)).toBe('Standup could not be deleted.')
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('cannot delete "following" of its times: it is one of this, all'),
+      )
+      const asked: unknown[] = []
+      const own = harness(
+        options({
+          repeatScope: (question) => {
+            asked.push(question)
+            return Promise.resolve('all' as const)
+          },
+        }),
+      )
+      key(own, '2027-01-06', 'standup', 'Delete')
+      expect(asked).toEqual([
+        {
+          type: 'delete',
+          event: standup,
+          occurrence: { start: '2027-01-06T10:00', end: '2027-01-06T10:15', allDay: false },
+          start: '2027-01-06T10:00',
+          end: '2027-01-06T10:15',
+          allDay: false,
+          scopes: ['this', 'following', 'all'],
+        },
+      ])
+      expect(timeOn(own.api(), '2027-01-06', 'standup').pending).toBe(true)
+      await Promise.resolve()
+      await Promise.resolve()
+      expect(deletions[1]?.recurrence?.scope).toBe('all')
+      expect(own.state.pending.size).toBe(0)
+      // The app's own question fails: the time stays, and the calendar says so.
+      const broken = harness(options({ repeatScope: () => Promise.reject(new Error('closed')) }))
+      key(broken, '2027-01-06', 'standup', 'Delete')
+      await Promise.resolve()
+      await Promise.resolve()
+      expect(deletions).toHaveLength(2)
+      expect(broken.state.pending.size).toBe(0)
+      expect(lastOf(broken.said)).toBe('Standup could not be deleted.')
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  it('can always delete all the times, where a move could change only the one', () => {
+    // More exceptions than the calendar reads: a move could not move them all.
+    const many = Array.from(
+      { length: 1001 },
+      (_, index) => `2030-01-${String((index % 28) + 1).padStart(2, '0')}T10:00`,
+    )
+    const calendar = harness(options({ events: [{ ...standup, except: many }] }))
+    key(calendar, '2027-01-06', 'standup', 'Delete')
+    expect(calendar.state.question?.scopes).toEqual(['this', 'all'])
+    choose(calendar, 'this')
+    expect(deletions[0]?.recurrence?.update?.except).toEqual([...many, '2027-01-06T10:00'])
+  })
+
+  it('says it in the language of the texts', () => {
+    const calendar = harness(options(), uz)
+    expect(calendar.api().instructions).toContain('Tadbirda Delete yoki Backspace uni o‘chiradi.')
+    key(calendar, '2027-01-06', 'standup', 'Delete')
+    expect(calendar.api().question?.title).toBe(
+      'Standup takrorlanadi: qaysi vaqtlarini o‘chirish kerak?',
+    )
+    choose(calendar, 'this')
+    expect(lastOf(calendar.said)).toMatch(/^Standup o‘chirildi: /u)
+    const ru1 = harness(options(), ru)
+    key(ru1, '2027-01-05', 'plan', 'Delete')
+    expect(lastOf(ru1.said)).toMatch(/^Событие «Plan» удалено: /u)
   })
 })

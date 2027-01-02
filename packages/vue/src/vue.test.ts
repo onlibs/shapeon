@@ -23,6 +23,7 @@ import {
   Calendar,
   type CalendarEventChange,
   type CalendarEventData,
+  type CalendarEventDeletion,
   CalendarGrid,
   type CalendarNewEventData,
   CalendarRoot,
@@ -3394,6 +3395,75 @@ it('calendar: a drag over empty times asks the name of the new event, then the a
     await nextTick()
     expect(document.querySelector('[role="dialog"]')).toBeNull()
     expect(eventButton('Call')).not.toBeNull()
+    expect(warn).not.toHaveBeenCalled()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('calendar: the button on an event and Delete on it delete it; a time that repeats asks first', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2027-01-05T07:00:00Z'))
+  try {
+    const events = shallowRef<CalendarEventData[]>([
+      ...meetings,
+      {
+        value: 'standup',
+        label: 'Standup',
+        start: '2027-01-04T11:00',
+        end: '2027-01-04T11:15',
+        repeat: 'RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR',
+      },
+    ])
+    await render(() =>
+      h(Calendar, {
+        events: events.value,
+        defaultDate: '2027-01-05',
+        defaultView: 'week',
+        timeZone: 'Asia/Tashkent',
+        hourCycle: 24,
+        startOfWeek: 1,
+        onEventDelete: ({ event, recurrence }: CalendarEventDeletion) => {
+          events.value = recurrence?.update
+            ? events.value.map((one) =>
+                one.value === event.value ? { ...one, ...recurrence.update } : one,
+              )
+            : events.value.filter((one) => one.value !== event.value)
+        },
+      }),
+    )
+    const status = () => find('[data-shapeon~="calendar-status"]').textContent
+    const cross = (one: HTMLElement) =>
+      one.querySelector<HTMLElement>('[data-shapeon~="calendar-event-delete"]')
+    const planning = eventButton('Planning')
+    expect(planning.hasAttribute('data-deletable')).toBe(true)
+    // After its words and its edge, seen only: the keys delete with Delete.
+    expect(planning.lastElementChild).toBe(cross(planning))
+    expect(cross(planning)?.getAttribute('aria-hidden')).toBe('true')
+    cross(planning)?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    await nextTick()
+    await frame()
+    expect(eventButton('Planning')).toBeUndefined()
+    expect(status()).toBe('Deleted Planning: Tuesday, January 5, 2027, 09:00 to 10:00.')
+    await pressKey(eventButton('Lunch'), 'Delete')
+    expect(eventButton('Lunch')).toBeUndefined()
+    expect(document.activeElement?.id).toMatch(/-day-2027-01-05$/)
+    const standup = (date: string) =>
+      find(
+        `[data-shapeon~="calendar-column"][data-date="${date}"] [data-shapeon~="calendar-event"]`,
+      )
+    await pressKey(standup('2027-01-06'), 'Delete')
+    const dialog = find('[role="dialog"]')
+    expect(document.getElementById(dialog.getAttribute('aria-labelledby') ?? '')?.textContent).toBe(
+      'Standup repeats: which times to delete?',
+    )
+    expect(standup('2027-01-06').hasAttribute('data-pending')).toBe(true)
+    ;(find('[data-shapeon~="calendar-question-choice"]') as HTMLButtonElement).click()
+    await nextTick()
+    await frame()
+    expect(standup('2027-01-06')).toBeNull()
+    expect(standup('2027-01-08')).not.toBeNull()
+    expect(status()).toBe('Deleted Standup: Wednesday, January 6, 2027, 11:00 to 11:15.')
     expect(warn).not.toHaveBeenCalled()
   } finally {
     vi.useRealTimers()
